@@ -1,5 +1,5 @@
-import { createFakeRuntime, stubMatchMedia } from '../testUtils';
-import type { EffectsPlan, PlannedEffect, Rect } from '../types';
+import { createFakeRuntime, stubMatchMedia } from './testUtils';
+import type { EffectsPlan, PlannedEffect, Rect } from './types';
 import { playEffects } from './playEffects';
 
 const KEY_BOX = { x: 100, y: 500, width: 80, height: 60 };

@@ -13,7 +13,7 @@ import {
 } from '../calculator/calculatorSlice';
 import { getEffectsRuntime } from './runtime';
 import { planEffects } from './utils/planEffects';
-import { playEffects } from './utils/playEffects';
+import { playEffects } from './playEffects';
 
 /** Part of the root state that the listeners of the effects read. */
 export interface EffectsListenerState {

@@ -10,6 +10,12 @@ export const REFERENCE_FRAME_MS = 1000 / 60;
 /** Longest time a frame may advance the particles, so that a stalled tab does not make them jump. */
 export const MAX_FRAME_MS = 2 * REFERENCE_FRAME_MS;
 
+/** Lowest intensity at which the dissolution of the result plays: Doux has none. */
+export const DISSOLVE_MIN_INTENSITY = 0.9;
+
+/** Media query of the system setting that asks for less motion. */
+export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
 /** A full turn, in radians. */
 export const FULL_TURN = 2 * Math.PI;
 

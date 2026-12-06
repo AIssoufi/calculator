@@ -1,4 +1,4 @@
-import { SHAKE_CYCLES } from '../constants';
+import { SHAKE_CYCLES } from './constants';
 import { buildShakeKeyframes, shakeElement } from './shake';
 
 /** Reads the offsets of keyframes, in pixels. */

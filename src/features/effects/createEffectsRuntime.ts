@@ -1,6 +1,6 @@
-import { createSparks } from '../engine/createSparks';
-import type { EffectsRuntime } from '../types';
-import { readEffectTokens } from './tokens';
+import { createSparks } from './engine/createSparks';
+import type { EffectsRuntime } from './types';
+import { readEffectTokens } from './utils/tokens';
 
 /** What {@link createEffectsRuntime} needs. */
 interface CreateEffectsRuntimeParams {

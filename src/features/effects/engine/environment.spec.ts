@@ -1,4 +1,4 @@
-import { stubMatchMedia } from '../../testUtils';
+import { stubMatchMedia } from '../testUtils';
 import { watchElementSize, watchReducedMotion, watchVisibility } from './environment';
 
 /** Sets whether the document is hidden, as a change of tab does. */

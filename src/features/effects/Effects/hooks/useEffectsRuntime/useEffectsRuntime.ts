@@ -2,7 +2,7 @@ import { type RefObject, useEffect, useRef } from 'react';
 
 import { clearEffectsRuntime, setEffectsRuntime } from '../../../runtime';
 import type { EffectsRuntime } from '../../../types';
-import { createEffectsRuntime } from '../../../utils/createEffectsRuntime';
+import { createEffectsRuntime } from '../../../createEffectsRuntime';
 
 /** What {@link useEffectsRuntime} needs. */
 interface UseEffectsRuntimeParams {

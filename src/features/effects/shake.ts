@@ -1,4 +1,4 @@
-import { SHAKE_CYCLES } from '../constants';
+import { SHAKE_CYCLES } from './constants';
 
 /** What {@link buildShakeKeyframes} needs. */
 interface BuildShakeKeyframesParams {

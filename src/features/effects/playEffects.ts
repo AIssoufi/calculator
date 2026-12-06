@@ -1,7 +1,7 @@
-import { RESULT_CLASS, SCREEN_CLASS } from '../../calculator/constants';
-import { EQUALS_BURST_SPEED, SPARK_SPEED, SPRAY } from '../constants';
-import { prefersReducedMotion } from '../engine/utils/environment';
-import type { EffectsPlan, EffectsRuntime, PlannedEffect } from '../types';
+import { RESULT_CLASS, SCREEN_CLASS } from '../calculator/constants';
+import { EQUALS_BURST_SPEED, SPARK_SPEED, SPRAY } from './constants';
+import { prefersReducedMotion } from './engine/environment';
+import type { EffectsPlan, EffectsRuntime, PlannedEffect } from './types';
 import {
   getCenter,
   getFont,
@@ -9,7 +9,7 @@ import {
   getRect,
   getResultArea,
   getShardsOrigin
-} from './geometry';
+} from './utils/geometry';
 import { shakeElement } from './shake';
 
 /** What {@link playEffects} needs. */

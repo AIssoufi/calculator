@@ -1,6 +1,5 @@
-import { DISSOLVE_MIN_INTENSITY } from '../../constants';
 import type { EffectTokens } from '../../types';
-import { BURST, RING, SHARDS, SWEEP } from '../constants';
+import { BURST, DISSOLVE_MIN_INTENSITY, RING, SHARDS, SWEEP } from '../constants';
 import type { Particle, Sparks, SparksState } from '../types';
 import {
   createBurstParticles,

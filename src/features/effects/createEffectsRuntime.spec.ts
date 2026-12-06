@@ -3,7 +3,7 @@ import {
   stubTokenStyles,
   stubAnimationFrames,
   stubMatchMedia
-} from '../testUtils';
+} from './testUtils';
 import { createEffectsRuntime } from './createEffectsRuntime';
 
 /** Creates two canvases that draw on fake contexts, of the size of a phone. */

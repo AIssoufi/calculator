@@ -12,15 +12,6 @@ export const EFFECTS_INTENSITIES = Object.freeze({
 });
 
 /**
- * Lowest intensity at which the dissolution of the result plays: Doux has none (reference value
- * of `sparks.js`, no token).
- */
-export const DISSOLVE_MIN_INTENSITY = 0.9;
-
-/** Media query of the system setting that asks for less motion. */
-export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-
-/**
  * Names of the CSS variables of `tokens.css` that the effects read once at start, without their
  * leading `--`: one source for the CSS and the script.
  */

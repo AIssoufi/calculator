@@ -1,7 +1,7 @@
 import { EFFECTS_INTENSITIES } from '../constants';
 import { MAX_FRAME_MS } from './constants';
 import type { CreateSparksParams, Particle, Sparks, SparksState } from './types';
-import { watchElementSize, watchReducedMotion, watchVisibility } from './utils/environment';
+import { watchElementSize, watchReducedMotion, watchVisibility } from './environment';
 import { addParticles, drawFrame } from './utils/frame';
 import { createFrameRateGovernor, isPhoneLayout } from './utils/frameRate';
 import { createDust } from './utils/particles';

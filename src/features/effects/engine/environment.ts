@@ -1,4 +1,4 @@
-import { REDUCED_MOTION_QUERY } from '../../constants';
+import { REDUCED_MOTION_QUERY } from './constants';
 
 /** What {@link watchElementSize} needs. */
 interface WatchElementSizeParams {
