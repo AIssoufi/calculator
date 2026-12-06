@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <title>Calculatrice néon, desktop</title>
 <script src="./support.js"></script>
-<link rel="stylesheet" href="/_blob/90de3f074d40d5cc17f0b1d60da03a10">
-<link rel="stylesheet" href="/_blob/1b0c4ccf6ad43c45c1f215ae82fcbfd2">
-<script src="/_blob/7637029d7ce8492bf2fd04b1047ff7e2"></script>
+<link rel="stylesheet" href="/_blob/1d06ffd2fd79ba284af4c3847d37c216">
+<link rel="stylesheet" href="/_blob/c29d3c9814a3bfc98c5658b7210d2451">
+<script src="/_blob/683b4fd8034b6e5cadc42391314a3e36"></script>
 </head>
 <body>
 <x-dc>
@@ -20,7 +20,7 @@ a{color:#9aa0c3}a:hover{color:#eef1ff}
 </helmet>
 <div id="root" class="e-root" style="position: relative; min-height: 900px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; padding: 24px 48px; font-family: Sora, system-ui, sans-serif">
   <canvas id="amb" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
-  <div aria-hidden="true" style="position: absolute; right: -24px; bottom: -110px; font-family: 'Chakra Petch', sans-serif; font-size: 420px; line-height: 1; font-weight: 500; color: transparent; -webkit-text-stroke: 1.5px #2ef2ff2e; pointer-events: none; white-space: nowrap">{{ ghost }}</div>
+  <div class="e-ghost" aria-hidden="true">{{ ghost }}</div>
 
   <header style="position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
     <div style="display: flex; align-items: center; gap: 10px">
@@ -114,7 +114,7 @@ class Component extends DCLogic {
     if (!window.Sparks) return;
     this.amb = new Sparks(document.getElementById('amb'), { respectReducedMotion: false });
     this.fx = new Sparks(document.getElementById('fx'), {});
-    this.amb.ambient(140);
+    this.amb.ambient();
   }
   rel(el) { var r = document.getElementById('root').getBoundingClientRect(), b = el.getBoundingClientRect(); return { x: b.left - r.left, y: b.top - r.top, w: b.width, h: b.height }; }
   toastMsg(t, undo) { this.setState({ toast: t, undoHist: undo || null }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null, undoHist: null }), undo ? 5000 : 2200); }
@@ -195,7 +195,7 @@ class Component extends DCLogic {
       onKey: (e) => { if (e.key === 'Enter') this.saveNote(); if (e.key === 'Escape') this.setState({ editing: null }); },
       save: () => this.saveNote(),
       pin: () => this.upd(h.id, { pinned: !h.pinned }),
-      del: () => this.setState({ hist: s.hist.filter((x) => x.id !== h.id), sel: null }) };
+      del: () => { var prev = s.hist; this.setState({ hist: s.hist.filter((x) => x.id !== h.id), sel: null }); this.toastMsg('Calcul supprimé', prev); } };
   }
   renderVals() {
     var s = this.state, shown = this.shown();
@@ -210,7 +210,7 @@ class Component extends DCLogic {
       keys: keys, display: shown, exprMain: tok.join(' '), exprOp: op,
       scrCls: 'e-screen' + (s.err ? ' is-error' : ''),
       resCls: 'e-screen__result' + (shown.length > 13 ? ' e-screen__result--md' : shown.length > 9 ? ' e-screen__result--md' : ''),
-      ghost: shown.length <= 5 ? shown : '',
+      ghost: shown !== '0' && shown.length <= 5 ? shown : '',
       showNoteChip: !!(s.just && last && !last.note), showLastNote: !!(s.just && last && last.note), lastNote: last ? last.note : '',
       addNoteLast: () => this.setState({ histOpen: true, sel: s.lastId, editing: s.lastId, draft: '' }),
       histOpen: s.histOpen, histBtnCls: 'e-iconbtn' + (s.histOpen ? ' is-active' : ''), toggleHist: () => this.setState({ histOpen: !s.histOpen }),

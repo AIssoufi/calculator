@@ -76,6 +76,7 @@ Chaque lien qui mène à un autre écran, relevé automatiquement dans les maque
 | ErrorSession (Lien de connexion expiré) | Recevoir un nouveau lien | SignInLater |
 | ErrorSession (Lien de connexion expiré) | Continuer sans compte | Mobile |
 | ErrorServer | Continuer hors ligne | Mobile |
+| ErrorServer | Réessayer | ErrorServer |
 | ErrorServer | signalez le problème sur GitHub | https://github.com/AIssoufi/calculator/issues |
 | ErrorServer | Code source sur GitHub | https://github.com/AIssoufi/calculator |
 | Error404 | Ouvrir la calculatrice | Main |
@@ -99,4 +100,4 @@ Chaque lien qui mène à un autre écran, relevé automatiquement dans les maque
 | Landscape | Historique | MobileHistory |
 | Landscape | Code source sur GitHub | https://github.com/AIssoufi/calculator |
 
-94 liens, tous vers un écran dessiné ou vers GitHub.
+95 liens, tous vers un écran dessiné ou vers GitHub.

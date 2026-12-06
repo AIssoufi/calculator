@@ -40,9 +40,11 @@ Pour le texte néon (libellé d'un opérateur, symbole du résultat), on utilise
 
 ## Typographie
 
-Trois familles servies par le site lui-même en `woff2`, limitées au sous-ensemble latin et aux graisses utilisées, avec `font-display: swap` (la Content-Security-Policy du site ne charge rien d'extérieur) : Chakra Petch pour les chiffres (allure d'écran de jeu, chiffres carrés), Sora pour l'interface, JetBrains Mono pour les expressions et les heures. Toutes les valeurs numériques s'affichent avec `font-variant-numeric: tabular-nums` pour que le résultat ne tremble pas pendant la saisie.
+Trois familles servies par le site lui-même en `woff2`, limitées au sous-ensemble latin et aux graisses utilisées, avec `font-display: swap` (la Content-Security-Policy du site ne charge rien d'extérieur) : Chakra Petch pour les chiffres (allure d'écran de jeu, chiffres carrés), Sora pour l'interface, JetBrains Mono pour les expressions et les heures. Sora et JetBrains Mono affichent leurs chiffres avec `font-variant-numeric: tabular-nums`, pour que les heures et les expressions s'alignent. Chakra Petch n'a pas de chiffres tabulaires : le résultat garde ses chiffres proportionnels, comme dans les maquettes ; il est aligné à droite, si bien que seule la partie gauche bouge pendant la saisie.
 
-Le résultat utilise `result-xl` et passe à `result-md` dès qu'il dépasse 9 caractères affichés, sur desktop comme sur mobile, puis réduit encore par paliers de 4px jusqu'à 28px plutôt que de couper le nombre. Chaque style existe aussi en variables (`--fs-<style>`, `--lh-<style>`, `--fw-<style>`).
+Le sous-ensemble des polices n'a pas l'espace fine U+202F des milliers, qu'aucune des trois familles ne dessine : le navigateur la prend dans sa police de secours, ce qui est accepté. Les symboles absents des polices (flèche ←, ⌘, ⌫) ne s'écrivent jamais en texte : ils s'affichent avec les icônes `arrow-left`, `command` et `delete`.
+
+Le résultat utilise `result-xl` et passe à `result-md` dès qu'il dépasse 9 caractères affichés (10 et plus, espaces des milliers comprises : `1 250 000` reste en `result-xl`, `12 500 000` passe en `result-md`), sur desktop comme sur mobile, puis réduit encore par paliers de 4px jusqu'à 28px plutôt que de couper le nombre. Chaque style existe aussi en variables (`--fs-<style>`, `--lh-<style>`, `--fw-<style>`).
 
 Le sous-ensemble des polices doit contenir, en plus du latin de base : l'espace fine insécable U+202F, le moins U+2212, `× ÷ ± … ’ « » ·` et les lettres accentuées du français.
 
@@ -59,7 +61,9 @@ L'échelle d'espacement tient en neuf pas, de `space-1` à `space-16` ; une vale
 | Au-delà de `bp-wide` | Desktop : panneau d'historique à côté du corps. |
 | Hauteur sous `bp-short` (500px) | Téléphone en paysage : écran à gauche, clavier à droite, sans corps. |
 
-Les tests visuels se font à 390, 768, 1280 et 1520px de large ; ils se comparent aux captures à la largeur de la capture, et vérifient seulement la mise en page aux autres largeurs.
+Derrière la calculatrice, le nombre affiché se répète en contour géant : le chiffre fantôme (`e-ghost`, fiche Ghost). Il suit le résultat, n'est jamais lu (`aria-hidden`), et disparaît sous `bp-compact`, en paysage et en contraste forcé.
+
+Les tests visuels se font à 390, 768, 1280 et 1520px de large pour la mise en page ; la comparaison au pixel se fait avec chaque capture, à la taille de la capture.
 
 ## Particules et mouvement
 
@@ -82,7 +86,7 @@ Performance : plafond `particle-max-live`, densité de pixels limitée à `parti
 
 ## Contenu et formats
 
-L'interface parle français, au vouvoiement implicite des libellés courts (« Copier le résultat », « Ajouter une note »). Les nombres s'affichent au format français : espace fine insécable U+202F pour les milliers, virgule décimale (`1 250,75`), moins U+2212 pour tout nombre négatif, saisi ou calculé. Les grands nombres gardent la précision du moteur et s'écrivent avec une virgule : `1,23456789013e+11`. Le format se fait à l'affichage seulement, dans un formateur maison sans `Intl`, partagé par l'application et le serveur. La touche décimale affiche « , » ; le clavier accepte « . » et « , ». Un toast tient sur une ligne, sans point final ; les pluriels s'accordent (« 1 place libre », « 3 places libres »).
+L'interface parle français, au vouvoiement implicite des libellés courts (« Copier le résultat », « Ajouter une note »). Les nombres s'affichent au format français : espace fine insécable U+202F pour les milliers, virgule décimale (`1 250,75`), moins U+2212 pour tout nombre négatif, saisi ou calculé, et pour un exposant négatif (`1e−7`, `−2,5e−8`). Les grands nombres gardent la précision du moteur et s'écrivent avec une virgule : `1,23456789013e+11`. Le format se fait à l'affichage seulement, dans un formateur maison sans `Intl`, partagé par l'application et le serveur. La touche décimale affiche « , » ; le clavier accepte « . » et « , ». Un toast tient sur une ligne, sans point final ; les pluriels s'accordent (« 1 place libre », « 3 places libres »).
 
 | À écrire | À éviter |
 | --- | --- |
@@ -156,7 +160,7 @@ Une page d'erreur garde la calculatrice dans le décor, garde le ton calme et do
 
 ## Iconographie
 
-Icônes Lucide, contour 1,75px, 20px dans un bouton de 44px, couleur `ink-muted` au repos et `ink` au survol. Jeu utilisé : `history` (historique), `share-2` (partager), `copy` (copier), `sticky-note` (note), `pin` (épingler), `corner-down-left` (réutiliser), `trash-2` (supprimer), `settings-2` (réglages), `user-plus` (inviter), `users` (participants), `log-in` (connexion), `mail` (lien par e-mail), `wifi-off` (connexion perdue), `signal-low` (connexion lente), `refresh-cw` (réessayer), `keyboard` (raccourcis), `x` (fermer), `search` (rechercher), et les logos officiels de GitHub, Google et Facebook, dans leurs couleurs d'origine, jamais redessinés ni recolorés en néon. Pas d'émoji dans l'interface.
+Icônes Lucide, contour `icon-stroke`, 20px dans un bouton de 44px, couleur `ink-muted` au repos et `ink` au survol. Jeu utilisé : `history` (historique), `share-2` (partager), `copy` (copier), `sticky-note` (note), `pin` (épingler), `corner-down-left` (réutiliser), `trash-2` (supprimer), `settings-2` (réglages), `user-plus` (inviter), `users` (participants), `log-in` (connexion), `mail` (lien par e-mail), `wifi-off` (connexion perdue), `signal-low` (connexion lente), `refresh-cw` (réessayer), `keyboard` (raccourcis), `x` (fermer), `search` (rechercher), et les logos officiels de GitHub, Google et Facebook, dans leurs couleurs d'origine, jamais redessinés ni recolorés en néon. Pas d'émoji dans l'interface.
 
 ## Accessibilité
 
@@ -183,4 +187,4 @@ Chaque touche est un vrai bouton dont le nom commence par son libellé (règle W
 
 ## Pour l'agent qui intègre
 
-Charger les jetons comme variables CSS (`var(--neon-cyan)`, `var(--space-3)`, `var(--glow-amber)`), reprendre les classes de `components/bundle.css` (copié dans le dépôt sous le nom `components.css`) et suivre la fiche de chaque composant. Le script des effets lit ses durées, quantités et couleurs dans les mêmes variables CSS, au démarrage. Un composant présent dans une maquette sans fiche ici se signale au designer avant d'être inventé.
+Charger les jetons comme variables CSS (`var(--neon-cyan)`, `var(--space-3)`, `var(--glow-amber)`), reprendre les classes de `components.css`, chaque fonction dans son dossier avec les seules classes qu'elle utilise et suivre la fiche de chaque composant. Le script des effets lit ses durées, quantités et couleurs dans les mêmes variables CSS, au démarrage. Un composant présent dans une maquette sans fiche ici se signale au designer avant d'être inventé.

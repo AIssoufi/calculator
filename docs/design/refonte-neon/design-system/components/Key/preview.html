@@ -20,7 +20,9 @@
 /* Étincelle : moteur de particules de référence (canvas, fusion additive).
    Couleurs, durées et quantités viennent des variables CSS des jetons (tokens.css),
    lues une fois au démarrage : une seule source pour le CSS et le script.
-   API : burst, ring, lineClear, dissolve, shards, trail, wave, ambient,
+   Les vitesses, tailles et frottements restent des constantes du moteur : ce sont des
+   réglages de rendu, pas des choix de design.
+   API : burst, ring, lineClear, dissolve, shards, trail, wave, ambient([n]),
    setIntensity(0 | 0.4 | 1), destroy(). */
 function Sparks(canvas, opts) {
   opts = opts || {};
@@ -34,7 +36,8 @@ function Sparks(canvas, opts) {
   var dpr = Math.min(window.devicePixelRatio || 1, num('particle-max-dpr', 2));
   var C = { cyan: v('neon-cyan', '#2ef2ff'), magenta: v('neon-magenta', '#ff5ad4'), amber: v('neon-amber', '#ffc83d'), ink: v('ink', '#eef1ff'), red: v('neon-red', '#ff4d5e'), lime: v('neon-lime', '#9dff4a') };
   self.colors = C;
-  self.life = { digit: num('life-digit', 520), fn: num('life-function', 420), op: num('life-operator', 700), eq: num('life-equals', 1100), dissolve: num('life-dissolve', 1200) };
+  self.life = { digit: num('life-digit', 520), fn: num('life-function', 420), op: num('life-operator', 700), eq: num('life-equals', 1100), dissolve: num('life-dissolve', 1200), shards: num('life-shards', 900), trail: num('life-trail', 500) };
+  var CLEAR_MAX = num('particle-clear-max', 420), STEP = num('sample-step', 3), ARC = num('trail-arc', 60), DELAY_DISSOLVE = num('delay-dissolve', 220), DELAY_TRAIL = num('delay-trail', 260);
   self.count = { digit: num('particle-digit', 14), fn: num('particle-function', 10), op: num('particle-operator', 26), eq: num('particle-equals', 120), error: num('particle-error', 44), trail: num('particle-trail', 28) };
   var WAVE_R = num('wave-radius', 600), WAVE_T = num('dur-wave', 900), SWEEP_T = num('dur-sweep', 320);
   var dustCount = 0;
@@ -59,7 +62,9 @@ function Sparks(canvas, opts) {
   function n(c) { return Math.round(c * self.intensity); }
   function pick(a) { return a[(Math.random() * a.length) | 0]; }
 
+  /* Sans argument : particle-ambient, ou particle-ambient-mobile sous bp-compact. */
   self.ambient = function (count) {
+    if (count == null) count = self.w < num('bp-compact', 600) ? num('particle-ambient-mobile', 60) : num('particle-ambient', 140);
     dustCount = count; dust = [];
     if (!self.intensity) return;
     for (var i = 0; i < count; i++) dust.push({ x: Math.random() * self.w, y: Math.random() * self.h, vx: (Math.random() - .5) * .15, vy: (Math.random() - .5) * .15 - .05, r: Math.random() * 1.4 + .3, a: Math.random() * .5 + .15, c: pick([C.cyan, C.magenta, C.ink, C.ink, C.amber]) });
@@ -96,16 +101,16 @@ function Sparks(canvas, opts) {
     var o = off.getContext('2d'); o.font = font; o.fillStyle = '#fff'; o.textAlign = 'right'; o.textBaseline = 'alphabetic';
     o.fillText(text, off.width, off.height * .82);
     var d = o.getImageData(0, 0, off.width, off.height).data, pts = [];
-    for (var y = 0; y < off.height; y += 3) for (var x = 0; x < off.width; x += 3) if (d[(y * off.width + x) * 4 + 3] > 128) pts.push([x, y]);
-    var step = Math.max(1, Math.ceil(pts.length / 420));
-    for (var i = 0; i < pts.length; i += step) add({ x: rect.x + pts[i][0], y: rect.y + pts[i][1], vx: (Math.random() - .5) * .8, vy: -Math.random() * .6, g: .06, life: self.life.dissolve * (.6 + Math.random() * .4), t: 0, r: 1.3, c: color || C.ink, drag: .985, delay: (pts[i][0] / off.width) * 220 });
+    for (var y = 0; y < off.height; y += STEP) for (var x = 0; x < off.width; x += STEP) if (d[(y * off.width + x) * 4 + 3] > 128) pts.push([x, y]);
+    var step = Math.max(1, Math.ceil(pts.length / CLEAR_MAX));
+    for (var i = 0; i < pts.length; i += step) add({ x: rect.x + pts[i][0], y: rect.y + pts[i][1], vx: (Math.random() - .5) * .8, vy: -Math.random() * .6, g: .06, life: self.life.dissolve * (.6 + Math.random() * .4), t: 0, r: 1.3, c: color || C.ink, drag: .985, delay: (pts[i][0] / off.width) * DELAY_DISSOLVE });
     kick();
   };
-  self.shards = function (x, y) { self.burst(x, y, { count: self.count.error, colors: [C.red, C.red, C.ink], speed: 4.5, gravity: .14, life: 900, size: 2.2, streak: true }); };
+  self.shards = function (x, y) { self.burst(x, y, { count: self.count.error, colors: [C.red, C.red, C.ink], speed: 4.5, gravity: .14, life: self.life.shards, size: 2.2, streak: true }); };
   self.trail = function (x1, y1, x2, y2, color) {
     if (!self.intensity) return;
     var steps = n(self.count.trail);
-    for (var i = 0; i < steps; i++) { var k = i / steps; add({ x: x1 + (x2 - x1) * k, y: y1 + (y2 - y1) * k - Math.sin(k * Math.PI) * 60, vx: 0, vy: 0, g: 0, life: 500, t: 0, delay: k * 260, r: 2.2 - k, c: color || C.amber, drag: 1 }); }
+    for (var i = 0; i < steps; i++) { var k = i / steps; add({ x: x1 + (x2 - x1) * k, y: y1 + (y2 - y1) * k - Math.sin(k * Math.PI) * ARC, vx: 0, vy: 0, g: 0, life: self.life.trail, t: 0, delay: k * DELAY_TRAIL, r: 2.2 - k, c: color || C.amber, drag: 1 }); }
     kick();
   };
 
