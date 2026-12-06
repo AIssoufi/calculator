@@ -1,0 +1,4 @@
+/* A legacy file already rewritten on the tokens: the legacy list must drop it. */
+.cleaned {
+  color: var(--ink);
+}

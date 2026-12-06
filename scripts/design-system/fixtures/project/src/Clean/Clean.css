@@ -1,0 +1,15 @@
+/* Every value from a token, or one of the exceptions of the design system. */
+.clean {
+  border: 1px solid var(--line);
+  color: var(--neon-cyan);
+  min-height: 100dvh;
+  outline-offset: 2px;
+  padding: var(--space-3);
+  width: 50%;
+}
+
+@media (max-width: 600px) {
+  .clean {
+    padding: 0;
+  }
+}
