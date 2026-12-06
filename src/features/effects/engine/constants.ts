@@ -1,14 +1,15 @@
 // Settings of the rendering of the particles: speeds, sizes, frictions and shares of randomness.
 // They are reference values of `docs/design/refonte-neon/effets/sparks.js`, with no token: the
 // designer keeps them in the module of the effects, as rendering settings rather than choices of
-// design (journal J4 of ECARTS.md). Speeds are in CSS pixels per frame of 60 Hz, frictions are the
-// share of the speed kept per frame.
+// design (journal J4 of ECARTS.md). Only `FRAME_RATE`, which measures the device, is new to the
+// port (journal J57). Speeds are in CSS pixels per frame of 60 Hz, frictions are the share of the
+// speed kept per frame.
 
 /** Duration of a frame at 60 Hz, in milliseconds: the unit of the speeds. */
 export const REFERENCE_FRAME_MS = 1000 / 60;
 
-/** Longest time a frame may advance the particles, so that a stalled tab does not make them jump. */
-export const MAX_FRAME_MS = 2 * REFERENCE_FRAME_MS;
+/** Longest time one frame advances the particles, so that a stalled tab does not make them jump. */
+export const MAX_FRAME_MS = 32;
 
 /** Lowest intensity at which the dissolution of the result plays: Doux has none. */
 export const DISSOLVE_MIN_INTENSITY = 0.9;
@@ -125,8 +126,9 @@ export const DOT = Object.freeze({
 });
 
 /**
- * The frame rate of the dust: it drops to 30 frames a second when the device cannot hold 60, as
- * measured over a window of frames (design system README, « Performance »).
+ * The frame rate of the dust: it drops to 30 frames a second when the device cannot hold 60
+ * (design system README, « Performance »). `sparks.js` has no such measure: the port averages the
+ * first 60 frames and calls a device slow under 50 a second, values new to it (journal J57).
  */
 export const FRAME_RATE = Object.freeze({
   sampleSize: 60,
