@@ -1,22 +1,104 @@
-:root {
-  /* Room for the vertical copyright on the right edge of the page, kept on both sides so the
-     calculator stays centered. */
-  --copyright-gutter: 2.5rem;
-  /* 300px, or the width of the screen less the copyright gutters on a narrower phone. */
-  --calculator-width: min(300px, calc(100vw - 2 * var(--copyright-gutter)));
+/* The body of the calculator, copied from docs/design/refonte-neon/design-system/components.css
+   with its names and values (journal J3). */
+.e-calc {
+  box-sizing: border-box;
+  width: var(--calc-width);
+  padding: var(--space-6);
+  background: var(--bg-100);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-body);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
-/* The black of the key labels and of the shadow, which the page gave before it took the light ink
-   of the neon design: the neon keys of T2 replace these styles. */
-.main_wrapper {
-  border-radius: 10px;
-  box-shadow: 0px 0px 20px 0px;
-  color: #000;
-  display: grid;
-  grid-auto-flow: row;
-  /* A single column that a long number on the screen cannot widen. */
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 80px auto;
-  overflow: hidden;
-  width: var(--calculator-width);
+/* The widths of the design system README (« Largeurs d'écran »). Tablet and desktop: the body,
+   centered while the history panel does not exist (T4), above the ghost digit. */
+.calculator {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) 0;
+}
+
+/* Mobile: no body, the keys on the background, and the screen without its frame taking the
+   height left above them, unless it shows an error. display-min holds on desktop and tablet only
+   (question Q30): on a phone the screen keeps the height of its tallest content, a line of
+   expression above a result in result-xl, so that the keys fit on short phones (journal J39) and
+   stay still while a calculation is typed (journal J45). */
+@media (max-width: 600px) {
+  .calculator {
+    align-items: stretch;
+    padding: 0;
+  }
+
+  .calculator .e-calc {
+    flex: 1;
+    width: 100%;
+    padding: 0;
+    gap: 0;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .calculator .e-screen {
+    flex: 1 0 auto;
+    min-height: calc(var(--lh-expr) + var(--space-1) + var(--lh-result-xl) + var(--space-2));
+    margin: var(--space-2) 0 var(--space-4);
+    padding: 0 var(--space-2) var(--space-2);
+  }
+
+  .calculator .e-screen:not(.is-error) {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+/* Phone in landscape: no body, the screen on the left between the header and the footer, without
+   minimum height (question Q30), the keys on the right over the whole height, as wide as those of
+   the body (question Q29). The main landmark and the body share the grid of the page (App.css),
+   its columns and rows, with subgrid. The keys keep their mobile height. */
+@media (max-height: 500px) {
+  .calculator {
+    grid-area: 1 / 1 / -1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    padding: 0;
+  }
+
+  .calculator .e-calc {
+    grid-area: 1 / 1 / -1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    width: auto;
+    padding: 0;
+    gap: normal;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .calculator .e-screen {
+    grid-area: 2 / 1;
+    min-height: 0;
+    padding: 0 var(--space-2) var(--space-2);
+  }
+
+  .calculator .e-screen:not(.is-error) {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .calculator .e-keys {
+    grid-area: 1 / 2 / -1 / 3;
+    align-content: center;
+  }
+
+  .calculator .e-key {
+    height: var(--key-size-mobile);
+  }
 }

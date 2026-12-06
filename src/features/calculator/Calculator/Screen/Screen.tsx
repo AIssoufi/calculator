@@ -1,25 +1,46 @@
+import type { CSSProperties } from 'react';
+
 import { useAppSelector } from '../../../../app/hooks';
+import { selectDisplayValue, selectExpression, selectHasError } from '../../calculatorSlice';
+import { getExpressionText } from '../../expression';
+import { formatFrenchNumber } from '../../format';
+import { EXPRESSION_TEXT_CLASS, RESULT_WIDTH_PROPERTY } from './constants';
+import { estimateResultWidth, getResultClassName, getScreenClassName } from './utils';
 import './Screen.css';
 
-import { selectDisplayValue } from '../../calculatorSlice';
-import { getTextLengthStyle } from './utils';
-
 /**
- * Renders the screen of the calculator: the entry, the running total, the result or an error
- * message, in a font that shrinks to fit a long number, plus a large faded copy in the background.
- * The text is a polite live region, so screen readers announce each change; the copy is hidden
- * from them.
- * Must be rendered inside a react-redux `<Provider>`.
+ * Renders the screen of the calculator (`Display` guideline of the design system): the expression
+ * above, its pending operator in magenta until `=`, and the result in French below it, which steps
+ * its size down rather than being cut. Only the result is a polite live region, so screen readers
+ * announce each new result but not the expression. During an error, the screen turns red. Must be
+ * rendered inside a react-redux `<Provider>`.
  */
 export function Screen() {
-  const result = useAppSelector(selectDisplayValue);
+  const displayValue = useAppSelector(selectDisplayValue);
+  const expression = useAppSelector(selectExpression);
+  const hasError = useAppSelector(selectHasError);
+  const { settled, pendingOperator } = getExpressionText(expression);
+  const hasPendingOperator = pendingOperator !== '';
+  const hasExpression = settled !== '' || hasPendingOperator;
+  const result = formatFrenchNumber(displayValue);
+  const resultStyle = { [RESULT_WIDTH_PROPERTY]: estimateResultWidth(result) } as CSSProperties;
 
   return (
-    <div className="screen_wrapper">
-      <div className="result" role="status" style={getTextLengthStyle(result)}>
-        {result}
+    <div className={getScreenClassName(hasError)}>
+      <div className="e-screen__expr">
+        {hasExpression && (
+          <span className={EXPRESSION_TEXT_CLASS}>
+            {settled}
+            {hasPendingOperator && (
+              <>
+                {' '}
+                <span className="op">{pendingOperator}</span>
+              </>
+            )}
+          </span>
+        )}
       </div>
-      <div id="result" aria-hidden="true">
+      <div className={getResultClassName(result)} role="status" style={resultStyle}>
         {result}
       </div>
     </div>

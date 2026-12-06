@@ -1,11 +1,11 @@
 import {
   ALLOWED_PIXEL_SIZES,
-  ALLOWED_PROPERTY_VALUES,
+  CONTAINER_UNITS,
   DURATION_UNITS,
   PIXEL_UNIT,
   REASONS,
   VIEWPORT_UNITS,
-  WHOLE_VIEWPORT
+  WHOLE_AMOUNT
 } from '../rules.mjs';
 import {
   COLOR_FUNCTION_PATTERN,
@@ -24,16 +24,17 @@ import { sortByIndex } from './positions.mjs';
 
 /**
  * Tells whether a dimension is one of those the design system allows by hand: zero, a hairline or
- * a ring of 1px or 2px, or the whole viewport.
+ * a ring of 1px or 2px, or the whole viewport or query container.
  *
  * @param {{ number: number, unit: string }} params - Value and lower-case unit of the dimension.
  */
 const isAllowedDimension = ({ number, unit }) => {
   const isZero = number === 0;
   const isAllowedPixelSize = unit === PIXEL_UNIT && ALLOWED_PIXEL_SIZES.includes(Math.abs(number));
-  const isWholeViewport = VIEWPORT_UNITS.includes(unit) && number === WHOLE_VIEWPORT;
+  const isWholeUnit = VIEWPORT_UNITS.includes(unit) || CONTAINER_UNITS.includes(unit);
+  const isWhole = isWholeUnit && number === WHOLE_AMOUNT;
 
-  return isZero || isAllowedPixelSize || isWholeViewport;
+  return isZero || isAllowedPixelSize || isWhole;
 };
 
 /**
@@ -67,32 +68,26 @@ export const findHardCodedColors = text => {
 
 /**
  * Finds the values written by hand in a CSS value: colors, lengths and durations, but for those
- * the design system allows (0, 1px, 2px, 100 of a viewport unit, and the values of
- * `ALLOWED_PROPERTY_VALUES` in their property). The text is expected without its comments, strings
- * and URLs, which `maskCss` blanks out.
+ * the design system allows (0, 1px, 2px and 100 of a viewport or query container unit). The text
+ * is expected without its comments, strings and URLs, which `maskCss` blanks out.
  *
- * @param {{ value: string, property?: string }} params - The value, and its property, which some
- * allowed values depend on; a missing or non-string property allows none of them.
+ * @param {{ value: string }} params - The value.
  * @returns {HardCodedValue[]} The values found, sorted by position.
  * @example
- * findHardCodedValues({ value: 'var(--space-2) 12px 1px', property: 'padding' });
+ * findHardCodedValues({ value: 'var(--space-2) 12px 1px' });
  * // [{ index: 15, text: '12px', reason: REASONS.length }]
  */
-export const findHardCodedValues = ({ value, property }) => {
+export const findHardCodedValues = ({ value }) => {
   if (typeof value !== 'string') {
     return [];
   }
 
-  const propertyName = typeof property === 'string' ? property.trim().toLowerCase() : '';
-  const allowedValues = ALLOWED_PROPERTY_VALUES[propertyName] ?? [];
   const dimensions = [...value.matchAll(DIMENSION_PATTERN)]
     .filter(match => {
       const number = Number(match[1]);
       const unit = match[2].toLowerCase();
-      const isAllowedForProperty = allowedValues.includes(match[0].toLowerCase());
-      const isAllowed = isAllowedDimension({ number, unit }) || isAllowedForProperty;
 
-      return !isAllowed;
+      return !isAllowedDimension({ number, unit });
     })
     .map(match => ({
       index: match.index,

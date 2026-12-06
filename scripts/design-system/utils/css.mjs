@@ -95,11 +95,10 @@ const findInStatement = ({ statement, breakpoints }) => {
     return [];
   }
 
-  const property = text.slice(0, separatorIndex);
   const value = text.slice(separatorIndex + DECLARATION_SEPARATOR.length);
   const valueStart = start + separatorIndex + DECLARATION_SEPARATOR.length;
 
-  return offsetValues({ values: findHardCodedValues({ value, property }), offset: valueStart });
+  return offsetValues({ values: findHardCodedValues({ value }), offset: valueStart });
 };
 
 /**

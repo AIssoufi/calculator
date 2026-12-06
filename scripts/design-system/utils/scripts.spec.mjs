@@ -53,9 +53,9 @@ describe('findHardCodedValuesInScript', () => {
     assert.deepEqual(findTexts({ source }), ['10px', '2rem', 'red', '8']);
   });
 
-  it('allows the tokens and the exceptions of the design system', () => {
+  it('allows the tokens and the hairlines of the design system', () => {
     const source =
-      "const a = <p style={{ color: 'var(--neon-cyan)', border: '1px solid var(--line)', maxHeight: '85vh' }} />;";
+      "const a = <p style={{ color: 'var(--neon-cyan)', border: '1px solid var(--line)' }} />;";
 
     assert.deepEqual(findTexts({ source }), []);
   });

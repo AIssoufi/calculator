@@ -1,7 +1,7 @@
 // Reads the values written by hand in the style values of a script: the static texts of one
 // property, and the lists of declarations that a script writes as a whole.
 import { REASONS, UNITLESS_PROPERTIES } from '../rules.mjs';
-import { CUSTOM_PROPERTY_PREFIX, UPPER_CASE_PATTERN } from './constants.mjs';
+import { CUSTOM_PROPERTY_PREFIX } from './constants.mjs';
 import { findHardCodedValuesInCss } from './css.mjs';
 import { offsetValues } from './positions.mjs';
 import { collectNonZeroNumbers, collectStaticTexts } from './script-nodes.mjs';
@@ -10,18 +10,6 @@ import { findHardCodedValues } from './values.mjs';
 /**
  * @typedef {import('./values.mjs').HardCodedValue} HardCodedValue
  */
-
-/**
- * Writes a property of a React or DOM style object as CSS does, `backgroundColor` as
- * `background-color`; a custom property keeps its name.
- *
- * @param {string} name - Name of the property.
- * @returns {string} Its CSS name.
- */
-export const toCssPropertyName = name =>
-  name.startsWith(CUSTOM_PROPERTY_PREFIX)
-    ? name
-    : name.replace(UPPER_CASE_PATTERN, letter => `-${letter.toLowerCase()}`);
 
 /**
  * Finds values in the static texts of an expression, with their position in the file.
@@ -43,7 +31,6 @@ export const findInStaticTexts = ({ node, sourceFile, find }) =>
  * @returns {HardCodedValue[]} The values found, and the numbers that React writes in px.
  */
 export const findInStyleValue = ({ node, property, sourceFile }) => {
-  const cssProperty = toCssPropertyName(property);
   const isLengthProperty =
     property !== '' &&
     !property.startsWith(CUSTOM_PROPERTY_PREFIX) &&
@@ -51,7 +38,7 @@ export const findInStyleValue = ({ node, property, sourceFile }) => {
   const fromTexts = findInStaticTexts({
     node,
     sourceFile,
-    find: text => findHardCodedValues({ value: text, property: cssProperty })
+    find: text => findHardCodedValues({ value: text })
   });
   const fromNumbers = isLengthProperty
     ? collectNonZeroNumbers(node).map(number => ({

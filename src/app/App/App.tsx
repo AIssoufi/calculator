@@ -1,13 +1,18 @@
 import Calculator from '../../features/calculator/Calculator';
+import { Footer } from './Footer';
+import { Header } from './Header';
 import './App.css';
 
 /**
- * Renders the app: the calculator, centered in a page that never scrolls. Must be rendered inside a
+ * Renders the page: the header, the calculator and the footer, in the layout of the width and
+ * height of the screen (design system README, « Largeurs d'écran »). Must be rendered inside a
  * react-redux `<Provider>`.
  */
 const App = () => (
-  <div className="app_container">
+  <div className="app">
+    <Header />
     <Calculator />
+    <Footer />
   </div>
 );
 

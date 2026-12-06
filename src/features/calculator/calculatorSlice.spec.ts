@@ -10,18 +10,48 @@ import calculatorReducer, {
   pressOperator,
   pressPercent,
   pressToggleSign,
+  selectArmedOperator,
   selectCanClearEntry,
-  selectDisplayValue
+  selectDisplayValue,
+  selectExpression,
+  selectHasError
 } from './calculatorSlice';
-import { ERROR_MESSAGE, INITIAL_STATE, OPERATORS } from './constants';
+import { EMPTY_EXPRESSION, ERROR_MESSAGE, INITIAL_STATE, OPERATORS } from './constants';
+import { formatTerms } from './expression';
 
 const reduce = (actions: AnyAction[]) => ({
   calculator: actions.reduce(calculatorReducer, calculatorSlice.getInitialState())
 });
 
 describe('calculatorSlice', () => {
-  it('starts with the initial state of the engine', () => {
-    expect(calculatorSlice.getInitialState()).toEqual(INITIAL_STATE);
+  it('starts with the initial state of the engine and an empty expression', () => {
+    expect(calculatorSlice.getInitialState()).toEqual({
+      engine: INITIAL_STATE,
+      expression: EMPTY_EXPRESSION
+    });
+  });
+
+  it.each([
+    [[pressDigit('4'), pressDigit('8'), pressOperator(OPERATORS.MULTIPLY)], '48 ×'],
+    [
+      [
+        pressDigit('4'),
+        pressDigit('8'),
+        pressOperator(OPERATORS.MULTIPLY),
+        pressDigit('3'),
+        pressOperator(OPERATORS.ADD),
+        pressDigit('1'),
+        pressDigit('2'),
+        pressEquals()
+      ],
+      '48 × 3 + 12 ='
+    ],
+    [[pressDigit('5'), pressPercent(), pressOperator(OPERATORS.ADD)], '5 % +'],
+    [[pressDigit('5'), pressDecimalPoint(), pressOperator(OPERATORS.ADD)], '5, +'],
+    [[pressDigit('2'), pressOperator(OPERATORS.ADD), pressDigit('3'), pressClearEntry()], '2 +'],
+    [[pressDigit('2'), pressOperator(OPERATORS.ADD), pressAllClear()], '']
+  ])('follows the key presses with the expression (case %#)', (actions, expected) => {
+    expect(formatTerms(selectExpression(reduce(actions)).terms)).toBe(expected);
   });
 
   it.each([
@@ -57,6 +87,51 @@ describe('calculatorSlice', () => {
   });
 
   it.each([
+    [[], false],
+    [[pressDigit('6'), pressOperator(OPERATORS.DIVIDE), pressDigit('0'), pressEquals()], true],
+    [
+      [
+        pressDigit('6'),
+        pressOperator(OPERATORS.DIVIDE),
+        pressDigit('0'),
+        pressEquals(),
+        pressDigit('1')
+      ],
+      false
+    ]
+  ])('selects whether the screen shows an error (case %#)', (actions, expected) => {
+    expect(selectHasError(reduce(actions))).toBe(expected);
+  });
+
+  it.each([
+    [[], null],
+    [[pressDigit('2'), pressOperator(OPERATORS.ADD)], OPERATORS.ADD],
+    // The last operator pressed replaces the pending one, and is the one armed.
+    [
+      [pressDigit('2'), pressOperator(OPERATORS.ADD), pressOperator(OPERATORS.MULTIPLY)],
+      OPERATORS.MULTIPLY
+    ],
+    [[pressDigit('2'), pressOperator(OPERATORS.ADD), pressDigit('3')], null],
+    [[pressDigit('2'), pressOperator(OPERATORS.ADD), pressDigit('3'), pressEquals()], null],
+    [
+      [pressDigit('2'), pressOperator(OPERATORS.ADD), pressDigit('3'), pressClearEntry()],
+      OPERATORS.ADD
+    ],
+    [[pressDigit('2'), pressOperator(OPERATORS.ADD), pressAllClear()], null],
+    [
+      [
+        pressDigit('6'),
+        pressOperator(OPERATORS.DIVIDE),
+        pressDigit('0'),
+        pressOperator(OPERATORS.ADD)
+      ],
+      null
+    ]
+  ])('selects the armed operator (case %#)', (actions, expected) => {
+    expect(selectArmedOperator(reduce(actions))).toBe(expected);
+  });
+
+  it.each([
     pressDigit('x'),
     // @ts-expect-error -- an action with no digit can still be dispatched at run time
     pressDigit(),
@@ -65,6 +140,20 @@ describe('calculatorSlice', () => {
     // @ts-expect-error -- an action with no operator can still be dispatched at run time
     pressOperator()
   ])('ignores the invalid key press %j', action => {
-    expect(calculatorReducer(INITIAL_STATE, action)).toBe(INITIAL_STATE);
+    const state = calculatorSlice.getInitialState();
+
+    expect(calculatorReducer(state, action)).toBe(state);
+  });
+
+  it('leaves the whole state as it is for a key the engine ignores', () => {
+    const { calculator: state } = reduce([
+      pressDigit('6'),
+      pressOperator(OPERATORS.DIVIDE),
+      pressDigit('0'),
+      pressEquals()
+    ]);
+
+    expect(calculatorReducer(state, pressOperator(OPERATORS.ADD))).toBe(state);
+    expect(calculatorReducer(state, pressToggleSign())).toBe(state);
   });
 });

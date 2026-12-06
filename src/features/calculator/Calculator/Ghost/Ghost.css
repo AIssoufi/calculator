@@ -1,0 +1,39 @@
+/* A layer over the whole page that clips the ghost digit at its edges, so that the page itself
+   never clips its content, at 200 % zoom too. */
+.ghost {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-ambient);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The ghost digit of the design system, copied from
+   docs/design/refonte-neon/design-system/components.css with its names and values (journal J3). */
+.e-ghost {
+  position: absolute;
+  z-index: var(--z-ambient);
+  right: calc(-1 * var(--space-6));
+  bottom: calc(-1 * var(--ghost-sink));
+  font-family: var(--font-display);
+  font-size: var(--ghost-size);
+  line-height: 1;
+  font-weight: var(--fw-result-xl);
+  color: transparent;
+  -webkit-text-stroke: var(--ghost-stroke) var(--ghost-ink);
+  pointer-events: none;
+  white-space: nowrap;
+  user-select: none;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .e-ghost {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .e-ghost {
+    display: none;
+  }
+}

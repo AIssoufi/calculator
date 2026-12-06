@@ -58,9 +58,9 @@ export const EXTRA_LAYOUT_FEATURES = Object.freeze(['tnum']);
 
 /**
  * The three families of the design system and the weights that its typography tokens use (`type`
- * group of `tokens.json`): Chakra Petch 400 and 500 for the figures, Sora 400 to 600 for the
- * interface, JetBrains Mono 400 for the expressions. Chakra Petch has a static file per weight;
- * Sora and JetBrains Mono are variable fonts, limited here to the weights in use.
+ * group of `tokens.json`): Chakra Petch 400 and 500 for the figures and 600 for the logo, Sora 400
+ * to 600 for the interface, JetBrains Mono 400 for the expressions. Chakra Petch has a static file
+ * per weight; Sora and JetBrains Mono are variable fonts, limited here to the weights in use.
  *
  * @type {readonly FontFamily[]}
  */
@@ -87,6 +87,14 @@ export const FONT_FAMILIES = Object.freeze([
         source: {
           path: 'ofl/chakrapetch/ChakraPetch-Medium.ttf',
           sha256: 'd480f4f97405fac3600652e2e14fd0b14339031c0af4da11582994878f04d919'
+        }
+      },
+      {
+        output: 'chakra-petch-600.woff2',
+        weight: '600',
+        source: {
+          path: 'ofl/chakrapetch/ChakraPetch-SemiBold.ttf',
+          sha256: '45264de3204ddbd5fb3e14a2402acd5c630d16650ae5fc221d2c52da46a6734b'
         }
       }
     ]

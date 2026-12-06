@@ -30,11 +30,14 @@ export const VIEWPORT_UNITS = Object.freeze(
   ['vw', 'vh', 'vi', 'vb', 'vmin', 'vmax', 'svw', 'svh', 'lvw', 'lvh', 'dvw', 'dvh']
 );
 
+/** Units relative to the query container, of which 100 is the whole of its content box. */
+export const CONTAINER_UNITS = Object.freeze(['cqw', 'cqh', 'cqi', 'cqb', 'cqmin', 'cqmax']);
+
 /**
- * The whole viewport in a viewport unit, such as `100dvh`, which works as a percentage: allowed
- * like them (journal J29).
+ * The whole viewport or query container in one of their units, such as `100dvh` or `100cqi`, which
+ * works as a percentage: allowed like them (journal J29).
  */
-export const WHOLE_VIEWPORT = 100;
+export const WHOLE_AMOUNT = 100;
 
 /**
  * Hairlines of 1px, and rings and offsets of 2px, which the README allows by hand. They are
@@ -45,12 +48,6 @@ export const ALLOWED_PIXEL_SIZES = Object.freeze([1, 2]);
 
 /** The unit of {@link ALLOWED_PIXEL_SIZES}. */
 export const PIXEL_UNIT = 'px';
-
-/**
- * Values that the design system writes by hand without a token, allowed in one property each
- * (journal J2): the sheet takes 85 % of the height of the screen.
- */
-export const ALLOWED_PROPERTY_VALUES = Object.freeze({ 'max-height': ['85vh'] });
 
 /** Functions that write a color by hand; `color-mix()` is not one, since it mixes tokens. */
 export const COLOR_FUNCTIONS = Object.freeze(

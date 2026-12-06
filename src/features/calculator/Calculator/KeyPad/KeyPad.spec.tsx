@@ -2,15 +2,52 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 
-import { selectDisplayValue } from '../../calculatorSlice';
 import { setupStore } from '../../../../app/store';
+import { selectDisplayValue } from '../../calculatorSlice';
 import { KeyPad } from './KeyPad';
 
-const KEYPAD_SELECTOR = '.keyPad_wrapper';
-const PAD_SELECTORS = ['.function_container', '.numeric_container', '.operator_container'];
+/** Accessible names of the keys in reading order, which is also the order of Tab. */
+const KEY_NAMES = [
+  'AC, tout effacer',
+  'Changer de signe',
+  'Pourcentage',
+  'Diviser',
+  '7',
+  '8',
+  '9',
+  'Multiplier',
+  '4',
+  '5',
+  '6',
+  'Moins',
+  '1',
+  '2',
+  '3',
+  'Plus',
+  '0',
+  'Virgule',
+  'Égal'
+];
 
-/** Keys of the keypad: 3 function keys, 10 digits and the point, 4 operators and `=`. */
-const KEY_COUNT = 19;
+/** Labels of the keys in reading order. */
+const KEY_LABELS = [
+  'AC',
+  '±',
+  '%',
+  '÷',
+  '7',
+  '8',
+  '9',
+  '×',
+  '4',
+  '5',
+  '6',
+  '−',
+  '1',
+  '2',
+  '3',
+  '+'
+];
 
 const renderKeyPad = () => {
   const store = setupStore();
@@ -22,33 +59,94 @@ const renderKeyPad = () => {
   return { container, store, user: userEvent.setup() };
 };
 
+const getKey = (name: string) => screen.getByRole('button', { name });
+
 describe('KeyPad', () => {
-  it('renders the function, digit and operator pads, in that order, inside the keypad', () => {
-    const { container } = renderKeyPad();
-    const keyPad = container.querySelector(KEYPAD_SELECTOR);
-    const padClasses = Array.from(keyPad?.children ?? [], pad => `.${pad.className}`);
-
-    expect(padClasses).toEqual(PAD_SELECTORS);
-  });
-
-  it('renders every key of the calculator, from AC to =', () => {
+  it('renders the 19 keys in reading order, with their names and labels', () => {
     renderKeyPad();
-    const labels = screen.getAllByRole('button').map(key => key.textContent);
+    const keys = screen.getAllByRole('button');
 
-    expect(labels).toHaveLength(KEY_COUNT);
-    expect(labels[0]).toBe('AC');
-    expect(labels.at(-1)).toBe('=');
+    expect(keys.map(key => key.getAttribute('aria-label') ?? key.textContent)).toEqual(KEY_NAMES);
+    expect(keys.map(key => key.textContent)).toEqual([...KEY_LABELS, '0', ',', '=']);
   });
 
-  it('computes with the keys of its three pads together', async () => {
+  it('renders the keys as the children of one grid', () => {
+    const { container } = renderKeyPad();
+    const grid = container.querySelector('.e-keys');
+
+    expect(grid?.children).toHaveLength(KEY_NAMES.length);
+  });
+
+  it.each([
+    ['AC, tout effacer', 'e-key e-key--fn'],
+    ['Changer de signe', 'e-key e-key--fn'],
+    ['Diviser', 'e-key e-key--op'],
+    ['7', 'e-key e-key--digit'],
+    ['0', 'e-key e-key--digit e-key--wide'],
+    ['Virgule', 'e-key e-key--digit'],
+    ['Égal', 'e-key e-key--eq']
+  ])('gives the key %j the classes %j', (name, classes) => {
+    renderKeyPad();
+
+    expect(getKey(name)).toHaveClass(classes, { exact: true });
+  });
+
+  it('turns AC into C after a digit, and C back into AC once the entry is cleared', async () => {
+    const { user } = renderKeyPad();
+
+    await user.click(getKey('7'));
+
+    expect(getKey('C, effacer la saisie')).toHaveTextContent(/^C$/);
+
+    await user.click(getKey('C, effacer la saisie'));
+
+    expect(getKey('AC, tout effacer')).toHaveTextContent(/^AC$/);
+  });
+
+  it('arms the pending operator until its operand is typed', async () => {
+    const { user } = renderKeyPad();
+
+    await user.click(getKey('2'));
+    await user.click(getKey('Plus'));
+
+    expect(getKey('Plus')).toHaveClass('is-armed');
+    expect(getKey('Moins')).not.toHaveClass('is-armed');
+
+    await user.click(getKey('Moins'));
+
+    expect(getKey('Moins')).toHaveClass('is-armed');
+    expect(getKey('Plus')).not.toHaveClass('is-armed');
+
+    await user.click(getKey('3'));
+
+    expect(getKey('Moins')).not.toHaveClass('is-armed');
+  });
+
+  it('computes with the keys of every family', async () => {
     const { store, user } = renderKeyPad();
 
-    await user.click(screen.getByRole('button', { name: '7' }));
-    await user.click(screen.getByRole('button', { name: '+' }));
-    await user.click(screen.getByRole('button', { name: '5' }));
-    await user.click(screen.getByRole('button', { name: '%' }));
-    await user.click(screen.getByRole('button', { name: '=' }));
+    for (const name of ['7', 'Plus', '5', 'Pourcentage', 'Égal']) {
+      await user.click(getKey(name));
+    }
 
     expect(selectDisplayValue(store.getState())).toBe('7.35');
+  });
+
+  it('types the decimal point with the comma key', async () => {
+    const { store, user } = renderKeyPad();
+
+    for (const name of ['1', 'Virgule', '5']) {
+      await user.click(getKey(name));
+    }
+
+    expect(selectDisplayValue(store.getState())).toBe('1.5');
+  });
+
+  it('ignores a tenth digit', async () => {
+    const { store, user } = renderKeyPad();
+
+    await user.keyboard('1234567890');
+
+    expect(selectDisplayValue(store.getState())).toBe('123456789');
   });
 });

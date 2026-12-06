@@ -28,7 +28,7 @@ It refuses each color, length or duration written by hand, with its file and lin
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `0`, `1px`, `2px`                           | The hairlines and focus rings of the design system (J28 of [`ECARTS.md`](design/refonte-neon/ECARTS.md)) |
 | `100vh`, `100dvh` and other whole viewports | A whole screen, like a percentage (J29)                                                                  |
-| `85vh` in `max-height`                      | The height of a sheet (J2)                                                                               |
+| `100cqi` and other whole query containers   | A whole container, like a percentage (J35)                                                               |
 | A unitless number                           | A `line-height`, a `z-index` or a factor                                                                 |
 | A breakpoint token's value in a media query | A query cannot read a variable (J1)                                                                      |
 
@@ -36,13 +36,13 @@ It refuses each color, length or duration written by hand, with its file and lin
 
 ## Fonts
 
-| Family         | Weights                       | Use                           |
-| -------------- | ----------------------------- | ----------------------------- |
-| Chakra Petch   | 400, 500                      | The digits of the display     |
-| Sora           | 400 to 600, one variable file | The interface                 |
-| JetBrains Mono | 400                           | The expressions and the times |
+| Family         | Weights                       | Use                                 |
+| -------------- | ----------------------------- | ----------------------------------- |
+| Chakra Petch   | 400, 500, 600                 | The digits of the display, the logo |
+| Sora           | 400 to 600, one variable file | The interface                       |
+| JetBrains Mono | 400                           | The expressions and the times       |
 
-The four `woff2` files of [`public/fonts/`](../public/fonts/) weigh 48,276 bytes, for a budget of 100,000. Each family ships its SIL Open Font License, `OFL.txt`.
+The five `woff2` files of [`public/fonts/`](../public/fonts/) weigh 55,260 bytes, for a budget of 100,000. Each family ships its SIL Open Font License, `OFL.txt`.
 
 [`subset-fonts.mjs`](../scripts/fonts/subset-fonts.mjs) cuts them:
 

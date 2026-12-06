@@ -1,22 +1,23 @@
-import { Screen } from './Screen';
+import { CALCULATOR_LABEL } from './constants';
+import { Ghost } from './Ghost';
 import { KeyPad } from './KeyPad';
-import { Author } from './Author';
-
+import { Screen } from './Screen';
 import './Calculator.css';
 
 /**
- * Renders the calculator as the main landmark of the page: the heading of the page, which only
- * screen readers read, then its screen above its keypad. The author's links follow, outside the
- * calculator so they never cover a key. Must be rendered inside a react-redux `<Provider>`.
+ * Renders the calculator as the main landmark of the page: its body, a region named
+ * « Calculatrice » that holds the screen above the keypad, and the ghost digit behind it. Must be
+ * rendered inside a react-redux `<Provider>`, in the grid of the page (`App`).
  */
 const Calculator = () => (
   <>
-    <main className="main_wrapper">
-      <h1 className="visually-hidden">Calculatrice</h1>
-      <Screen />
-      <KeyPad />
+    <Ghost />
+    <main className="calculator">
+      <section className="e-calc" aria-label={CALCULATOR_LABEL}>
+        <Screen />
+        <KeyPad />
+      </section>
     </main>
-    <Author />
   </>
 );
 

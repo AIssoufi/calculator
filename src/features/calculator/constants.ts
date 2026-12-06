@@ -1,4 +1,4 @@
-import type { CalculatorState, Operator } from './types';
+import type { CalculatorState, Expression, Operator } from './types';
 
 /** The four arithmetic operators, as the engine and the `pressOperator` action name them. */
 export const OPERATORS = Object.freeze({
@@ -73,6 +73,55 @@ export const SHARE_OF_TOTAL_OPERATORS: readonly Operator[] = Object.freeze([
 
 /** Text the screen shows when an operation gives no finite result, such as a division by zero. */
 export const ERROR_MESSAGE = 'Erreur';
+
+/**
+ * A number as the engine writes it, in an entry or a result: an optional minus sign, the integer
+ * digits, an optional point with the digits typed after it, then an optional exponent, as in
+ * `'-1250.75'`, `'0.'` or `'1.52415787502e+16'`.
+ */
+export const ENGINE_NUMBER_PATTERN =
+  /^(?<sign>-?)(?<integer>[0-9]+)(?:\.(?<fraction>[0-9]*))?(?:e(?<exponentSign>[+-])(?<exponent>[0-9]+))?$/;
+
+/** Each place of an integer part where a thousands separator goes, counted from its last digit. */
+export const THOUSANDS_GROUP_PATTERN = /\B(?=(?:[0-9]{3})+$)/g;
+
+/** Separator of the thousands on screen: the narrow no-break space U+202F, as in `1 250`. */
+export const THOUSANDS_SEPARATOR = '\u202F';
+
+/** Separator of the decimal part on screen, as French writes `1 250,75`. */
+export const DECIMAL_COMMA = ',';
+
+/** Minus sign of a negative number or exponent on screen: U+2212, not the hyphen of the engine. */
+export const DISPLAY_MINUS_SIGN = '\u2212';
+
+/** Plus sign of a positive exponent on screen, as in `1,52415787502e+16`. */
+export const DISPLAY_PLUS_SIGN = '+';
+
+/** Letter between the mantissa and the exponent on screen, as the engine writes it. */
+export const EXPONENT_MARKER = 'e';
+
+/** Symbol the screen shows for each of the {@link OPERATORS}. */
+export const DISPLAY_OPERATOR_SYMBOLS: Readonly<Record<Operator, string>> = Object.freeze({
+  [OPERATORS.ADD]: '+',
+  [OPERATORS.SUBTRACT]: DISPLAY_MINUS_SIGN,
+  [OPERATORS.MULTIPLY]: '×',
+  [OPERATORS.DIVIDE]: '÷'
+});
+
+/** Symbol the screen shows for `=` at the end of a complete expression. */
+export const DISPLAY_EQUALS_SIGN = '=';
+
+/** Text after a number the `%` key was applied to, in the expression: `12 %`. */
+export const PERCENT_SUFFIX = ' %';
+
+/** Separator of the terms of an expression on screen, as in `48 × 3 + 12`. */
+export const EXPRESSION_TERM_SEPARATOR = ' ';
+
+/** Expression before any key press, after `AC`, and when a new calculation starts. */
+export const EMPTY_EXPRESSION: Readonly<Expression> = Object.freeze({
+  terms: Object.freeze([]),
+  percentOf: null
+});
 
 /** State of the engine before any key press, and after `AC`. */
 export const INITIAL_STATE: Readonly<CalculatorState> = Object.freeze({

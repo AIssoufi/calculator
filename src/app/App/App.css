@@ -1,21 +1,45 @@
-:root {
-  --page-margin: 1rem;
-}
-
-html {
-  height: 100%;
-  width: 100%;
-}
-
-/* Centers the calculator, with its author footer below it on small screens, in a page that never
-   scrolls: 100vh is the fallback of browsers without the dynamic viewport unit. */
-.app_container {
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+/* The page, in the layouts of the design system README (« Largeurs d'écran »): the header, the
+   calculator in the remaining height and the footer, with the margins of the mockups. The page is
+   the positioned box of the ghost digit, and grows rather than clipping its content, at 200 % zoom
+   too. 100vh is the fallback of browsers without the dynamic viewport unit. */
+.app {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: var(--page-margin);
-  width: 100%;
+  padding: var(--space-6) var(--space-12);
+}
+
+/* Tablet, from bp-compact to bp-wide. */
+@media (max-width: 960px) {
+  .app {
+    padding: var(--space-6) var(--space-8);
+  }
+}
+
+/* Mobile, below bp-compact. */
+@media (max-width: 600px) {
+  .app {
+    padding: var(--space-2) var(--space-4);
+  }
+}
+
+/* Phone in landscape, below bp-short of height, whatever its width: the header, the screen and the
+   footer in the left column, the keys in the right one, as wide as the keys of the body (question
+   Q29), or half the page when it is narrower. Calculator.css places the screen and the keys. */
+@media (max-height: 500px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr) min(calc(var(--calc-width) - 2 * var(--space-6)), 50%);
+    column-gap: var(--space-6);
+    padding: var(--space-2) var(--space-6);
+  }
+
+  .app > .header {
+    grid-area: 1 / 1;
+  }
+
+  .app > .footer {
+    grid-area: 3 / 1;
+  }
 }
