@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <title>Se connecter, version plus tard</title>
 <script src="./support.js"></script>
-<link rel="stylesheet" href="/_blob/90de3f074d40d5cc17f0b1d60da03a10">
-<link rel="stylesheet" href="/_blob/1b0c4ccf6ad43c45c1f215ae82fcbfd2">
-<script src="/_blob/7637029d7ce8492bf2fd04b1047ff7e2"></script>
+<link rel="stylesheet" href="/_blob/1d06ffd2fd79ba284af4c3847d37c216">
+<link rel="stylesheet" href="/_blob/c29d3c9814a3bfc98c5658b7210d2451">
+<script src="/_blob/683b4fd8034b6e5cadc42391314a3e36"></script>
 </head>
 <body>
 <x-dc>
@@ -54,7 +54,7 @@
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":820}}'>
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { step: 'form', email: 'adam@issoufi.fr', invalid: false, left: 30 }; }
-  componentDidMount() { if (window.Sparks) { var a = new Sparks(document.getElementById("amb"), { respectReducedMotion: false }); a.ambient(50); } }
+  componentDidMount() { if (window.Sparks) { var a = new Sparks(document.getElementById("amb"), { respectReducedMotion: false }); a.ambient(); } }
   componentWillUnmount() { clearInterval(this.iv); }
   send() {
     var ok = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(this.state.email);

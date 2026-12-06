@@ -11,7 +11,7 @@ The redesign adds history, sharing, effects, settings, shared sessions and accou
 
 - One folder per feature in `src/features/`: `calculator`, `history`, `share`, `effects`, `settings`, `session`, `account`, each with its slice, its components and its tests.
 - Side effects listen to Redux actions with the listener middleware of Redux Toolkit: the particles, the saving of the history, the sync queue and the sending of keys in a session. A key pressed by another participant therefore plays the same effects as a local one.
-- The particles run in one `<canvas>`, outside React rendering, ported from `docs/design/refonte-neon/effets/sparks.js`, with no new runtime dependency.
+- The particles run in two `<canvas>` elements, the ambient dust under the calculator and the bursts above it, outside React rendering, ported from `docs/design/refonte-neon/effets/sparks.js`, with no new runtime dependency.
 - `session` and `account` load on demand (`import()`), so the solo calculator downloads none of their code.
 - Chakra Petch, Sora and JetBrains Mono are served from the site as `woff2` files, limited to the Latin subset and the weights the design system uses. No request goes to Google.
 - The share image is drawn on a canvas and downloaded; it is never shown through a `blob:` URL, which `img-src 'self'` refuses.

@@ -28,6 +28,7 @@
   --amber-glow: #ffc83d99;
   --ink-glow: #eef1ff33;
   --red-glow: #ff4d5e88;
+  --ghost-ink: #2ef2ff2e;
   --cyan-line: #2ef2ff80;
   --amber-line: #ffc83d80;
   --shadow-ink: #000000aa;
@@ -72,6 +73,14 @@
   --icon-sm: 16px;
   --icon-md: 20px;
   --menu-width: 280px;
+  --ghost-size: 420px;
+  --ghost-stroke: 1.5px;
+  --ghost-sink: 110px;
+  --icon-stroke: 1.75px;
+  --sheet-max-height: 85vh;
+  --trail-arc: 60px;
+  --sample-step: 3px;
+  --press-scale: 0.94;
   --bp-compact: 600px;
   --bp-wide: 960px;
   --bp-short: 500px;
@@ -97,6 +106,10 @@
   --life-operator: 700ms;
   --life-equals: 1100ms;
   --life-dissolve: 1200ms;
+  --life-shards: 900ms;
+  --life-trail: 500ms;
+  --delay-dissolve: 220ms;
+  --delay-trail: 260ms;
   --dur-wave: 900ms;
   --dur-shake: 240ms;
   --dur-slow-network: 2000ms;

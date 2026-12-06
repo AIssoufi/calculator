@@ -77,11 +77,11 @@
 
 .e-key:hover { background: var(--bg-300); }
 .e-key:focus-visible { box-shadow: var(--glow-cyan); }
-.e-key--digit.is-pressed, .e-key--digit:active { transform: scale(.94); background: var(--cyan-soft); box-shadow: var(--glow-cyan); color: var(--neon-cyan); transition-duration: var(--dur-press); }
-.e-key--fn.is-pressed, .e-key--fn:active { transform: scale(.94); background: var(--bg-300); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink), 0 0 var(--space-3) var(--ink-glow); transition-duration: var(--dur-press); }
-.e-key--op.is-pressed, .e-key--op:active { transform: scale(.94); background: var(--magenta-soft); box-shadow: var(--glow-magenta); transition-duration: var(--dur-press); }
+.e-key--digit.is-pressed, .e-key--digit:active { transform: scale(var(--press-scale)); background: var(--cyan-soft); box-shadow: var(--glow-cyan); color: var(--neon-cyan); transition-duration: var(--dur-press); }
+.e-key--fn.is-pressed, .e-key--fn:active { transform: scale(var(--press-scale)); background: var(--bg-300); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink), 0 0 var(--space-3) var(--ink-glow); transition-duration: var(--dur-press); }
+.e-key--op.is-pressed, .e-key--op:active { transform: scale(var(--press-scale)); background: var(--magenta-soft); box-shadow: var(--glow-magenta); transition-duration: var(--dur-press); }
 .e-key--op.is-armed { background: var(--magenta-soft); box-shadow: var(--glow-magenta); }
-.e-key--eq.is-pressed, .e-key--eq:active { transform: scale(.94); background: var(--neon-amber); color: var(--on-neon); text-shadow: none; box-shadow: var(--glow-amber); transition-duration: var(--dur-press); }
+.e-key--eq.is-pressed, .e-key--eq:active { transform: scale(var(--press-scale)); background: var(--neon-amber); color: var(--on-neon); text-shadow: none; box-shadow: var(--glow-amber); transition-duration: var(--dur-press); }
 
 /* Boutons icônes */
 .e-iconbtn {
@@ -97,7 +97,7 @@
 .e-iconbtn:focus-visible { box-shadow: var(--glow-cyan); }
 .e-iconbtn.is-active { color: var(--neon-cyan); box-shadow: var(--glow-cyan); }
 .e-iconbtn--ghost { box-shadow: none; }
-.e-iconbtn svg { width: var(--icon-md); height: var(--icon-md); stroke-width: 1.75; }
+.e-iconbtn svg { width: var(--icon-md); height: var(--icon-md); stroke-width: var(--icon-stroke); }
 
 /* Puces */
 .e-chip {
@@ -111,7 +111,7 @@
 }
 .e-chip:hover { background: var(--bg-300); }
 .e-chip:focus-visible { box-shadow: var(--glow-cyan); }
-.e-chip svg { width: var(--icon-sm); height: var(--icon-sm); stroke-width: 1.75; }
+.e-chip svg { width: var(--icon-sm); height: var(--icon-sm); stroke-width: var(--icon-stroke); }
 .e-chip--amber { background: var(--amber-soft); color: var(--neon-amber); box-shadow: inset 0 0 0 1px var(--amber-line); }
 .e-chip--primary { background: var(--neon-amber); color: var(--on-neon); box-shadow: var(--glow-amber); font-weight: var(--fw-title); }
 
@@ -172,7 +172,7 @@
 .e-kbd { font-family: var(--font-mono); font-size: var(--fs-mono-sm); color: var(--ink); padding: 2px var(--space-2); border-radius: var(--radius-xs); background: var(--bg-300); box-shadow: inset 0 0 0 1px var(--line-strong); white-space: nowrap; }
 
 /* Feuille mobile : role="dialog" aria-modal, poignée décorative, glisser vers le bas ou Échap ferme */
-.e-sheet { position: fixed; z-index: var(--z-modal); left: 0; right: 0; bottom: 0; max-height: 85vh; box-sizing: border-box; padding: var(--space-3) var(--space-4) var(--space-4); background: var(--bg-100); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -1px 0 var(--line), 0 calc(-1 * var(--space-8)) var(--space-16) calc(-1 * var(--space-5)) var(--cyan-soft); display: flex; flex-direction: column; gap: var(--space-3); }
+.e-sheet { position: fixed; z-index: var(--z-modal); left: 0; right: 0; bottom: 0; max-height: var(--sheet-max-height); box-sizing: border-box; padding: var(--space-3) var(--space-4) var(--space-4); background: var(--bg-100); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -1px 0 var(--line), 0 calc(-1 * var(--space-8)) var(--space-16) calc(-1 * var(--space-5)) var(--cyan-soft); display: flex; flex-direction: column; gap: var(--space-3); }
 .e-sheet__handle { align-self: center; width: var(--space-12); height: var(--space-1); border-radius: var(--radius-pill); background: var(--line-strong); }
 .e-scrim { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--scrim); }
 
@@ -216,7 +216,7 @@
 .e-cursor__flag { position: absolute; left: var(--space-4); top: var(--space-4); padding: 2px var(--space-2); border-radius: var(--radius-xs); background: var(--peer); color: var(--on-neon); font-family: var(--font-sans); font-size: var(--fs-mono-sm); font-weight: var(--fw-title); white-space: nowrap; }
 .e-cursor.is-away svg { filter: saturate(0); }
 .e-cursor.is-away .e-cursor__flag { filter: saturate(0); }
-.e-key.is-peer { box-shadow: inset 0 0 0 1px var(--peer), 0 0 var(--space-4) var(--peer); transform: scale(.94); }
+.e-key.is-peer { box-shadow: inset 0 0 0 1px var(--peer), 0 0 var(--space-4) var(--peer); transform: scale(var(--press-scale)); }
 
 /* Boutons pleine largeur */
 .e-btn {
@@ -259,6 +259,10 @@
 @keyframes e-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .e-spinner { width: var(--icon-md); height: var(--icon-md); border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--neon-cyan); animation: e-spin var(--dur-spin) linear infinite; box-sizing: border-box; }
 @keyframes e-spin { to { transform: rotate(360deg); } }
+/* Chiffre fantôme : le nombre affiché, en contour géant derrière la calculatrice. Décoratif. */
+.e-ghost { position: absolute; z-index: var(--z-ambient); right: calc(-1 * var(--space-6)); bottom: calc(-1 * var(--ghost-sink)); font-family: var(--font-display); font-size: var(--ghost-size); line-height: 1; font-weight: var(--fw-result-xl); color: transparent; -webkit-text-stroke: var(--ghost-stroke) var(--ghost-ink); pointer-events: none; white-space: nowrap; user-select: none; }
+@media (max-width: 600px), (max-height: 500px) { .e-ghost { display: none; } }
+@media (forced-colors: active) { .e-ghost { display: none; } }
 @media (prefers-reduced-motion: reduce) { .e-skel, .e-spinner { animation: none; } }
 
 /* Contraste forcé : les lueurs disparaissent, les contours prennent le relais */

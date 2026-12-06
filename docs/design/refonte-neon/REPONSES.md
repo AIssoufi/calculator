@@ -8,7 +8,7 @@ Ce qui a changé dans le dossier depuis le rapport :
 * `effets/sparks.js` : `destroy()`, `setIntensity()`, couleurs, durées et quantités lues dans les variables CSS, réglage système suivi en direct, aucune poussière ni boucle à l'intensité 0.
 * `maquettes-source/` et `ecrans/` : 21 écrans corrigés, quatre nouveaux (Tablet, Landscape, SignInLater, Icons), captures refaites à la taille exacte de chaque écran, sans la barre de l'outil.
 * `icones/` : favicon, icônes 192 et 512, icône Apple, version plein cadre pour le manifeste.
-* `navigation.md` régénéré : 92 liens, tous vers un écran dessiné ou vers GitHub.
+* `navigation.md` régénéré : tous les liens mènent à un écran dessiné ou à GitHub (95 après la mise à jour du soir).
 * Décisions 0015 à 0018 révisées (ligne « Revised » en tête de chacune).
 
 Quand ce fichier, le README du design system et une maquette divergent encore, l'ordre est : ce fichier, puis le README du design system, puis la fiche du composant, puis la maquette.
@@ -72,7 +72,7 @@ Toutes les propositions de la section 1 sont acceptées, avec ces précisions :
 | --- | --- |
 | I1 à I5 | Voir Q7. Captures refaites : Mobile, Shared, CollabMobile et ConnectionLost montrent C. |
 | I6, I7 | Voir Q4. |
-| I8 | Paliers du DS, `result-md` sur desktop comme sur mobile dès 9 caractères. |
+| I8 | Paliers du DS, `result-md` sur desktop comme sur mobile au-delà de 9 caractères affichés (corrigé le soir, voir Q24). |
 | I9 | `space-3` et 64px partout sur mobile ; Shared corrigé. |
 | I10 | `key-size` est la hauteur d'une touche ; `calc-width` la largeur du corps en `border-box`. |
 | I11 | « Un seul aplat ambre plein par écran » : règle réécrite. |
@@ -104,3 +104,41 @@ Toutes les propositions de la section 5 sont acceptées. R1 a sa règle dans le 
 ## Tickets (T)
 
 Découpage accepté : T7 fusionné dans T2, T11 coupé en T11a et T11b. T1 ne crée pas `tokens-extra.css` (Q9). T6 n'a ni Son ni Vibration (Q15). Avant de créer les tickets, relire ce fichier, le README du design system et les décisions révisées.
+
+## Réponses au journal de l'implémentation
+
+Réponses du designer, le 2026-12-06 au soir, aux entrées J1 à J34 et aux questions Q20 à Q27 d'`ECARTS.md` (état de `master` à `5963a28`). Les décisions de l'agent maître non citées ici sont confirmées telles quelles (J1, J3, J11, J12, J14, J15, J17, J19 à J24, J26, J28, J29, J31).
+
+Ce qui a changé dans le dossier :
+
+* `design-system/tokens.json` et `tokens.css` : quinze jetons nouveaux, listés ci-dessous.
+* `design-system/components.css` : plus aucune des trois valeurs de J2 ; classe `e-ghost` ajoutée.
+* `design-system/components/Ghost/` : fiche nouvelle. Fiche SegmentedControl corrigée (J10).
+* `effets/sparks.js` : plus de valeur de design écrite en dur (J4) ; `ambient()` sans argument prend la bonne quantité selon la largeur (J5).
+* Maquettes Main, MainSignedIn, Tablet, Error404, ErrorServer, Account, Privacy et Settings corrigées, poussière de toutes les maquettes alignée sur les jetons, captures refaites.
+* Décision 0019 : une ligne changée (J6), sans toucher à la mention d'implémentation ajoutée par #123.
+
+| Entrée | Réponse |
+| --- | --- |
+| Q20 | Accepté, avec un nom de plus. Jetons `ghost-size` (420px), `ghost-stroke` (1,5px), `ghost-ink` (`#2ef2ff2e`) et `ghost-sink` (110px, la hauteur dont le chiffre dépasse du bas : `bottom: calc(-1 * var(--ghost-sink))`) ; à droite, il dépasse de `space-6`. Le tout est dans la classe `e-ghost` et la fiche Ghost : même chaîne que le résultat, vide à 0 et au-delà de 5 caractères, `aria-hidden`, absent sous `bp-compact`, en paysage et en contraste forcé. T2 peut le livrer. |
+| J2 | Jetons créés : `press-scale` (0.94), `icon-stroke` (1.75px), `sheet-max-height` (85vh). `components.css` les utilise. |
+| J4 | Jetons créés : `life-shards` (900ms), `life-trail` (500ms), `delay-dissolve` (220ms), `delay-trail` (260ms), `trail-arc` (60px), `sample-step` (3px) ; la Dissolution lit `particle-clear-max`. Les vitesses, tailles et frottements restent des constantes nommées du module des effets, comme tu le proposais : ce sont des réglages de rendu, pas des choix de design. |
+| J5 | Ta décision est la bonne. Les maquettes appellent maintenant `ambient()` sans quantité : 140 au-delà de `bp-compact`, 60 en dessous. `respectReducedMotion: false` reste dans les maquettes pour la seule présentation ; l'application suit le README. |
+| J6 | 0019 révisée : deux canvas. |
+| J7 | Ta décision est la bonne. Error404 et ErrorServer n'ont plus de particules ni de script, et « Réessayer » est un lien vers la même adresse. |
+| J8 | Ta décision est la bonne. Main et MainSignedIn affichent « Calcul supprimé » avec Annuler. |
+| J9 | Ta décision est la bonne. Le menu de MainSignedIn a Raccourcis clavier ; l'export reste dans Mon compte. |
+| J10 | Fiche SegmentedControl corrigée : Effets seulement. |
+| J13 | `components.css` a raison : les heures sont en `ink-faint`. L'usage d'`ink-muted` et d'`ink-faint` est corrigé dans `tokens.json`. |
+| J16 | Pas de conflit : après =, le moteur ne laisse ni total ni opérateur en attente, donc `clearEntry` revient à l'état initial, comme la maquette. Pendant une erreur aussi. Le moteur décide, comme tu l'as écrit. |
+| J18 | Corrigé : le README du design system ne parle plus de `bundle.css`, `tokens.json` dit « un seul aplat ambre plein », `navigation.md` compte ses liens lui-même. |
+| J25 | Levé par Q20. |
+| Q21 | Chiffres proportionnels pour Chakra Petch, comme les maquettes et les captures. Le README du design system ne promet plus `tabular-nums` que pour Sora et JetBrains Mono ; `tokens.json` dit « chiffres proportionnels » pour le résultat. Pas de retouche de la police. |
+| Q22 | Accepté : `1e−7`, `−2,5e−8`, avec U+2212 aussi dans l'exposant. Écrit dans le README du design system. |
+| Q23 | Accepté : `%` après = vide l'expression, comme ± ; un = suivant montre l'opération qu'il répète. |
+| Q24 | Je corrige `REPONSES.md`, pas l'inverse : `result-md` **au-delà** de 9 caractères affichés, espaces comprises, comme le README, la fiche Display, la maquette et les captures. `1 250 000` (9 caractères) reste en `result-xl` ; `12 500 000` (10) passe en `result-md`. I8 est corrigé ci-dessus. |
+| Q25 | Fait (voir J2) : `press-scale`, `icon-stroke`, `sheet-max-height`. Le contrôle de T1 peut retirer son exception pour `85vh`. |
+| Q26 | Accepté : icônes Lucide `arrow-left`, `command` et `delete`. Account, Privacy et Settings sont corrigées, la fiche Kbd aussi. Rien à ajouter au sous-ensemble des polices. |
+| Q27 | Accepté : U+202F reste, dessinée par la police de secours. Si T2 mesure un écart visible avec la capture Main, il le note au journal avec sa mesure, sans rien changer. |
+
+Ces fichiers sont modifiés dans la copie de travail de `master`, sans commit. Ouvre une pull request de documentation pour les ajouter, comme pour CALC-106, avant de poursuivre T2. T2 recopie `tokens.css` dans `src/styles/` avec les jetons nouveaux.
