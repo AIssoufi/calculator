@@ -20,6 +20,14 @@
   src: url('/fonts/chakra-petch/chakra-petch-500.woff2') format('woff2');
 }
 
+@font-face {
+  font-display: swap;
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 600;
+  src: url('/fonts/chakra-petch/chakra-petch-600.woff2') format('woff2');
+}
+
 /* A variable font, limited to the weights from 400 to 600. */
 @font-face {
   font-display: swap;

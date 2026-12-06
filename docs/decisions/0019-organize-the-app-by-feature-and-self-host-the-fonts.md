@@ -20,6 +20,7 @@ The pull request of #107 laid out the folders and served the fonts:
 
 - The components of the calculator moved from `src/app/Calculator/` to `src/features/calculator/Calculator/`, next to its slice and its engine, which were already there. `src/app/` keeps the store, its hooks and the `App` component. The other features get their folder with the ticket that builds them.
 - `public/fonts/` serves Chakra Petch 400 and 500, Sora 400 to 600 in one variable file and JetBrains Mono 400: four `woff2` files, 48,276 bytes in all, each family with its SIL Open Font License. `src/styles/fonts.css` declares them with `font-display: swap`.
+- The pull request of #108 (T2) adds Chakra Petch 600 for the logo, as the designer answered to Q28 of [`REPONSES.md`](../design/refonte-neon/REPONSES.md): five `woff2` files, 55,260 bytes in all.
 - `scripts/fonts/subset-fonts.mjs` cuts them again with fontTools, from the files of the `google/fonts` repository at a pinned commit, checked by their SHA-256, to the characters that `scripts/fonts/characters.mjs` lists: Basic Latin, the French letters, the minus sign and the signs of the copy. `scripts/fonts/fonts.spec.mjs` checks the files against that list, the budget of 100,000 bytes and the `@font-face` rules. None of the three families has the narrow no-break space that separates thousands in French: the browser draws it with a fallback font (J26 of [`ECARTS.md`](../design/refonte-neon/ECARTS.md)).
 
 ## Consequences

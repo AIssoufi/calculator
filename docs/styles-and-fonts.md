@@ -36,13 +36,13 @@ It refuses each color, length or duration written by hand, with its file and lin
 
 ## Fonts
 
-| Family         | Weights                       | Use                           |
-| -------------- | ----------------------------- | ----------------------------- |
-| Chakra Petch   | 400, 500                      | The digits of the display     |
-| Sora           | 400 to 600, one variable file | The interface                 |
-| JetBrains Mono | 400                           | The expressions and the times |
+| Family         | Weights                       | Use                                 |
+| -------------- | ----------------------------- | ----------------------------------- |
+| Chakra Petch   | 400, 500, 600                 | The digits of the display, the logo |
+| Sora           | 400 to 600, one variable file | The interface                       |
+| JetBrains Mono | 400                           | The expressions and the times       |
 
-The four `woff2` files of [`public/fonts/`](../public/fonts/) weigh 48,276 bytes, for a budget of 100,000. Each family ships its SIL Open Font License, `OFL.txt`.
+The five `woff2` files of [`public/fonts/`](../public/fonts/) weigh 55,260 bytes, for a budget of 100,000. Each family ships its SIL Open Font License, `OFL.txt`.
 
 [`subset-fonts.mjs`](../scripts/fonts/subset-fonts.mjs) cuts them:
 

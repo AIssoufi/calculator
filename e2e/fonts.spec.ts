@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 const FONT_FACES = [
   { family: 'Chakra Petch', weight: '400', path: '/fonts/chakra-petch/chakra-petch-400.woff2' },
   { family: 'Chakra Petch', weight: '500', path: '/fonts/chakra-petch/chakra-petch-500.woff2' },
+  { family: 'Chakra Petch', weight: '600', path: '/fonts/chakra-petch/chakra-petch-600.woff2' },
   { family: 'Sora', weight: '400', path: '/fonts/sora/sora-400-600.woff2' },
   { family: 'Sora', weight: '500', path: '/fonts/sora/sora-400-600.woff2' },
   { family: 'Sora', weight: '600', path: '/fonts/sora/sora-400-600.woff2' },
