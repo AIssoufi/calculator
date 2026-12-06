@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import { EMPTY_EXPRESSION, INITIAL_STATE } from './constants';
+import { EMPTY_ENTRY, EMPTY_EXPRESSION, INITIAL_STATE } from './constants';
 import {
   applyPercent,
   canClearEntry,
@@ -125,6 +125,29 @@ export const selectExpression = (state: CalculatorRootState): Expression =>
  */
 export const selectCanClearEntry = (state: CalculatorRootState): boolean =>
   canClearEntry(state.calculator.engine);
+
+/**
+ * Selects whether the screen shows an error, after an operation without a finite result.
+ *
+ * @param state - Root state of the store.
+ * @returns Whether only a digit, a decimal point, `C` or `AC` can go on.
+ */
+export const selectHasError = (state: CalculatorRootState): boolean =>
+  state.calculator.engine.hasError;
+
+/**
+ * Selects the operator that waits for its right operand, which its key shows armed until the
+ * operand is typed.
+ *
+ * @param state - Root state of the store.
+ * @returns The pending operator while no operand follows it and no error shows, `null` otherwise.
+ */
+export const selectArmedOperator = (state: CalculatorRootState): Operator | null => {
+  const { pendingOperator, entry, hasError } = state.calculator.engine;
+  const isWaitingForOperand = !hasError && entry === EMPTY_ENTRY;
+
+  return isWaitingForOperand ? pendingOperator : null;
+};
 
 /** Reducer of the calculator slice, which the store holds under the `calculator` key. */
 export default calculatorSlice.reducer;

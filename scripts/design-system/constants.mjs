@@ -39,27 +39,4 @@ export const BREAKPOINT_TOKENS = Object.freeze(['bp-compact', 'bp-wide', 'bp-sho
  *
  * @type {readonly LegacyFile[]}
  */
-export const LEGACY_FILES = Object.freeze([
-  { path: 'src/app/App/App.css', ticket: 'T2 (#108)' },
-  { path: 'src/features/calculator/Calculator/Author/Author.css', ticket: 'T2 (#108)' },
-  { path: 'src/features/calculator/Calculator/Author/Author.tsx', ticket: 'T2 (#108)' },
-  { path: 'src/features/calculator/Calculator/Calculator.css', ticket: 'T2 (#108)' },
-  {
-    path: 'src/features/calculator/Calculator/KeyPad/FunctionPad/FunctionPad.css',
-    ticket: 'T2 (#108)'
-  },
-  {
-    path: 'src/features/calculator/Calculator/KeyPad/NumberPad/NumberPad.css',
-    ticket: 'T2 (#108)'
-  },
-  {
-    path: 'src/features/calculator/Calculator/KeyPad/OperatorPad/OperatorPad.css',
-    ticket: 'T2 (#108)'
-  },
-  {
-    path: 'src/features/calculator/Calculator/KeyPad/shared/Button/Button.css',
-    ticket: 'T2 (#108)'
-  },
-  { path: 'src/features/calculator/Calculator/Screen/Screen.css', ticket: 'T2 (#108)' },
-  { path: 'public/404.html', ticket: 'T8 (#113)' }
-]);
+export const LEGACY_FILES = Object.freeze([{ path: 'public/404.html', ticket: 'T8 (#113)' }]);

@@ -1,11 +1,7 @@
-.keyPad_wrapper {
+/* The grid of the keys, copied from docs/design/refonte-neon/design-system/components.css
+   (journal J3): four columns, the `0` on two of them. */
+.e-keys {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: repeat(5, 1fr);
-  grid-template-areas:
-    'function function function operator'
-    'numeric numeric numeric operator'
-    'numeric numeric numeric operator'
-    'numeric numeric numeric operator'
-    'numeric numeric numeric operator';
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
 }

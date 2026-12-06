@@ -49,8 +49,8 @@ test('loads the three families from the site only', async ({ page, baseURL }) =>
 
   await page.keyboard.type(TYPED_KEYS);
 
-  // The calculator shows Sora only until T2: the test asks for every face, as the next screens
-  // will, so that the browser downloads each file.
+  // The calculator draws the three families, but not every weight: the test asks for every face,
+  // as the next screens will, so that the browser downloads each file.
   const statuses = await page.evaluate(
     ({ fontFaces, fontSize }) =>
       Promise.all(

@@ -204,6 +204,10 @@ describe('formatTerms', () => {
     expect(formatTerms()).toBe('');
     expect(formatTerms([])).toBe('');
   });
+
+  it('writes a term of an unknown type as an empty text', () => {
+    expect(formatTerms([{ type: 'unknown' } as never])).toBe('');
+  });
 });
 
 describe('getExpressionText', () => {

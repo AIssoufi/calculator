@@ -1,61 +1,52 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 
 import { setupStore } from '../../../app/store';
+import { pressDigit } from '../calculatorSlice';
 import Calculator from './Calculator';
 
-const CALCULATOR_SELECTOR = '.main_wrapper';
-const RESULT_SELECTOR = '.result';
-const KEY_SELECTOR = '.btn';
-const SOCIAL_LINKS_SELECTOR = '.social-links';
-// Class of `src/styles/base.css` that hides an element from the eye but keeps it for screen
-// readers.
-const VISUALLY_HIDDEN_CLASS = 'visually-hidden';
-
-const renderCalculator = () =>
-  render(
-    <Provider store={setupStore()}>
+const renderCalculator = () => {
+  const store = setupStore();
+  const { container } = render(
+    <Provider store={store}>
       <Calculator />
     </Provider>
   );
+  return { container, store };
+};
+
+const getBody = () => screen.getByRole('region', { name: 'Calculatrice' });
 
 describe('Calculator', () => {
-  it('renders the calculator as the only main landmark of the page', () => {
-    const { container } = renderCalculator();
-
-    expect(screen.getByRole('main')).toBe(container.querySelector(CALCULATOR_SELECTOR));
-  });
-
-  it('renders the heading of the page as the first child of the main landmark', () => {
+  it('renders its body, a region named Calculatrice, as the only child of the main landmark', () => {
     renderCalculator();
-    const calculator = screen.getByRole('main');
-    const heading = within(calculator).getByRole('heading', { level: 1, name: 'Calculatrice' });
+    const main = screen.getByRole('main');
 
-    expect(calculator.firstElementChild).toBe(heading);
+    expect(main.children).toHaveLength(1);
+    expect(main.firstElementChild).toBe(getBody());
   });
 
-  it('hides the heading from the eye, for screen readers only', () => {
+  it('renders the screen above the keypad, inside the body', () => {
     renderCalculator();
+    const result = within(getBody()).getByRole('status');
+    const keys = within(getBody()).getAllByRole('button');
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveClass(VISUALLY_HIDDEN_CLASS);
+    expect(keys).toHaveLength(19);
+    expect(result.compareDocumentPosition(keys[0])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('renders the screen and the keypad inside the calculator', () => {
-    renderCalculator();
-    const calculator = screen.getByRole('main');
+  it('renders the ghost digit outside the main landmark, before it', () => {
+    const { container, store } = renderCalculator();
 
-    expect(calculator).toContainElement(screen.getByText('0', { selector: RESULT_SELECTOR }));
-    expect(calculator).toContainElement(screen.getByText('=', { selector: KEY_SELECTOR }));
-  });
+    act(() => {
+      store.dispatch(pressDigit('7'));
+    });
 
-  it('renders the author links after the calculator, outside it, so they never cover a key', () => {
-    const { container } = renderCalculator();
-    const calculator = container.querySelector<HTMLElement>(CALCULATOR_SELECTOR);
-    const socialLinks = container.querySelector<HTMLElement>(SOCIAL_LINKS_SELECTOR);
-    assert(calculator && socialLinks, 'the calculator and the author links are rendered');
+    const ghost = container.querySelector('.ghost');
+    const main = screen.getByRole('main');
 
-    expect(socialLinks).toBeInTheDocument();
-    expect(calculator).not.toContainElement(socialLinks);
-    expect(calculator.compareDocumentPosition(socialLinks)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(ghost).toHaveTextContent(/^7$/);
+    expect(main).not.toContainElement(ghost as HTMLElement);
+    expect(ghost?.nextElementSibling).toBe(main);
   });
 });

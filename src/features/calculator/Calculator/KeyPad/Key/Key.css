@@ -1,0 +1,136 @@
+/* The key of the design system, copied from docs/design/refonte-neon/design-system/components.css
+   with its names and values (journal J3), and its forced colors block. */
+
+.e-key {
+  height: var(--key-size);
+  min-width: var(--hit-min);
+  border: 0;
+  cursor: pointer;
+  border-radius: var(--radius-key);
+  background: var(--bg-200);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--fs-key-digit);
+  font-weight: var(--fw-key-digit);
+  transition:
+    transform var(--dur-release) var(--ease-out),
+    box-shadow var(--dur-release) var(--ease-out),
+    background var(--dur-release) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .e-key {
+    height: var(--key-size-mobile);
+  }
+}
+
+.e-key--wide {
+  grid-column: span 2;
+  text-align: left;
+  padding-left: var(--space-6);
+}
+
+.e-key--fn {
+  font-family: var(--font-sans);
+  font-size: var(--fs-key-fn);
+  font-weight: var(--fw-key-fn);
+  color: var(--ink-muted);
+}
+
+.e-key--op {
+  font-size: var(--fs-key-op);
+  font-weight: var(--fw-key-op);
+  color: var(--neon-magenta);
+  text-shadow: 0 0 var(--space-3) var(--magenta-glow);
+}
+
+.e-key--eq {
+  font-size: var(--fs-key-op);
+  color: var(--neon-amber);
+  background: var(--amber-soft);
+  box-shadow:
+    inset 0 0 0 1px var(--amber-line),
+    0 0 var(--space-4) var(--amber-soft);
+  text-shadow: 0 0 var(--space-3) var(--amber-glow);
+}
+
+.e-key:hover {
+  background: var(--bg-300);
+}
+
+.e-key:focus-visible {
+  box-shadow: var(--glow-cyan);
+}
+
+.e-key--digit.is-pressed,
+.e-key--digit:active {
+  transform: scale(var(--press-scale));
+  background: var(--cyan-soft);
+  box-shadow: var(--glow-cyan);
+  color: var(--neon-cyan);
+  transition-duration: var(--dur-press);
+}
+
+.e-key--fn.is-pressed,
+.e-key--fn:active {
+  transform: scale(var(--press-scale));
+  background: var(--bg-300);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--ink),
+    0 0 var(--space-3) var(--ink-glow);
+  transition-duration: var(--dur-press);
+}
+
+.e-key--op.is-pressed,
+.e-key--op:active {
+  transform: scale(var(--press-scale));
+  background: var(--magenta-soft);
+  box-shadow: var(--glow-magenta);
+  transition-duration: var(--dur-press);
+}
+
+.e-key--op.is-armed {
+  background: var(--magenta-soft);
+  box-shadow: var(--glow-magenta);
+}
+
+/* The keyboard focus stays visible on an armed operator, in glow-cyan (design system README,
+   accessibility): the copy of components.css lets the magenta glow hide it (journal J47). */
+.e-key--op.is-armed:focus-visible {
+  box-shadow: var(--glow-cyan);
+}
+
+.e-key--eq.is-pressed,
+.e-key--eq:active {
+  transform: scale(var(--press-scale));
+  background: var(--neon-amber);
+  color: var(--on-neon);
+  text-shadow: none;
+  box-shadow: var(--glow-amber);
+  transition-duration: var(--dur-press);
+}
+
+/* Forced colors drop the glows: the outlines take over. */
+@media (forced-colors: active) {
+  .e-key {
+    outline: 1px solid CanvasText;
+  }
+
+  .e-key:focus-visible {
+    outline: 2px solid Highlight;
+  }
+
+  /* An armed key is dashed, so that it never passes for the focused key (question Q35). */
+  .e-key.is-armed {
+    outline: 2px dashed Highlight;
+  }
+
+  .e-key.is-armed:focus-visible {
+    outline-style: solid;
+  }
+}

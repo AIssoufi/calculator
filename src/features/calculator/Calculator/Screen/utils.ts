@@ -1,21 +1,60 @@
-import type { CSSProperties } from 'react';
+import {
+  LARGE_RESULT_MAX_LENGTH,
+  MEDIUM_RESULT_CLASS,
+  MIN_RESULT_WIDTH,
+  RESULT_CLASS,
+  RESULT_GLYPH_WIDTHS,
+  RESULT_WIDTH_DECIMALS,
+  SCREEN_CLASS,
+  SCREEN_ERROR_CLASS,
+  UNKNOWN_GLYPH_WIDTH
+} from './constants';
 
-import { MIN_TEXT_LENGTH, TEXT_LENGTH_PROPERTY } from './constants';
-
-/** Inline style of the screen text, with its {@link TEXT_LENGTH_PROPERTY} custom property. */
-type TextLengthStyle = CSSProperties & Record<typeof TEXT_LENGTH_PROPERTY, number>;
+/** Splits a text into its characters, a pair of surrogates counting as one; none for a non-text. */
+const toCharacters = (text: unknown): string[] => (typeof text === 'string' ? [...text] : []);
 
 /**
- * Builds the inline style that gives `Screen.css` the length of the text to show, which shrinks
- * the font of a long number so it fits the screen.
+ * Tells whether a result takes `result-md`: beyond 9 displayed characters, spaces included, on
+ * every width (answer to Q24 in `REPONSES.md`).
  *
- * @param text - Text of the screen; anything other than a string counts as empty.
- * @returns The style, whose {@link TEXT_LENGTH_PROPERTY} is the length of the text,
- * {@link MIN_TEXT_LENGTH} at least.
- * @example getTextLengthStyle('-12.5') // { '--screen-text-length': 5 }
+ * @param text - The result as the screen shows it, such as `'12 500 000'`.
+ * @returns `true` from 10 characters; `false` for a shorter text or a value that is not a text.
+ * @example isMediumResult('1 250 000') // false: 9 characters
  */
-export const getTextLengthStyle = (text: unknown): TextLengthStyle => {
-  const length = typeof text === 'string' ? text.length : 0;
+export const isMediumResult = (text: unknown): boolean =>
+  toCharacters(text).length > LARGE_RESULT_MAX_LENGTH;
 
-  return { [TEXT_LENGTH_PROPERTY]: Math.max(length, MIN_TEXT_LENGTH) };
+/**
+ * Estimates the width of a result in em of its font, from the advance of each character in Chakra
+ * Petch, so that the stylesheet can step its size down when it does not fit the screen.
+ *
+ * @param text - The result as the screen shows it.
+ * @returns The width, rounded to 3 decimals, and at least 1 em, even for an empty text.
+ * @example estimateResultWidth('150') // 1.592
+ */
+export const estimateResultWidth = (text: unknown): number => {
+  const width = toCharacters(text).reduce(
+    (total, character) => total + (RESULT_GLYPH_WIDTHS[character] ?? UNKNOWN_GLYPH_WIDTH),
+    0
+  );
+
+  return Number(Math.max(width, MIN_RESULT_WIDTH).toFixed(RESULT_WIDTH_DECIMALS));
 };
+
+/**
+ * Gives the classes of the result: `result-md` beyond 9 characters.
+ *
+ * @param text - The result as the screen shows it.
+ * @returns The classes, separated by spaces.
+ */
+export const getResultClassName = (text: unknown): string =>
+  isMediumResult(text) ? `${RESULT_CLASS} ${MEDIUM_RESULT_CLASS}` : RESULT_CLASS;
+
+/**
+ * Gives the classes of the screen, which turns red during an error.
+ *
+ * @param hasError - Whether the screen shows an error.
+ * @returns The classes, separated by spaces.
+ */
+export const getScreenClassName = (hasError: unknown): string =>
+  hasError === true ? `${SCREEN_CLASS} ${SCREEN_ERROR_CLASS}` : SCREEN_CLASS;

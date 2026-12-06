@@ -1,0 +1,110 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { Key } from './Key';
+
+const getKey = (name: string) => screen.getByRole('button', { name });
+
+describe('Key', () => {
+  it('is a native button that does not submit a form', () => {
+    render(<Key label="7" />);
+
+    expect(getKey('7')).toHaveAttribute('type', 'button');
+  });
+
+  it('calls onPress when it is clicked', async () => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    render(<Key label="7" onPress={onPress} />);
+
+    await user.click(getKey('7'));
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['{Enter}', ' '])('is pressed with %j once it has the focus', async key => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    render(<Key label="7" onPress={onPress} />);
+
+    await user.tab();
+    await user.keyboard(key);
+
+    expect(getKey('7')).toHaveFocus();
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the focus back to the page after a pointer click', async () => {
+    const user = userEvent.setup();
+    render(<Key label="7" />);
+
+    await user.click(getKey('7'));
+
+    expect(getKey('7')).not.toHaveFocus();
+  });
+
+  it('is named by name rather than by its symbol, which it still shows', () => {
+    render(<Key label="×" name="Multiplier" family="op" />);
+
+    expect(getKey('Multiplier')).toHaveTextContent('×');
+  });
+
+  it('is named by its label when it has no name', () => {
+    render(<Key label="7" />);
+
+    expect(getKey('7')).not.toHaveAttribute('aria-label');
+  });
+
+  it('is pressed, and shows it, while a shortcut key is held', async () => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    render(<Key label="=" name="Égal" family="eq" shortcuts={['=', 'Enter']} onPress={onPress} />);
+
+    await user.keyboard('{Enter>}');
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(getKey('Égal')).toHaveClass('e-key e-key--eq is-pressed');
+
+    await user.keyboard('{/Enter}');
+
+    expect(getKey('Égal')).not.toHaveClass('is-pressed');
+  });
+
+  it('is not pressed by a key that is not one of its shortcuts', async () => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    render(<Key label="7" shortcuts={['7']} onPress={onPress} />);
+
+    await user.keyboard('8');
+
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('shows an operator armed', () => {
+    render(<Key label="+" name="Plus" family="op" isArmed />);
+
+    expect(getKey('Plus')).toHaveClass('e-key e-key--op is-armed');
+  });
+
+  it('spans two columns when it is wide', () => {
+    render(<Key label="0" isWide />);
+
+    expect(getKey('0')).toHaveClass('e-key e-key--digit e-key--wide');
+  });
+
+  it('does nothing, without throwing, when it is pressed without onPress', () => {
+    render(<Key label="7" shortcuts={['7']} />);
+
+    expect(() => fireEvent.click(getKey('7'))).not.toThrow();
+    expect(() => fireEvent.keyDown(document.body, { key: '7' })).not.toThrow();
+  });
+
+  it('renders an empty digit key that does nothing when pressed with no props', () => {
+    render(<Key />);
+    const key = screen.getByRole('button');
+
+    expect(key).toBeEmptyDOMElement();
+    expect(key).toHaveClass('e-key e-key--digit', { exact: true });
+    expect(() => fireEvent.click(key)).not.toThrow();
+  });
+});

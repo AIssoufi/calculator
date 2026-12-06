@@ -10,9 +10,11 @@ import calculatorReducer, {
   pressOperator,
   pressPercent,
   pressToggleSign,
+  selectArmedOperator,
   selectCanClearEntry,
   selectDisplayValue,
-  selectExpression
+  selectExpression,
+  selectHasError
 } from './calculatorSlice';
 import { EMPTY_EXPRESSION, ERROR_MESSAGE, INITIAL_STATE, OPERATORS } from './constants';
 import { formatTerms } from './expression';
@@ -82,6 +84,51 @@ describe('calculatorSlice', () => {
     [[pressDigit('7'), pressClearEntry()], false]
   ])('selects whether the entry can be cleared (case %#)', (actions, expected) => {
     expect(selectCanClearEntry(reduce(actions))).toBe(expected);
+  });
+
+  it.each([
+    [[], false],
+    [[pressDigit('6'), pressOperator(OPERATORS.DIVIDE), pressDigit('0'), pressEquals()], true],
+    [
+      [
+        pressDigit('6'),
+        pressOperator(OPERATORS.DIVIDE),
+        pressDigit('0'),
+        pressEquals(),
+        pressDigit('1')
+      ],
+      false
+    ]
+  ])('selects whether the screen shows an error (case %#)', (actions, expected) => {
+    expect(selectHasError(reduce(actions))).toBe(expected);
+  });
+
+  it.each([
+    [[], null],
+    [[pressDigit('2'), pressOperator(OPERATORS.ADD)], OPERATORS.ADD],
+    // The last operator pressed replaces the pending one, and is the one armed.
+    [
+      [pressDigit('2'), pressOperator(OPERATORS.ADD), pressOperator(OPERATORS.MULTIPLY)],
+      OPERATORS.MULTIPLY
+    ],
+    [[pressDigit('2'), pressOperator(OPERATORS.ADD), pressDigit('3')], null],
+    [[pressDigit('2'), pressOperator(OPERATORS.ADD), pressDigit('3'), pressEquals()], null],
+    [
+      [pressDigit('2'), pressOperator(OPERATORS.ADD), pressDigit('3'), pressClearEntry()],
+      OPERATORS.ADD
+    ],
+    [[pressDigit('2'), pressOperator(OPERATORS.ADD), pressAllClear()], null],
+    [
+      [
+        pressDigit('6'),
+        pressOperator(OPERATORS.DIVIDE),
+        pressDigit('0'),
+        pressOperator(OPERATORS.ADD)
+      ],
+      null
+    ]
+  ])('selects the armed operator (case %#)', (actions, expected) => {
+    expect(selectArmedOperator(reduce(actions))).toBe(expected);
   });
 
   it.each([

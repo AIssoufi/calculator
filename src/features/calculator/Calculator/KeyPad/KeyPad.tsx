@@ -1,21 +1,55 @@
-// Containers
-import FunctionPad from './FunctionPad';
-import NumberPad from './NumberPad';
-import OperatorPad from './OperatorPad';
-
-// CSS
+import { useAppDispatch, useAppSelector } from '../../../../app/hooks';
+import {
+  pressAllClear,
+  pressClearEntry,
+  selectArmedOperator,
+  selectCanClearEntry
+} from '../../calculatorSlice';
+import { ALL_CLEAR_KEY, CLEAR_ENTRY_KEY, CLEAR_SHORTCUTS, KEYS } from './constants';
+import { Key } from './Key';
 import './KeyPad.css';
 
 /**
- * Renders the keypad of the calculator: the function keys, the digit keys and the operator keys.
- * Must be rendered inside a react-redux `<Provider>`.
+ * Renders the keypad of the calculator: one grid of 19 keys in reading order, from the clear key to
+ * `=`. The clear key reads C and clears the entry while the engine allows it, AC otherwise; Escape
+ * and Backspace press it. An operator stays armed until its right operand is typed. Must be
+ * rendered inside a react-redux `<Provider>`.
  */
 export function KeyPad() {
+  const dispatch = useAppDispatch();
+  const canClearEntry = useAppSelector(selectCanClearEntry);
+  const armedOperator = useAppSelector(selectArmedOperator);
+  const clearKey = canClearEntry ? CLEAR_ENTRY_KEY : ALL_CLEAR_KEY;
+
+  const pressClearKey = () => {
+    dispatch(canClearEntry ? pressClearEntry() : pressAllClear());
+  };
+
   return (
-    <div className="keyPad_wrapper">
-      <FunctionPad />
-      <NumberPad />
-      <OperatorPad />
+    <div className="e-keys">
+      <Key
+        label={clearKey.label}
+        name={clearKey.name}
+        family="fn"
+        shortcuts={CLEAR_SHORTCUTS}
+        onPress={pressClearKey}
+      />
+      {KEYS.map(({ label, name, family, action, shortcuts, operator, isWide }) => {
+        const isArmed = operator !== undefined && operator === armedOperator;
+
+        return (
+          <Key
+            key={label}
+            label={label}
+            name={name}
+            family={family}
+            isWide={isWide}
+            isArmed={isArmed}
+            shortcuts={shortcuts}
+            onPress={() => dispatch(action)}
+          />
+        );
+      })}
     </div>
   );
 }

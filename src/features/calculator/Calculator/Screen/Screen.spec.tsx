@@ -1,87 +1,144 @@
+import type { UnknownAction } from '@reduxjs/toolkit';
 import { act, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 
 import { setupStore } from '../../../../app/store';
-import { pressDigit, pressOperator, pressEquals } from '../../calculatorSlice';
-import { OPERATORS } from '../../constants';
-import { TEXT_LENGTH_PROPERTY } from './constants';
+import {
+  pressDecimalPoint,
+  pressDigit,
+  pressEquals,
+  pressOperator,
+  pressToggleSign
+} from '../../calculatorSlice';
+import { isOperator } from '../../utils';
+import { RESULT_WIDTH_PROPERTY } from './constants';
 import { Screen } from './Screen';
 
-const RESULT_SELECTOR = '.result';
-const DECORATIVE_COPY_SELECTOR = '#result';
+const NNBSP = '\u202F';
+const MINUS = '\u2212';
 
-const renderScreen = () => {
+/** Actions of one word of a sequence: `=`, `±`, an operator, or digits and `.`. */
+const toWordActions = (word: string): UnknownAction[] => {
+  if (word === '=') {
+    return [pressEquals()];
+  }
+
+  if (word === '±') {
+    return [pressToggleSign()];
+  }
+
+  if (isOperator(word)) {
+    return [pressOperator(word)];
+  }
+
+  return word.split('').map(key => (key === '.' ? pressDecimalPoint() : pressDigit(key)));
+};
+
+/** Actions of the keys of a sequence such as `'48 * 3 + 12 ='`, its words separated by spaces. */
+const toActions = (sequence: string) => sequence.split(' ').flatMap(toWordActions);
+
+const renderScreen = (sequence = '') => {
   const store = setupStore();
-  render(
+  const { container } = render(
     <Provider store={store}>
       <Screen />
     </Provider>
   );
-  return store;
+
+  act(() => {
+    toActions(sequence).forEach(action => store.dispatch(action));
+  });
+
+  return {
+    screenElement: container.querySelector('.e-screen'),
+    expression: container.querySelector('.e-screen__expr'),
+    result: screen.getByRole('status')
+  };
 };
 
-const getResult = (text: string) => screen.getByText(text, { selector: RESULT_SELECTOR });
-
-const getTextLength = (element: HTMLElement) =>
-  element.style.getPropertyValue(TEXT_LENGTH_PROPERTY);
-
 describe('Screen', () => {
-  it('announces its text to screen readers as a polite status', () => {
-    renderScreen();
+  it('shows 0 and no expression before any key press', () => {
+    const { expression, result } = renderScreen();
 
-    expect(screen.getByRole('status')).toBe(getResult('0'));
+    expect(result).toHaveTextContent(/^0$/);
+    expect(expression).toBeEmptyDOMElement();
   });
 
-  it('hides its large faded copy from screen readers', () => {
-    renderScreen();
+  it('announces only the result, not the expression', () => {
+    const { expression, result } = renderScreen('48 *');
 
-    const copy = screen.getByText('0', { selector: DECORATIVE_COPY_SELECTOR });
-
-    expect(copy).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getAllByRole('status')).toEqual([result]);
+    expect(result).not.toContainElement(expression as HTMLElement);
+    expect(expression?.closest('[role="status"]')).toBeNull();
   });
 
-  it('shows 0 with a text length of 1 before any key press', () => {
-    renderScreen();
+  it('shows the pending operator apart, in magenta', () => {
+    const { expression } = renderScreen('48 *');
 
-    expect(getTextLength(getResult('0'))).toBe('1');
+    expect(expression).toHaveTextContent('48 ×');
+    expect(expression?.querySelector('.op')).toHaveTextContent(/^×$/);
   });
 
-  it('gives a 15-digit result its length, so the font shrinks to fit it', () => {
-    const store = renderScreen();
+  it('holds the whole expression in one text, which a long expression cuts at its start', () => {
+    const { expression } = renderScreen('48 * 3 +');
+    const text = expression?.querySelector('.e-screen__expr-text');
 
-    act(() => {
-      '999999999'.split('').forEach(digit => store.dispatch(pressDigit(digit)));
-      store.dispatch(pressOperator(OPERATORS.MULTIPLY));
-      '999999'.split('').forEach(digit => store.dispatch(pressDigit(digit)));
-      store.dispatch(pressEquals());
-    });
-
-    expect(getTextLength(getResult('999998999000001'))).toBe('15');
+    expect(expression?.children).toHaveLength(1);
+    expect(text).toHaveTextContent('48 × 3 +');
+    expect(text?.querySelector('.op')).toHaveTextContent(/^\+$/);
   });
 
-  it('gives a result in exponent notation its length, so the font shrinks to fit it', () => {
-    const store = renderScreen();
+  it('shows the complete expression with no operator apart, and the result', () => {
+    const { expression, result } = renderScreen('48 * 3 + 12 =');
 
-    act(() => {
-      '123456789'.split('').forEach(digit => store.dispatch(pressDigit(digit)));
-      store.dispatch(pressOperator(OPERATORS.MULTIPLY));
-      '123456789'.split('').forEach(digit => store.dispatch(pressDigit(digit)));
-      store.dispatch(pressEquals());
-    });
-
-    expect(getTextLength(getResult('1.52415787502e+16'))).toBe('17');
+    expect(expression).toHaveTextContent('48 × 3 + 12 =');
+    expect(expression?.querySelector('.op')).toBeNull();
+    expect(result).toHaveTextContent(/^156$/);
   });
 
-  it('gives the error message its length', () => {
-    const store = renderScreen();
+  it('shows the result in French', () => {
+    const { result } = renderScreen('1250.75 ±');
 
-    act(() => {
-      store.dispatch(pressDigit('6'));
-      store.dispatch(pressOperator(OPERATORS.DIVIDE));
-      store.dispatch(pressDigit('0'));
-      store.dispatch(pressEquals());
-    });
+    expect(result.textContent).toBe(`${MINUS}1${NNBSP}250,75`);
+  });
 
-    expect(getTextLength(getResult('Erreur'))).toBe('6');
+  it('keeps result-xl up to 9 characters', () => {
+    const { result } = renderScreen('1250000');
+
+    expect(result.textContent).toBe(`1${NNBSP}250${NNBSP}000`);
+    expect(result).toHaveClass('e-screen__result', { exact: true });
+  });
+
+  it('turns to result-md beyond 9 characters', () => {
+    const { result } = renderScreen('12500000');
+
+    expect(result.textContent).toBe(`12${NNBSP}500${NNBSP}000`);
+    expect(result).toHaveClass('e-screen__result e-screen__result--md', { exact: true });
+  });
+
+  it('gives the stylesheet the width of the result, to step its size down', () => {
+    const { result } = renderScreen('150');
+
+    expect(result.style.getPropertyValue(RESULT_WIDTH_PROPERTY)).toBe('1.592');
+  });
+
+  it('writes a large result with its exponent', () => {
+    const { result } = renderScreen('123456789 * 123456789 =');
+
+    expect(result.textContent).toBe('1,52415787502e+16');
+    expect(result).toHaveClass('e-screen__result--md');
+  });
+
+  it('turns red during an error', () => {
+    const { screenElement, result } = renderScreen('6 / 0 =');
+
+    expect(result).toHaveTextContent(/^Erreur$/);
+    expect(screenElement).toHaveClass('e-screen is-error', { exact: true });
+  });
+
+  it('is not red without an error', () => {
+    const { screenElement } = renderScreen('6 / 2 =');
+
+    expect(screenElement).toHaveClass('e-screen', { exact: true });
   });
 });

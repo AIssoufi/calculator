@@ -5,37 +5,45 @@ import { Provider } from 'react-redux';
 import App from './App';
 import { setupStore } from '../store';
 
-// Labels of the keys in the order Tab reaches them: function keys, digits row by row, operators.
+const NNBSP = '\u202F';
+const MINUS = '\u2212';
+
+// Labels of the keys in the order Tab reaches them: the reading order, row by row.
 const KEY_LABELS = [
   'AC',
-  '+/-',
+  '±',
   '%',
+  '÷',
   '7',
   '8',
   '9',
+  '×',
   '4',
   '5',
   '6',
+  '−',
   '1',
   '2',
   '3',
-  '0',
-  '.',
-  '÷',
-  '×',
-  '−',
   '+',
+  '0',
+  ',',
   '='
 ];
 
-// Accessible names of the keys whose label is a symbol that screen readers misread.
+// Accessible names of the keys whose label is a symbol or an abbreviation; a digit is named by
+// its label.
 const KEY_NAMES: Record<string, string> = {
   AC: 'AC, tout effacer',
   C: 'C, effacer la saisie',
-  '+/-': 'Changer de signe',
+  '±': 'Changer de signe',
+  '%': 'Pourcentage',
   '÷': 'Diviser',
   '×': 'Multiplier',
-  '−': 'Moins'
+  '−': 'Moins',
+  '+': 'Plus',
+  ',': 'Virgule',
+  '=': 'Égal'
 };
 
 // Sets user-event up before the render, as its docs advise, and returns it with the render result.
@@ -48,23 +56,39 @@ const renderApp = () => ({
   )
 });
 
-const getKey = (label: string) => screen.getByRole('button', { name: KEY_NAMES[label] ?? label });
+const getBody = () => screen.getByRole('region', { name: 'Calculatrice' });
 
-const getScreen = () => screen.getByRole('status');
+const getKey = (label: string) =>
+  within(getBody()).getByRole('button', { name: KEY_NAMES[label] ?? label });
+
+const getResult = () => within(getBody()).getByRole('status');
+
+const getExpression = () => getBody().querySelector('.e-screen__expr');
 
 describe('App', () => {
-  it('has a heading for screen readers inside the main landmark', () => {
+  it('renders the header, the calculator and the footer, in that order', () => {
+    renderApp();
+    const banner = screen.getByRole('banner');
+    const main = screen.getByRole('main');
+    const contentInfo = screen.getByRole('contentinfo');
+
+    expect(banner.compareDocumentPosition(main)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(main.compareDocumentPosition(contentInfo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('shows the heading of the page in the header', () => {
     renderApp();
 
     expect(
-      within(screen.getByRole('main')).getByRole('heading', { level: 1, name: 'Calculatrice' })
+      within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: 'Calculatrice' })
     ).toBeInTheDocument();
   });
 
-  it('renders the screen showing 0', () => {
+  it('announces the result alone, showing 0', () => {
     renderApp();
 
-    expect(getScreen()).toHaveTextContent(/^0$/);
+    expect(screen.getAllByRole('status')).toEqual([getResult()]);
+    expect(getResult()).toHaveTextContent(/^0$/);
   });
 
   it.each(KEY_LABELS)('renders the %s key of the keypad, showing its label', label => {
@@ -73,7 +97,7 @@ describe('App', () => {
     expect(getKey(label).textContent).toBe(label);
   });
 
-  it('reaches every key with Tab, in reading order, before the author links', async () => {
+  it('reaches every key with Tab, in reading order, then the link of the footer', async () => {
     const { user } = renderApp();
 
     for (const label of KEY_LABELS) {
@@ -84,7 +108,7 @@ describe('App', () => {
 
     await user.tab();
 
-    expect(screen.getByRole('link', { name: 'Adam Issoufi' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Code source sur GitHub' })).toHaveFocus();
   });
 
   it('shows the pressed digits on the screen', async () => {
@@ -93,7 +117,7 @@ describe('App', () => {
     await user.click(getKey('7'));
     await user.click(getKey('3'));
 
-    expect(getScreen()).toHaveTextContent(/^73$/);
+    expect(getResult()).toHaveTextContent(/^73$/);
   });
 
   it('turns AC into C after a digit, and C brings the screen back to 0', async () => {
@@ -102,8 +126,24 @@ describe('App', () => {
     await user.click(getKey('7'));
     await user.click(getKey('C'));
 
-    expect(getScreen()).toHaveTextContent(/^0$/);
+    expect(getResult()).toHaveTextContent(/^0$/);
     expect(getKey('AC')).toBeInTheDocument();
+  });
+
+  it('shows the expression above the result', async () => {
+    const { user } = renderApp();
+
+    for (const label of ['4', '8', '×', '3', '+', '1', '2']) {
+      await user.click(getKey(label));
+    }
+
+    expect(getExpression()).toHaveTextContent('48 × 3 +');
+    expect(getExpression()?.querySelector('.op')).toHaveTextContent(/^\+$/);
+
+    await user.click(getKey('='));
+
+    expect(getExpression()).toHaveTextContent('48 × 3 + 12 =');
+    expect(getResult()).toHaveTextContent(/^156$/);
   });
 
   // Labels of the keys to click, separated by spaces: `×` multiplies and `−` subtracts.
@@ -112,21 +152,22 @@ describe('App', () => {
     ['2 + 3 + 4 =', '9'],
     ['2 + 3 × 4 =', '20'],
     ['2 + 3 +', '5'],
-    ['0 − 5 − 1 =', '-6'],
+    ['0 − 5 − 1 =', `${MINUS}6`],
     ['5 × 0 + 2 =', '2'],
     // After `=` the clear key reads C, and AC once the result is cleared.
     ['9 − 3 = C AC 5 =', '5'],
     ['2 + 3 = 7 + 1 =', '8'],
     ['2 + 3 = 4 =', '4'],
-    ['1 . 0 5', '1.05'],
-    ['0 . 0 5', '0.05'],
-    ['1 . 2 . 3', '1.23'],
-    ['5 + 1 . =', '6'],
+    ['1 , 0 5', '1,05'],
+    ['0 , 0 5', '0,05'],
+    ['1 , 2 , 3', '1,23'],
+    ['5 + 1 , =', '6'],
     ['6 ÷ 0 =', 'Erreur'],
-    ['0 . 1 + 0 . 2 =', '0.3'],
-    ['+/- 5', '-5'],
+    ['0 , 1 + 0 , 2 =', '0,3'],
+    ['± 5', `${MINUS}5`],
     ['2 + 3 C 4 =', '6'],
-    ['5 0 %', '0.5']
+    ['5 0 %', '0,5'],
+    ['1 2 5 0 0 0 0', `1${NNBSP}250${NNBSP}000`]
   ])('shows %j as %j on the screen', async (sequence, expected) => {
     const { user } = renderApp();
 
@@ -134,7 +175,7 @@ describe('App', () => {
       await user.click(getKey(label));
     }
 
-    expect(getScreen().textContent).toBe(expected);
+    expect(getResult().textContent).toBe(expected);
   });
 
   // Keys typed with user-event: `{Enter}`, `{Escape}` and `{Backspace}` name the special keys.
@@ -142,14 +183,14 @@ describe('App', () => {
     ['5=', '5'],
     ['2+3+4{Enter}', '9'],
     ['2+3*4=', '20'],
-    ['0-5-1{Enter}', '-6'],
+    ['0-5-1{Enter}', `${MINUS}6`],
     // Escape presses the clear key, which clears the result, then everything.
     ['9-3={Escape}{Escape}5=', '5'],
     ['2+3{Backspace}4=', '6'],
-    ['1,05', '1.05'],
-    ['0.1+0.2=', '0.3'],
+    ['1,05', '1,05'],
+    ['0.1+0.2=', '0,3'],
     ['6/0{Enter}', 'Erreur'],
-    ['50%', '0.5'],
+    ['50%', '0,5'],
     // Ctrl and `-` zooms out in the browser, so it subtracts nothing.
     ['8{Control>}-{/Control}2', '82']
   ])('shows %j typed on the keyboard as %j on the screen', async (keys, expected) => {
@@ -157,7 +198,7 @@ describe('App', () => {
 
     await user.keyboard(keys);
 
-    expect(getScreen().textContent).toBe(expected);
+    expect(getResult().textContent).toBe(expected);
   });
 
   it('shows a key pressed while its keyboard shortcut is held', async () => {
@@ -165,14 +206,14 @@ describe('App', () => {
 
     await user.keyboard('{7>}');
 
-    expect(getKey('7')).toHaveClass('btn-pressed');
+    expect(getKey('7')).toHaveClass('is-pressed');
 
     await user.keyboard('{/7}');
 
-    expect(getKey('7')).not.toHaveClass('btn-pressed');
+    expect(getKey('7')).not.toHaveClass('is-pressed');
   });
 
-  it('presses the focused key with Enter, such as +/-, which has no shortcut', async () => {
+  it('presses the focused key with Enter, such as ±, which has no shortcut', async () => {
     const { user } = renderApp();
 
     await user.keyboard('5');
@@ -180,8 +221,8 @@ describe('App', () => {
     await user.tab();
     await user.keyboard('{Enter}');
 
-    expect(getKey('+/-')).toHaveFocus();
-    expect(getScreen()).toHaveTextContent(/^-5$/);
+    expect(getKey('±')).toHaveFocus();
+    expect(getResult().textContent).toBe(`${MINUS}5`);
   });
 
   it('presses = with Enter after a key is clicked, since the click gives the focus back', async () => {
@@ -191,6 +232,6 @@ describe('App', () => {
     await user.click(getKey('3'));
     await user.keyboard('{Enter}');
 
-    expect(getScreen()).toHaveTextContent(/^5$/);
+    expect(getResult()).toHaveTextContent(/^5$/);
   });
 });
