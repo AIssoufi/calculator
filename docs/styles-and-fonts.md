@@ -28,6 +28,7 @@ It refuses each color, length or duration written by hand, with its file and lin
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `0`, `1px`, `2px`                           | The hairlines and focus rings of the design system (J28 of [`ECARTS.md`](design/refonte-neon/ECARTS.md)) |
 | `100vh`, `100dvh` and other whole viewports | A whole screen, like a percentage (J29)                                                                  |
+| `100cqi` and other whole query containers   | A whole container, like a percentage (J35)                                                               |
 | A unitless number                           | A `line-height`, a `z-index` or a factor                                                                 |
 | A breakpoint token's value in a media query | A query cannot read a variable (J1)                                                                      |
 

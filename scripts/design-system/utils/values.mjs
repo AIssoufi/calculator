@@ -1,10 +1,11 @@
 import {
   ALLOWED_PIXEL_SIZES,
+  CONTAINER_UNITS,
   DURATION_UNITS,
   PIXEL_UNIT,
   REASONS,
   VIEWPORT_UNITS,
-  WHOLE_VIEWPORT
+  WHOLE_AMOUNT
 } from '../rules.mjs';
 import {
   COLOR_FUNCTION_PATTERN,
@@ -23,16 +24,17 @@ import { sortByIndex } from './positions.mjs';
 
 /**
  * Tells whether a dimension is one of those the design system allows by hand: zero, a hairline or
- * a ring of 1px or 2px, or the whole viewport.
+ * a ring of 1px or 2px, or the whole viewport or query container.
  *
  * @param {{ number: number, unit: string }} params - Value and lower-case unit of the dimension.
  */
 const isAllowedDimension = ({ number, unit }) => {
   const isZero = number === 0;
   const isAllowedPixelSize = unit === PIXEL_UNIT && ALLOWED_PIXEL_SIZES.includes(Math.abs(number));
-  const isWholeViewport = VIEWPORT_UNITS.includes(unit) && number === WHOLE_VIEWPORT;
+  const isWholeUnit = VIEWPORT_UNITS.includes(unit) || CONTAINER_UNITS.includes(unit);
+  const isWhole = isWholeUnit && number === WHOLE_AMOUNT;
 
-  return isZero || isAllowedPixelSize || isWholeViewport;
+  return isZero || isAllowedPixelSize || isWhole;
 };
 
 /**
@@ -66,8 +68,8 @@ export const findHardCodedColors = text => {
 
 /**
  * Finds the values written by hand in a CSS value: colors, lengths and durations, but for those
- * the design system allows (0, 1px, 2px and 100 of a viewport unit). The text is expected without
- * its comments, strings and URLs, which `maskCss` blanks out.
+ * the design system allows (0, 1px, 2px and 100 of a viewport or query container unit). The text
+ * is expected without its comments, strings and URLs, which `maskCss` blanks out.
  *
  * @param {{ value: string }} params - The value.
  * @returns {HardCodedValue[]} The values found, sorted by position.

@@ -69,7 +69,7 @@ describe('findHardCodedColors', () => {
 describe('findHardCodedValues', () => {
   for (const value of ['12px', '1.5rem', '3em', '.5em', '20VH', '1in', '4ch', '10cqw']) {
     it(`refuses the length ${value}`, () => {
-      assert.deepEqual(findHardCodedValues({ value: `0 ${value}`, property: 'margin' }), [
+      assert.deepEqual(findHardCodedValues({ value: `0 ${value}` }), [
         { index: 2, text: value, reason: REASONS.length }
       ]);
     });
@@ -94,15 +94,27 @@ describe('findHardCodedValues', () => {
     });
   }
 
+  for (const value of ['100cqi', '100cqw', '100cqmin']) {
+    it(`accepts ${value}, the whole query container`, () => {
+      assert.deepEqual(findHardCodedValues({ value: `calc(${value} / 5)` }), []);
+    });
+  }
+
+  for (const value of ['50cqi', '99cqw']) {
+    it(`refuses ${value}, a part of the query container`, () => {
+      assert.deepEqual(textsOf(findHardCodedValues({ value })), [value]);
+    });
+  }
+
   for (const value of ['100vh', '100dvh', '100svh', '100vw', '100vmin']) {
     it(`accepts ${value}, the whole viewport`, () => {
-      assert.deepEqual(findHardCodedValues({ value, property: 'min-height' }), []);
+      assert.deepEqual(findHardCodedValues({ value }), []);
     });
   }
 
   for (const value of ['99vh', '101dvh', '50vw']) {
     it(`refuses ${value}, a part of the viewport`, () => {
-      assert.deepEqual(textsOf(findHardCodedValues({ value, property: 'height' })), [value]);
+      assert.deepEqual(textsOf(findHardCodedValues({ value })), [value]);
     });
   }
 
