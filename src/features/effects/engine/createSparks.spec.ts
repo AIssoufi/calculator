@@ -151,6 +151,16 @@ describe('createSparks', () => {
       expect(sparks.intensity).toBe(EFFECTS_INTENSITIES.full);
     });
 
+    it('follows the system setting again, live, once the chosen intensity is reset', () => {
+      const { sparks, motionQuery } = setup({ isReducedMotion: true, intensity: 1 });
+
+      sparks.setIntensity(null);
+      expect(sparks.intensity).toBe(0);
+
+      motionQuery.change(false);
+      expect(sparks.intensity).toBe(EFFECTS_INTENSITIES.full);
+    });
+
     it('clears everything and stops its loop at intensity 0', () => {
       const { sparks, frames, context } = setup();
 

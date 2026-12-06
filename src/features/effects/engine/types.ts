@@ -185,8 +185,11 @@ export interface Sparks {
   wave: (params: WaveParams) => void;
   /** Starts the dust, which drifts until the engine stops. */
   ambient: (params?: AmbientParams) => void;
-  /** Sets the intensity, which stops following the system setting; 0 clears everything. */
-  setIntensity: (intensity: number) => void;
+  /**
+   * Sets the intensity, which stops following the system setting; 0 clears everything. `null`
+   * follows the system setting again: full, or 0 when it asks for less motion.
+   */
+  setIntensity: (intensity: number | null) => void;
   /** Stops the loop, clears the canvas and removes every listener. */
   destroy: () => void;
 }

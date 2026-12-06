@@ -92,6 +92,18 @@ describe('Key', () => {
     expect(getKey('0')).toHaveClass('e-key e-key--digit e-key--wide');
   });
 
+  it('carries its identifier, from which the effects start', () => {
+    render(<Key label="7" keyId="digit-7" />);
+
+    expect(getKey('7')).toHaveAttribute('data-key-id', 'digit-7');
+  });
+
+  it('has no identifier when none is given', () => {
+    render(<Key label="7" />);
+
+    expect(getKey('7')).not.toHaveAttribute('data-key-id');
+  });
+
   it('does nothing, without throwing, when it is pressed without onPress', () => {
     render(<Key label="7" shortcuts={['7']} />);
 

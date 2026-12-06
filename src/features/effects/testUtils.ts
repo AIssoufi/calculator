@@ -216,3 +216,49 @@ export const createSequence = (values: readonly number[]) => {
     return value;
   };
 };
+
+/**
+ * Creates an engine whose methods are spies, at an intensity.
+ *
+ * @param intensity - Its intensity. @default 1
+ * @returns The engine.
+ */
+export const createFakeSparks = (intensity = 1) => ({
+  intensity,
+  burst: vi.fn(),
+  ring: vi.fn(),
+  lineClear: vi.fn(),
+  dissolve: vi.fn(),
+  shards: vi.fn(),
+  trail: vi.fn(),
+  wave: vi.fn(),
+  ambient: vi.fn(),
+  setIntensity: vi.fn(),
+  destroy: vi.fn()
+});
+
+/**
+ * Creates engines of the page whose methods are spies, with the tokens of the app.
+ *
+ * @param intensity - Intensity of both engines. @default 1
+ * @returns The engines and the tokens.
+ */
+export const createFakeRuntime = (intensity = 1) => ({
+  ambient: createFakeSparks(intensity),
+  fx: createFakeSparks(intensity),
+  tokens: createTestTokens()
+});
+
+/**
+ * Makes `getComputedStyle` of the root of the page give the tokens of `tokens.css`, which jsdom
+ * never loads; other elements keep their computed style.
+ */
+export const stubTokenStyles = () => {
+  const realGetComputedStyle = window.getComputedStyle.bind(window);
+
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudoElement) =>
+    element === document.documentElement
+      ? ({ getPropertyValue: readTokenProperty } as CSSStyleDeclaration)
+      : realGetComputedStyle(element, pseudoElement)
+  );
+};

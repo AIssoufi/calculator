@@ -25,6 +25,12 @@ interface KeyProps {
   shortcuts?: readonly string[];
   /** Called when the key is pressed. Without it, a press does nothing. */
   onPress?: () => void;
+  /**
+   * Identifier of the key in the page (`data-key-id`), from which the effects of a press start,
+   * whether it comes from a click or from the keyboard. Without it, the effects play without the
+   * key.
+   */
+  keyId?: string;
 }
 
 /**
@@ -40,7 +46,8 @@ export function Key({
   isWide = false,
   isArmed = false,
   shortcuts,
-  onPress
+  onPress,
+  keyId
 }: KeyProps) {
   const press = () => {
     onPress?.();
@@ -62,6 +69,7 @@ export function Key({
       type="button"
       onClick={handleClick}
       aria-label={name}
+      data-key-id={keyId}
       className={getKeyClassName({ family, isWide, isPressed, isArmed })}
     >
       {label}

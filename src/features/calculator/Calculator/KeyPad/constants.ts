@@ -43,6 +43,20 @@ export const CLEAR_ENTRY_KEY = Object.freeze({ label: 'C', name: 'C, effacer la 
 export const CLEAR_SHORTCUTS: readonly string[] = Object.freeze(['Escape', 'Backspace']);
 
 /**
+ * Identifiers of the keys in the page (`data-key-id`), from which the effects of a press start: a
+ * digit is `digit-7`, an operator `operator-+`, with the value of its action.
+ */
+export const KEY_IDS = Object.freeze({
+  digitPrefix: 'digit-',
+  operatorPrefix: 'operator-',
+  decimalPoint: 'decimal-point',
+  equals: 'equals',
+  toggleSign: 'toggle-sign',
+  percent: 'percent',
+  clear: 'clear'
+});
+
+/**
  * The keys after the clear key, in reading order, which is also the order of Tab: row by row, four
  * keys a row, the `0` on two columns. The operators show the division sign, the multiplication sign
  * and the minus sign U+2212, and are pressed by `/`, `*`, `-` and `+`; the comma is the decimal

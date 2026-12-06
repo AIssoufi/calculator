@@ -5,15 +5,17 @@ import {
   selectArmedOperator,
   selectCanClearEntry
 } from '../../calculatorSlice';
-import { ALL_CLEAR_KEY, CLEAR_ENTRY_KEY, CLEAR_SHORTCUTS, KEYS } from './constants';
+import { ALL_CLEAR_KEY, CLEAR_ENTRY_KEY, CLEAR_SHORTCUTS, KEY_IDS, KEYS } from './constants';
 import { Key } from './Key';
+import { getKeyId } from './utils';
 import './KeyPad.css';
 
 /**
  * Renders the keypad of the calculator: one grid of 19 keys in reading order, from the clear key to
  * `=`. The clear key reads C and clears the entry while the engine allows it, AC otherwise; Escape
- * and Backspace press it. An operator stays armed until its right operand is typed. Must be
- * rendered inside a react-redux `<Provider>`.
+ * and Backspace press it. An operator stays armed until its right operand is typed. Each key carries
+ * the identifier that the effects of its action start from. Must be rendered inside a react-redux
+ * `<Provider>`.
  */
 export function KeyPad() {
   const dispatch = useAppDispatch();
@@ -33,6 +35,7 @@ export function KeyPad() {
         family="fn"
         shortcuts={CLEAR_SHORTCUTS}
         onPress={pressClearKey}
+        keyId={KEY_IDS.clear}
       />
       {KEYS.map(({ label, name, family, action, shortcuts, operator, isWide }) => {
         const isArmed = operator !== undefined && operator === armedOperator;
@@ -47,6 +50,7 @@ export function KeyPad() {
             isArmed={isArmed}
             shortcuts={shortcuts}
             onPress={() => dispatch(action)}
+            keyId={getKeyId(action) ?? undefined}
           />
         );
       })}

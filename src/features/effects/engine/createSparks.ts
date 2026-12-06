@@ -26,6 +26,10 @@ const INERT_SPARKS: Sparks = Object.freeze({
 const toIntensity = (value: number): number =>
   Number.isFinite(value) && value > 0 ? value : EFFECTS_INTENSITIES.off;
 
+/** Gives the intensity that the system setting asks for: none when it asks for less motion. */
+const getSystemIntensity = (isReducedMotion: boolean): number =>
+  isReducedMotion ? EFFECTS_INTENSITIES.off : EFFECTS_INTENSITIES.full;
+
 /**
  * Creates the particle engine of the design system on a canvas: the port of `sparks.js`, with its
  * API. It reads the tokens it is given, draws in additive blending, keeps at most
@@ -179,15 +183,12 @@ export const createSparks = ({
   const stopWatchingSize = watchElementSize({ element: canvas, onResize: resize });
   const reducedMotion = watchReducedMotion(isReduced => {
     if (!isUserSet) {
-      applyIntensity(isReduced ? EFFECTS_INTENSITIES.off : EFFECTS_INTENSITIES.full);
+      applyIntensity(getSystemIntensity(isReduced));
     }
   });
   const stopWatchingVisibility = watchVisibility(kick);
-  const systemIntensity = reducedMotion.matches()
-    ? EFFECTS_INTENSITIES.off
-    : EFFECTS_INTENSITIES.full;
 
-  currentIntensity = toIntensity(intensity ?? systemIntensity);
+  currentIntensity = toIntensity(intensity ?? getSystemIntensity(reducedMotion.matches()));
 
   const recipes = createRecipes({
     state,
@@ -205,10 +206,10 @@ export const createSparks = ({
     ...recipes,
     ambient,
     setIntensity: value => {
-      isUserSet = true;
+      isUserSet = value !== null;
 
       if (!isDestroyed) {
-        applyIntensity(value);
+        applyIntensity(value ?? getSystemIntensity(reducedMotion.matches()));
       }
     },
     destroy: () => {

@@ -1,4 +1,5 @@
 import type { EFFECT_TOKEN_NAMES, EFFECTS_INTENSITIES } from './constants';
+import type { Sparks } from './engine/types';
 
 /** A setting of the effects: Plein, Doux or Désactivés. */
 export type EffectsSetting = keyof typeof EFFECTS_INTENSITIES;
@@ -33,4 +34,40 @@ export interface Rect extends Point {
   width: number;
   /** Height. */
   height: number;
+}
+
+/** Name of a color of the effects, among the tokens. */
+export type EffectColorName = keyof EffectTokens['colors'];
+
+/**
+ * An effect that a key press plays (design system README, « Particules et mouvement »): Onde,
+ * Gerbe, Étincelle, Anneau, the burst of a `=` that computes nothing, Ligne effacée, Dissolution
+ * and Éclats, which shake the screen.
+ */
+export type PlannedEffect =
+  | { recipe: 'wave'; color: EffectColorName }
+  | { recipe: 'spray' }
+  | { recipe: 'spark' }
+  | { recipe: 'ring' }
+  | { recipe: 'equalsBurst' }
+  | { recipe: 'lineClear' }
+  | { recipe: 'dissolve'; text: string; color: EffectColorName }
+  | { recipe: 'shards' };
+
+/** The effects of a key press, and the key they start from. */
+export interface EffectsPlan {
+  /** Identifier of the key pressed (`data-key-id`). */
+  keyId: string;
+  /** Effects to play, in order. */
+  effects: PlannedEffect[];
+}
+
+/** The engines of the page and the tokens they read, which the listeners play the effects on. */
+export interface EffectsRuntime {
+  /** Engine of the `z-ambient` canvas, under the calculator: the dust and its waves. */
+  ambient: Sparks;
+  /** Engine of the `z-fx` canvas, above it: every other recipe. */
+  fx: Sparks;
+  /** Values of the effect tokens. */
+  tokens: EffectTokens;
 }
