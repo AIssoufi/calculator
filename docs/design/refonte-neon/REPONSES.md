@@ -142,3 +142,17 @@ Ce qui a changé dans le dossier :
 | Q27 | Accepté : U+202F reste, dessinée par la police de secours. Si T2 mesure un écart visible avec la capture Main, il le note au journal avec sa mesure, sans rien changer. |
 
 Ces fichiers sont modifiés dans la copie de travail de `master`, sans commit. Ouvre une pull request de documentation pour les ajouter, comme pour CALC-106, avant de poursuivre T2. T2 recopie `tokens.css` dans `src/styles/` avec les jetons nouveaux.
+
+## Réponses aux questions de T2
+
+Réponses du designer, le 2026-12-06 à 21 h, aux questions Q28 à Q32 ouvertes par T2 (journal J35 à J43, branche `CALC-108`). Les décisions de J35, J36, J42 et J43 sont confirmées telles quelles.
+
+| Question | Réponse |
+| --- | --- |
+| Q28 | Accepté. Style typographique `logo` : Chakra Petch 20/24, graisse 600, espacement `ls-logo` (0,04em), 18px (`fs-title`) sous `bp-compact` et en paysage ; classe `e-logo` dans `components.css`. Le site sert Chakra Petch 600 en plus (environ 7 Ko) ; la mention d'implémentation de 0019 le note. |
+| Q29 | Accepté : en paysage, le clavier a la largeur de celui du corps, `calc-width` moins deux `space-6` (376px), ou la moitié de la page si elle est plus étroite. Maquette et capture Landscape refaites à cette largeur. |
+| Q30 | Je garde l'écran des captures : `display-min` passe à **164px**, en `border-box` (`.e-screen` a maintenant `box-sizing: border-box`). Le corps garde ses 636px de haut et les captures Main et Tablet restent justes. Sur mobile et en paysage, pas de minimum : l'écran prend la hauteur de son contenu, comme tu l'as fait. |
+| Q31 | Accepté : la page défile sur un téléphone court, sans rien couper ni cacher, touches à 64px. Écrit dans le README du design system (« Largeurs d'écran »). |
+| Q32 | Tu avais raison : l'outil de capture n'atteignait pas Google Fonts. Les maquettes ne chargent plus rien chez Google : elles ont leurs propres polices (Chakra Petch 400, 500, 600 ; Sora 400 à 600 ; JetBrains Mono 400 et 500). Les 28 captures sont refaites aux mêmes tailles, polices chargées, **sans poussière** et avec un aléatoire à graine fixe pour les gerbes de l'écran Effects. Les tests visuels peuvent comparer les textes. |
+
+Ces fichiers sont modifiés dans la copie de travail de `master`, sans commit. Ajoute-les par une pull request de documentation, puis reporte dans T2 : `tokens.css` recopié (jetons `display-min`, `fs-logo`, `lh-logo`, `fw-logo`, `ls-logo`), la classe `e-logo`, `box-sizing: border-box` sur l'écran, et les nouvelles captures pour `e2e/visual.spec.ts`.

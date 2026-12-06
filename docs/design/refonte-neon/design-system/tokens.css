@@ -61,7 +61,7 @@
   --calc-width: 424px;
   --panel-width: 380px;
   --panel-height: 640px;
-  --display-min: 136px;
+  --display-min: 164px;
   --hit-min: 44px;
   --control-sm: 32px;
   --control-md: 40px;
@@ -131,6 +131,7 @@
   --wave-radius: 600;
   --shake-distance: 6;
   --particle-max-dpr: 2;
+  --fs-logo: 20px; --lh-logo: 24px; --fw-logo: 600; --ls-logo: 0.04em;
   --fs-result-xl: 64px; --lh-result-xl: 68px; --fw-result-xl: 500;
   --fs-result-md: 44px; --lh-result-md: 48px; --fw-result-md: 500;
   --fs-key-digit: 26px; --lh-key-digit: 26px; --fw-key-digit: 500;
@@ -146,6 +147,7 @@
   --fs-expr: 15px; --lh-expr: 22px; --fw-expr: 400;
   --fs-mono-sm: 12px; --lh-mono-sm: 16px; --fw-mono-sm: 400;
 }
+.t-logo { font-family: var(--font-display); font-size: var(--fs-logo); line-height: var(--lh-logo); font-weight: var(--fw-logo); letter-spacing: var(--ls-logo); }
 .t-result-xl { font-family: var(--font-display); font-size: var(--fs-result-xl); line-height: var(--lh-result-xl); font-weight: var(--fw-result-xl); }
 .t-result-md { font-family: var(--font-display); font-size: var(--fs-result-md); line-height: var(--lh-result-md); font-weight: var(--fw-result-md); }
 .t-key-digit { font-family: var(--font-display); font-size: var(--fs-key-digit); line-height: var(--lh-key-digit); font-weight: var(--fw-key-digit); }

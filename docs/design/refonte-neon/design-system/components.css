@@ -39,6 +39,7 @@
 /* Écran : seul le résultat porte role="status" */
 .e-screen {
   position: relative;
+  box-sizing: border-box;
   min-height: var(--display-min);
   padding: var(--space-4) var(--space-4) var(--space-3);
   border-radius: var(--radius-lg);
@@ -69,7 +70,10 @@
   -webkit-tap-highlight-color: transparent;
   outline: 2px solid transparent; outline-offset: 2px;
 }
+@media (max-width: 600px), (max-height: 500px) { .e-screen { min-height: 0; } }
 @media (max-width: 600px) { .e-key { height: var(--key-size-mobile); } }
+.e-logo { margin: 0; font-family: var(--font-display); font-size: var(--fs-logo); line-height: var(--lh-logo); font-weight: var(--fw-logo); letter-spacing: var(--ls-logo); color: var(--ink); }
+@media (max-width: 600px), (max-height: 500px) { .e-logo { font-size: var(--fs-title); } }
 .e-key--wide { grid-column: span 2; text-align: left; padding-left: var(--space-6); }
 .e-key--fn { font-family: var(--font-sans); font-size: var(--fs-key-fn); font-weight: var(--fw-key-fn); color: var(--ink-muted); }
 .e-key--op { font-size: var(--fs-key-op); font-weight: var(--fw-key-op); color: var(--neon-magenta); text-shadow: 0 0 var(--space-3) var(--magenta-glow); }
