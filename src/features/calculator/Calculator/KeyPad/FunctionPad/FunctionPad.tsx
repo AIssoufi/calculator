@@ -1,4 +1,4 @@
-import { useAppDispatch, useAppSelector } from '../../../hooks';
+import { useAppDispatch, useAppSelector } from '../../../../../app/hooks';
 import { Button } from '../shared';
 import './FunctionPad.css';
 
@@ -8,7 +8,7 @@ import {
   pressPercent,
   pressToggleSign,
   selectCanClearEntry
-} from '../../../../features/calculator/calculatorSlice';
+} from '../../../calculatorSlice';
 import {
   ALL_CLEAR_KEY,
   CLEAR_ENTRY_KEY,

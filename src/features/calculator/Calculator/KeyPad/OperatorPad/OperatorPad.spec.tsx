@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 
-import { pressDigit, selectDisplayValue } from '../../../../features/calculator/calculatorSlice';
-import { setupStore } from '../../../store';
+import { pressDigit, selectDisplayValue } from '../../../calculatorSlice';
+import { setupStore } from '../../../../../app/store';
 import { OPERATOR_KEYS } from './constants';
 import OperatorPad from './OperatorPad';
 

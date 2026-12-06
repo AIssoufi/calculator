@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 
-import { pressDigit } from '../../../../features/calculator/calculatorSlice';
-import { setupStore } from '../../../store';
+import { pressDigit } from '../../../calculatorSlice';
+import { setupStore } from '../../../../../app/store';
 import { ALL_CLEAR_KEY, CLEAR_ENTRY_KEY, TOGGLE_SIGN_NAME } from './constants';
 import FunctionPad from './FunctionPad';
 

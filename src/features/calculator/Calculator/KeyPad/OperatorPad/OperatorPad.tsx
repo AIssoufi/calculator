@@ -1,8 +1,8 @@
-import { useAppDispatch } from '../../../hooks';
+import { useAppDispatch } from '../../../../../app/hooks';
 import { Button } from '../shared';
 import './OperatorPad.css';
 
-import { pressEquals, pressOperator } from '../../../../features/calculator/calculatorSlice';
+import { pressEquals, pressOperator } from '../../../calculatorSlice';
 import { EQUALS_SHORTCUTS, OPERATOR_KEYS } from './constants';
 
 /**

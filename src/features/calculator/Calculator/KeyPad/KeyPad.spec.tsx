@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 
-import { selectDisplayValue } from '../../../features/calculator/calculatorSlice';
-import { setupStore } from '../../store';
+import { selectDisplayValue } from '../../calculatorSlice';
+import { setupStore } from '../../../../app/store';
 import { KeyPad } from './KeyPad';
 
 const KEYPAD_SELECTOR = '.keyPad_wrapper';

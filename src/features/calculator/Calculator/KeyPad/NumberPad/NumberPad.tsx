@@ -1,8 +1,8 @@
-import { useAppDispatch } from '../../../hooks';
+import { useAppDispatch } from '../../../../../app/hooks';
 import { Button } from '../shared';
 import './NumberPad.css';
 
-import { pressDecimalPoint, pressDigit } from '../../../../features/calculator/calculatorSlice';
+import { pressDecimalPoint, pressDigit } from '../../../calculatorSlice';
 import { DECIMAL_POINT_SHORTCUTS, ROW_DIGITS, ZERO_DIGIT, ZERO_SHORTCUTS } from './constants';
 
 /**

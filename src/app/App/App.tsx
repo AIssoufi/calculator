@@ -1,4 +1,4 @@
-import Calculator from '../Calculator';
+import Calculator from '../../features/calculator/Calculator';
 import './App.css';
 
 /**

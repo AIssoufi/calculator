@@ -1,7 +1,7 @@
-import { useAppSelector } from '../../hooks';
+import { useAppSelector } from '../../../../app/hooks';
 import './Screen.css';
 
-import { selectDisplayValue } from '../../../features/calculator/calculatorSlice';
+import { selectDisplayValue } from '../../calculatorSlice';
 import { getTextLengthStyle } from './utils';
 
 /**

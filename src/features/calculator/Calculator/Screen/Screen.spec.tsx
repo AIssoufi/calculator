@@ -1,13 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 
-import { setupStore } from '../../store';
-import {
-  pressDigit,
-  pressOperator,
-  pressEquals
-} from '../../../features/calculator/calculatorSlice';
-import { OPERATORS } from '../../../features/calculator/constants';
+import { setupStore } from '../../../../app/store';
+import { pressDigit, pressOperator, pressEquals } from '../../calculatorSlice';
+import { OPERATORS } from '../../constants';
 import { TEXT_LENGTH_PROPERTY } from './constants';
 import { Screen } from './Screen';
 
