@@ -106,10 +106,8 @@ describe('findHardCodedValues', () => {
     });
   }
 
-  it('accepts 85vh as the max-height of a sheet only', () => {
-    assert.deepEqual(findHardCodedValues({ value: '85vh', property: 'max-height' }), []);
-    assert.deepEqual(findHardCodedValues({ value: '85vh', property: ' MAX-HEIGHT ' }), []);
-    assert.deepEqual(textsOf(findHardCodedValues({ value: '85vh', property: 'height' })), ['85vh']);
+  it('refuses 85vh in max-height too, which the sheet reads from sheet-max-height', () => {
+    assert.deepEqual(textsOf(findHardCodedValues({ value: '85vh' })), ['85vh']);
   });
 
   for (const value of [
@@ -145,12 +143,6 @@ describe('findHardCodedValues', () => {
   for (const value of [undefined, null, 12]) {
     it(`finds nothing in ${String(value)}`, () => {
       assert.deepEqual(findHardCodedValues({ value }), []);
-    });
-  }
-
-  for (const property of [undefined, null, 12, '']) {
-    it(`allows no value of a property for the property ${String(property)}`, () => {
-      assert.deepEqual(textsOf(findHardCodedValues({ value: '85vh 1px', property })), ['85vh']);
     });
   }
 });

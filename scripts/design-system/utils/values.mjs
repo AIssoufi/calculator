@@ -1,6 +1,5 @@
 import {
   ALLOWED_PIXEL_SIZES,
-  ALLOWED_PROPERTY_VALUES,
   DURATION_UNITS,
   PIXEL_UNIT,
   REASONS,
@@ -67,32 +66,26 @@ export const findHardCodedColors = text => {
 
 /**
  * Finds the values written by hand in a CSS value: colors, lengths and durations, but for those
- * the design system allows (0, 1px, 2px, 100 of a viewport unit, and the values of
- * `ALLOWED_PROPERTY_VALUES` in their property). The text is expected without its comments, strings
- * and URLs, which `maskCss` blanks out.
+ * the design system allows (0, 1px, 2px and 100 of a viewport unit). The text is expected without
+ * its comments, strings and URLs, which `maskCss` blanks out.
  *
- * @param {{ value: string, property?: string }} params - The value, and its property, which some
- * allowed values depend on; a missing or non-string property allows none of them.
+ * @param {{ value: string }} params - The value.
  * @returns {HardCodedValue[]} The values found, sorted by position.
  * @example
- * findHardCodedValues({ value: 'var(--space-2) 12px 1px', property: 'padding' });
+ * findHardCodedValues({ value: 'var(--space-2) 12px 1px' });
  * // [{ index: 15, text: '12px', reason: REASONS.length }]
  */
-export const findHardCodedValues = ({ value, property }) => {
+export const findHardCodedValues = ({ value }) => {
   if (typeof value !== 'string') {
     return [];
   }
 
-  const propertyName = typeof property === 'string' ? property.trim().toLowerCase() : '';
-  const allowedValues = ALLOWED_PROPERTY_VALUES[propertyName] ?? [];
   const dimensions = [...value.matchAll(DIMENSION_PATTERN)]
     .filter(match => {
       const number = Number(match[1]);
       const unit = match[2].toLowerCase();
-      const isAllowedForProperty = allowedValues.includes(match[0].toLowerCase());
-      const isAllowed = isAllowedDimension({ number, unit }) || isAllowedForProperty;
 
-      return !isAllowed;
+      return !isAllowedDimension({ number, unit });
     })
     .map(match => ({
       index: match.index,

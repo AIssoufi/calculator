@@ -46,12 +46,6 @@ export const ALLOWED_PIXEL_SIZES = Object.freeze([1, 2]);
 /** The unit of {@link ALLOWED_PIXEL_SIZES}. */
 export const PIXEL_UNIT = 'px';
 
-/**
- * Values that the design system writes by hand without a token, allowed in one property each
- * (journal J2): the sheet takes 85 % of the height of the screen.
- */
-export const ALLOWED_PROPERTY_VALUES = Object.freeze({ 'max-height': ['85vh'] });
-
 /** Functions that write a color by hand; `color-mix()` is not one, since it mixes tokens. */
 export const COLOR_FUNCTIONS = Object.freeze(
   // prettier-ignore

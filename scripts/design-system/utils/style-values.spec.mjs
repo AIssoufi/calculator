@@ -2,12 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import ts from 'typescript';
 import { REASONS } from '../rules.mjs';
-import {
-  findInDeclarationList,
-  findInStaticTexts,
-  findInStyleValue,
-  toCssPropertyName
-} from './style-values.mjs';
+import { findInDeclarationList, findInStaticTexts, findInStyleValue } from './style-values.mjs';
 
 // Parses `const value = <expression>;` and returns the expression with its file.
 const parseExpression = expression => {
@@ -25,20 +20,6 @@ const parseExpression = expression => {
 
 // Position of the expression in the parsed file, `const value = ` before it.
 const EXPRESSION_START = 'const value = '.length;
-
-describe('toCssPropertyName', () => {
-  for (const [name, cssName] of [
-    ['backgroundColor', 'background-color'],
-    ['maxHeight', 'max-height'],
-    ['color', 'color'],
-    ['--peer', '--peer'],
-    ['--peerColor', '--peerColor']
-  ]) {
-    it(`writes ${name} as ${cssName}`, () => {
-      assert.equal(toCssPropertyName(name), cssName);
-    });
-  }
-});
 
 describe('findInStaticTexts', () => {
   it('runs the finder on each text, at its position in the file', () => {
@@ -79,10 +60,6 @@ describe('findInStyleValue', () => {
       assert.deepEqual(findInStyleValue({ ...parseExpression('8'), property }), []);
     });
   }
-
-  it('reads the property as CSS writes it, for its allowed values', () => {
-    assert.deepEqual(findInStyleValue({ ...parseExpression("'85vh'"), property: 'maxHeight' }), []);
-  });
 });
 
 describe('findInDeclarationList', () => {

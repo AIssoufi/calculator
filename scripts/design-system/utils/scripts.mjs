@@ -126,7 +126,7 @@ const findInStyleMethodCall = ({ node, sourceFile }) => {
     return findInStaticTexts({
       node: secondArgument,
       sourceFile,
-      find: text => findHardCodedValues({ value: text, property: firstText })
+      find: text => findHardCodedValues({ value: text })
     });
   }
 

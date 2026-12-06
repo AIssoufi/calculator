@@ -51,9 +51,6 @@ export const SET_ATTRIBUTE_NAME = 'setAttribute';
 /** Start of the name of a custom property, to which React adds no `px`. */
 export const CUSTOM_PROPERTY_PREFIX = '--';
 
-/** An upper-case letter of a camel-case property name, which CSS writes as `-` and lower case. */
-export const UPPER_CASE_PATTERN = /[A-Z]/g;
-
 /** Extension of the scripts that hold JSX. */
 export const JSX_SCRIPT_EXTENSION = '.tsx';
 
