@@ -1,5 +1,6 @@
 import { DUST, REFERENCE_FRAME_MS } from '../constants';
 import type { DustMote, Particle, Wave } from '../types';
+import { randomAroundZero } from './particles';
 
 /** What {@link getWaveRadius} needs. */
 interface GetWaveRadiusParams {
@@ -92,7 +93,7 @@ export const createDustStepper = ({
   random
 }: CreateDustStepperParams) => {
   const frames = elapsedMs / REFERENCE_FRAME_MS;
-  const wrap = (value: number, size: number) => {
+  const wrap = ({ value, size }: { value: number; size: number }) => {
     if (value < -DUST.wrapMargin) {
       return size + DUST.wrapMargin;
     }
@@ -113,9 +114,9 @@ export const createDustStepper = ({
       }
     }
 
-    mote.vx = mote.vx * DUST.drag + (random() - 0.5) * DUST.jitter;
-    mote.vy = mote.vy * DUST.drag + (random() - 0.5) * DUST.jitter - DUST.upwardJitter;
-    mote.x = wrap(mote.x + mote.vx * frames + DUST.rightwardDrift, width);
-    mote.y = wrap(mote.y + mote.vy * frames, height);
+    mote.vx = mote.vx * DUST.drag + randomAroundZero(random) * DUST.jitter;
+    mote.vy = mote.vy * DUST.drag + randomAroundZero(random) * DUST.jitter - DUST.upwardJitter;
+    mote.x = wrap({ value: mote.x + mote.vx * frames + DUST.rightwardDrift, size: width });
+    mote.y = wrap({ value: mote.y + mote.vy * frames, size: height });
   };
 };

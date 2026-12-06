@@ -84,15 +84,15 @@ export interface BurstParams extends Point {
   colors?: readonly string[];
   /** Angle of a cone opened upward, in radians; all around without it. */
   cone?: number;
-  /** Speed. */
+  /** Speed, in CSS pixels per frame of 60 Hz. @default BURST.speed (3) */
   speed?: number;
   /** Speed added downward each frame. @default 0 */
   gravity?: number;
   /** Life, in milliseconds. @default the `life-digit` token */
   life?: number;
-  /** Radius. */
+  /** Radius, in CSS pixels. @default BURST.size (1.8) */
   size?: number;
-  /** Share of the speed kept each frame. */
+  /** Share of the speed kept each frame, from 0 to 1. @default BURST.drag (0.94) */
   drag?: number;
   /** Whether a streak follows each particle. @default false */
   hasStreak?: boolean;
@@ -104,7 +104,7 @@ export interface RingParams extends Point {
   count?: number;
   /** Colors. @default the magenta of the tokens */
   colors?: readonly string[];
-  /** Speed. */
+  /** Speed, in CSS pixels per frame of 60 Hz. @default RING.speed (4) */
   speed?: number;
   /** Life, in milliseconds. @default the `life-operator` token */
   life?: number;

@@ -8,6 +8,7 @@ import {
   createSweepParticles,
   createTrailParticles,
   pick,
+  randomAroundZero,
   scaleCount
 } from './particles';
 
@@ -27,6 +28,17 @@ const BURST_OPTIONS = {
   hasStreak: false,
   random: Math.random
 };
+
+describe('randomAroundZero', () => {
+  it.each([
+    [0, -0.5],
+    [0.5, 0],
+    [0.75, 0.25],
+    [0.999, 0.499]
+  ])('centers %d on zero', (value, expected) => {
+    expect(randomAroundZero(() => value)).toBeCloseTo(expected);
+  });
+});
 
 describe('pick', () => {
   it('picks the item at the share that the randomness gives', () => {

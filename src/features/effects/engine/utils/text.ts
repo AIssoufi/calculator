@@ -123,7 +123,9 @@ export const pickOpaquePoints = ({
  * @returns The points kept, in their order; none when the cap is not a positive number.
  */
 export const thinPoints = ({ points, maxCount }: ThinPointsParams): Point[] => {
-  if (!(maxCount >= 1)) {
+  const isCapUsable = maxCount >= 1;
+
+  if (!isCapUsable) {
     return [];
   }
 

@@ -22,7 +22,7 @@ const MILLISECONDS_UNIT = 'ms';
 /** Milliseconds in a second. */
 const MILLISECONDS_PER_SECOND = 1000;
 
-/** Steps of a millisecond kept in a time, so that `1.1s` gives 1100 rather than 1100.0000000000002. */
+/** Steps of a millisecond kept in a time: `1.1s` gives 1100 rather than 1100.0000000000002. */
 const TIME_PRECISION = 1000;
 
 /**
@@ -67,10 +67,13 @@ export const parseTokenTime = (value: unknown): number => {
  */
 export const readEffectTokens = ({ readProperty }: ReadEffectTokensParams): EffectTokens => {
   const read = (name: string) => readProperty(`${CUSTOM_PROPERTY_PREFIX}${name}`).trim();
-  const readNumbers = <Key extends string>(
-    names: Readonly<Record<Key, string>>,
-    parse: (value: string) => number = parseTokenNumber
-  ) =>
+  const readNumbers = <Key extends string>({
+    names,
+    parse = parseTokenNumber
+  }: {
+    names: Readonly<Record<Key, string>>;
+    parse?: (value: string) => number;
+  }) =>
     Object.fromEntries(
       Object.entries<string>(names).map(([key, name]) => [key, parse(read(name))])
     ) as Record<Key, number>;
@@ -80,10 +83,10 @@ export const readEffectTokens = ({ readProperty }: ReadEffectTokensParams): Effe
 
   return {
     colors,
-    lives: readNumbers(EFFECT_TOKEN_NAMES.lives, parseTokenTime),
-    counts: readNumbers(EFFECT_TOKEN_NAMES.counts),
-    durations: readNumbers(EFFECT_TOKEN_NAMES.durations, parseTokenTime),
-    sizes: readNumbers(EFFECT_TOKEN_NAMES.sizes),
+    lives: readNumbers({ names: EFFECT_TOKEN_NAMES.lives, parse: parseTokenTime }),
+    counts: readNumbers({ names: EFFECT_TOKEN_NAMES.counts }),
+    durations: readNumbers({ names: EFFECT_TOKEN_NAMES.durations, parse: parseTokenTime }),
+    sizes: readNumbers({ names: EFFECT_TOKEN_NAMES.sizes }),
     maxPixelRatio: parseTokenNumber(read(EFFECT_TOKEN_NAMES.maxPixelRatio))
   };
 };

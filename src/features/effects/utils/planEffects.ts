@@ -24,6 +24,7 @@ interface PlanEffectsParams {
   after: CalculatorState;
 }
 
+/** Effects that need nothing but their recipe. */
 const SPRAY: PlannedEffect = { recipe: 'spray' };
 const SPARK: PlannedEffect = { recipe: 'spark' };
 const RING: PlannedEffect = { recipe: 'ring' };
@@ -31,9 +32,13 @@ const EQUALS_BURST: PlannedEffect = { recipe: 'equalsBurst' };
 const LINE_CLEAR: PlannedEffect = { recipe: 'lineClear' };
 const SHARDS: PlannedEffect = { recipe: 'shards' };
 
+/** Tells whether an action types a digit or the comma: the keys of the digit family. */
+const isDigitAction = (action: UnknownAction): boolean =>
+  pressDigit.match(action) || pressDecimalPoint.match(action);
+
 /** Gives the color of the wave of a key: the color of its family. */
 const getWaveColor = (action: UnknownAction): EffectColorName => {
-  if (pressDigit.match(action) || pressDecimalPoint.match(action)) {
+  if (isDigitAction(action)) {
     return 'cyan';
   }
 
@@ -49,7 +54,7 @@ const planKeyEffects = ({ action, before, after }: PlanEffectsParams): PlannedEf
   const hasChanged = before !== after;
   const hasNewError = after.hasError && !before.hasError;
 
-  if (pressDigit.match(action) || pressDecimalPoint.match(action)) {
+  if (isDigitAction(action)) {
     return hasChanged ? [SPRAY] : [];
   }
 
@@ -95,8 +100,8 @@ const planKeyEffects = ({ action, before, after }: PlanEffectsParams): PlannedEf
  * planEffects({ action: pressOperator('+'), before, after });
  * // { keyId: 'operator-+', effects: [{ recipe: 'wave', color: 'magenta' }, { recipe: 'ring' }] }
  */
-export const planEffects = (params: PlanEffectsParams): EffectsPlan | null => {
-  const keyId = getKeyId(params.action);
+export const planEffects = ({ action, before, after }: PlanEffectsParams): EffectsPlan | null => {
+  const keyId = getKeyId(action);
 
   if (keyId === null) {
     return null;
@@ -104,6 +109,9 @@ export const planEffects = (params: PlanEffectsParams): EffectsPlan | null => {
 
   return {
     keyId,
-    effects: [{ recipe: 'wave', color: getWaveColor(params.action) }, ...planKeyEffects(params)]
+    effects: [
+      { recipe: 'wave', color: getWaveColor(action) },
+      ...planKeyEffects({ action, before, after })
+    ]
   };
 };

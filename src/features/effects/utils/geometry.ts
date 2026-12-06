@@ -34,7 +34,7 @@ export const getCenter = ({ x, y, width, height }: Rect): Point => ({
 /**
  * Gives the line that `=` clears: just under the screen, at the joint with the keys, and wider than
  * the screen on both sides. The mockup puts it 8px under the screen and 30px out on each side,
- * rounded to `space-2` and `space-8` (journal J24).
+ * rounded to `space-2` and `space-8` (journal J51).
  *
  * @returns The line, a box without height.
  */
@@ -51,7 +51,7 @@ export const getLineUnderScreen = ({ rect, tokens }: PlaceParams): Rect => {
 
 /**
  * Gives where the shards of an error leave the result: toward its right end, at mid-height. The
- * mockup puts them 60px from the right edge, rounded to `space-16` (journal J24).
+ * mockup puts them 60px from the right edge, rounded to `space-16` (journal J51).
  *
  * @returns The point the shards leave from.
  */

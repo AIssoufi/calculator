@@ -67,15 +67,22 @@ export const EFFECT_TOKEN_NAMES = Object.freeze({
 });
 
 /**
- * The spray of a digit or the comma: a cone opened upward, faster than a burst (values of the
- * mockup `Main.dc.html`, no token, like the speeds of `sparks.js`: journal J4).
+ * The spray of a digit or the comma: a cone opened upward, in radians, and a speed, in CSS pixels
+ * per frame of 60 Hz, faster than a burst. Values of the mockup `Main.dc.html`, with no token, like
+ * the speeds of `sparks.js` (journal J52).
  */
 export const SPRAY = Object.freeze({ cone: 2.2, speed: 3.2 });
 
-/** Speed of the spark of `C`, `AC`, `±` and `%` (value of the mockup `Main.dc.html`, no token). */
+/**
+ * Speed of the spark of `C`, `AC`, `±` and `%`, in CSS pixels per frame of 60 Hz (value of the
+ * mockup `Main.dc.html`, no token: journal J52).
+ */
 export const SPARK_SPEED = 2.4;
 
-/** Speed of the burst of a `=` that computes nothing (value of the mockup, no token). */
+/**
+ * Speed of the burst of a `=` that computes nothing, in CSS pixels per frame of 60 Hz (value of the
+ * mockup `Main.dc.html`, no token: journal J52).
+ */
 export const EQUALS_BURST_SPEED = 2;
 
 /** Times the screen shakes, left then right, on an error (design system README, « Éclats »). */

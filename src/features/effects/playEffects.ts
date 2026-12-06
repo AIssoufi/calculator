@@ -70,6 +70,7 @@ const playKeyEffect = ({ effect, elements, runtime }: PlayEffectParams): void =>
       ambient.wave({ ...center, color: colors[effect.color] });
       break;
     case 'spray':
+      // The mockup starts it 10px above the center of the key, rounded to `space-2` (journal J51).
       fx.burst({
         x: center.x,
         y: center.y - sizes.smallGap,

@@ -5,6 +5,21 @@ import type { DustMote, Particle } from '../types';
 /** A source of randomness, from 0 included to 1 excluded, like `Math.random`. */
 type Random = () => number;
 
+/** Middle of the values of a {@link Random}: subtracting it centers them on zero. */
+const RANDOM_MIDDLE = 0.5;
+
+/**
+ * Draws a random number centered on zero, from -0.5 included to 0.5 excluded: a jitter that goes
+ * either way as often.
+ *
+ * @param random - Source of randomness, from 0 included to 1 excluded.
+ * @returns The number, from -0.5 included to 0.5 excluded.
+ *
+ * @example
+ * randomAroundZero(() => 0.75); // 0.25
+ */
+export const randomAroundZero = (random: Random): number => random() - RANDOM_MIDDLE;
+
 /** What {@link pick} needs. */
 interface PickParams<Item> {
   /** Items to pick from. */
@@ -166,7 +181,8 @@ export const createBurstParticles = ({
   random
 }: CreateBurstParticlesParams): Particle[] =>
   Array.from({ length: count }, () => {
-    const angle = cone === undefined ? random() * FULL_TURN : UP_ANGLE + (random() - 0.5) * cone;
+    const angle =
+      cone === undefined ? random() * FULL_TURN : UP_ANGLE + randomAroundZero(random) * cone;
     const particleSpeed =
       speed * randomShare({ min: BURST.speedMinShare, range: BURST.speedRandomShare, random });
 
@@ -230,7 +246,7 @@ export const createSweepParticles = ({
 
     return {
       x: rect.x + random() * rect.width,
-      y: middle + (random() - 0.5) * SWEEP.yJitter,
+      y: middle + randomAroundZero(random) * SWEEP.yJitter,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed - SWEEP.upwardSpeed,
       gravity: SWEEP.gravity,
@@ -257,7 +273,7 @@ export const createDissolveParticles = ({
   points.map(point => ({
     x: rect.x + point.x,
     y: rect.y + point.y,
-    vx: (random() - 0.5) * DISSOLVE.speedRange,
+    vx: randomAroundZero(random) * DISSOLVE.speedRange,
     vy: -random() * DISSOLVE.upwardSpeed,
     gravity: DISSOLVE.gravity,
     life:
@@ -310,8 +326,8 @@ export const createDust = ({
   Array.from({ length: count }, () => ({
     x: random() * width,
     y: random() * height,
-    vx: (random() - 0.5) * DUST.speedRange,
-    vy: (random() - 0.5) * DUST.speedRange - DUST.upwardSpeed,
+    vx: randomAroundZero(random) * DUST.speedRange,
+    vy: randomAroundZero(random) * DUST.speedRange - DUST.upwardSpeed,
     size: randomShare({ min: DUST.sizeMin, range: DUST.sizeRange, random }),
     alpha: randomShare({ min: DUST.alphaMin, range: DUST.alphaRange, random }),
     color: pick({ items: colors, random }) ?? ''
