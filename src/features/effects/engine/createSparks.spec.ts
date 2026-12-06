@@ -383,6 +383,48 @@ describe('createSparks', () => {
 
       expect(frames.pending()).toBe(0);
     });
+
+    it.each([
+      ['a phone that turns to landscape', PHONE, LANDSCAPE_PHONE, TOKENS.counts.ambient],
+      ['a desktop window made narrow', DESKTOP, PHONE, TOKENS.counts.ambientMobile]
+    ])('spreads the dust again over %s, with the count of the new width', (_, from, to, count) => {
+      const { sparks, frames, context, canvas } = setup({ size: from });
+
+      sparks.ambient();
+      frames.run(100);
+      vi.mocked(canvas.getBoundingClientRect).mockReturnValue(DOMRect.fromRect(to));
+      window.dispatchEvent(new Event('resize'));
+      context.reset();
+      frames.run(200);
+
+      const dotsX = context.callsOf('arc').map(({ args }) => Number(args[0]));
+
+      expect(countDrawnPoints(context)).toBe(count);
+      expect(Math.max(...dotsX)).toBeGreaterThan(to.width / 2);
+      expect(Math.max(...dotsX)).toBeLessThanOrEqual(to.width);
+    });
+
+    it('keeps the count asked for when the window changes size', () => {
+      const { sparks, frames, context, canvas } = setup();
+
+      sparks.ambient({ count: 3 });
+      frames.run(100);
+      vi.mocked(canvas.getBoundingClientRect).mockReturnValue(DOMRect.fromRect(DESKTOP));
+      window.dispatchEvent(new Event('resize'));
+      context.reset();
+      frames.run(200);
+
+      expect(countDrawnPoints(context)).toBe(3);
+    });
+
+    it('spreads no dust on a resize when none was asked for', () => {
+      const { frames, canvas } = setup();
+
+      vi.mocked(canvas.getBoundingClientRect).mockReturnValue(DOMRect.fromRect(DESKTOP));
+      window.dispatchEvent(new Event('resize'));
+
+      expect(frames.pending()).toBe(0);
+    });
   });
 
   describe('destroy', () => {

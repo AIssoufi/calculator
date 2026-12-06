@@ -67,6 +67,7 @@ export const createSparks = ({
     : null;
   let currentIntensity: number = EFFECTS_INTENSITIES.off;
   let dustCount = 0;
+  let requestedDustCount: number | undefined;
   let isUserSet = intensity !== undefined;
   let isRunning = false;
   let isDestroyed = false;
@@ -76,12 +77,18 @@ export const createSparks = ({
 
   const resize = () => {
     const box = canvas.getBoundingClientRect();
+    const hasSizeChanged = box.width !== size.width || box.height !== size.height;
 
     canvas.width = Math.max(1, Math.round(box.width * pixelRatio));
     canvas.height = Math.max(1, Math.round(box.height * pixelRatio));
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     size.width = box.width;
     size.height = box.height;
+
+    // Dust spread over the old size would stay in its part of the page, or wrap in a column.
+    if (hasSizeChanged && dustCount > 0) {
+      spreadDust();
+    }
   };
 
   const hasSomethingToDraw = () =>
@@ -156,10 +163,11 @@ export const createSparks = ({
     kick();
   };
 
-  const ambient: Sparks['ambient'] = ({ count } = {}) => {
+  // Spreads the dust over the whole canvas: the count asked for, or the one of its width.
+  const spreadDust = () => {
     const defaultCount = size.width < sizes.compactWidth ? counts.ambientMobile : counts.ambient;
 
-    dustCount = Math.max(0, Math.round(count ?? defaultCount)) || 0;
+    dustCount = Math.max(0, Math.round(requestedDustCount ?? defaultCount)) || 0;
     state.dust = [];
 
     if (currentIntensity) {
@@ -170,6 +178,11 @@ export const createSparks = ({
     }
   };
 
+  const ambient: Sparks['ambient'] = ({ count } = {}) => {
+    requestedDustCount = count;
+    spreadDust();
+  };
+
   const applyIntensity = (value: number) => {
     currentIntensity = toIntensity(value);
 
@@ -178,7 +191,7 @@ export const createSparks = ({
     if (!currentIntensity) {
       clearAll();
     } else if (isDustMissing) {
-      ambient({ count: dustCount });
+      spreadDust();
     }
   };
 
