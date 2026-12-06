@@ -1,7 +1,7 @@
 # 0019. Organize the app by feature, drive side effects from Redux, self-host the fonts
 
 - Date: 2026-12-06
-- Status: Accepted; the folders and the fonts are implemented by the pull request of #107
+- Status: Accepted; the folders and the fonts are implemented by the pull request of #107, the particles by the pull request of #109
 
 ## Context
 
@@ -22,6 +22,14 @@ The pull request of #107 laid out the folders and served the fonts:
 - `public/fonts/` serves Chakra Petch 400 and 500, Sora 400 to 600 in one variable file and JetBrains Mono 400: four `woff2` files, 48,276 bytes in all, each family with its SIL Open Font License. `src/styles/fonts.css` declares them with `font-display: swap`.
 - The pull request of #108 (T2) adds Chakra Petch 600 for the logo, as the designer answered to Q28 of [`REPONSES.md`](../design/refonte-neon/REPONSES.md): five `woff2` files, 55,260 bytes in all.
 - `scripts/fonts/subset-fonts.mjs` cuts them again with fontTools, from the files of the `google/fonts` repository at a pinned commit, checked by their SHA-256, to the characters that `scripts/fonts/characters.mjs` lists: Basic Latin, the French letters, the minus sign and the signs of the copy. `scripts/fonts/fonts.spec.mjs` checks the files against that list, the budget of 100,000 bytes and the `@font-face` rules. None of the three families has the narrow no-break space that separates thousands in French: the browser draws it with a fallback font (J26 of [`ECARTS.md`](../design/refonte-neon/ECARTS.md)).
+
+The pull request of #109 (T3) runs the particles:
+
+- `src/features/effects/engine/` ports `sparks.js` as `createSparks`, with its API and a `destroy()` that removes every listener and frame. It reads the colors, lives, counts, durations and sizes from the tokens once at start; speeds, sizes and frictions stay named constants of the module, as the designer answered to J4 of [`ECARTS.md`](../design/refonte-neon/ECARTS.md).
+- The `Effects` component draws two `<canvas>` elements, fixed over the whole viewport: the dust under the calculator (`z-ambient`) and the bursts above it (`z-fx`), hidden from assistive technologies and in forced colors. The engines run outside React rendering, in a registry that the listeners read.
+- A listener of the listener middleware plans the effects of each key press from the states before and after it, then plays them from the key, which carries a `data-key-id`. A key typed on the keyboard therefore plays from its button, and a key pressed by another participant will play the same way.
+- The `effects` slice holds the setting of the effects, which T6 lets the user choose. Without one, the engines follow `prefers-reduced-motion`, live.
+- No runtime dependency is added: the main script grows by 8,432 bytes gzipped.
 
 ## Consequences
 
