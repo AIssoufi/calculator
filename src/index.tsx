@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Provider } from 'react-redux';
 import './styles/tokens.css';
+import './styles/fonts.css';
 import './styles/base.css';
 import App from './app';
 

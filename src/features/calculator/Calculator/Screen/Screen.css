@@ -9,10 +9,10 @@
 }
 
 /* The font shrinks below 3em when the text, of --screen-text-length characters counted as
-   0.65em each, would be wider than the screen less its padding. Digits are about 0.56em wide in
-   Helvetica or Arial: the margin covers wider system fonts. */
+   0.7em each, would be wider than the screen less its padding. The tabular digits of Sora, the
+   family of the page, are 0.676em wide: the margin covers the system font shown while it loads. */
 .result {
-  --digit-width-em: 0.65;
+  --digit-width-em: 0.7;
   --text-width: calc(var(--calculator-width) - 2 * var(--screen-padding));
 
   color: #fff;
