@@ -9,7 +9,8 @@ import { defineConfig } from 'vitest/config';
  * Vitest runs the `*.spec.ts` and `*.spec.tsx` files of `src/`, next to the code they cover, in
  * jsdom. The tests of the scripts of `scripts/` use the Node.js test runner instead (see the
  * `test` script). The globals (`describe`, `it`, `expect`, `vi`) let Testing Library
- * clean the DOM up after each test.
+ * clean the DOM up after each test. Vitest empties the CSS that a test imports, but for the tokens,
+ * which the tests of the effects read as text, so that they check the real values.
  */
 export default defineConfig({
   base: './',
@@ -21,6 +22,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     include: ['src/**/*.spec.{ts,tsx}'],
-    setupFiles: ['./src/setupTests.ts']
+    setupFiles: ['./src/setupTests.ts'],
+    css: { include: [/src\/styles\/tokens\.css/] }
   }
 });
