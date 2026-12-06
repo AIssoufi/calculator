@@ -29,7 +29,7 @@ The pull request of #109 (T3) runs the particles:
 - The `Effects` component draws two `<canvas>` elements, fixed over the whole viewport: the dust under the calculator (`z-ambient`) and the bursts above it (`z-fx`), hidden from assistive technologies and in forced colors. The engines run outside React rendering, in a registry that the listeners read.
 - A listener of the listener middleware plans the effects of each key press from the states before and after it, then plays them from the key, which carries a `data-key-id`. A key typed on the keyboard therefore plays from its button, and a key pressed by another participant will play the same way.
 - The `effects` slice holds the setting of the effects, which T6 lets the user choose. Without one, the engines follow `prefers-reduced-motion`, live.
-- No runtime dependency is added: the main script grows by 8,432 bytes gzipped.
+- No runtime dependency is added: the main script grows by 8,521 bytes gzipped.
 
 ## Consequences
 
