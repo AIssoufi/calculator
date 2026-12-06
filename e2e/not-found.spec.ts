@@ -13,7 +13,7 @@ const BUILT_NOT_FOUND_FILE = 'build/404.html';
 const UNKNOWN_ROOT_FOLDER = '/a/';
 const NESTED_UNKNOWN_PATH = `${UNKNOWN_ROOT_FOLDER}b/c`;
 
-// The background image of the page, shared with the calculator.
+// The background image of the page, which the calculator no longer uses.
 const BACKGROUND_IMAGE_PATH = '/images/bg.jpg';
 
 test('is built, in French, and kept out of search results', async ({ page }) => {

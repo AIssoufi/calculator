@@ -8,7 +8,8 @@ const CALCULATOR_SELECTOR = '.main_wrapper';
 const RESULT_SELECTOR = '.result';
 const KEY_SELECTOR = '.btn';
 const SOCIAL_LINKS_SELECTOR = '.social-links';
-// Class of `src/index.css` that hides an element from the eye but keeps it for screen readers.
+// Class of `src/styles/base.css` that hides an element from the eye but keeps it for screen
+// readers.
 const VISUALLY_HIDDEN_CLASS = 'visually-hidden';
 
 const renderCalculator = () =>

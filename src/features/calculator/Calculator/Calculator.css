@@ -6,9 +6,12 @@
   --calculator-width: min(300px, calc(100vw - 2 * var(--copyright-gutter)));
 }
 
+/* The black of the key labels and of the shadow, which the page gave before it took the light ink
+   of the neon design: the neon keys of T2 replace these styles. */
 .main_wrapper {
   border-radius: 10px;
   box-shadow: 0px 0px 20px 0px;
+  color: #000;
   display: grid;
   grid-auto-flow: row;
   /* A single column that a long number on the screen cannot widen. */

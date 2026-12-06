@@ -58,3 +58,13 @@
   width: 3rem;
   margin-right: 1.2rem;
 }
+
+/* Forced colors give the page the background of the system, which may be light: the icons take
+   its text color, as the text around them does. */
+@media (forced-colors: active) {
+  .social-links svg,
+  .social-links svg:hover,
+  .social-links svg g {
+    fill: CanvasText;
+  }
+}

@@ -1,0 +1,48 @@
+/* The base styles of the neon design system, which every value takes from tokens.css: the page
+   in white ink on the darkest background, the interface family, and the figures in tabular digits,
+   which keep the same width, so that a number does not shift as its digits change. The font size
+   stays the default one of the browser, which the current calculator is sized on. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg-000);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+body {
+  margin: 0;
+}
+
+/* Shows which element has the keyboard focus with the cyan glow. The outline stays transparent,
+   but forced colors mode, which drops the shadows, draws it in its own color. */
+:focus-visible {
+  box-shadow: var(--glow-cyan);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* Hides an element from the eye but keeps it for screen readers, such as the heading of the page. */
+.visually-hidden {
+  border: 0;
+  clip-path: inset(50%);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
