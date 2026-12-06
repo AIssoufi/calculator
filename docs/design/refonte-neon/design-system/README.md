@@ -61,6 +61,10 @@ L'échelle d'espacement tient en neuf pas, de `space-1` à `space-16` ; une vale
 | Au-delà de `bp-wide` | Desktop : panneau d'historique à côté du corps. |
 | Hauteur sous `bp-short` (500px) | Téléphone en paysage : écran à gauche, clavier à droite, sans corps. |
 
+Quand la hauteur manque (téléphone court en portrait, sous environ 610px, ou paysage sous 384px), la page défile : rien n'est coupé ni caché, les touches gardent `key-size-mobile`. En paysage, le clavier a la largeur de celui du corps (`calc-width` moins deux `space-6`, 376px), ou la moitié de la page si elle est plus étroite. L'écran a `display-min` de hauteur sur desktop et tablette, en `border-box` ; sur mobile et en paysage, il prend la hauteur de son contenu.
+
+Le logo « Calculatrice » est le titre `h1` de la page, au style `logo` (Chakra Petch 600, 20px, espacé de `ls-logo`), 18px sous `bp-compact` et en paysage, précédé d'un point cyan de `space-2` avec `glow-cyan`.
+
 Derrière la calculatrice, le nombre affiché se répète en contour géant : le chiffre fantôme (`e-ghost`, fiche Ghost). Il suit le résultat, n'est jamais lu (`aria-hidden`), et disparaît sous `bp-compact`, en paysage et en contraste forcé.
 
 Les tests visuels se font à 390, 768, 1280 et 1520px de large pour la mise en page ; la comparaison au pixel se fait avec chaque capture, à la taille de la capture.
