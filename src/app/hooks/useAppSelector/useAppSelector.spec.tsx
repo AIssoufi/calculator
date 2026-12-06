@@ -9,7 +9,7 @@ import { useAppSelector } from './useAppSelector';
 
 // Renders the hook with a selector of the entry, inside a provider of the given store.
 const renderEntryHook = (store: AppStore) =>
-  renderHook(() => useAppSelector(state => state.calculator.entry), {
+  renderHook(() => useAppSelector(state => state.calculator.engine.entry), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <Provider store={store}>{children}</Provider>
     )

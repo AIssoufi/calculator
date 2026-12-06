@@ -38,7 +38,7 @@ describe('FunctionPad', () => {
 
       await user.keyboard(key);
 
-      expect(store.getState().calculator.entry).toBe('');
+      expect(store.getState().calculator.engine.entry).toBe('');
       expect(screen.getByRole('button', { name: ALL_CLEAR_KEY.name })).toBeInTheDocument();
     }
   );
@@ -49,6 +49,6 @@ describe('FunctionPad', () => {
 
     await user.keyboard('%');
 
-    expect(store.getState().calculator.entry).toBe('0.05');
+    expect(store.getState().calculator.engine.entry).toBe('0.05');
   });
 });

@@ -49,3 +49,41 @@ export interface CalculatorState {
    */
   hasError: boolean;
 }
+
+/** A term of the expression above the result. */
+export type ExpressionTerm =
+  /** A number, as the engine writes it, such as `'1250'` or `'-0.5'`. */
+  | { type: 'number'; value: string }
+  /** A number the `%` key was applied to, as the engine wrote it before: `12` shows `12 %`. */
+  | { type: 'percent'; value: string }
+  /** An operator. */
+  | { type: 'operator'; operator: Operator }
+  /** The `=` that ends a complete expression. */
+  | { type: 'equals' };
+
+/**
+ * The expression above the result: the terms typed since the calculation began, the entry being
+ * typed left out, since the result line shows it. It ends with the pending operator until `=`,
+ * then with `=` once the calculation is complete.
+ */
+export interface Expression {
+  /** Terms, in the order they were typed. */
+  terms: readonly ExpressionTerm[];
+  /**
+   * Number the entry came from through `%`, as the engine wrote it, which the expression shows
+   * in place of the entry once an operator or `=` follows: `1250 × 12 %` rather than
+   * `1250 × 0.12`; `null` when the entry was typed.
+   */
+  percentOf: string | null;
+}
+
+/** A key press, as the expression follows it. */
+export type ExpressionKey =
+  /** A digit or the decimal point. */
+  | { type: 'digit' }
+  | { type: 'operator'; operator: Operator }
+  | { type: 'equals' }
+  | { type: 'percent' }
+  | { type: 'toggleSign' }
+  | { type: 'clearEntry' }
+  | { type: 'clearAll' };

@@ -14,7 +14,7 @@ describe('setupStore', () => {
 
     firstStore.dispatch(pressDigit('7'));
 
-    expect(firstStore.getState().calculator.entry).toBe('7');
+    expect(firstStore.getState().calculator.engine.entry).toBe('7');
     expect(secondStore.getState().calculator).toEqual(calculatorSlice.getInitialState());
   });
 });

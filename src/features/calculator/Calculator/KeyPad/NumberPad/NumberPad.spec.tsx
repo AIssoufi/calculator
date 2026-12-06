@@ -29,7 +29,7 @@ describe('NumberPad', () => {
 
     await user.keyboard('1,0.5');
 
-    expect(store.getState().calculator.entry).toBe('1.05');
+    expect(store.getState().calculator.engine.entry).toBe('1.05');
   });
 
   it('ignores the keys that are not digits or a decimal point', async () => {
@@ -37,6 +37,6 @@ describe('NumberPad', () => {
 
     await user.keyboard('a+{Enter}');
 
-    expect(store.getState().calculator.entry).toBe('');
+    expect(store.getState().calculator.engine.entry).toBe('');
   });
 });

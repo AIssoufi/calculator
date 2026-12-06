@@ -19,6 +19,6 @@ describe('useAppDispatch', () => {
       result.current(pressDigit('4'));
     });
 
-    expect(store.getState().calculator.entry).toBe('4');
+    expect(store.getState().calculator.engine.entry).toBe('4');
   });
 });

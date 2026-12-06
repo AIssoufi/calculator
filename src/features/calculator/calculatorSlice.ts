@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import { INITIAL_STATE } from './constants';
+import { EMPTY_EXPRESSION, INITIAL_STATE } from './constants';
 import {
   applyPercent,
   canClearEntry,
@@ -13,32 +13,78 @@ import {
   inputDigit,
   toggleSign
 } from './engine';
-import type { CalculatorState, Operator } from './types';
+import { followKey } from './expression';
+import type { CalculatorState, Expression, ExpressionKey, Operator } from './types';
+
+/** State of the calculator slice: the engine, and the expression that follows its key presses. */
+export interface CalculatorSliceState {
+  /** State of the engine, which computes the result. */
+  engine: CalculatorState;
+  /** Expression above the result, which keeps what was typed since the calculation began. */
+  expression: Expression;
+}
 
 /** Part of the root state that the selectors of this slice read. */
 interface CalculatorRootState {
   /** State of this slice, under the key the store gives it. */
-  calculator: CalculatorState;
+  calculator: CalculatorSliceState;
 }
 
+/** Parameters of {@link pressKey}. */
+interface PressKeyParams {
+  /** State of the slice, which the key press updates. */
+  state: CalculatorSliceState;
+  /** Key pressed, as the expression follows it. */
+  key: ExpressionKey;
+  /** What the engine does with the key: it gives the next state of the engine. */
+  apply: (engine: CalculatorState) => CalculatorState;
+}
+
+/** State of the slice before any key press. */
+const INITIAL_SLICE_STATE: CalculatorSliceState = {
+  engine: INITIAL_STATE,
+  expression: EMPTY_EXPRESSION
+};
+
 /**
- * Redux slice of the calculator: a thin wrapper that hands each key press to the engine,
- * which holds all the logic.
+ * Hands a key press to the engine, then lets the expression follow it. A key the engine ignores
+ * leaves the whole state as it is.
+ */
+const pressKey = ({ state, key, apply }: PressKeyParams): void => {
+  const before = state.engine;
+  const after = apply(before);
+
+  state.expression = followKey({ expression: state.expression, key, before, after });
+  state.engine = after;
+};
+
+/**
+ * Redux slice of the calculator: a thin wrapper that hands each key press to the engine, which
+ * holds all the logic, and to the expression, which follows the engine.
  */
 export const calculatorSlice = createSlice({
   name: 'calculator',
-  initialState: INITIAL_STATE,
+  initialState: INITIAL_SLICE_STATE,
   reducers: {
     pressDigit: (state, action: PayloadAction<string>) =>
-      inputDigit({ state, digit: action.payload }),
-    pressDecimalPoint: state => inputDecimalPoint(state),
+      pressKey({
+        state,
+        key: { type: 'digit' },
+        apply: engine => inputDigit({ state: engine, digit: action.payload })
+      }),
+    pressDecimalPoint: state =>
+      pressKey({ state, key: { type: 'digit' }, apply: inputDecimalPoint }),
     pressOperator: (state, action: PayloadAction<Operator>) =>
-      chooseOperator({ state, operator: action.payload }),
-    pressEquals: state => evaluate(state),
-    pressToggleSign: state => toggleSign(state),
-    pressPercent: state => applyPercent(state),
-    pressClearEntry: state => clearEntry(state),
-    pressAllClear: () => clearAll()
+      pressKey({
+        state,
+        key: { type: 'operator', operator: action.payload },
+        apply: engine => chooseOperator({ state: engine, operator: action.payload })
+      }),
+    pressEquals: state => pressKey({ state, key: { type: 'equals' }, apply: evaluate }),
+    pressToggleSign: state => pressKey({ state, key: { type: 'toggleSign' }, apply: toggleSign }),
+    pressPercent: state => pressKey({ state, key: { type: 'percent' }, apply: applyPercent }),
+    pressClearEntry: state => pressKey({ state, key: { type: 'clearEntry' }, apply: clearEntry }),
+    pressAllClear: state => pressKey({ state, key: { type: 'clearAll' }, apply: clearAll })
   }
 });
 
@@ -60,7 +106,16 @@ export const {
  * @returns The error message, the entry or the running total.
  */
 export const selectDisplayValue = (state: CalculatorRootState): string =>
-  getDisplayValue(state.calculator);
+  getDisplayValue(state.calculator.engine);
+
+/**
+ * Selects the expression above the result.
+ *
+ * @param state - Root state of the store.
+ * @returns The terms typed since the calculation began, the entry left out.
+ */
+export const selectExpression = (state: CalculatorRootState): Expression =>
+  state.calculator.expression;
 
 /**
  * Selects whether the clear key clears the entry (`C`) rather than everything (`AC`).
@@ -69,7 +124,7 @@ export const selectDisplayValue = (state: CalculatorRootState): string =>
  * @returns Whether there is an entry or an error to clear.
  */
 export const selectCanClearEntry = (state: CalculatorRootState): boolean =>
-  canClearEntry(state.calculator);
+  canClearEntry(state.calculator.engine);
 
 /** Reducer of the calculator slice, which the store holds under the `calculator` key. */
 export default calculatorSlice.reducer;
