@@ -75,9 +75,9 @@ PATH="$HOME/.venvs/fonttools/bin:$PATH" node scripts/fonts/subset-fonts.mjs
 
 Each key press plays the particles of the design system (« Particules et mouvement » of its README), from [`src/features/effects/`](src/features/effects/):
 
-- `engine/` ports `sparks.js` of the design system, with no dependency. It reads the colors, lives, counts, durations and sizes of `tokens.css` once at start, in `ms` or `s`, since the CSS minifier writes some durations in seconds.
+- `engine/` ports `sparks.js` of the design system, with no dependency. The colors, lives, counts, durations and sizes come from `tokens.css`, read once at start.
 - `Effects` draws two canvases over the whole viewport, hidden from assistive technologies, from clicks and in forced colors: the dust under the calculator, and the bursts above it.
-- A listener of the Redux listener middleware compares the states before and after each key press, and plays its effects from the key, which carries a `data-key-id`. A key typed on the keyboard plays from its button.
+- A listener of the Redux listener middleware compares the states before and after each key press, and plays its effects from the key pressed. A key typed on the keyboard plays from its button.
 - While `=` clears its line, the bursts never draw over the result.
 - The effects follow `prefers-reduced-motion`, live: when the system asks for less motion, nothing is drawn, the loop stops and the screen does not shake.
 - The dust draws 30 frames a second on a phone layout, narrower than `bp-compact` or lower than `bp-short`, and on a device too slow to hold 60.

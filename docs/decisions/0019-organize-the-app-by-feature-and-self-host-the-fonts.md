@@ -25,7 +25,7 @@ The pull request of #107 laid out the folders and served the fonts:
 
 The pull request of #109 (T3) runs the particles:
 
-- `src/features/effects/engine/` ports `sparks.js` as `createSparks`, with its API and a `destroy()` that removes every listener and frame. It reads the colors, lives, counts, durations and sizes from the tokens once at start; speeds, sizes and frictions stay named constants of the module, as the designer answered to J4 of [`ECARTS.md`](../design/refonte-neon/ECARTS.md).
+- `src/features/effects/engine/` ports `sparks.js` as `createSparks`, with its API and a `destroy()` that removes every listener and frame. `utils/tokens.ts` reads the colors, lives, counts, durations and sizes from the tokens once at start, and `createEffectsRuntime` hands them to the two engines; speeds, sizes and frictions stay named constants of the module, as the designer answered to J4 of [`ECARTS.md`](../design/refonte-neon/ECARTS.md).
 - The `Effects` component draws two `<canvas>` elements, fixed over the whole viewport: the dust under the calculator (`z-ambient`) and the bursts above it (`z-fx`), hidden from assistive technologies and in forced colors. The engines run outside React rendering, in a registry that the listeners read.
 - A listener of the listener middleware plans the effects of each key press from the states before and after it, then plays them from the key, which carries a `data-key-id`. A key typed on the keyboard therefore plays from its button, and a key pressed by another participant will play the same way.
 - The `effects` slice holds the setting of the effects, which T6 lets the user choose. Without one, the engines follow `prefers-reduced-motion`, live.
