@@ -67,6 +67,7 @@ export const EFFECT_TOKEN_NAMES = Object.freeze({
     waveRadius: 'wave-radius',
     shakeDistance: 'shake-distance',
     compactWidth: 'bp-compact',
+    shortHeight: 'bp-short',
     smallGap: 'space-2',
     largeGap: 'space-8',
     resultMargin: 'space-16'

@@ -205,7 +205,10 @@ export interface CreateSparksParams {
    * follows `prefers-reduced-motion`: 0 when it asks for less motion, 1 otherwise, live.
    */
   intensity?: number;
-  /** Whether the loop drops to 30 frames a second on a device that cannot hold 60. @default false */
+  /**
+   * Whether the loop draws 30 frames a second on a device that cannot hold 60, and on a page laid
+   * out for a phone, narrower than `bp-compact` or lower than `bp-short`. @default false
+   */
   hasAdaptiveFrameRate?: boolean;
   /** Source of randomness, from 0 included to 1 excluded. @default Math.random */
   random?: () => number;

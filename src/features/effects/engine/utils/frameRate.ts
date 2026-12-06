@@ -9,7 +9,7 @@ export interface FrameRateGovernor {
   record: (intervalMs: number) => void;
   /** Whether the loop draws, given the time since it last drew, in milliseconds. */
   shouldDraw: (sinceLastDrawMs: number) => boolean;
-  /** Whether the loop dropped to the reduced rate. */
+  /** Whether the loop draws at the reduced rate, measured slow or reduced anyway. */
   isReduced: () => boolean;
 }
 
@@ -21,13 +21,46 @@ interface CreateFrameRateGovernorParams {
   slowFrameMs?: number;
   /** Time between two frames at the reduced rate. @default 33.3 ms (30 Hz) */
   reducedFrameMs?: number;
+  /**
+   * Whether the loop draws at the reduced rate whatever the device measures, asked at each frame.
+   * @default never
+   */
+  isReducedAnyway?: () => boolean;
 }
+
+/** What {@link isPhoneLayout} needs: the size of the page and the breakpoints that tokens give. */
+interface IsPhoneLayoutParams {
+  /** Width of the page, in CSS pixels. */
+  width: number;
+  /** Height of the page, in CSS pixels. */
+  height: number;
+  /** Width under which the page takes the Mobile layout: `bp-compact`. */
+  compactWidth: number;
+  /** Height under which the page takes the Landscape layout: `bp-short`. */
+  shortHeight: number;
+}
+
+/**
+ * Tells whether a page of this size takes a layout drawn for a phone: Mobile, narrower than
+ * `bp-compact`, or Landscape, lower than `bp-short`. There the dust draws 30 frames a second, as
+ * risk R1 of `ECARTS.md` asks when 60 make the key presses slower (journal J55).
+ *
+ * @example
+ * isPhoneLayout({ width: 844, height: 390, compactWidth: 600, shortHeight: 500 }); // true
+ */
+export const isPhoneLayout = ({
+  width,
+  height,
+  compactWidth,
+  shortHeight
+}: IsPhoneLayoutParams): boolean => width < compactWidth || height < shortHeight;
 
 /**
  * Creates the governor of the frame rate of the dust: it measures the frames of the browser, and
  * when the device cannot hold 60 a second, it lets the loop draw every other frame, 30 a second
- * (design system README, « Performance »). A frame of the browser comes up to half a frame early,
- * so the reduced rate draws at the first frame past that margin.
+ * (design system README, « Performance »). It also draws every other frame while `isReducedAnyway`
+ * says so. A frame of the browser comes up to half a frame early, so the reduced rate draws at the
+ * first frame past that margin.
  *
  * @example
  * const governor = createFrameRateGovernor();
@@ -37,19 +70,21 @@ interface CreateFrameRateGovernorParams {
 export const createFrameRateGovernor = ({
   sampleSize = FRAME_RATE.sampleSize,
   slowFrameMs = FRAME_RATE.slowFrameMs,
-  reducedFrameMs = FRAME_RATE.reducedFrameMs
+  reducedFrameMs = FRAME_RATE.reducedFrameMs,
+  isReducedAnyway = () => false
 }: CreateFrameRateGovernorParams = {}): FrameRateGovernor => {
   let sampled = 0;
   let total = 0;
-  let isReduced = false;
+  let isMeasuredSlow = false;
   const reducedThresholdMs = reducedFrameMs - REFERENCE_FRAME_MS / 2;
+  const isReduced = () => isMeasuredSlow || isReducedAnyway();
 
   return {
     record: intervalMs => {
       const isSampleFull = sampled >= sampleSize;
       const isUsable = Number.isFinite(intervalMs) && intervalMs > 0;
 
-      if (isReduced || isSampleFull || !isUsable) {
+      if (isMeasuredSlow || isSampleFull || !isUsable) {
         return;
       }
 
@@ -57,10 +92,10 @@ export const createFrameRateGovernor = ({
       total += intervalMs;
 
       if (sampled === sampleSize) {
-        isReduced = total / sampled > slowFrameMs;
+        isMeasuredSlow = total / sampled > slowFrameMs;
       }
     },
-    shouldDraw: sinceLastDrawMs => !isReduced || sinceLastDrawMs >= reducedThresholdMs,
-    isReduced: () => isReduced
+    shouldDraw: sinceLastDrawMs => !isReduced() || sinceLastDrawMs >= reducedThresholdMs,
+    isReduced
   };
 };

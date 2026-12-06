@@ -96,6 +96,7 @@ describe('readEffectTokens', () => {
       waveRadius: 600,
       shakeDistance: 6,
       compactWidth: 600,
+      shortHeight: 500,
       smallGap: 8,
       largeGap: 32,
       resultMargin: 64

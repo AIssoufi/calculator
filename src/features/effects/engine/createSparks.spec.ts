@@ -11,6 +11,8 @@ import { createSparks } from './createSparks';
 
 const TOKENS = createTestTokens();
 const PHONE = { width: 390, height: 844 };
+const LANDSCAPE_PHONE = { width: 844, height: 390 };
+const TABLET = { width: 768, height: 1024 };
 const DESKTOP = { width: 1440, height: 900 };
 const RANDOM = createSequence([0.1, 0.4, 0.7, 0.95, 0.25, 0.55]);
 
@@ -262,7 +264,7 @@ describe('createSparks', () => {
     });
 
     it('drops to 30 frames a second, with the adaptive rate, on a device that cannot hold 60', () => {
-      const { sparks, frames, context } = setup({ hasAdaptiveFrameRate: true });
+      const { sparks, frames, context } = setup({ size: DESKTOP, hasAdaptiveFrameRate: true });
       let now = 1000;
 
       sparks.ambient({ count: 2 });
@@ -282,8 +284,11 @@ describe('createSparks', () => {
       expect(context.callsOf('clearRect')).toHaveLength(5);
     });
 
-    it('draws every frame, with the adaptive rate, on a device that holds 60', () => {
-      const { sparks, frames, context } = setup({ hasAdaptiveFrameRate: true });
+    it.each([
+      ['a tablet', TABLET],
+      ['a desktop', DESKTOP]
+    ])('draws every frame, with the adaptive rate, on %s that holds 60', (_, size) => {
+      const { sparks, frames, context } = setup({ size, hasAdaptiveFrameRate: true });
       let now = 1000;
 
       sparks.ambient({ count: 2 });
@@ -294,6 +299,55 @@ describe('createSparks', () => {
       }
 
       expect(context.callsOf('clearRect')).toHaveLength(70);
+    });
+
+    it.each([
+      ['a phone', PHONE],
+      ['a phone in landscape', LANDSCAPE_PHONE]
+    ])('draws 30 frames a second, with the adaptive rate, on %s, from the start', (_, size) => {
+      const { sparks, frames, context } = setup({ size, hasAdaptiveFrameRate: true });
+      let now = 1000;
+
+      sparks.ambient({ count: 2 });
+
+      for (let frame = 0; frame < 10; frame += 1) {
+        frames.run(now);
+        now += REFERENCE_FRAME_MS;
+      }
+
+      expect(context.callsOf('clearRect')).toHaveLength(5);
+    });
+
+    it('draws every frame again, with the adaptive rate, once the phone layout gives way', () => {
+      const { sparks, frames, context, canvas } = setup({ hasAdaptiveFrameRate: true });
+      let now = 1000;
+
+      sparks.ambient({ count: 2 });
+      frames.run(now);
+      vi.mocked(canvas.getBoundingClientRect).mockReturnValue(DOMRect.fromRect(TABLET));
+      window.dispatchEvent(new Event('resize'));
+      context.reset();
+
+      for (let frame = 0; frame < 10; frame += 1) {
+        now += REFERENCE_FRAME_MS;
+        frames.run(now);
+      }
+
+      expect(context.callsOf('clearRect')).toHaveLength(10);
+    });
+
+    it('draws every frame of a phone when the adaptive rate is off', () => {
+      const { sparks, frames, context } = setup({ size: PHONE });
+      let now = 1000;
+
+      sparks.ambient({ count: 2 });
+
+      for (let frame = 0; frame < 10; frame += 1) {
+        frames.run(now);
+        now += REFERENCE_FRAME_MS;
+      }
+
+      expect(context.callsOf('clearRect')).toHaveLength(10);
     });
   });
 

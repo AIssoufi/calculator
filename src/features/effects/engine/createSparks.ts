@@ -3,7 +3,7 @@ import { MAX_FRAME_MS } from './constants';
 import type { CreateSparksParams, Particle, Sparks, SparksState } from './types';
 import { watchElementSize, watchReducedMotion, watchVisibility } from './utils/environment';
 import { addParticles, drawFrame } from './utils/frame';
-import { createFrameRateGovernor } from './utils/frameRate';
+import { createFrameRateGovernor, isPhoneLayout } from './utils/frameRate';
 import { createDust } from './utils/particles';
 import { createRecipes } from './utils/recipes';
 
@@ -58,9 +58,13 @@ export const createSparks = ({
 
   const { colors, counts, sizes } = tokens;
   const pixelRatio = Math.min(window.devicePixelRatio || 1, tokens.maxPixelRatio || 1);
-  const governor = hasAdaptiveFrameRate ? createFrameRateGovernor() : null;
   const state: SparksState = { particles: [], dust: [], waves: [], sweeps: [], protection: null };
   const size = { width: 0, height: 0 };
+  const isPhone = () =>
+    isPhoneLayout({ ...size, compactWidth: sizes.compactWidth, shortHeight: sizes.shortHeight });
+  const governor = hasAdaptiveFrameRate
+    ? createFrameRateGovernor({ isReducedAnyway: isPhone })
+    : null;
   let currentIntensity: number = EFFECTS_INTENSITIES.off;
   let dustCount = 0;
   let isUserSet = intensity !== undefined;
