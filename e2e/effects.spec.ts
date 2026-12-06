@@ -9,6 +9,14 @@ import { LAPTOP_VIEWPORT } from './constants';
 const AMBIENT_CANVAS = '.e-particles--ambient';
 const FX_CANVAS = '.e-particles--fx';
 
+// Selectors of the screen and of its result, which bound the area that the bursts leave clear.
+const SCREEN = '.e-screen';
+const RESULT = '.e-screen__result';
+
+// Channels of a pixel in the data of a canvas (red, green, blue and alpha), and the alpha one.
+const RGBA_CHANNEL_COUNT = 4;
+const ALPHA_CHANNEL = 3;
+
 // How long the sweep of `=` and its particles may last: `dur-sweep` (320 ms) and the longest life
 // of its particles, `life-equals` × 1.1 (1,210 ms), with a margin.
 const SWEEP_WATCH_MS = 1700;
@@ -64,12 +72,12 @@ const watchCanvas = ({
   durationMs: number;
 }) =>
   page.evaluate(
-    ({ selector, durationMs }) =>
+    ({ selector, durationMs, selectors, channels }) =>
       new Promise<DrawnAlphas>(resolve => {
         const canvas = document.querySelector<HTMLCanvasElement>(selector);
         const context = canvas?.getContext('2d');
-        const screen = document.querySelector('.e-screen')?.getBoundingClientRect();
-        const resultTop = document.querySelector('.e-screen__result')?.getBoundingClientRect().y;
+        const screen = document.querySelector(selectors.screen)?.getBoundingClientRect();
+        const resultTop = document.querySelector(selectors.result)?.getBoundingClientRect().y;
 
         if (!canvas || !context || !screen || resultTop === undefined) {
           resolve({ overResult: -1, anywhere: -1 });
@@ -87,7 +95,7 @@ const watchCanvas = ({
           );
           let max = 0;
 
-          for (let index = 3; index < data.length; index += 4) {
+          for (let index = channels.alpha; index < data.length; index += channels.count) {
             max = Math.max(max, data[index]);
           }
 
@@ -117,7 +125,12 @@ const watchCanvas = ({
 
         requestAnimationFrame(sample);
       }),
-    { selector, durationMs }
+    {
+      selector,
+      durationMs,
+      selectors: { screen: SCREEN, result: RESULT },
+      channels: { count: RGBA_CHANNEL_COUNT, alpha: ALPHA_CHANNEL }
+    }
   );
 
 test.use({ viewport: LAPTOP_VIEWPORT });
