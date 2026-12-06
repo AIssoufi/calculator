@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Inviter à calculer ensemble</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/90de3f074d40d5cc17f0b1d60da03a10">
+<link rel="stylesheet" href="/_blob/1b0c4ccf6ad43c45c1f215ae82fcbfd2">
+<script src="/_blob/7637029d7ce8492bf2fd04b1047ff7e2"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Sora:wght@400;500;600&amp;display=swap">
+<style>body{margin:0;background:#05060d}a{color:#9aa0c3}a:hover{color:#eef1ff}</style>
+</helmet>
+<div id="root" class="e-root" style="position: relative; width: 720px; height: 840px; box-sizing: border-box; padding: 40px; display: flex; align-items: center; justify-content: center; overflow: hidden; font-family: Sora, system-ui, sans-serif">
+  <canvas id="amb" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+  <div style="position: absolute; inset: 0; background: #05060dcc"></div>
+  <section class="e-modal" role="dialog" aria-label="Calculer à plusieurs" style="position: relative; width: 560px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <h1 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">Calculer à plusieurs</h1>
+      <a class="e-iconbtn e-iconbtn--ghost" href="Collab.dc.html" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a>
+    </div>
+    <p style="margin: 0; font-size: 15px; line-height: 22px; color: #9aa0c3">Toute personne qui a ce lien rejoint votre calculatrice. Elle voit votre curseur et vos calculs, vous voyez les siens.</p>
+    <label class="e-field"><span>Votre prénom, vu par les invités</span><input class="e-input" value="Adam" autocomplete="given-name" style="height: 44px"></label>
+    <div style="display: flex; gap: 8px">
+      <label style="flex: 1"><span style="position: absolute; left: -9999px">Lien d'invitation</span><input class="e-input" readonly value="https://calculator.issoufi.fr/s/q7Hk2Lm9Xa4TbN8vRc3PwE" style="font-family: 'JetBrains Mono', monospace; font-size: 13px"></label>
+      <button class="e-chip" onClick="{{ copy }}" style="height: 40px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copier le lien</button>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+      <span style="font-size: 13px; font-weight: 500">Les invités</span>
+      <div class="e-seg" role="group" aria-label="Droits des invités"><sc-for list="{{ perms }}" as="o" hint-placeholder-count="2"><button aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div>
+    </div>
+    <div style="height: 1px; background: #262b4d"></div>
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div class="e-caption" style="margin-bottom: 6px">Participants · {{ count }} sur 4</div>
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 48px"><span class="e-avatar e-avatar--me">A</span><span style="flex: 1; font-size: 15px">Vous</span><span style="font-size: 13px; color: #9aa0c3">Hôte</span></div>
+      <sc-if value="{{ sarah }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; align-items: center; gap: 12px; min-height: 48px"><span class="e-avatar" style="--peer: #b58cff">S</span><span style="flex: 1; font-size: 15px">Sarah</span><span style="font-size: 13px; color: #9aa0c3">{{ sarahRole }}</span><button class="e-chip" onClick="{{ remove }}" style="height: 32px">Retirer</button></div>
+      </sc-if>
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 48px; color: #7a80a6"><span style="width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px #5b64a3; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg></span><span style="font-size: 13px">{{ free }}</span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px">
+      <button class="e-btn e-btn--primary" onClick="{{ share }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>Envoyer l'invitation…</button>
+      <sc-if value="{{ ending }}" hint-placeholder-val="{{ false }}"><div class="e-banner e-banner--lost" role="alert"><span>Sarah sera déconnectée et verra « Cette session est terminée ». Les calculs restent dans votre historique.</span></div><div style="display: flex; gap: 10px"><button class="e-btn" onClick="{{ cancelEnd }}">Garder la session</button><a class="e-btn e-btn--danger" href="Main.dc.html">Terminer</a></div></sc-if><sc-if value="{{ notEnding }}" hint-placeholder-val="{{ true }}"><button class="e-btn e-btn--danger" onClick="{{ askEnd }}">Terminer la session pour tout le monde</button></sc-if>
+    </div>
+    <p style="margin: 0; font-size: 12px; line-height: 16px; color: #7a80a6">Le lien cesse de fonctionner dès que vous terminez la session. Personne n'a besoin de compte pour rejoindre.</p>
+  </section>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div class="e-toast" role="status" style="position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>{{ toast }}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":840}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { perm: 'Peuvent calculer', sarah: true, toast: null, ending: false }; }
+  componentDidMount() { if (window.Sparks) { var a = new Sparks(document.getElementById('amb'), { respectReducedMotion: false }); a.ambient(50); } }
+  t(m) { this.setState({ toast: m }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 2200); }
+  renderVals() {
+    var s = this.state, n = s.sarah ? 2 : 1;
+    return {
+      perms: ['Peuvent calculer', 'Peuvent regarder'].map((l) => ({ label: l, on: s.perm === l, pick: () => this.setState({ perm: l }) })),
+      sarah: s.sarah, sarahRole: s.perm === 'Peuvent calculer' ? 'Peut calculer' : 'Peut regarder',
+      remove: () => { this.setState({ sarah: false }); this.t('Sarah a été retirée'); },
+      count: String(n), free: (4 - n) === 1 ? '1 place libre' : (4 - n) + ' places libres',
+      copy: () => this.t('Lien copié'), share: () => this.t("Menu de partage ouvert"),
+      ending: s.ending, notEnding: !s.ending, askEnd: () => this.setState({ ending: true }), cancelEnd: () => this.setState({ ending: false }),
+      hasToast: !!s.toast, toast: s.toast || '' };
+  }
+}
+</script>
+</body>
+</html>

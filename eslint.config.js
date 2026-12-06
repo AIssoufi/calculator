@@ -20,7 +20,8 @@ const E2E_FILES = ['e2e/**/*.ts'];
  * off the rules that only check the layout, which Prettier owns.
  */
 export default [
-  { ignores: ['build/'] },
+  // The design handoff holds a reference script for the browser, not code of the app.
+  { ignores: ['build/', 'docs/design/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended.map(config => ({
     ...config,

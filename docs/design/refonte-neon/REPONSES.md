@@ -1,0 +1,106 @@
+# Réponses au rapport d'écarts
+
+Réponses du designer, le 2026-12-06, à `ECARTS.md`. Adam a demandé d'appliquer les recommandations du designer pour tout ce qui restait à trancher : chaque réponse ci-dessous est une décision, pas une proposition. Les identifiants sont ceux du rapport.
+
+Ce qui a changé dans le dossier depuis le rapport :
+
+* `design-system/` : jetons complétés (tailles, largeurs d'écran, couches, opacités, durées et quantités des effets, styles de titre), `components.css` passé entièrement sur les jetons, règles du README précisées, cinq fiches nouvelles (Switch, Menu, Kbd, Sheet, SharedCard), fiches Key, Display, Presence, Toast, Skeleton et Particles revues.
+* `effets/sparks.js` : `destroy()`, `setIntensity()`, couleurs, durées et quantités lues dans les variables CSS, réglage système suivi en direct, aucune poussière ni boucle à l'intensité 0.
+* `maquettes-source/` et `ecrans/` : 21 écrans corrigés, quatre nouveaux (Tablet, Landscape, SignInLater, Icons), captures refaites à la taille exacte de chaque écran, sans la barre de l'outil.
+* `icones/` : favicon, icônes 192 et 512, icône Apple, version plein cadre pour le manifeste.
+* `navigation.md` régénéré : 92 liens, tous vers un écran dessiné ou vers GitHub.
+* Décisions 0015 à 0018 révisées (ligne « Revised » en tête de chacune).
+
+Quand ce fichier, le README du design system et une maquette divergent encore, l'ordre est : ce fichier, puis le README du design system, puis la fiche du composant, puis la maquette.
+
+## Questions
+
+| ID | Décision |
+| --- | --- |
+| Q1 | Accepté tel que proposé. Adam crée les applications Google, GitHub et Facebook au nom « Calculatrice » avec les adresses de retour de production et de l'alias d'aperçu fixe ; l'agent les note dans `docs/` avec les noms des secrets attendus. T11a ne commence pas sans elles. |
+| Q2 | Hébergeur : « Cloudflare, Inc. (États-Unis), sur son réseau mondial ». Date : celle de la mise en ligne de T11a (la maquette affiche le 6 décembre 2026 comme exemple). Contact : `contact@issoufi.fr`. Les deux phrases à risque sont réécrites dans Privacy : « Nous ne gardons ni votre photo de profil, ni votre adresse IP » et « Seulement les cookies nécessaires à votre connexion, posés quand vous vous connectez. Sans compte, aucun cookie. » Better Auth est configuré pour que ce soit vrai (0017). |
+| Q3 | Reporté après T11b. La partie e-mail reste masquée ; SignInLater montre l'écran complet pour plus tard. |
+| Q4 | Précision du moteur, écriture française : `1,23456789013e+11`. Entiers sûrs écrits en entier jusqu'à 2^53. Moins U+2212, milliers en U+202F. Formateur maison sans `Intl` (R6). |
+| Q5 | Pendant une coupure en session, la calculatrice devient locale ; ses résultats vont dans votre historique ; au retour, l'écran reprend l'état du serveur et rien n'est rejoué. ConnectionLost montre les deux moments ; bannière « Connexion perdue. Vos calculs continuent sur cet appareil. Nouvelle tentative dans 5 s. », toast « Reconnecté · écran de la session repris ». Inscrit dans 0016. |
+| Q6 | 0016 fait foi. Textes corrigés dans Join, ErrorSession et Privacy. Le panneau « Historique de la session » montre les résultats reçus depuis votre arrivée. |
+| Q7 | Comportements du moteur confirmés : = répété (`2 + 3 = =` donne 8), `2 + =` donne 2, ± sur une saisie vide donne `−0`, C après = et pendant une erreur, 9 chiffres au plus. Les maquettes jouables (Main, MainSignedIn, Collab) suivent maintenant ces règles. |
+| Q8 | Accepté : le pied de page entre dans T2. |
+| Q9 | Pas de `tokens-extra.css` : les valeurs manquantes sont maintenant des jetons du design system. Copier `tokens.css` tel quel. Une valeur encore absente se signale au journal avant d'être inventée. |
+| Q10 | Pas de service worker dans cette refonte. README : « keeps working when the network drops ». |
+| Q11 | Bouton Facebook masqué jusqu'à l'acceptation de la revue. SignIn (version livrée) n'a que Google et GitHub. |
+| Q12 | « AC, tout effacer » et « C, effacer la saisie ». Maquettes et fiche Key corrigées. |
+| Q13 | Retour arrière garde son rôle d'aujourd'hui : C puis AC, comme Échap. Affiché dans la liste des raccourcis (« C puis AC : Échap ou ⌫ »). Pas de suppression du dernier chiffre. |
+| Q14 | Seuils `bp-compact` 600, `bp-wide` 960, `bp-short` 500 (hauteur). Écrans Tablet et Landscape ajoutés. Tests visuels à 390, 768, 1280 et 1520. |
+| Q15 | Réglages livrés sans Son ni Vibration : la maquette Settings n'a plus que Effets. Un ticket viendra quand les sons seront définis. |
+| Q16 | Livré : icônes (`icones/`, écran Icons), captures propres d'Invite et de Privacy (et de tous les écrans), SignIn sans e-mail, tablette et paysage. |
+| Q17 | Couleurs globales : l'hôte en `ink`, les invités en `peer-1` à `peer-3` par ordre d'arrivée. Chez vous, vos touches gardent les couleurs de famille. |
+| Q18 | Accepté : colonne `settings` dans T11b (0017 et 0018). |
+| Q19 | Accordé d'avance : si Safari refuse le WebSocket avec `connect-src 'self'`, ajouter `wss://calculator.issoufi.fr`, et seulement cette source. Le noter au journal. |
+
+## Écarts (E)
+
+Toutes les propositions de la section 1 sont acceptées, avec ces précisions :
+
+* E4 : le corps mesure `calc-width` (424px) en `border-box`, marge intérieure `space-6` comprise. Pas de `content-box`.
+* E9 : accepté, le `h1` « Calculatrice » devient le libellé visible du logo.
+* E15 : voir Q4.
+
+## Manques (M)
+
+| ID | Décision |
+| --- | --- |
+| M1, M2 | Voir Q14. Comparaison au pixel seulement à la largeur de la capture, contrôle de mise en page aux autres. |
+| M3 | Textes donnés dans le README du design system (table des états de connexion) et dans les maquettes : recherche sans résultat (« Aucun calcul ne correspond à « 1250 » »), historique du compte illisible, connexion refusée (variante de SignIn dans Tweaks), lien de calcul illisible, retrait par l'hôte, fermeture après 30 minutes, reconnexion impossible (variantes d'ErrorSession). Bouton désactivé : `.e-btn:disabled` ou `aria-disabled="true"`. Partage système absent : bouton masqué. Session inexistante : variante « Session introuvable » d'ErrorSession. |
+| M4 | Accepté : = répété affiche `8 + 3 =` ; ± après = vide l'expression ; C efface seulement l'opérande en cours ; Réutiliser vide l'expression ; un chiffre après une erreur repart d'une expression vide. L'opérateur reste magenta jusqu'au =. |
+| M5 | Accepté tel que proposé (une ligne par = qui applique un opérateur, = répété compris, aucune pour `5 =` ni `2 + =` ; 500 lignes ; fuseau du navigateur ; recherche insensible aux espaces et à `.`/`,` ; note de 60 caractères ; actions au survol, au focus et à la sélection). |
+| M6 | Accepté. Texte copié : « 1 250 × 12 % = 150 · TVA facture Dupont » (point médian, pas de parenthèses). Image PNG 1200 × 630 `calcul-150.png`. Interrupteur « Inclure la note » masqué sans note. Paramètre : `?c=` comme dans Share. |
+| M7 | Fiches créées : Switch, Menu, Kbd, Sheet, SharedCard. Modale : `e-modal` suit le modèle dialog (README, Accessibilité). La carte image de Share reste propre à Share. |
+| M8 | Voir Q9. |
+| M9 | Voir Q15. |
+| M10 | Accepté et écrit dans le README du design system (Accessibilité). |
+| M11 | Champ « Votre prénom, vu par les invités » ajouté dans Invite. |
+| M12 | CollabMobile a maintenant le bouton Historique et le lien GitHub. Un invité qui ouvre Inviter voit le lien et les participants, sans Retirer ni Terminer. Avatar à la place de « Se connecter » dans la feuille d'historique quand on est connecté. |
+| M13 | Account : « connecté avec Google ». Pluriels accordés (« 1 place libre »). SignIn livré dessiné. |
+| M14 | Livré, voir Q16. Couleur du thème et fond de démarrage `#05060d`. |
+| M15 | Voir Q10. |
+| M16 | Accepté tel que proposé : 503 servie par le Worker sur une navigation quand D1 ou l'API échouent, sans particules ; dans l'app, la pastille « Hors ligne » suffit. |
+| M17 | Ajouté au design system : bloc `forced-colors` dans `components.css`, zoom à 200 % à tester. |
+
+## Incohérences (I)
+
+| ID | Décision |
+| --- | --- |
+| I1 à I5 | Voir Q7. Captures refaites : Mobile, Shared, CollabMobile et ConnectionLost montrent C. |
+| I6, I7 | Voir Q4. |
+| I8 | Paliers du DS, `result-md` sur desktop comme sur mobile dès 9 caractères. |
+| I9 | `space-3` et 64px partout sur mobile ; Shared corrigé. |
+| I10 | `key-size` est la hauteur d'une touche ; `calc-width` la largeur du corps en `border-box`. |
+| I11 | « Un seul aplat ambre plein par écran » : règle réécrite. |
+| I12 | Pastille dans l'en-tête de l'historique ; MainSignedIn corrigé. |
+| I13 | Désactivés et mouvement réduit : ni poussière ni boucle (`sparks.js` corrigé). |
+| I14 | Lien GitHub ajouté à Connecting, CollabMobile et Account ; lenteur à 2 s. Connecting garde l'anneau qui pulse : le DS a été aligné sur la maquette. |
+| I15 | Voir Q6. |
+| I16 | Voir Q5. |
+| I17 | Voir Q17. |
+| I18 | Groupe « Effets », « Ajouter ou modifier la note » partout, libellé `±`, `role="status"` sur le seul résultat, voir Q12. |
+| I19 | Les textes des maquettes priment ; la règle du toast devient « court, sur une ligne ». « Touche non prise en compte » raccourci. |
+| I20 | Réessayer, ou calculer seul en attendant. |
+| I21 | Texte corrigé dans Error404. |
+| I22 | Pas de squelette pour Shared. |
+| I23 | Placeholder en `ink-muted` ; absence par désaturation et « · inactif », sans baisse d'opacité ; `line-strong` éclairci à `#6a73b3` pour passer 3:1 sur `bg-300`. |
+| I24 | `components.css` n'a plus de valeur en dur (exceptions écrites dans le README) ; le DS parle de `components.css` ; `effects.ts` lit les variables CSS. |
+| I25 | Confirmé : ne rien reprendre du `<helmet>`. |
+| I26 | Captures refaites à la taille exacte des écrans. |
+| I27 | Accepté : Raccourcis ouvre Réglages défilé jusqu'aux raccourcis (`#raccourcis`). |
+| I28 | `dur-cursor`, linéaire ; Collab corrigé. |
+| I29 | MobileHistory a l'en-tête de Mobile ; opérateur magenta jusqu'au =. |
+| I30 | Après la connexion, retour à l'écran d'origine, donc à Join quand on en vient. |
+| I31 | Voir Q18. |
+
+## Risques (R)
+
+Toutes les propositions de la section 5 sont acceptées. R1 a sa règle dans le DS (30 images par seconde pour la poussière sur un téléphone qui ne tient pas 60) ; R2 et R3 sont traités dans `sparks.js` et le DS (découpe du résultat) ; R11 et R12 sont dans 0015 révisée ; R13 dans 0017 ; R14 dans 0018 ; R15 : classe en `new_sqlite_classes` et alerte de quota, accepté.
+
+## Tickets (T)
+
+Découpage accepté : T7 fusionné dans T2, T11 coupé en T11a et T11b. T1 ne crée pas `tokens-extra.css` (Q9). T6 n'a ni Son ni Vibration (Q15). Avant de créer les tickets, relire ce fichier, le README du design system et les décisions révisées.

@@ -1,0 +1,149 @@
+/* Calculatrice Étincelle — generated from tokens.json. */
+:root {
+  --bg-000: #05060d;
+  --bg-100: #0b0d1a;
+  --bg-200: #11142a;
+  --bg-300: #1a1e3a;
+  --line: #262b4d;
+  --line-strong: #6a73b3;
+  --ink: #eef1ff;
+  --ink-muted: #9aa0c3;
+  --ink-faint: #7a80a6;
+  --neon-cyan: #2ef2ff;
+  --neon-magenta: #ff5ad4;
+  --neon-amber: #ffc83d;
+  --neon-lime: #9dff4a;
+  --neon-red: #ff4d5e;
+  --on-neon: #05060d;
+  --cyan-soft: #2ef2ff1f;
+  --magenta-soft: #ff5ad424;
+  --amber-soft: #ffc83d24;
+  --red-soft: #ff4d5e24;
+  --peer-1: #b58cff;
+  --peer-2: #ff8a5c;
+  --peer-3: #6fb8ff;
+  --skel-shine: #1f2342;
+  --scrim: #05060dcc;
+  --magenta-glow: #ff5ad499;
+  --amber-glow: #ffc83d99;
+  --ink-glow: #eef1ff33;
+  --red-glow: #ff4d5e88;
+  --cyan-line: #2ef2ff80;
+  --amber-line: #ffc83d80;
+  --shadow-ink: #000000aa;
+  --font-display: "Chakra Petch", "Sora", system-ui, sans-serif;
+  --font-sans: "Sora", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --glow-cyan: 0 0 0 1px #2ef2ffb3, 0 0 12px #2ef2ff66, 0 0 36px #2ef2ff2e;
+  --glow-magenta: 0 0 0 1px #ff5ad4b3, 0 0 12px #ff5ad466, 0 0 36px #ff5ad42e;
+  --glow-amber: 0 0 0 1px #ffc83dcc, 0 0 16px #ffc83d73, 0 0 48px #ffc83d38;
+  --glow-red: 0 0 0 1px #ff4d5eb3, 0 0 14px #ff4d5e59;
+  --shadow-body: 0 0 0 1px #262b4d, 0 40px 80px -20px #000000cc, 0 0 120px -40px #2ef2ff40;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-key: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+  --key-size: 72px;
+  --key-size-mobile: 64px;
+  --calc-width: 424px;
+  --panel-width: 380px;
+  --panel-height: 640px;
+  --display-min: 136px;
+  --hit-min: 44px;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --pill-height: 28px;
+  --avatar-size: 28px;
+  --avatar-sm: 20px;
+  --modal-width: 480px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --menu-width: 280px;
+  --bp-compact: 600px;
+  --bp-wide: 960px;
+  --bp-short: 500px;
+  --opacity-disabled: 0.45;
+  --opacity-pending: 0.6;
+  --z-ambient: 0;
+  --z-content: 1;
+  --z-cursor: 4;
+  --z-fx: 5;
+  --z-toast: 6;
+  --z-menu: 7;
+  --z-modal: 8;
+  --dur-press: 90ms;
+  --dur-release: 260ms;
+  --dur-sweep: 320ms;
+  --dur-panel: 280ms;
+  --dur-toast: 2200ms;
+  --dur-shimmer: 1400ms;
+  --dur-cursor: 120ms;
+  --dur-skeleton-delay: 300ms;
+  --life-digit: 520ms;
+  --life-function: 420ms;
+  --life-operator: 700ms;
+  --life-equals: 1100ms;
+  --life-dissolve: 1200ms;
+  --dur-wave: 900ms;
+  --dur-shake: 240ms;
+  --dur-slow-network: 2000ms;
+  --dur-undo: 5000ms;
+  --dur-spin: 800ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-press: cubic-bezier(0.3, 0, 0.6, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --particle-digit: 14;
+  --particle-function: 10;
+  --particle-operator: 26;
+  --particle-equals: 120;
+  --particle-clear-max: 420;
+  --particle-error: 44;
+  --particle-ambient: 140;
+  --particle-max-live: 900;
+  --particle-trail: 28;
+  --particle-ambient-mobile: 60;
+  --wave-radius: 600;
+  --shake-distance: 6;
+  --particle-max-dpr: 2;
+  --fs-result-xl: 64px; --lh-result-xl: 68px; --fw-result-xl: 500;
+  --fs-result-md: 44px; --lh-result-md: 48px; --fw-result-md: 500;
+  --fs-key-digit: 26px; --lh-key-digit: 26px; --fw-key-digit: 500;
+  --fs-key-op: 28px; --lh-key-op: 28px; --fw-key-op: 400;
+  --fs-history-result: 22px; --lh-history-result: 28px; --fw-history-result: 500;
+  --fs-page-title: 32px; --lh-page-title: 38px; --fw-page-title: 600;
+  --fs-heading: 24px; --lh-heading: 30px; --fw-heading: 600;
+  --fs-title: 18px; --lh-title: 24px; --fw-title: 600;
+  --fs-body: 15px; --lh-body: 22px; --fw-body: 400;
+  --fs-label: 13px; --lh-label: 18px; --fw-label: 500;
+  --fs-key-fn: 17px; --lh-key-fn: 20px; --fw-key-fn: 600;
+  --fs-caption: 11px; --lh-caption: 14px; --fw-caption: 600; --ls-caption: 0.12em;
+  --fs-expr: 15px; --lh-expr: 22px; --fw-expr: 400;
+  --fs-mono-sm: 12px; --lh-mono-sm: 16px; --fw-mono-sm: 400;
+}
+.t-result-xl { font-family: var(--font-display); font-size: var(--fs-result-xl); line-height: var(--lh-result-xl); font-weight: var(--fw-result-xl); }
+.t-result-md { font-family: var(--font-display); font-size: var(--fs-result-md); line-height: var(--lh-result-md); font-weight: var(--fw-result-md); }
+.t-key-digit { font-family: var(--font-display); font-size: var(--fs-key-digit); line-height: var(--lh-key-digit); font-weight: var(--fw-key-digit); }
+.t-key-op { font-family: var(--font-display); font-size: var(--fs-key-op); line-height: var(--lh-key-op); font-weight: var(--fw-key-op); }
+.t-history-result { font-family: var(--font-display); font-size: var(--fs-history-result); line-height: var(--lh-history-result); font-weight: var(--fw-history-result); }
+.t-page-title { font-family: var(--font-sans); font-size: var(--fs-page-title); line-height: var(--lh-page-title); font-weight: var(--fw-page-title); }
+.t-heading { font-family: var(--font-sans); font-size: var(--fs-heading); line-height: var(--lh-heading); font-weight: var(--fw-heading); }
+.t-title { font-family: var(--font-sans); font-size: var(--fs-title); line-height: var(--lh-title); font-weight: var(--fw-title); }
+.t-body { font-family: var(--font-sans); font-size: var(--fs-body); line-height: var(--lh-body); font-weight: var(--fw-body); }
+.t-label { font-family: var(--font-sans); font-size: var(--fs-label); line-height: var(--lh-label); font-weight: var(--fw-label); }
+.t-key-fn { font-family: var(--font-sans); font-size: var(--fs-key-fn); line-height: var(--lh-key-fn); font-weight: var(--fw-key-fn); }
+.t-caption { font-family: var(--font-sans); font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: var(--fw-caption); letter-spacing: var(--ls-caption); }
+.t-expr { font-family: var(--font-mono); font-size: var(--fs-expr); line-height: var(--lh-expr); font-weight: var(--fw-expr); }
+.t-mono-sm { font-family: var(--font-mono); font-size: var(--fs-mono-sm); line-height: var(--lh-mono-sm); font-weight: var(--fw-mono-sm); }

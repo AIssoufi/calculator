@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Effets de particules</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/90de3f074d40d5cc17f0b1d60da03a10">
+<link rel="stylesheet" href="/_blob/1b0c4ccf6ad43c45c1f215ae82fcbfd2">
+<script src="/_blob/7637029d7ce8492bf2fd04b1047ff7e2"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Sora:wght@400;500;600&amp;display=swap">
+<style>body{margin:0;background:#05060d}a{color:#9aa0c3}a:hover{color:#eef1ff}</style>
+</helmet>
+<div id="root" style="position: relative; width: 880px; height: 560px; box-sizing: border-box; padding: 32px; background: #05060d; color: #eef1ff; font-family: Sora, system-ui, sans-serif; display: flex; gap: 32px; overflow: hidden">
+  <canvas id="amb" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+  <div style="position: relative; width: 300px; display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0 0 8px; font-size: 18px; line-height: 24px; font-weight: 600">Les huit effets</h1>
+    <sc-for list="{{ recipes }}" as="r" hint-placeholder-count="8">
+      <button onClick="{{ r.play }}" style="{{ r.style }}">
+        <span style="width: 10px; height: 10px; border-radius: 50%; flex: none; background: {{ r.color }}; box-shadow: 0 0 10px {{ r.color }}"></span>
+        <span style="display: flex; flex-direction: column; gap: 2px; text-align: left">
+          <span style="font-size: 13px; font-weight: 600; color: #eef1ff">{{ r.name }}</span>
+          <span style="font-size: 12px; line-height: 16px; color: #9aa0c3">{{ r.when }}</span>
+        </span>
+      </button>
+    </sc-for>
+  </div>
+  <div style="position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px">
+    <div id="scr" class="e-screen" style="min-height: 150px">
+      <div class="e-screen__expr">{{ expr }}</div>
+      <div id="res" class="e-screen__result">{{ num }}</div>
+    </div>
+    <p style="margin: 0; font-size: 15px; line-height: 22px; color: #9aa0c3; min-height: 66px">{{ desc }}</p>
+    <div style="display: flex; gap: 12px">
+      <button id="k-digit" class="e-key e-key--digit" style="width: 72px" onPointerDown="{{ tapDigit }}">7</button>
+      <button id="k-op" class="e-key e-key--op" style="width: 72px" onPointerDown="{{ tapOp }}" aria-label="Multiplier">×</button>
+      <button id="k-eq" class="e-key e-key--eq" style="width: 72px" onPointerDown="{{ tapEq }}" aria-label="Égal">=</button>
+    </div>
+  </div>
+  <canvas id="fx" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":560}}'>
+var R = [
+  ['digit', 'Gerbe', 'Chiffres et virgule', '#2ef2ff', 'Quatorze points cyan jaillissent vers le haut depuis le doigt, puis retombent en 520 ms.'],
+  ['fn', 'Étincelle', 'AC, C, +/−, %', '#eef1ff', 'Dix points blancs en petite explosion ronde, 420 ms. Discret : ces touches ne font pas avancer le calcul.'],
+  ['op', 'Anneau', '÷ × − +', '#ff5ad4', 'Vingt six traits magenta partent en cercle. La touche reste allumée tant que le second nombre n’est pas tapé.'],
+  ['eq', 'Ligne effacée', '=', '#ffc83d', 'Un trait ambre balaie la jonction entre l’écran et le clavier comme une ligne complète dans Tetris, puis explose en cent vingt particules de toutes les couleurs.'],
+  ['ac', 'Dissolution', 'AC avec un nombre affiché', '#eef1ff', 'Les chiffres affichés se désagrègent en poussière qui tombe, de gauche à droite.'],
+  ['err', 'Éclats', 'Erreur (division par zéro)', '#ff4d5e', 'Éclats rouges soumis à la gravité et léger tremblement de l’écran.'],
+  ['wave', 'Onde', 'Chaque appui', '#2ef2ff', 'Une onde circulaire traverse le fond et repousse la poussière ambiante.'],
+  ['trail', 'Envol', 'Calcul ajouté à l’historique', '#ffc83d', 'Une traînée de lumière part du résultat et rejoint la ligne qui vient d’entrer dans l’historique.']
+];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { cur: 'eq', num: '1 250,75', expr: '1 000,6 + 250,15 =' }; }
+  componentDidMount() {
+    if (!window.Sparks) return;
+    this.amb = new Sparks(document.getElementById('amb'), { respectReducedMotion: false });
+    this.fx = new Sparks(document.getElementById('fx'), { respectReducedMotion: false });
+    this.amb.ambient(90);
+  }
+  rel(id) { var r = document.getElementById('root').getBoundingClientRect(), b = document.getElementById(id).getBoundingClientRect(); return { x: b.left - r.left, y: b.top - r.top, w: b.width, h: b.height }; }
+  play(id) {
+    this.setState({ cur: id, num: '1 250,75' });
+    var fx = this.fx, amb = this.amb; if (!fx) return; var C = fx.colors, s = this.rel('res');
+    var k = id === 'op' ? this.rel('k-op') : id === 'eq' ? this.rel('k-eq') : this.rel('k-digit');
+    var p = { x: k.x + k.w / 2, y: k.y + k.h / 2 };
+    amb.wave(p.x, p.y, id === 'op' ? C.magenta : id === 'err' ? C.red : id === 'eq' ? C.amber : C.cyan);
+    if (id === 'digit') fx.burst(p.x, p.y - 10, { count: 14, colors: [C.cyan, C.cyan, C.ink], cone: 2.2, speed: 3.2 });
+    if (id === 'fn') fx.burst(p.x, p.y, { count: 10, colors: [C.ink], speed: 2.4, life: 420 });
+    if (id === 'op') fx.ring(p.x, p.y, { count: 26 });
+    if (id === 'eq') { var sc = this.rel('scr'); fx.lineClear({ x: sc.x - 20, y: sc.y + sc.h + 10, w: sc.w + 40, h: 0 }); }
+    if (id === 'ac') { fx.dissolve(s, '1 250,75', '500 64px "Chakra Petch", sans-serif', C.ink); this.setState({ num: '' }); setTimeout(() => this.setState({ num: '0' }), 1200); }
+    if (id === 'err') fx.shards(s.x + s.w - 60, s.y + s.h / 2);
+    if (id === 'trail') fx.trail(s.x + s.w - 40, s.y + s.h / 2, 40, 40, C.amber);
+  }
+  renderVals() {
+    var cur = this.state.cur;
+    var recipes = R.map((r) => ({ name: r[1], when: r[2], color: r[3], play: () => this.play(r[0]),
+      style: 'all: unset; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 12px; border-radius: 12px; box-sizing: border-box; background: ' + (cur === r[0] ? '#1a1e3a' : 'transparent') + '; box-shadow: ' + (cur === r[0] ? 'inset 0 0 0 1px #5b64a3' : 'none') }));
+    var d = R.find((r) => r[0] === cur);
+    return { recipes: recipes, desc: d ? d[4] : '', num: this.state.num, expr: this.state.expr,
+      tapDigit: () => this.play('digit'), tapOp: () => this.play('op'), tapEq: () => this.play('eq') };
+  }
+}
+</script>
+</body>
+</html>

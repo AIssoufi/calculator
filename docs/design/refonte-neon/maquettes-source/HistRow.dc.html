@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ligne d'historique</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/90de3f074d40d5cc17f0b1d60da03a10">
+<link rel="stylesheet" href="/_blob/1b0c4ccf6ad43c45c1f215ae82fcbfd2">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Sora:wght@400;500;600&amp;display=swap">
+<style>body{margin:0;background:#0b0d1a}</style>
+</helmet>
+<div id="{{ h.id }}" class="{{ h.cls }}" style="display: block; font-family: Sora, system-ui, sans-serif; color: #eef1ff">
+  <button onClick="{{ h.select }}" aria-expanded="{{ h.selected }}" style="all: unset; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; width: 100%; box-sizing: border-box">
+    <span class="e-hist-item__expr">{{ h.expr }}</span>
+    <span class="e-hist-item__time">{{ h.time }}</span>
+    <span class="e-hist-item__result">{{ h.result }}</span>
+  </button>
+  <sc-if value="{{ h.hasNote }}" hint-placeholder-val="{{ true }}">
+    <div class="e-hist-item__note" style="margin-top: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg>{{ h.note }}</div>
+  </sc-if>
+  <sc-if value="{{ h.editing }}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; gap: 8px; margin-top: 10px">
+      <label style="flex: 1"><span style="position: absolute; left: -9999px">Note du calcul</span><input class="e-input" maxlength="60" placeholder="Ex. TVA facture, courses…" value="{{ h.draft }}" onChange="{{ h.onDraft }}" onKeyDown="{{ h.onKey }}" autofocus></label>
+      <button class="e-chip e-chip--amber" onClick="{{ h.save }}" style="height: 40px">OK</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{ h.selected }}" hint-placeholder-val="{{ false }}">
+    <div class="e-hist-item__actions">
+      <button class="e-iconbtn e-iconbtn--ghost" onClick="{{ h.reuse }}" aria-label="Réutiliser le résultat" title="Réutiliser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg></button>
+      <button class="e-iconbtn e-iconbtn--ghost" onClick="{{ h.copy }}" aria-label="Copier le résultat" title="Copier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
+      <button class="e-iconbtn e-iconbtn--ghost" onClick="{{ h.edit }}" aria-label="Ajouter ou modifier la note" title="Note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg></button>
+      <a class="e-iconbtn e-iconbtn--ghost" href="Share.dc.html" aria-label="Partager le calcul" title="Partager"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg></a>
+      <button class="e-iconbtn e-iconbtn--ghost" onClick="{{ h.pin }}" aria-label="{{ h.pinLabel }}" title="{{ h.pinLabel }}" style="color: {{ h.pinColor }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
+      <span style="flex: 1"></span>
+      <button class="e-iconbtn e-iconbtn--ghost" onClick="{{ h.del }}" aria-label="Supprimer le calcul" title="Supprimer" style="color: #ff4d5e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"h":{"editor":null},"$preview":{"width":332,"height":180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var n = function () {};
+    var h = this.props.h || { id: 'row-demo', cls: 'e-hist-item is-selected', expr: '1 250 × 12 %', time: '14:08', result: '= 150', note: 'TVA facture Dupont', hasNote: true, editing: false, selected: true, draft: '', pinLabel: 'Épingler', pinColor: '#9aa0c3', select: n, reuse: n, copy: n, edit: n, onDraft: n, onKey: n, save: n, pin: n, del: n };
+    return { h: h };
+  }
+}
+</script>
+</body>
+</html>

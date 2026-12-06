@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Session à plusieurs, desktop</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/90de3f074d40d5cc17f0b1d60da03a10">
+<link rel="stylesheet" href="/_blob/1b0c4ccf6ad43c45c1f215ae82fcbfd2">
+<script src="/_blob/7637029d7ce8492bf2fd04b1047ff7e2"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Sora:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#05060d}
+a{color:#9aa0c3}a:hover{color:#eef1ff}
+</style>
+</helmet>
+<div id="root" class="e-root" style="position: relative; min-height: 900px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; padding: 24px 48px; font-family: Sora, system-ui, sans-serif">
+  <canvas id="amb" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+
+  <header style="position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 16px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #2ef2ff; box-shadow: 0 0 12px #2ef2ff, 0 0 28px #2ef2ff80"></span>
+        <span style="font-family: 'Chakra Petch', sans-serif; font-size: 20px; font-weight: 600; letter-spacing: .04em; color: #eef1ff">Calculatrice</span>
+      </div>
+      <span class="e-pill e-pill--live">En direct</span>
+      <span style="font-size: 13px; color: #9aa0c3">Votre session · 2 participants</span>
+    </div>
+    <nav style="display: flex; align-items: center; gap: 12px" aria-label="Session">
+      <div class="e-presence" aria-label="Participants : Sarah, vous">
+        <span class="e-avatar" style="--peer: #b58cff" title="Sarah, peut calculer">S</span>
+        <span class="e-avatar e-avatar--me" title="Vous (hôte)">A</span>
+      </div>
+      <a class="e-chip" href="Invite.dc.html" style="height: 44px; text-decoration: none; color: #2ef2ff; box-shadow: inset 0 0 0 1px #2ef2ff80"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>Inviter</a>
+      <a class="e-chip" href="Main.dc.html" style="height: 44px; text-decoration: none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Quitter la session</a>
+      <a class="e-iconbtn" href="Settings.dc.html" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></a>
+    </nav>
+  </header>
+
+  <main style="position: relative; flex: 1; display: flex; justify-content: center; align-items: center; gap: 32px; flex-wrap: wrap; padding: 32px 0">
+    <section class="e-calc" aria-label="Calculatrice partagée">
+      <div id="scr" class="{{ scrCls }}">
+        <sc-if value="{{ showWho }}" hint-placeholder-val="{{ true }}">
+          <div style="position: absolute; left: 16px; top: 14px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: {{ whoColor }}"><span class="e-avatar e-avatar--sm" style="--peer: {{ whoColor }}">{{ whoInitial }}</span>{{ whoText }}</div>
+        </sc-if>
+        <div class="e-screen__expr">{{ exprMain }} <span class="op">{{ exprOp }}</span></div>
+        <div id="res" class="{{ resCls }}" role="status" aria-live="polite">{{ display }}</div>
+      </div>
+      <div class="e-keys">
+        <sc-for list="{{ keys }}" as="k" hint-placeholder-count="19">
+          <button id="{{ k.id }}" class="{{ k.cls }}" style="{{ k.style }}" onPointerDown="{{ k.press }}" aria-label="{{ k.aria }}">{{ k.label }}</button>
+        </sc-for>
+      </div>
+    </section>
+
+    <aside aria-label="Historique de la session" style="width: 380px; height: 640px; box-sizing: border-box; padding: 24px; background: #0b0d1a; border-radius: 24px; box-shadow: 0 0 0 1px #262b4d; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; color: #eef1ff">Historique de la session</h2>
+        <span class="e-pill e-pill--live">Synchronisé</span>
+      </div>
+      <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px">
+        <sc-for list="{{ hist }}" as="h" hint-placeholder-count="3">
+          <div id="{{ h.id }}" class="e-hist-item">
+            <div class="e-hist-item__expr" style="display: flex; align-items: center; gap: 8px"><span class="{{ h.avCls }}" style="--peer: {{ h.color }}" title="{{ h.whoName }}">{{ h.initial }}</span>{{ h.expr }}</div>
+            <div class="e-hist-item__time">{{ h.time }}</div>
+            <div class="e-hist-item__result">{{ h.result }}</div>
+          </div>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 12px; line-height: 16px; color: #7a80a6">Chaque calcul garde l'initiale de la personne qui a tapé =. Sarah peut calculer ; vous pouvez la passer en lecture seule depuis Inviter.</p>
+    </aside>
+
+  </main>
+
+    <sc-if value="{{ cursorOn }}" hint-placeholder-val="{{ true }}">
+      <div class="e-cursor" style="{{ cursorStyle }}">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2l14 6.5-6 1.8-2.2 6.2z" fill="#b58cff" stroke="#05060d" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        <span class="e-cursor__flag">Sarah</span>
+      </div>
+    </sc-if>
+  <footer style="position: relative; display: flex; align-items: center; justify-content: space-between">
+    <a href="https://github.com/AIssoufi/calculator" style="display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 13px; font-weight: 500; min-height: 44px"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.03 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>Code source sur GitHub</a>
+  </footer>
+
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div class="e-toast" role="status" style="position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); z-index: 6"><span class="e-avatar e-avatar--sm" style="--peer: #b58cff">S</span>{{ toast }}</div>
+  </sc-if>
+  <canvas id="fx" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5"></canvas>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+function cmp(a, op, b) { var r = op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : (b === 0 ? NaN : a / b); return isFinite(r) ? parseFloat(r.toPrecision(12)) : NaN; }
+function fmtN(n) { if (!isFinite(n)) return 'Erreur'; var neg = n < 0 || Object.is(n, -0), a = Math.abs(n), t;
+  if (!(Number.isInteger(a) && a <= 9007199254740991) && a >= 1e11) { var m = a.toExponential(11).split('e'); t = m[0].replace(/\.?0+$/, '').replace('.', ',') + 'e' + m[1]; }
+  else t = a.toLocaleString('fr-FR', { maximumFractionDigits: 10 }).replace(/[  ]/g, ' ');
+  return (neg && a !== 0 ? '−' : '') + t; }
+function fmtE(s) { if (s === '') return ''; var neg = s[0] === '-'; if (neg) s = s.slice(1); var p = s.split('.'); var i = Number(p[0] || '0').toLocaleString('fr-FR').replace(/[\u00a0 ]/g, '\u202f'); return (neg ? '−' : '') + i + (p.length > 1 ? ',' + p[1] : ''); }
+function hm() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+var KEYS = [['AC', 'fn', 'AC, tout effacer'], ['±', 'fn', 'Changer de signe'], ['%', 'fn', 'Pourcentage'], ['÷', 'op', 'Diviser'], ['7', 'digit'], ['8', 'digit'], ['9', 'digit'], ['×', 'op', 'Multiplier'], ['4', 'digit'], ['5', 'digit'], ['6', 'digit'], ['−', 'op', 'Moins'], ['1', 'digit'], ['2', 'digit'], ['3', 'digit'], ['+', 'op', 'Plus'], ['0', 'digit'], [',', 'digit', 'Virgule'], ['=', 'eq', 'Égal']];
+var PEER = '#b58cff';
+var SCRIPT = [['1', '8', '0', '0', '÷', '3', '='], ['×', '2', '='], ['AC'], ['4', '8', '×', '3', '+', '1', '2', '=']];
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { entry: '', label: null, acc: null, op: null, tokens: [], just: false, err: false, pct: false, nid: 3, who: null, peerKey: null, cx: 900, cy: 600, cursorOn: false, toast: null,
+      hist: [{ id: 2, expr: '2 400 ÷ 12', result: 200, time: '11:05', by: 'me' }, { id: 1, expr: '35 × 4', result: 140, time: '11:02', by: 'S' }] };
+  }
+  componentDidMount() {
+    if (window.Sparks) {
+      this.amb = new Sparks(document.getElementById('amb'), { respectReducedMotion: false });
+      this.fx = new Sparks(document.getElementById('fx'), { respectReducedMotion: false });
+      this.amb.ambient(140);
+    }
+    this.lastMine = 0; this.step = 0; this.seq = 0;
+    this.t0 = setTimeout(() => { this.setState({ cursorOn: true, toast: 'Sarah a rejoint la session' }); this.tt = setTimeout(() => this.setState({ toast: null }), 2600); this.loop(); }, 900);
+  }
+  componentWillUnmount() { clearTimeout(this.t0); clearTimeout(this.tl); clearTimeout(this.tt); }
+  loop() {
+    var wait = Date.now() - this.lastMine < 4000;
+    if (wait) { this.tl = setTimeout(() => this.loop(), 1200); return; }
+    var seq = SCRIPT[this.seq % SCRIPT.length], k = seq[this.step];
+    var idx = KEYS.findIndex((x) => x[0] === k || (k === 'AC' && x[0] === 'AC'));
+    var el = document.getElementById('key-' + idx);
+    if (!el) { this.tl = setTimeout(() => this.loop(), 800); return; }
+    var r = this.rel(el);
+    this.setState({ cx: r.x + r.w * 0.55, cy: r.y + r.h * 0.5 });
+    this.tl = setTimeout(() => {
+      var lab = k === 'AC' ? (this.state.entry !== '' || this.state.just || this.state.err ? 'C' : 'AC') : k;
+      this.press(lab, KEYS[idx][1], el, true);
+      this.setState({ peerKey: idx }); setTimeout(() => this.setState({ peerKey: null }), 260);
+      this.step++;
+      var pause = 520;
+      if (this.step >= seq.length) { this.step = 0; this.seq++; pause = 2600; }
+      this.tl = setTimeout(() => this.loop(), pause);
+    }, 480);
+  }
+  rel(el) { var r = document.getElementById('root').getBoundingClientRect(), b = el.getBoundingClientRect(); return { x: b.left - r.left, y: b.top - r.top, w: b.width, h: b.height }; }
+  reset() { return { entry: '', label: null, acc: null, op: null, tokens: [], just: false, err: false, pct: false, rep: null }; }
+  shown() { var s = this.state; if (s.err) return 'Erreur'; if (s.just) return fmtN(Number(s.entry)); if (s.entry !== '') return fmtE(s.entry); if (s.acc !== null) return fmtN(s.acc); return '0'; }
+  press(k, fam, el, remote) {
+    var s = this.state, fx = this.fx, kr = this.rel(el), pt = { x: kr.x + kr.w / 2, y: kr.y + kr.h / 2 };
+    var C = fx ? fx.colors : {}, col = function (c) { return remote ? PEER : c; };
+    if (!remote) this.lastMine = Date.now();
+    this.setState({ who: remote ? 'S' : 'me' });
+    if (this.amb) this.amb.wave(pt.x, pt.y, col(fam === 'op' ? C.magenta : fam === 'eq' ? C.amber : C.cyan));
+    if (fam === 'digit') {
+      var b = (s.err || s.just) ? this.reset() : {};
+      var entry = (s.err || s.just || s.pct) ? '' : s.entry;
+      if (k === ',') { if (entry.indexOf('.') >= 0) return; entry = (entry === '' ? '0' : entry) + '.'; }
+      else { if (entry.replace(/\D/g, '').length >= 9) return; entry = (entry === '0' ? '' : entry === '-0' ? '-' : entry) + k; }
+      this.setState(Object.assign({}, b, { entry: entry, label: null, pct: false, just: false, err: false }));
+      if (fx) fx.burst(pt.x, pt.y - 10, { count: 14, colors: remote ? [PEER, PEER, C.ink] : [C.cyan, C.cyan, C.ink], cone: 2.2, speed: 3.2 });
+      return;
+    }
+    if (fam === 'op') {
+      if (s.err) return;
+      if (fx) fx.ring(pt.x, pt.y, { count: 26, colors: [col(C.magenta)] });
+      if (s.entry !== '') {
+        var v = Number(s.entry), tk = s.just ? [] : s.tokens, acc = (s.op !== null && s.acc !== null && !s.just) ? cmp(s.acc, s.op, v) : v;
+        this.setState({ acc: acc, op: k, entry: '', label: null, pct: false, just: false, tokens: tk.concat([s.just ? fmtN(v) : (s.label || fmtE(s.entry)), k]) });
+      } else if (s.op) { this.setState({ op: k, tokens: s.tokens.slice(0, -1).concat([k]) }); }
+      else { this.setState({ acc: 0, op: k, tokens: ['0', k] }); }
+      return;
+    }
+    var scr = this.rel(document.getElementById('scr'));
+    if (k === '=') {
+      var A, O, B, expr;
+      if (!s.err && s.just && s.rep) { A = Number(s.entry); O = s.rep.op; B = s.rep.b; expr = fmtN(A) + ' ' + O + ' ' + fmtN(B); }
+      else if (!s.err && s.op && !s.just && s.entry !== '') { A = s.acc; O = s.op; B = Number(s.entry); expr = s.tokens.concat([s.label || fmtE(s.entry)]).join(' '); }
+      else if (!s.err && s.op && !s.just) { this.setState({ entry: String(s.acc), acc: null, op: null, tokens: s.tokens.concat(['=']), just: true, rep: null }); return; }
+      else return;
+      var r = cmp(A, O, B);
+      if (isNaN(r)) { this.setState(Object.assign(this.reset(), { err: true, tokens: expr.split(' ').concat(['=']) })); return; }
+      var id = s.nid;
+      this.setState({ entry: String(r), label: null, acc: null, op: null, tokens: expr.split(' ').concat(['=']), just: true, pct: false, rep: { op: O, b: B }, nid: id + 1,
+        hist: [{ id: id, expr: expr, result: r, time: hm(), by: remote ? 'S' : 'me' }].concat(s.hist).slice(0, 8) });
+      if (fx) {
+        fx.lineClear({ x: scr.x - 30, y: scr.y + scr.h + 8, w: scr.w + 60, h: 0 }, { colors: remote ? [PEER, PEER, C.amber, C.ink] : undefined });
+        setTimeout(() => { var row = document.getElementById('row-' + id); if (row && this.fx) { var rr = this.rel(row), d = this.rel(document.getElementById('res')); this.fx.trail(d.x + d.w - 30, d.y + d.h / 2, rr.x + 30, rr.y + 30, remote ? PEER : C.amber); } }, 380);
+      }
+      return;
+    }
+    if (k === 'C') { this.setState((s.just || s.err) ? this.reset() : { entry: '', label: null, pct: false }); if (fx) fx.burst(pt.x, pt.y, { count: 10, colors: [col(C.ink)], speed: 2.4, life: 420 }); return; }
+    if (k === 'AC') {
+      if (fx) { var rs = this.rel(document.getElementById('res')); fx.dissolve(rs, this.shown(), '500 64px "Chakra Petch", sans-serif', remote ? PEER : C.ink); }
+      this.setState(this.reset()); return;
+    }
+    if (k === '±') { if (s.err) return; var base = s.entry === '' ? '0' : s.entry; this.setState({ entry: base[0] === '-' ? base.slice(1) : '-' + base, just: false, pct: s.just || s.pct, tokens: s.just ? [] : s.tokens, rep: null }); return; }
+    if (k === '%') { if (s.entry === '') return; var pv = Number(s.entry); var res = (s.acc !== null && (s.op === '+' || s.op === '−')) ? s.acc * pv / 100 : pv / 100; this.setState({ entry: String(parseFloat(res.toPrecision(12))), label: fmtE(s.entry) + ' %', pct: true }); }
+  }
+  renderVals() {
+    var s = this.state, shown = this.shown();
+    var tok = s.tokens.slice(), op = (s.op && !s.just) ? tok.pop() : '';
+    var acLabel = (s.entry !== '' || s.just || s.err) ? 'C' : 'AC';
+    var keys = KEYS.map((k, i) => { var lab = k[0] === 'AC' ? acLabel : k[0]; var armed = k[1] === 'op' && s.op === k[0] && s.entry === '' && !s.just; var peer = s.peerKey === i;
+      return { id: 'key-' + i, label: lab, aria: k[0] === 'AC' ? (acLabel === 'C' ? 'C, effacer la saisie' : 'AC, tout effacer') : (k[2] || k[0]), style: peer ? '--peer: ' + PEER : '',
+        cls: 'e-key e-key--' + k[1] + (k[0] === '0' ? ' e-key--wide' : '') + (armed ? ' is-armed' : '') + (peer ? ' is-peer' : ''),
+        press: (e) => this.press(lab, k[1], e.currentTarget, false) }; });
+    var me = s.who === 'me';
+    return {
+      keys: keys, display: shown, exprMain: tok.join(' '), exprOp: op,
+      scrCls: 'e-screen' + (s.err ? ' is-error' : ''),
+      resCls: 'e-screen__result' + (shown.length > 9 ? ' e-screen__result--md' : ''),
+      showWho: !!s.who, whoColor: me ? '#9aa0c3' : PEER, whoInitial: me ? 'A' : 'S', whoText: me ? 'Vous' : 'Sarah',
+      hist: s.hist.map((h) => ({ id: 'row-' + h.id, expr: h.expr, result: '= ' + fmtN(h.result), time: h.time, initial: h.by === 'me' ? 'A' : 'S', whoName: h.by === 'me' ? 'Vous' : 'Sarah', color: h.by === 'me' ? '#eef1ff' : PEER, avCls: 'e-avatar e-avatar--sm' + (h.by === 'me' ? ' e-avatar--me' : '') })),
+      cursorOn: s.cursorOn, cursorStyle: '--peer: ' + PEER + '; left: ' + s.cx + 'px; top: ' + s.cy + 'px; transition: left var(--dur-cursor) linear, top var(--dur-cursor) linear',
+      hasToast: !!s.toast, toast: s.toast || ''
+    };
+  }
+}
+</script>
+</body>
+</html>

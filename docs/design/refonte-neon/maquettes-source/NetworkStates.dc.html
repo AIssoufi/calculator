@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Connexion et synchronisation, tous les états</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/90de3f074d40d5cc17f0b1d60da03a10">
+<link rel="stylesheet" href="/_blob/1b0c4ccf6ad43c45c1f215ae82fcbfd2">
+<script src="/_blob/7637029d7ce8492bf2fd04b1047ff7e2"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Sora:wght@400;500;600&amp;display=swap">
+<style>body{margin:0;background:#05060d}a{color:#9aa0c3}a:hover{color:#eef1ff}</style>
+</helmet>
+<div id="root" class="e-root" style="position: relative; width: 880px; height: 1000px; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; font-family: Sora, system-ui, sans-serif">
+  <h1 style="margin: 0 0 8px; font-size: 18px; line-height: 24px; font-weight: 600">Connexion et synchronisation</h1>
+  <div class="e-caption" style="margin-top: 8px">Connexion lente, après 2 s sans réponse</div>
+  <div class="e-banner" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8" opacity=".3"/><path d="M17 20V8" opacity=".3"/><path d="M22 4v16" opacity=".3"/></svg><span><strong>Connexion lente.</strong> Vos calculs restent instantanés, la synchronisation peut prendre du retard.</span></div>
+  <div class="e-caption" style="margin-top: 8px">Connexion perdue, compte à rebours avant nouvelle tentative</div>
+  <div class="e-banner e-banner--lost" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg><span><strong>Connexion perdue.</strong> Vos calculs continuent sur cet appareil. Nouvelle tentative dans 5 s.</span><button class="e-chip e-banner__action"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Réessayer</button></div>
+  <div class="e-caption" style="margin-top: 8px">Reconnexion en cours</div>
+  <div class="e-banner" role="status"><span class="e-spinner"></span><span>Reconnexion…</span></div>
+  <div class="e-caption" style="margin-top: 8px">Retour de la connexion</div>
+  <div style="display: flex; gap: 12px; flex-wrap: wrap"><div class="e-toast" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Reconnecté · 3 calculs synchronisés</div></div>
+  <div class="e-caption" style="margin-top: 8px">Événements de session</div>
+  <div style="display: flex; gap: 12px; flex-wrap: wrap">
+    <div class="e-toast"><span class="e-avatar e-avatar--sm" style="--peer: #b58cff">S</span>Sarah a rejoint la session</div>
+    <div class="e-toast"><span class="e-avatar e-avatar--sm is-away" style="--peer: #b58cff">S</span>Sarah a quitté la session</div>
+    <div class="e-toast"><span class="e-avatar e-avatar--sm" style="--peer: #ff8a5c">K</span>Karim peut maintenant calculer</div>
+    <div class="e-toast e-toast--error"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>Touche non prise en compte</div>
+  </div>
+  <div class="e-caption" style="margin-top: 8px">Pastilles permanentes</div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap"><span class="e-pill e-pill--live">En direct</span><span class="e-pill e-pill--live">Synchronisé</span><span class="e-pill e-pill--sync">Synchronisation…</span><span class="e-pill e-pill--offline">Hors ligne · 3 en attente</span><span class="e-pill">Lecture seule</span></div>
+  <div class="e-caption" style="margin-top: 8px">Participant inactif ou déconnecté</div>
+  <div style="position: relative; height: 90px; display: flex; gap: 32px; align-items: center">
+    <div class="e-presence"><span class="e-avatar" style="--peer: #b58cff">S</span><span class="e-avatar is-away" style="--peer: #ff8a5c">K</span><span class="e-avatar e-avatar--me">A</span></div>
+    <div style="position: relative; width: 300px; height: 60px"><div class="e-cursor is-away" style="--peer: #ff8a5c; left: 10px; top: 10px"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2l14 6.5-6 1.8-2.2 6.2z" fill="var(--peer)" stroke="#05060d" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="e-cursor__flag">Karim · inactif</span></div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":1000}}'>
+class Component extends DCLogic {
+  componentDidMount() { if (!window.Sparks) return;  }
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

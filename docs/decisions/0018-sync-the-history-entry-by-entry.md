@@ -1,0 +1,32 @@
+# 0018. Sync the history entry by entry, last write wins
+
+- Date: 2026-12-06
+- Status: Accepted
+- Revised: 2026-12-06, after the gap report of the redesign (Q18, R10, R14)
+
+## Context
+
+Without an account, the history lives in the browser. With one, it must follow the user across devices and keep working offline.
+
+## Decision
+
+- Every history entry gets an identifier made by the browser (`crypto.randomUUID()`), so an entry made offline keeps its identity once synced.
+- An entry holds its expression, result, note, pinned flag, creation date, update date and, once deleted, a deletion date: a deletion is a mark, which syncs like any other change.
+- The browser keeps a queue of the changes it could not send and sends it when the network returns. It then asks for the changes made since its last sync.
+- The server stamps the update date itself, so the clocks of the devices do not matter. On a conflict, the latest update of the entry wins.
+- At the first sign-in, the browser offers to import its local entries; without the import, they stay local.
+- The server stamps on reception: a change made offline and sent late wins over a newer change made elsewhere. This is accepted and written in `docs/` with the sync; nothing is lost, since the entry stays.
+- Deletion marks older than 30 days are purged.
+- The local history keeps at most 500 entries; the oldest unpinned entries go first.
+- The settings (effects) sync through a `settings` column on the user ([0017](0017-accounts-with-better-auth-and-d1.md)), last write wins, when « Synchroniser aussi les réglages » is on.
+- The CSV export is a route, `GET /api/history/export`, since the Content-Security-Policy refuses `blob:` downloads.
+
+## Alternatives considered
+
+- A CRDT library: entries are small and edited one at a time; merging fields brings nothing the user would see.
+- Syncing the whole history as one document: one edit on two devices would lose the other.
+
+## Consequences
+
+- The sync is a pair of routes, `GET /api/history?since=` and `POST /api/history`, and one table.
+- D1 on the Workers Free plan allows 5 million rows read and 100,000 written a day.

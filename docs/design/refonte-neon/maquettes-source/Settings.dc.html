@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réglages et raccourcis</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/90de3f074d40d5cc17f0b1d60da03a10">
+<link rel="stylesheet" href="/_blob/1b0c4ccf6ad43c45c1f215ae82fcbfd2">
+<script src="/_blob/7637029d7ce8492bf2fd04b1047ff7e2"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Sora:wght@400;500;600&amp;display=swap">
+<style>body{margin:0;background:#05060d}a{color:#9aa0c3}a:hover{color:#eef1ff}</style>
+</helmet>
+<div id="root" class="e-root" style="position: relative; width: 480px; height: 680px; box-sizing: border-box; padding: 24px; overflow: hidden; font-family: Sora, system-ui, sans-serif">
+  <canvas id="fx" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2"></canvas>
+  <section aria-label="Réglages" style="position: relative; height: 100%; box-sizing: border-box; padding: 24px; background: #0b0d1a; border-radius: 24px; box-shadow: 0 0 0 1px #262b4d; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <h1 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">Réglages</h1>
+      <a class="e-iconbtn e-iconbtn--ghost" href="Main.dc.html" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div><div style="font-size: 15px; font-weight: 600">Effets</div><div style="font-size: 13px; line-height: 18px; color: #9aa0c3">Particules et ondes à chaque touche. Désactivés par défaut si votre système réduit les animations.</div></div>
+      <div class="e-seg" role="group" aria-label="Effets"><sc-for list="{{ fxOpts }}" as="o" hint-placeholder-count="3"><button aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div>
+    </div>
+    <div style="height: 1px; background: #262b4d"></div>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <h2 id="raccourcis" class="e-caption" style="margin: 0 0 6px">Raccourcis clavier</h2>
+      <div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-size: 13px; color: #9aa0c3"><span>Chiffres</span><span style="display: inline-flex; gap: var(--space-1); align-items: center"><kbd class="e-kbd">0 à 9</kbd></span></div><div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-size: 13px; color: #9aa0c3"><span>Virgule</span><span style="display: inline-flex; gap: var(--space-1); align-items: center"><kbd class="e-kbd">,</kbd> ou <kbd class="e-kbd">.</kbd></span></div><div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-size: 13px; color: #9aa0c3"><span>Opérateurs</span><span style="display: inline-flex; gap: var(--space-1); align-items: center"><kbd class="e-kbd">+</kbd> <kbd class="e-kbd">−</kbd> <kbd class="e-kbd">*</kbd> <kbd class="e-kbd">/</kbd></span></div><div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-size: 13px; color: #9aa0c3"><span>Résultat</span><span style="display: inline-flex; gap: var(--space-1); align-items: center"><kbd class="e-kbd">Entrée</kbd> ou <kbd class="e-kbd">=</kbd></span></div><div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-size: 13px; color: #9aa0c3"><span>C puis AC</span><span style="display: inline-flex; gap: var(--space-1); align-items: center"><kbd class="e-kbd">Échap</kbd> ou <kbd class="e-kbd" aria-label="Retour arrière">⌫</kbd></span></div><div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-size: 13px; color: #9aa0c3"><span>Pourcentage</span><span style="display: inline-flex; gap: var(--space-1); align-items: center"><kbd class="e-kbd">%</kbd></span></div><div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-size: 13px; color: #9aa0c3"><span>Ouvrir l’historique</span><span style="display: inline-flex; gap: var(--space-1); align-items: center"><kbd class="e-kbd">H</kbd></span></div><div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-size: 13px; color: #9aa0c3"><span>Copier le résultat</span><span><kbd class="e-kbd">Ctrl</kbd> + <kbd class="e-kbd">C</kbd></span></div><div style="display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-size: 13px; color: #9aa0c3"><span>Afficher les raccourcis</span><span style="display: inline-flex; gap: var(--space-1); align-items: center"><kbd class="e-kbd">?</kbd></span></div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":480,"height":680}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { fx: 'Plein' }; }
+  componentDidMount() { if (window.Sparks) this.fx = new Sparks(document.getElementById('fx'), { respectReducedMotion: false }); }
+  opts(key, labels, preview) {
+    return labels.map((l) => ({ label: l, on: this.state[key] === l, pick: (e) => {
+      this.setState({ [key]: l });
+      if (preview && this.fx) { var r = document.getElementById('root').getBoundingClientRect(), b = e.currentTarget.getBoundingClientRect(); this.fx.setIntensity(l === 'Plein' ? 1 : l === 'Doux' ? 0.4 : 0); this.fx.burst(b.left - r.left + b.width / 2, b.top - r.top + b.height / 2, { count: 26, colors: [this.fx.colors.cyan, this.fx.colors.magenta, this.fx.colors.amber], speed: 3 }); }
+    } }));
+  }
+  renderVals() {
+    return { fxOpts: this.opts('fx', ['Plein', 'Doux', 'Désactivés'], true) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mon compte</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/90de3f074d40d5cc17f0b1d60da03a10">
+<link rel="stylesheet" href="/_blob/1b0c4ccf6ad43c45c1f215ae82fcbfd2">
+<script src="/_blob/7637029d7ce8492bf2fd04b1047ff7e2"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Sora:wght@400;500;600&amp;display=swap">
+<style>body{margin:0;background:#05060d}a{color:#9aa0c3}a:hover{color:#eef1ff}</style>
+</helmet>
+<div id="root" class="e-root" style="position: relative; width: 720px; height: 1060px; box-sizing: border-box; padding: 40px; overflow: hidden; font-family: Sora, system-ui, sans-serif">
+  <canvas id="amb" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+  <section class="e-modal" aria-label="Mon compte" style="position: relative; width: 100%; gap: 20px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <a href="MainSignedIn.dc.html" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; min-height: 44px; text-decoration: none">← Retour à la calculatrice</a>
+      <span class="{{ pillCls }}">{{ pill }}</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px"><span class="e-avatar e-avatar--me" style="width: 56px; height: 56px; font-size: 22px">A</span><div><h1 style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 600">Adam Issoufi</h1><div style="font-size: 13px; color: #9aa0c3">adam@issoufi.fr · connecté avec Google</div></div></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+      <div class="e-hist-item" style="display: block"><div style="font-family: 'Chakra Petch', sans-serif; font-size: 28px; font-weight: 500">146</div><div style="font-size: 13px; color: #9aa0c3">calculs</div></div>
+      <div class="e-hist-item" style="display: block"><div style="font-family: 'Chakra Petch', sans-serif; font-size: 28px; font-weight: 500">18</div><div style="font-size: 13px; color: #9aa0c3">notes</div></div>
+      <div class="e-hist-item" style="display: block"><div style="font-family: 'Chakra Petch', sans-serif; font-size: 28px; font-weight: 500">3</div><div style="font-size: 13px; color: #9aa0c3">appareils</div></div>
+    </div>
+    <label class="e-field"><span>Prénom affiché dans les sessions</span><input class="e-input" value="Adam" style="height: 44px"></label>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px"><div><div style="font-size: 15px; font-weight: 600">Synchroniser aussi les réglages</div><div style="font-size: 13px; color: #9aa0c3">Effets identiques sur tous vos appareils.</div></div><button onClick="{{ toggle }}" role="switch" aria-checked="{{ sync }}" aria-label="Synchroniser les réglages" class="e-switch"></button></div>
+    <div style="height: 1px; background: #262b4d"></div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <button class="e-btn" onClick="{{ export }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Exporter mon historique (CSV)</button>
+      <a class="e-btn" href="Main.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Se déconnecter</a>
+    </div>
+    <div style="height: 1px; background: #262b4d"></div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="font-size: 15px; font-weight: 600; color: #ff4d5e">Supprimer mon compte</div>
+      <p style="margin: 0; font-size: 13px; line-height: 18px; color: #9aa0c3">Votre historique, vos notes et vos réglages sont effacés de nos serveurs sous 30 jours. Les calculs déjà sur vos appareils y restent.</p>
+      <sc-if value="{{ confirm }}" hint-placeholder-val="{{ false }}"><div class="e-banner e-banner--lost" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg><span>Cette action est définitive. Tapez SUPPRIMER pour confirmer.</span></div><label class="e-field"><span>Confirmation</span><input class="e-input" value="{{ typed }}" onChange="{{ onTyped }}" placeholder="SUPPRIMER" style="height: 44px"></label></sc-if>
+      <sc-if value="{{ canDelete }}" hint-placeholder-val="{{ false }}"><a class="e-btn e-btn--danger" href="Main.dc.html">Supprimer définitivement</a></sc-if><sc-if value="{{ showDel }}" hint-placeholder-val="{{ true }}"><button class="e-btn e-btn--danger" onClick="{{ del }}" aria-disabled="{{ delDisabled }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>Supprimer mon compte</button></sc-if>
+    </div>
+  </section>
+  <a href="https://github.com/AIssoufi/calculator" style="position: relative; align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #9aa0c3; text-decoration: none; font-size: 12px; font-weight: 500"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.03 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>Code source sur GitHub</a>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="e-toast" role="status" style="position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>{{ toast }}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sync: true, net: 'ok', confirm: false, typed: '', toast: null }; }
+  componentDidMount() { if (window.Sparks) { var a = new Sparks(document.getElementById("amb"), { respectReducedMotion: false }); a.ambient(60); } }
+  t(m) { this.setState({ toast: m }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 2200); }
+  renderVals() {
+    var s = this.state, on = s.sync;
+    var pill = s.net === 'ok' ? 'Synchronisé il y a 1 min' : s.net === 'off' ? 'Hors ligne · 2 en attente' : 'Synchronisation…';
+    return { sync: on, pill: pill, pillCls: 'e-pill ' + (s.net === 'ok' ? 'e-pill--live' : s.net === 'off' ? 'e-pill--offline' : 'e-pill--sync'),
+      toggle: () => this.setState({ sync: !on }),
+      export: () => this.t('Export prêt : historique-calculatrice.csv'),
+      goOffline: () => { this.setState({ net: 'off' }); setTimeout(() => this.setState({ net: 'sync' }), 3000); setTimeout(() => { this.setState({ net: 'ok' }); this.t('Reconnecté · 2 calculs synchronisés'); }, 4500); },
+      confirm: s.confirm, del: () => this.setState({ confirm: true }), typed: s.typed, onTyped: (e) => this.setState({ typed: e.target.value }),
+      canDelete: s.confirm && s.typed.trim().toUpperCase() === 'SUPPRIMER', showDel: !(s.confirm && s.typed.trim().toUpperCase() === 'SUPPRIMER'), delDisabled: s.confirm ? 'true' : 'false',
+      hasToast: !!s.toast, toast: s.toast || '' };
+  }
+}
+</script>
+</body>
+</html>
