@@ -52,6 +52,25 @@ Every key is a button: Tab reaches it and outlines it, and Enter or Space presse
 
 A key held down on the keyboard shows pressed. A key combined with Ctrl, Cmd or Alt is left to the browser, such as Ctrl and `-` to zoom out. Screen readers announce each change of the screen, and read the symbol keys by their names, such as "Multiplier".
 
+## Styles and fonts
+
+The app follows the design system of [`docs/design/refonte-neon/`](docs/design/refonte-neon/). Every color, length, duration and breakpoint comes from one of its tokens.
+
+- `src/styles/tokens.css` copies its tokens byte for byte: copy a new delivery again, never edit it.
+- `src/styles/fonts.css` declares the three families, which the site serves itself: no request goes to Google.
+- `src/styles/base.css` sets the page background, the text and the focus ring.
+- `pnpm test` refuses a value written by hand outside the tokens, but in the legacy files that later tickets rewrite. `node scripts/design-system/check-hard-coded-values.mjs` runs that check alone.
+
+To cut the fonts again, with fontTools in a virtual environment outside the repository:
+
+```bash
+python3 -m venv ~/.venvs/fonttools
+~/.venvs/fonttools/bin/pip install fonttools==4.60.2 brotli==1.2.1
+PATH="$HOME/.venvs/fonttools/bin:$PATH" node scripts/fonts/subset-fonts.mjs
+```
+
+[`docs/styles-and-fonts.md`](docs/styles-and-fonts.md) details what the check allows, the fonts and their characters.
+
 ## Tests
 
 ```bash
@@ -68,14 +87,14 @@ pnpm test:e2e      # the smoke tests of the production build in Chromium, as in 
 
 [Prettier](https://prettier.io/) owns the layout of the code and the docs: two-space indents, single quotes in the scripts and double quotes in JSX, semicolons and lines of 100 characters, set in [`prettier.config.mjs`](prettier.config.mjs). `eslint-config-prettier` turns off the ESLint rules that would disagree with it. The `pre-commit` hook formats the staged files with Prettier and leaves their unstaged changes out of the commit; `pnpm format` formats every file at once, and your editor can format on save with the Prettier extension. The commit that formatted the whole repository is listed in [`.git-blame-ignore-revs`](.git-blame-ignore-revs): `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes `git blame` skip it, as GitHub does.
 
-The app is written in [TypeScript](https://www.typescriptlang.org/), in strict mode. Vite and Vitest strip the types without checking them, so `pnpm typecheck` runs `tsc` on `src/`, with the settings of [`tsconfig.json`](tsconfig.json), then on `e2e/`, with those of [`e2e/tsconfig.json`](e2e/tsconfig.json), and fails on any type error. The configuration files and the commit tooling stay in JavaScript.
+The app is written in [TypeScript](https://www.typescriptlang.org/), in strict mode. Vite and Vitest strip the types without checking them, so `pnpm typecheck` runs `tsc` on `src/`, with the settings of [`tsconfig.json`](tsconfig.json), then on `e2e/`, with those of [`e2e/tsconfig.json`](e2e/tsconfig.json), and fails on any type error. The configuration files and the scripts of `scripts/` stay in JavaScript.
 
 Unit tests sit next to the code they cover and are named `*.spec.ts`, `*.spec.tsx` or, for the scripts of [`scripts/`](scripts/), `*.spec.mjs`:
 
 - [Vitest](https://vitest.dev/) runs the app tests in [jsdom](https://github.com/jsdom/jsdom), with [Testing Library](https://testing-library.com/) and the [jest-dom](https://github.com/testing-library/jest-dom) matchers; its settings are in [`vite.config.js`](vite.config.js).
-- `pnpm test` first runs the tests of the scripts once, `scripts/**/*.spec.mjs`, those of the commit tooling and of the live check (see [Deployment](#deployment)), with the Node.js test runner.
+- `pnpm test` first runs the tests of the scripts once, `scripts/**/*.spec.mjs`, those of the commit tooling, of the live check (see [Deployment](#deployment)), of the fonts and of the values written by hand (see [Styles and fonts](#styles-and-fonts)), with the Node.js test runner.
 
-jsdom does no layout, so the smoke tests of [`e2e/`](e2e/) check the production build in a real browser: [Playwright](https://playwright.dev/) runs them in Chromium, with the settings of [`playwright.config.js`](playwright.config.js). `pnpm test:e2e` builds the app, serves the build with `pnpm preview` on port 4173, and checks that it computes with the keyboard and the mouse, and that every key fits the screen of a phone and of a laptop.
+jsdom does no layout, so the smoke tests of [`e2e/`](e2e/) check the production build in a real browser: [Playwright](https://playwright.dev/) runs them in Chromium, with the settings of [`playwright.config.js`](playwright.config.js). `pnpm test:e2e` builds the app, serves the build with `pnpm preview` on port 4173, and checks that it computes with the keyboard and the mouse, that every key fits the screen of a phone and of a laptop, that the fonts load from the site only, and that the icons, the manifest and the color of the browser match the design system.
 
 `pnpm test:e2e` also checks accessibility: [`@axe-core/playwright`](https://www.npmjs.com/package/@axe-core/playwright) runs [axe](https://github.com/dequelabs/axe-core) on the calculator and the not found page, at the width of a phone and of a laptop. It fails on any violation of the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA, or of the best practices of axe, and names each rule.
 

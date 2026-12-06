@@ -1,0 +1,38 @@
+/* The three families of the design system, served by the site as woff2 files (decision 0019),
+   never from Google: the Content-Security-Policy loads nothing from elsewhere. Each file holds the
+   weights that the typography tokens use and the characters of scripts/fonts/characters.mjs,
+   which `node scripts/fonts/subset-fonts.mjs` cuts from the sources (see the README). The text
+   shows at once in the fallback font of the stack, then swaps to the family once it is loaded. */
+
+@font-face {
+  font-display: swap;
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 400;
+  src: url('/fonts/chakra-petch/chakra-petch-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 500;
+  src: url('/fonts/chakra-petch/chakra-petch-500.woff2') format('woff2');
+}
+
+/* A variable font, limited to the weights from 400 to 600. */
+@font-face {
+  font-display: swap;
+  font-family: 'Sora';
+  font-style: normal;
+  font-weight: 400 600;
+  src: url('/fonts/sora/sora-400-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  src: url('/fonts/jetbrains-mono/jetbrains-mono-400.woff2') format('woff2');
+}

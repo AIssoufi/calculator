@@ -8,3 +8,6 @@ playwright-report/
 
 # The design handoff of the neon redesign: copies of the files of the design tool, kept as they are.
 docs/design/
+
+# A byte-identical copy of the tokens of the handoff, as scripts/design-system/tokens.spec.mjs checks.
+src/styles/tokens.css

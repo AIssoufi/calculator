@@ -1,0 +1,8 @@
+/* The tokens of the fixture: the only file where values are written by hand. */
+:root {
+  --neon-cyan: #2ef2ff;
+  --space-3: 12px;
+  --bp-compact: 600px;
+  --bp-wide: 960px;
+  --bp-short: 500px;
+}

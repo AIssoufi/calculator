@@ -1,0 +1,39 @@
+/* The grey glass darkens the photo enough for a contrast of at least 7:1 with the white text. */
+.screen_wrapper {
+  align-items: flex-end;
+  background-color: rgba(64, 64, 64, 0.5);
+  display: flex;
+  justify-content: flex-end;
+  --screen-padding: 5px;
+  padding: var(--screen-padding);
+}
+
+/* The font shrinks below 3em when the text, of --screen-text-length characters counted as
+   0.7em each, would be wider than the screen less its padding. The tabular digits of Sora, the
+   family of the page, are 0.676em wide: the margin covers the system font shown while it loads. */
+.result {
+  --digit-width-em: 0.7;
+  --text-width: calc(var(--calculator-width) - 2 * var(--screen-padding));
+
+  color: #fff;
+  font-size: 3em;
+  font-size: min(
+    3em,
+    calc(var(--text-width) / (var(--digit-width-em) * var(--screen-text-length, 1)))
+  );
+  font-weight: 100;
+  overflow: hidden;
+  text-align: right;
+  white-space: nowrap;
+}
+
+#result {
+  position: fixed;
+  bottom: 0;
+  right: 10px;
+  color: #ffffff40;
+  font-size: 20rem;
+  z-index: -1;
+  font-weight: 300;
+  font-style: italic;
+}
