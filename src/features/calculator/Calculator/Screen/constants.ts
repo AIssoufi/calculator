@@ -1,9 +1,6 @@
 /** Displayed characters, spaces included, up to which the result keeps `result-xl` (Q24). */
 export const LARGE_RESULT_MAX_LENGTH = 9;
 
-/** Class of the screen of the design system. */
-export const SCREEN_CLASS = 'e-screen';
-
 /** Class of the screen that shows an error. */
 export const SCREEN_ERROR_CLASS = 'is-error';
 
@@ -12,9 +9,6 @@ export const SCREEN_ERROR_CLASS = 'is-error';
  * expression and puts an ellipsis before it (question Q34).
  */
 export const EXPRESSION_TEXT_CLASS = 'e-screen__expr-text';
-
-/** Class of the result of the screen. */
-export const RESULT_CLASS = 'e-screen__result';
 
 /** Class of a result beyond {@link LARGE_RESULT_MAX_LENGTH} characters, in `result-md`. */
 export const MEDIUM_RESULT_CLASS = 'e-screen__result--md';

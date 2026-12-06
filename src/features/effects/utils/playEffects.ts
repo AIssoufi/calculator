@@ -1,4 +1,4 @@
-import { RESULT_CLASS, SCREEN_CLASS } from '../../calculator/Calculator/Screen/constants';
+import { RESULT_CLASS, SCREEN_CLASS } from '../../calculator/constants';
 import { EQUALS_BURST_SPEED, SPARK_SPEED, SPRAY } from '../constants';
 import { prefersReducedMotion } from '../engine/utils/environment';
 import type { EffectsPlan, EffectsRuntime, PlannedEffect } from '../types';

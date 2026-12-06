@@ -5,9 +5,10 @@ import {
   selectArmedOperator,
   selectCanClearEntry
 } from '../../calculatorSlice';
-import { ALL_CLEAR_KEY, CLEAR_ENTRY_KEY, CLEAR_SHORTCUTS, KEY_IDS, KEYS } from './constants';
+import { KEY_IDS } from '../../constants';
+import { getKeyId } from '../../keyIds';
+import { ALL_CLEAR_KEY, CLEAR_ENTRY_KEY, CLEAR_SHORTCUTS, KEYS } from './constants';
 import { Key } from './Key';
-import { getKeyId } from './utils';
 import './KeyPad.css';
 
 /**

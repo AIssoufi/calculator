@@ -8,7 +8,7 @@ import {
   pressEquals,
   pressOperator
 } from '../../calculator/calculatorSlice';
-import { getKeyId } from '../../calculator/Calculator/KeyPad/utils';
+import { getKeyId } from '../../calculator/keyIds';
 import { getDisplayValue } from '../../calculator/engine';
 import { formatFrenchNumber } from '../../calculator/format';
 import type { CalculatorState } from '../../calculator/types';

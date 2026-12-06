@@ -7,9 +7,9 @@ import {
   pressOperator,
   pressPercent,
   pressToggleSign
-} from '../../calculatorSlice';
-import { OPERATORS } from '../../constants';
-import { getKeyId } from './utils';
+} from './calculatorSlice';
+import { OPERATORS } from './constants';
+import { getKeyId } from './keyIds';
 
 describe('getKeyId', () => {
   it.each([

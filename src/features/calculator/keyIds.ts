@@ -9,7 +9,7 @@ import {
   pressOperator,
   pressPercent,
   pressToggleSign
-} from '../../calculatorSlice';
+} from './calculatorSlice';
 import { KEY_IDS } from './constants';
 
 /**
