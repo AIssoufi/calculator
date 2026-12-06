@@ -133,3 +133,23 @@ export const INITIAL_STATE: Readonly<CalculatorState> = Object.freeze({
   lastOperation: null,
   hasError: false
 });
+
+/**
+ * Identifiers of the keys in the page (`data-key-id`), from which the effects of a press start: a
+ * digit is `digit-7`, an operator `operator-+`, with the value of its action.
+ */
+export const KEY_IDS = Object.freeze({
+  digitPrefix: 'digit-',
+  operatorPrefix: 'operator-',
+  decimalPoint: 'decimal-point',
+  equals: 'equals',
+  toggleSign: 'toggle-sign',
+  percent: 'percent',
+  clear: 'clear'
+});
+
+/** Class of the screen of the design system, where the effects of the screen start. */
+export const SCREEN_CLASS = 'e-screen';
+
+/** Class of the result of the screen, which the bursts leave clear while `=` clears its line. */
+export const RESULT_CLASS = 'e-screen__result';

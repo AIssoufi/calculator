@@ -1,0 +1,25 @@
+/* The two canvases of the particles (Particles guideline): over the whole viewport, so that the
+   effects start from the boxes of the keys and the screen as the viewport gives them, and letting
+   every click through. The dust lies under the calculator, the bursts above it. */
+.e-particles {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.e-particles--ambient {
+  z-index: var(--z-ambient);
+}
+
+.e-particles--fx {
+  z-index: var(--z-fx);
+}
+
+/* In forced colors, the glows give way to outlines (components.css), and the particles go. */
+@media (forced-colors: active) {
+  .e-particles {
+    display: none;
+  }
+}

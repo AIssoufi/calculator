@@ -77,6 +77,33 @@ describe('KeyPad', () => {
     expect(grid?.children).toHaveLength(KEY_NAMES.length);
   });
 
+  it('gives each key the identifier that the effects of its action start from', () => {
+    renderKeyPad();
+    const keys = screen.getAllByRole('button');
+
+    expect(keys.map(key => key.dataset.keyId)).toEqual([
+      'clear',
+      'toggle-sign',
+      'percent',
+      'operator-/',
+      'digit-7',
+      'digit-8',
+      'digit-9',
+      'operator-*',
+      'digit-4',
+      'digit-5',
+      'digit-6',
+      'operator--',
+      'digit-1',
+      'digit-2',
+      'digit-3',
+      'operator-+',
+      'digit-0',
+      'decimal-point',
+      'equals'
+    ]);
+  });
+
   it.each([
     ['AC, tout effacer', 'e-key e-key--fn'],
     ['Changer de signe', 'e-key e-key--fn'],

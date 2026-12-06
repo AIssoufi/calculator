@@ -71,6 +71,17 @@ PATH="$HOME/.venvs/fonttools/bin:$PATH" node scripts/fonts/subset-fonts.mjs
 
 [`docs/styles-and-fonts.md`](docs/styles-and-fonts.md) details what the check allows, the fonts and their characters.
 
+## Particles
+
+Each key press plays the particles of the design system (« Particules et mouvement » of its README), from [`src/features/effects/`](src/features/effects/):
+
+- `engine/` ports `sparks.js` of the design system, with no dependency. The colors, lives, counts, durations and sizes come from `tokens.css`, read once at start.
+- `Effects` draws two canvases over the whole viewport, hidden from assistive technologies, from clicks and in forced colors: the dust under the calculator, and the bursts above it.
+- A listener of the Redux listener middleware compares the states before and after each key press, and plays its effects from the key pressed. A key typed on the keyboard plays from its button.
+- While `=` clears its line, the bursts never draw over the result.
+- The effects follow `prefers-reduced-motion`, live: when the system asks for less motion, nothing is drawn, the loop stops and the screen does not shake.
+- The dust draws 30 frames a second on a phone layout, narrower than `bp-compact` or lower than `bp-short`, and on a device too slow to hold 60.
+
 ## Tests
 
 ```bash
@@ -94,7 +105,7 @@ Unit tests sit next to the code they cover and are named `*.spec.ts`, `*.spec.ts
 - [Vitest](https://vitest.dev/) runs the app tests in [jsdom](https://github.com/jsdom/jsdom), with [Testing Library](https://testing-library.com/) and the [jest-dom](https://github.com/testing-library/jest-dom) matchers; its settings are in [`vite.config.js`](vite.config.js).
 - `pnpm test` first runs the tests of the scripts once, `scripts/**/*.spec.mjs`, those of the commit tooling, of the live check (see [Deployment](#deployment)), of the fonts and of the values written by hand (see [Styles and fonts](#styles-and-fonts)), with the Node.js test runner.
 
-jsdom does no layout, so the smoke tests of [`e2e/`](e2e/) check the production build in a real browser: [Playwright](https://playwright.dev/) runs them in Chromium, with the settings of [`playwright.config.js`](playwright.config.js). `pnpm test:e2e` builds the app, serves the build with `pnpm preview` on port 4173, and checks that it computes with the keyboard and the mouse, that the page fits a phone, a tablet, a laptop and a desktop, a phone in landscape, a 320px phone and a laptop at 200 % zoom, with every key whole, on top and still while a calculation is typed, and a long expression ending with its last terms, that the focus ring stays on an armed operator and that forced colors outline the keys, that the calculator matches the captures of the design system pixel by pixel, text included, with its logo in place and at its size, that the fonts load from the site only, and that the icons, the manifest and the color of the browser match the design system.
+jsdom does no layout, so the smoke tests of [`e2e/`](e2e/) check the production build in a real browser: [Playwright](https://playwright.dev/) runs them in Chromium, with the settings of [`playwright.config.js`](playwright.config.js). `pnpm test:e2e` builds the app, serves the build with `pnpm preview` on port 4173, and checks that it computes with the keyboard and the mouse, that the page fits a phone, a tablet, a laptop and a desktop, a phone in landscape, a 320px phone and a laptop at 200 % zoom, with every key whole, on top and still while a calculation is typed, and a long expression ending with its last terms, that the focus ring stays on an armed operator and that forced colors outline the keys, that the calculator matches the captures of the design system pixel by pixel, text included, with its logo in place and at its size, with the effects off and a fixed random seed, that the particles draw when the effects are on, nothing when the system asks for less motion, and never over the result while `=` clears its line, that the fonts load from the site only, and that the icons, the manifest and the color of the browser match the design system.
 
 `pnpm test:e2e` also checks accessibility: [`@axe-core/playwright`](https://www.npmjs.com/package/@axe-core/playwright) runs [axe](https://github.com/dequelabs/axe-core) on the calculator and the not found page, at the widths of a phone, a tablet, a laptop and a desktop, and on the calculator in landscape. It fails on any violation of the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA, or of the best practices of axe, and names each rule.
 

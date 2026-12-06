@@ -2,7 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CALCULATOR_NAME } from './constants';
 
 // The page compares the app with the captures of the designer, each at its own size (journal J11
-// of `docs/design/refonte-neon/ECARTS.md`), with the effects off. The captures are drawn with the
+// of `docs/design/refonte-neon/ECARTS.md`), with the effects off and a fixed random seed, so that a
+// particle drawn by mistake lands at the same place on every run. The captures are drawn with the
 // fonts of the design system and without the dust (question Q32): the comparison takes the text
 // in, and checks the place of the logo, the keys and the footer.
 
@@ -39,6 +40,9 @@ const POSITION_TOLERANCE = 1;
 
 // Channels of a pixel in the data of a canvas: red, green, blue and alpha.
 const RGBA_CHANNEL_COUNT = 4;
+
+// Seed of the random numbers that the page draws, `Math.random` being replaced by mulberry32.
+const RANDOM_SEED = 109;
 
 /** A point of the page, in CSS pixels from its top-left corner. */
 interface Point {
@@ -136,6 +140,20 @@ const CAPTURES: readonly Capture[] = [
 
 // Opens the app at the state of the capture, the mouse away from the keys.
 const openAtState = async ({ page, typedKeys }: { page: Page; typedKeys: string }) => {
+  await page.addInitScript(seed => {
+    let state = seed;
+
+    // mulberry32, with its own constants: the same numbers, in the same order, at each load.
+    Math.random = () => {
+      state = (state + 0x6d2b79f5) | 0;
+
+      let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+
+      mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
+    };
+  }, RANDOM_SEED);
   await page.goto('/');
 
   const body = page.getByRole('region', { name: CALCULATOR_NAME });
