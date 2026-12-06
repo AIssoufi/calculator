@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Connexion perdue en session</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/90de3f074d40d5cc17f0b1d60da03a10">
+<link rel="stylesheet" href="/_blob/1b0c4ccf6ad43c45c1f215ae82fcbfd2">
+<script src="/_blob/7637029d7ce8492bf2fd04b1047ff7e2"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Sora:wght@400;500;600&amp;display=swap">
+<style>body{margin:0;background:#05060d}a{color:#9aa0c3}a:hover{color:#eef1ff}</style>
+</helmet>
+<div id="root" class="e-root" style="position: relative; min-height: 900px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; padding: 24px 48px; font-family: Sora, system-ui, sans-serif">
+  <canvas id="amb" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+  <header style="position: relative; display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 16px"><div style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #2ef2ff; box-shadow: 0 0 12px #2ef2ff, 0 0 28px #2ef2ff80"></span><span style="font-family: 'Chakra Petch', sans-serif; font-size: 20px; font-weight: 600; letter-spacing: .04em; color: #eef1ff">Calculatrice</span></div><span class="{{ pillCls }}">{{ pill }}</span></div>
+    <div class="e-presence"><span class="{{ sarahCls }}" style="--peer: #b58cff" title="Sarah">S</span><span class="e-avatar e-avatar--me">A</span></div>
+  </header>
+  <div style="position: relative; display: flex; justify-content: center; margin-top: 16px; min-height: 48px">
+    <sc-if value="{{ isLost }}" hint-placeholder-val="{{ true }}">
+      <div class="e-banner e-banner--lost" role="alert" style="width: 788px; box-sizing: border-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg><span><strong>Connexion perdue.</strong> Vos calculs continuent sur cet appareil. Nouvelle tentative dans {{ left }} s.</span><button class="e-chip e-banner__action" onClick="{{ retry }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Réessayer</button></div>
+    </sc-if>
+    <sc-if value="{{ isRetry }}" hint-placeholder-val="{{ false }}">
+      <div class="e-banner" role="status" style="width: 788px; box-sizing: border-box"><span class="e-spinner"></span><span>Reconnexion…</span></div>
+    </sc-if>
+  </div>
+  <main style="position: relative; flex: 1; display: flex; justify-content: center; align-items: center; gap: 32px; padding: 16px 0 24px">
+    <section class="e-calc" aria-label="Calculatrice">
+      <div class="e-screen"><div class="e-screen__expr">{{ scrExpr }}</div><div class="e-screen__result" role="status">{{ scrRes }}</div></div>
+      <div class="e-keys">
+<button class="e-key e-key--fn" style="height: 72px; position: relative" tabindex="-1" aria-label="C, effacer la saisie">C</button>
+<button class="e-key e-key--fn" style="height: 72px; position: relative" tabindex="-1">±</button>
+<button class="e-key e-key--fn" style="height: 72px; position: relative" tabindex="-1">%</button>
+<button class="e-key e-key--op" style="height: 72px; position: relative" tabindex="-1">÷</button>
+<button class="e-key e-key--digit" style="height: 72px; position: relative" tabindex="-1">7</button>
+<button class="e-key e-key--digit" style="height: 72px; position: relative" tabindex="-1">8</button>
+<button class="e-key e-key--digit" style="height: 72px; position: relative" tabindex="-1">9</button>
+<button class="e-key e-key--op" style="height: 72px; position: relative" tabindex="-1">×</button>
+<button class="e-key e-key--digit" style="height: 72px; position: relative" tabindex="-1">4</button>
+<button class="e-key e-key--digit" style="height: 72px; position: relative" tabindex="-1">5</button>
+<button class="e-key e-key--digit" style="height: 72px; position: relative" tabindex="-1">6</button>
+<button class="e-key e-key--op" style="height: 72px; position: relative" tabindex="-1">−</button>
+<button class="e-key e-key--digit" style="height: 72px; position: relative" tabindex="-1">1</button>
+<button class="e-key e-key--digit" style="height: 72px; position: relative" tabindex="-1">2</button>
+<button class="e-key e-key--digit" style="height: 72px; position: relative" tabindex="-1">3</button>
+<button class="e-key e-key--op" style="height: 72px; position: relative" tabindex="-1">+</button>
+<button class="e-key e-key--digit e-key--wide" style="height: 72px; position: relative" tabindex="-1">0</button>
+<button class="e-key e-key--digit" style="height: 72px; position: relative" tabindex="-1">,</button>
+<button class="e-key e-key--eq" style="height: 72px; position: relative" tabindex="-1">=</button>
+      </div>
+    </section>
+    <aside aria-label="Historique de la session" style="width: 380px; height: 640px; box-sizing: border-box; padding: 24px; background: #0b0d1a; border-radius: 24px; box-shadow: 0 0 0 1px #262b4d; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">Historique de la session</h2></div>
+      <div class="e-hist-item"><div class="e-hist-item__expr" style="display: flex; gap: 8px; align-items: center"><span class="e-avatar e-avatar--sm" style="--peer: #b58cff">S</span>1 800 ÷ 3 × 2</div><div class="e-hist-item__time">11:12</div><div class="e-hist-item__result">= 1 200</div></div>
+      <div class="e-hist-item"><div class="e-hist-item__expr" style="display: flex; gap: 8px; align-items: center"><span class="e-avatar e-avatar--sm e-avatar--me">A</span>2 400 ÷ 12</div><div class="e-hist-item__time">11:05</div><div class="e-hist-item__result">= 200</div></div>
+    </aside>
+    <sc-if value="{{ isLost }}" hint-placeholder-val="{{ true }}"><div class="e-cursor is-away" style="--peer: #b58cff; left: 470px; top: 420px"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2l14 6.5-6 1.8-2.2 6.2z" fill="var(--peer)" stroke="#05060d" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="e-cursor__flag">Sarah · inactif</span></div></sc-if>
+  </main>
+  <footer style="position: relative; display: flex; align-items: center"><a href="https://github.com/AIssoufi/calculator" style="display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-size: 13px; font-weight: 500; min-height: 44px; color: #9aa0c3"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.03 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>Code source sur GitHub</a></footer>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="e-toast" role="status" style="position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Reconnecté · écran de la session repris</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { st: 'lost', left: 5, toast: false }; }
+  componentDidMount() { if (window.Sparks) { var a = new Sparks(document.getElementById('amb'), { respectReducedMotion: false }); a.ambient(140); } this.iv = setInterval(() => this.tick(), 1000); }
+  componentWillUnmount() { clearInterval(this.iv); clearTimeout(this.t1); clearTimeout(this.t2); }
+  tick() { if (this.state.st !== 'lost') return; if (this.state.left <= 1) this.retry(); else this.setState({ left: this.state.left - 1 }); }
+  retry() {
+    this.setState({ st: 'retry' });
+    this.t1 = setTimeout(() => { this.setState({ st: 'ok', toast: true }); this.t2 = setTimeout(() => this.setState({ st: 'lost', left: 5, toast: false }), 4000); }, 1500);
+  }
+  renderVals() {
+    var s = this.state, ok = s.st === 'ok';
+    return { isLost: s.st === 'lost', isRetry: s.st === 'retry', left: String(s.left), retry: () => this.retry(),
+      pill: ok ? 'En direct' : s.st === 'retry' ? 'Reconnexion…' : 'Hors ligne', pillCls: 'e-pill ' + (ok ? 'e-pill--live' : s.st === 'retry' ? 'e-pill--sync' : 'e-pill--offline'),
+      sarahCls: 'e-avatar' + (ok ? '' : ' is-away'), scrExpr: ok ? '1 800 ÷ 3 × 2 =' : '48 × 3 + 12 − 8 =', scrRes: ok ? '1 200' : '152', hasToast: s.toast };
+  }
+}
+</script>
+</body>
+</html>

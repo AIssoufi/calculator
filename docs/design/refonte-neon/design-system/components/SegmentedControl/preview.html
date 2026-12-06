@@ -1,0 +1,6 @@
+<!-- @dsCard group="Actions" height=110 -->
+<div class="e-root" style="padding:28px">
+<style>html,body{margin:0;background:var(--bg-000);color:var(--ink);font-family:var(--font-sans)}</style>
+<div class="e-seg" role="group" aria-label="Effets"><button aria-pressed="true">Plein</button><button aria-pressed="false">Doux</button><button aria-pressed="false">Désactivés</button></div>
+<script>document.querySelectorAll('.e-seg button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.e-seg button').forEach(function(x){x.setAttribute('aria-pressed',x===b)})}})</script>
+</div>

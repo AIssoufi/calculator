@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mobile, historique</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/90de3f074d40d5cc17f0b1d60da03a10">
+<link rel="stylesheet" href="/_blob/1b0c4ccf6ad43c45c1f215ae82fcbfd2">
+<script src="/_blob/7637029d7ce8492bf2fd04b1047ff7e2"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Sora:wght@400;500;600&amp;display=swap">
+<style>body{margin:0;background:#05060d}a{color:#9aa0c3}a:hover{color:#eef1ff}</style>
+</helmet>
+<div id="root" class="e-root" style="position: relative; width: 390px; height: 844px; overflow: hidden; font-family: Sora, system-ui, sans-serif">
+  <canvas id="amb" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+  <div aria-hidden="true" style="position: absolute; inset: 0; padding: 8px 16px; opacity: .5"><header style="position: relative; display: flex; align-items: center; justify-content: space-between; height: 56px">
+    <div style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #2ef2ff; box-shadow: 0 0 10px #2ef2ff"></span><span style="font-family: 'Chakra Petch', sans-serif; font-size: 18px; font-weight: 600; letter-spacing: .04em">Calculatrice</span></div>
+    <div style="display: flex; gap: 8px"><a class="e-iconbtn" tabindex="-1" href="Invite.dc.html" aria-label="Calculer à plusieurs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg></a><a class="e-iconbtn" tabindex="-1" href="Settings.dc.html" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></a><a class="e-iconbtn" tabindex="-1" href="MobileHistory.dc.html" aria-label="Historique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></a></div>
+  </header><div style="text-align: right; font-family: 'Chakra Petch', sans-serif; font-size: 64px; font-weight: 500; margin-top: 90px">150</div></div>
+  <div style="position: absolute; inset: 0; background: #05060dcc"></div>
+  <section aria-label="Historique" style="position: absolute; left: 0; right: 0; bottom: 0; height: 690px; box-sizing: border-box; padding: 12px 16px 16px; background: #0b0d1a; border-radius: 24px 24px 0 0; box-shadow: 0 -1px 0 #262b4d, 0 -30px 80px -20px #2ef2ff33; display: flex; flex-direction: column; gap: 12px">
+    <div aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #5b64a3"></div>
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <h1 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">Historique <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 400; color: #7a80a6">4</span></h1>
+      <div style="display: flex; gap: 8px"><button class="e-chip">Tout effacer</button><a class="e-iconbtn" href="Mobile.dc.html" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a></div>
+    </div>
+    <label><span style="position: absolute; left: -9999px">Rechercher dans l'historique</span><input class="e-input" placeholder="Rechercher un nombre ou une note"></label>
+    <div style="display: flex; flex-direction: column; gap: 10px; overflow: hidden; min-height: 0; flex: 1">
+      <div class="e-caption">Épinglés</div>
+      <div class="e-hist-item">
+      <div class="e-hist-item__expr">2 400 ÷ 12</div><div class="e-hist-item__time">11:05</div><div class="e-hist-item__result">= 200</div>
+      <div class="e-hist-item__note"><svg width=14 height=14 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg>Loyer partagé</div>
+    </div>
+      <div class="e-caption" style="margin-top: 4px">Aujourd'hui</div>
+      <div class="e-hist-item is-selected">
+      <div class="e-hist-item__expr">1 250 × 12 %</div><div class="e-hist-item__time">14:08</div><div class="e-hist-item__result">= 150</div>
+      <div class="e-hist-item__note"><svg width=14 height=14 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg>TVA facture Dupont</div><div class="e-hist-item__actions" style="gap: 2px"><button class="e-iconbtn e-iconbtn--ghost" aria-label="Réutiliser le résultat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg></button><button class="e-iconbtn e-iconbtn--ghost" aria-label="Copier le résultat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button><button class="e-iconbtn e-iconbtn--ghost" aria-label="Ajouter ou modifier la note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg></button><a class="e-iconbtn e-iconbtn--ghost" href="Share.dc.html" aria-label="Partager le calcul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg></a><button class="e-iconbtn e-iconbtn--ghost" aria-label="Épingler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button><span style="flex:1"></span><button class="e-iconbtn e-iconbtn--ghost" aria-label="Supprimer le calcul" style="color: #ff4d5e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button></div>
+    </div>
+      <div class="e-hist-item">
+      <div class="e-hist-item__expr">38,5 + 12,9 + 7,25</div><div class="e-hist-item__time">13:40</div><div class="e-hist-item__result">= 58,65</div>
+      <div style="grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 8px"><label style="flex: 1"><span style="position: absolute; left: -9999px">Note du calcul</span><input class="e-input" value="Courses sam" maxlength="60"></label><button class="e-chip e-chip--amber" style="height: 40px">OK</button></div>
+    </div>
+      <div class="e-hist-item">
+      <div class="e-hist-item__expr">48 × 3 + 12</div><div class="e-hist-item__time">09:12</div><div class="e-hist-item__result">= 156</div>
+      
+    </div>
+    </div>
+    <p style="margin: auto 0 0; font-size: 12px; line-height: 16px; color: #7a80a6">Les calculs restent sur cet appareil. <a href="SignIn.dc.html" style="color: #2ef2ff">Se connecter</a> pour les retrouver partout.</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  componentDidMount() { if (!window.Sparks) return; var a = new Sparks(document.getElementById('amb'), { respectReducedMotion: false }); a.ambient(50); }
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

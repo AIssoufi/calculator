@@ -5,3 +5,6 @@ pnpm-lock.yaml
 
 # The HTML report of Playwright, if a run writes one.
 playwright-report/
+
+# The design handoff of the neon redesign: copies of the files of the design tool, kept as they are.
+docs/design/

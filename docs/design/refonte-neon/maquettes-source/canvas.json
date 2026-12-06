@@ -1,0 +1,367 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-06T07:10:00Z"
+ },
+ "title": "Calculatrice néon",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [
+  {
+   "id": "refonte",
+   "name": "Refonte"
+  },
+  {
+   "id": "collab",
+   "name": "Calculer à plusieurs"
+  },
+  {
+   "id": "compte",
+   "name": "Compte"
+  },
+  {
+   "id": "etats",
+   "name": "États et erreurs"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop : calculatrice et historique (jouable)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "refonte"
+  },
+  "Effects.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 880,
+   "h": 560,
+   "title": "Les huit effets de particules",
+   "is_interactive": true,
+   "page": "refonte"
+  },
+  "HistRow.dc.html": {
+   "x": 1520,
+   "y": 680,
+   "w": 332,
+   "h": 180,
+   "title": "Composant : ligne d'historique",
+   "page": "refonte"
+  },
+  "Mobile.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile : résultat et note",
+   "is_interactive": true,
+   "page": "refonte"
+  },
+  "MobileHistory.dc.html": {
+   "x": 470,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile : historique",
+   "page": "refonte"
+  },
+  "Shared.dc.html": {
+   "x": 940,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile : ouverture d'un calcul partagé",
+   "page": "refonte"
+  },
+  "Share.dc.html": {
+   "x": 1410,
+   "y": 1300,
+   "w": 720,
+   "h": 640,
+   "title": "Partager un calcul",
+   "is_interactive": true,
+   "page": "refonte"
+  },
+  "Settings.dc.html": {
+   "x": 2210,
+   "y": 1300,
+   "w": 480,
+   "h": 680,
+   "title": "Réglages et raccourcis (Effets seulement à la livraison)",
+   "is_interactive": true,
+   "page": "refonte"
+  },
+  "Collab.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Session à plusieurs, desktop (jouable, Sarah tape en démo)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "collab"
+  },
+  "Invite.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 720,
+   "h": 840,
+   "title": "Inviter, droits et participants",
+   "is_interactive": true,
+   "page": "collab"
+  },
+  "Join.dc.html": {
+   "x": 2320,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Rejoindre depuis le lien, mobile",
+   "is_interactive": true,
+   "page": "collab"
+  },
+  "CollabMobile.dc.html": {
+   "x": 2790,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Session à plusieurs, mobile",
+   "page": "collab"
+  },
+  "SignIn.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 720,
+   "h": 640,
+   "title": "Se connecter, version livrée : Google et GitHub (Connexion refusée dans Tweaks)",
+   "is_interactive": true,
+   "page": "compte"
+  },
+  "Import.dc.html": {
+   "x": 800,
+   "y": 0,
+   "w": 720,
+   "h": 680,
+   "title": "Première connexion : importer l'historique de l'appareil",
+   "is_interactive": true,
+   "page": "compte"
+  },
+  "Account.dc.html": {
+   "x": 1600,
+   "y": 0,
+   "w": 720,
+   "h": 1060,
+   "title": "Mon compte et synchronisation",
+   "is_interactive": true,
+   "page": "compte"
+  },
+  "Loading.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Chargement : la calculatrice tout de suite, l'historique en squelette",
+   "expand": "fill",
+   "page": "etats"
+  },
+  "ConnectionLost.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Connexion perdue en session : calcul sur l’appareil pendant la coupure, écran de la session au retour (cycle automatique)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "etats"
+  },
+  "NetworkStates.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 880,
+   "h": 1000,
+   "title": "Tous les états de connexion et de session",
+   "page": "etats"
+  },
+  "Connecting.dc.html": {
+   "x": 960,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Connexion à une session, puis connexion lente",
+   "is_interactive": true,
+   "page": "etats"
+  },
+  "ErrorSession.dc.html": {
+   "x": 1430,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Fins de session et lien expiré (sept variantes dans Tweaks)",
+   "page": "etats"
+  },
+  "ErrorServer.dc.html": {
+   "x": 1900,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "Service indisponible",
+   "is_interactive": true,
+   "page": "etats"
+  },
+  "Error404.dc.html": {
+   "x": 2370,
+   "y": 1300,
+   "w": 1440,
+   "h": 900,
+   "title": "Page introuvable",
+   "expand": "fill",
+   "page": "etats"
+  },
+  "MainSignedIn.dc.html": {
+   "x": 2400,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop connecté : menu du compte (jouable)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "compte"
+  },
+  "Privacy.dc.html": {
+   "x": 3920,
+   "y": 0,
+   "w": 720,
+   "h": 1240,
+   "title": "Politique de confidentialité",
+   "page": "compte"
+  },
+  "SignInLater.dc.html": {
+   "x": 0,
+   "y": 740,
+   "w": 720,
+   "h": 820,
+   "title": "Se connecter, plus tard : avec Facebook (après sa revue) et le lien par e-mail",
+   "is_interactive": true,
+   "page": "compte"
+  },
+  "Tablet.dc.html": {
+   "x": 2770,
+   "y": 1300,
+   "w": 768,
+   "h": 1024,
+   "title": "Tablette (600 à 960px) : corps centré, historique en feuille (cliquez Historique)",
+   "is_interactive": true,
+   "page": "refonte"
+  },
+  "Landscape.dc.html": {
+   "x": 3618,
+   "y": 1300,
+   "w": 844,
+   "h": 390,
+   "title": "Téléphone en paysage (hauteur sous 500px) : écran à gauche, clavier à droite",
+   "page": "refonte"
+  },
+  "Icons.dc.html": {
+   "x": 2480,
+   "y": 0,
+   "w": 880,
+   "h": 520,
+   "title": "Icônes de l’app : favicon, écran d’accueil, Apple",
+   "page": "refonte"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Effects.dc.html",
+  "HistRow.dc.html",
+  "Mobile.dc.html",
+  "MobileHistory.dc.html",
+  "Shared.dc.html",
+  "Share.dc.html",
+  "Settings.dc.html",
+  "Collab.dc.html",
+  "Invite.dc.html",
+  "Join.dc.html",
+  "CollabMobile.dc.html",
+  "SignIn.dc.html",
+  "SignInLater.dc.html",
+  "Import.dc.html",
+  "Account.dc.html",
+  "Loading.dc.html",
+  "ConnectionLost.dc.html",
+  "NetworkStates.dc.html",
+  "Connecting.dc.html",
+  "ErrorSession.dc.html",
+  "ErrorServer.dc.html",
+  "Error404.dc.html",
+  "MainSignedIn.dc.html",
+  "Privacy.dc.html",
+  "Tablet.dc.html",
+  "Landscape.dc.html",
+  "Icons.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "Calculatrice néon : desktop et effets",
+   "kind": "title1",
+   "maxW": 3360,
+   "page": "refonte"
+  },
+  "t2": {
+   "x": 0,
+   "y": 1020,
+   "text": "Mobile, tablette, paysage, partage et réglages",
+   "kind": "title1",
+   "maxW": 4470,
+   "page": "refonte"
+  },
+  "t3": {
+   "x": 0,
+   "y": -300,
+   "text": "Calculer à plusieurs, en direct",
+   "kind": "title1",
+   "maxW": 3180,
+   "page": "collab"
+  },
+  "t4": {
+   "x": 0,
+   "y": -300,
+   "text": "Compte : garder son historique partout",
+   "kind": "title1",
+   "maxW": 4640,
+   "page": "compte"
+  },
+  "t5": {
+   "x": 0,
+   "y": -300,
+   "text": "Chargement et connexion",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "etats"
+  },
+  "t6": {
+   "x": 0,
+   "y": 1020,
+   "text": "États de connexion et erreurs",
+   "kind": "title1",
+   "maxW": 3810,
+   "page": "etats"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Calculatrice Étincelle",
+   "namespace": "etincelle",
+   "artifact": "https://claude.ai/artifact/6TpoMtmxwUVKPa2psCkiTQ",
+   "version": null,
+   "copiedAt": "2026-12-06T07:10:00Z"
+  }
+ ]
+}

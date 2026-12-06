@@ -1,0 +1,22 @@
+# Key
+
+La touche de la calculatrice, en quatre familles (Chiffre, Fonction, Opérateur, Résultat) qui ne se mélangent jamais.
+
+## Familles
+
+| Famille | Classe | Touches | Couleur | Particules |
+| --- | --- | --- | --- | --- |
+| Chiffre | `e-key e-key--digit` | 0 à 9, « , » | `neon-cyan` à l'appui | Gerbe, `particle-digit` |
+| Fonction | `e-key e-key--fn` | AC / C, ±, % | `ink` à l'appui | Étincelle, `particle-function` |
+| Opérateur | `e-key e-key--op` | ÷ × − + | `neon-magenta` | Anneau, `particle-operator` |
+| Résultat | `e-key e-key--eq` | = | `neon-amber` | Ligne effacée, `particle-equals` |
+
+Le 0 prend `e-key--wide` (deux colonnes), libellé aligné à gauche.
+
+## États
+
+Repos : bord `line-strong`, seule la touche = garde une lueur douce. Pressé (`is-pressed`, posé aussi pendant l'appui clavier) : échelle 0,94 en `dur-press`, lueur de la famille, retour en `dur-release`. Armé (`is-armed`, opérateurs uniquement) : lueur magenta tant que le second nombre n'est pas saisi. Focus clavier : `glow-cyan`.
+
+## Ce que fournit l'intégration
+
+Le nom accessible, qui commence toujours par le libellé visible : « AC, tout effacer », « C, effacer la saisie », « Changer de signe » pour ±, « Multiplier ». La touche affiche C dès qu'une saisie, un résultat ou une erreur est à l'écran, AC sinon ; un appui sur C efface la saisie puis la touche redevient AC. La saisie s'arrête à 9 chiffres : la dixième touche chiffre ne fait rien, sans effet ni erreur. Une touche reçue du clavier joue le même effet que le clic. Échap et Retour arrière (⌫) jouent la touche C puis AC, comme aujourd'hui. L'intégration fournit aussi et l'appel de l'effet de particules depuis le point d'appui (ou le centre de la touche pour le clavier).
