@@ -1,5 +1,7 @@
 # Rapport d'écarts de la refonte néon
 
+> **Note du 2026-12-08.** Sur décision d'Adam, un nouvel écart ne s'écrit plus dans ce rapport : la session du ticket qui le trouve le note dans `docs/deviations/<KEY>.md` (`CALC-<n>`), un fichier par ticket, et le designer y répond sur la ligne « Réponse » de l'entrée. Ce rapport, son journal et [`REPONSES.md`](REPONSES.md) restent l'historique de la refonte, et les renvois du code et de la documentation à leurs entrées (J11, J28…) restent valables. Les entrées encore ouvertes, J135 et J137 à J141 avec les questions Q70 à Q75, se traitent ici comme avant : la réponse dans `REPONSES.md`, le statut dans ce journal.
+
 Rédigé le 2026-12-06 par l'agent maître, avant toute ligne de code, à partir de la lecture complète de ce dossier (design system, jetons, fiches des composants, `navigation.md`, les 24 captures et leurs maquettes source, `effets/sparks.js`, `readme/README.md`), des décisions 0015 à 0019, du README du dépôt, de `public/_headers`, de `src/features/calculator/` et des tests.
 
 Conventions : chaque entrée a un identifiant stable (`E` écart, `M` manque, `I` incohérence, `Q` question, `R` risque, `T` ticket). « Maquette » désigne le fichier `maquettes-source/<Écran>.dc.html`, « capture » le fichier `ecrans/<Écran>.png`. Les lignes citées sont celles des fichiers au 2026-12-06 ; chacune a été revérifiée en imprimant la ligne elle-même. Les mesures viennent de commandes rejouables, indiquées dans la preuve.

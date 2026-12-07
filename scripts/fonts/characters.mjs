@@ -47,8 +47,9 @@ export const REQUIRED_CHARACTER_GROUPS = Object.freeze([
 
 /**
  * Required characters that a family does not have at all, so its subset cannot hold them either:
- * the browser draws them with the next font of the stack. Each one is recorded in the journal of
- * `docs/design/refonte-neon/ECARTS.md` (J26 for the narrow no-break space).
+ * the browser draws them with the next font of the stack. Each one is a deviation: J26 of the
+ * journal of `docs/design/refonte-neon/ECARTS.md` for the narrow no-break space, and a new one in
+ * `docs/deviations/<KEY>.md` of the ticket that adds it.
  *
  * @type {Readonly<Record<string, readonly number[]>>}
  */
