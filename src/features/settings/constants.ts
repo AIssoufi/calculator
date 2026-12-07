@@ -18,6 +18,6 @@ export const SHORTCUTS_KEY_SHORTCUT = '?';
 
 /**
  * Toast once the Settings panel fails to load, offline or after a deploy, with « Recharger », as
- * « Partage indisponible » for the Share dialog (journal J127).
+ * « Partage indisponible » for the Share dialog (journal J133).
  */
 export const SETTINGS_UNAVAILABLE_TOAST = 'Réglages indisponibles';

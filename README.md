@@ -183,15 +183,15 @@ pnpm build      # production build
 
 ## Documentation
 
-| Page                                        | What it covers                                                    |
-| ------------------------------------------- | ----------------------------------------------------------------- |
-| [Features](docs/features.md)                | How the particles, the history and the shared calculations work   |
-| [How it computes](docs/engine.md)           | The rules of the engine, the keyboard and the screen readers      |
-| [Development](docs/development.md)          | Tests, linting, formatting, commit messages, dependency updates   |
-| [Deployment](docs/deployment.md)            | The Worker, its previews, the security headers and the live check |
-| [Decisions](docs/decisions/)                | One record per technical decision                                 |
-| [Evolution](docs/evolution.md)              | How the stack changed since 2018, with its figures                |
-| [AI workflow](docs/ai-workflow/overview.md) | How the agents work on this repository                            |
+| Page                                        | What it covers                                                                |
+| ------------------------------------------- | ----------------------------------------------------------------------------- |
+| [Features](docs/features.md)                | How the particles, the history, the shared calculations and the settings work |
+| [How it computes](docs/engine.md)           | The rules of the engine, the keyboard and the screen readers                  |
+| [Development](docs/development.md)          | Tests, linting, formatting, commit messages, dependency updates               |
+| [Deployment](docs/deployment.md)            | The Worker, its previews, the security headers and the live check             |
+| [Decisions](docs/decisions/)                | One record per technical decision                                             |
+| [Evolution](docs/evolution.md)              | How the stack changed since 2018, with its figures                            |
+| [AI workflow](docs/ai-workflow/overview.md) | How the agents work on this repository                                        |
 
 ## Author
 

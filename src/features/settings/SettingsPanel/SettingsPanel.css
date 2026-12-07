@@ -14,9 +14,9 @@
   background: var(--scrim);
 }
 
-/* As a modal, where the history is a panel: 432px wide, the frame of the Settings mockup, as wide
-   as modal-width, less its space-6 margins, with space-5 between its parts as there (journal
-   J127); in the middle of the window, space-4 away from its edges at least. */
+/* As a modal, where the history is a panel: 432px wide as the panel of the Settings mockup,
+   modal-width less two space-6 (journal J128), with space-5 between its parts as there; in the
+   middle of the window, space-4 away from its edges at least. */
 .settings.e-modal {
   width: min(100%, calc(var(--modal-width) - 2 * var(--space-6)));
   max-width: calc(100% - 2 * var(--space-4));

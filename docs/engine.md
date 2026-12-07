@@ -33,5 +33,6 @@ The page has shortcuts of its own, listened to by [`PageShortcuts`](../src/featu
 | ------------------------- | ----------------------------------------------------------------------------------------- |
 | `H`                       | opens or closes the history, in its panel or its sheet, as the button « Historique » does |
 | Ctrl C, or Cmd C on a Mac | copies the result, unless text is selected or a dialog is open: the browser copies then   |
+| `?`                       | opens the Settings panel on the list of the shortcuts, unless a dialog is open            |
 
 The result is also a button, « Copier le résultat », right after « Historique » in the order of Tab: a click or Enter on it copies the result. The copied text is the number as a spreadsheet reads it back, `2501,5` for « 2 501,5 », and the toast « Copié » confirms it, with a small cyan burst when the effects play. One listener writes every copy of the app, from the screen, the history or the Share dialog, to the clipboard.

@@ -10,7 +10,7 @@ Each key press plays the particles of the design system (« Particules et mouvem
 - A listener of the Redux listener middleware compares the states before and after each key press, and plays its effects from the key pressed. A key typed on the keyboard plays from its button.
 - `=` clears the line between the screen and the keys: under the screen, or down the joint between them in landscape, where its particles leave toward the keys. Meanwhile, the bursts never draw over the result.
 - The Envol flies in an arc between the screen and the history, when its row shows: in amber to the new row, once the line of `=` has cleared, and in cyan from a row back to the result after « Réutiliser ».
-- The effects follow `prefers-reduced-motion`, live: when the system asks for less motion, nothing is drawn, the loop stops and the screen does not shake.
+- The effects play at the intensity chosen in the Settings panel: Plein, Doux or Désactivés. Before any choice, they follow `prefers-reduced-motion`, live: when the system asks for less motion, nothing is drawn, the loop stops and the screen does not shake.
 - The dust draws 30 frames a second on a phone layout, narrower than `bp-compact` or lower than `bp-short`, and on a device too slow to hold 60.
 
 ## Local history
@@ -41,3 +41,12 @@ A calculation travels in the address, with its note, and nothing is stored: `/?c
 - « Partager le calcul », an action of each row of the history, opens the dialog « Partager ce calcul »: the card drawn on a canvas, « Inclure la note » when the calculation has one, the link with « Copier le lien », « Copier en texte » (`1 250 × 12 % = 150 · TVA facture Dupont`), « Télécharger l’image » and « Partager… », the share menu of the system, hidden where the browser has none. The link shows only when the calculator that opens it gives back the result of the row, and the line under the actions says what it carries: the calculation, and the note when it goes. The dialog closes with « Fermer », Escape or a press that starts and ends beside it, and gives the focus back to « Partager le calcul ».
 - The image is a PNG of 1,200 × 630, `calcul-150.png`, drawn on a canvas outside the page and downloaded through a link to its `data:` address, with no `blob:` address and no change to the Content-Security-Policy.
 - The main script only tells whether the address holds `c`, and opens the dialog by the id of a row; the card, the dialog, the grammar and the replay load on demand, in one chunk (`shareCode.ts`). A card that fails to load leaves the link in the address for a reload; a dialog that fails to load shows the toast « Partage indisponible » with « Recharger ».
+
+## Settings
+
+« Réglages » and « Raccourcis clavier », in the header, open the Settings panel, from [`src/features/settings/`](../src/features/settings/): a modal where the history is a panel beside the body, a sheet from the bottom elsewhere, which a drag downwards closes. « Raccourcis clavier » hides on phones, narrower than `bp-compact` or lower than `bp-short`, where a keyboard is unlikely; `?` opens the panel too.
+
+- « Effets » chooses Plein, Doux or Désactivés. The choice plays a preview burst from its segment, on a canvas of the panel, since the browser draws a modal dialog above the canvases of the page, and the store keeps it in the local storage, under `calculator.effects`. Before any choice, Désactivés shows pressed when the system asks for less motion, Plein otherwise; a corrupt stored value counts as no choice.
+- The list of the shortcuts writes each key in a `kbd`: Retour arrière with the icon `delete`, and ⌘ + C with the icon `command` on a Mac, each with its name in a hidden text. « Raccourcis clavier » and `?` open the panel scrolled to the list, its body alone scrolling, so that its title and « Fermer » stay in sight.
+- « Fermer » takes the focus first. The panel closes with « Fermer », Escape or a press that starts and ends beside it, and gives the focus back to where it was: the button, or the page after `?`, so that the typing goes on.
+- The panel loads on demand, in a chunk of its own of about 2.4 kB gzipped. A panel that fails to load closes, with the toast « Réglages indisponibles » and « Recharger ».
