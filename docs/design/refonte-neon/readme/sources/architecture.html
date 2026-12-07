@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+#c{width:1280px;height:760px;padding:44px 56px}
+.zone{position:absolute;border-radius:22px;padding:22px 24px}
+.zt{font-family:JB;font-size:16px;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.box{position:absolute;border-radius:14px;padding:16px 18px;background:var(--bg2)}
+.bt{font-family:CP;font-weight:600;font-size:22px;line-height:26px}
+.bs{font-size:16px;line-height:23px;color:var(--muted);margin-top:6px}
+svg{position:absolute;inset:0;overflow:visible}
+.lab{position:absolute;font-family:JB;font-size:15px;color:var(--ink);background:var(--bg0);padding:3px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line)}
+</style></head><body><div id="c"><div class="grid-bg"></div>
+<div style="position:relative;display:flex;align-items:center;gap:12px"><span class="dot"></span><span class="eyebrow">Architecture</span></div>
+<div class="title" style="position:relative">One engine, two runtimes, one deployment</div>
+
+<!-- browser -->
+<div class="zone card glow-c" style="left:56px;top:150px;width:500px;height:566px">
+  <div class="zt" style="color:var(--cyan)">Browser</div>
+</div>
+<div class="box" style="left:84px;top:208px;width:444px;box-shadow:inset 0 0 0 1px var(--line)"><div class="bt">React 19 app</div><div class="bs">Redux Toolkit, listener middleware for every side effect, features in folders</div></div>
+<div class="box" style="left:84px;top:330px;width:444px;box-shadow:inset 0 0 0 1px #ffc83d88,0 0 24px -6px #ffc83d66"><div class="bt" style="color:var(--amber)">Calculator engine</div><div class="bs">Pure TypeScript, no framework: each key is a function from one state to the next</div></div>
+<div class="box" style="left:84px;top:452px;width:212px;box-shadow:inset 0 0 0 1px var(--line)"><div class="bt">Particles</div><div class="bs">One canvas, outside React, 60 fps</div></div>
+<div class="box" style="left:316px;top:452px;width:212px;box-shadow:inset 0 0 0 1px var(--line)"><div class="bt">Local history</div><div class="bs">Works offline, sync queue</div></div>
+<div class="box" style="left:84px;top:590px;width:444px;box-shadow:inset 0 0 0 1px var(--line)"><div class="bt" style="font-size:19px">Design system tokens</div><div class="bs">Colors, type, spacing, glows and particle counts as CSS variables</div></div>
+
+<!-- worker -->
+<div class="zone card glow-m" style="left:724px;top:150px;width:500px;height:566px">
+  <div class="zt" style="color:var(--magenta)">One Cloudflare Worker</div>
+</div>
+<div class="box" style="left:752px;top:208px;width:444px;box-shadow:inset 0 0 0 1px var(--line)"><div class="bt">Static assets</div><div class="bs">Strict Content-Security-Policy, self-hosted fonts: no request leaves the site</div></div>
+<div class="box" style="left:752px;top:330px;width:444px;box-shadow:inset 0 0 0 1px #ffc83d88,0 0 24px -6px #ffc83d66"><div class="bt">Live session · Durable Object</div><div class="bs">One per session, WebSocket hibernation, runs the <span style="color:var(--amber)">same engine</span>: one order for every key</div></div>
+<div class="box" style="left:752px;top:452px;width:444px;box-shadow:inset 0 0 0 1px var(--line)"><div class="bt">/api</div><div class="bs">Better Auth (Google, GitHub), history sync entry by entry</div></div>
+<div class="box" style="left:752px;top:590px;width:444px;box-shadow:inset 0 0 0 1px var(--line)"><div class="bt" style="font-size:19px">D1 · SQLite at the edge</div><div class="bs">Accounts and history, through Drizzle</div></div>
+
+<svg width="1280" height="760"><defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9aa0c3"/></marker>
+<marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffc83d"/></marker>
+</defs>
+<path d="M528 245 H752" stroke="#9aa0c3" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M528 375 H752" stroke="#ffc83d" stroke-width="3" fill="none" marker-start="url(#am)" marker-end="url(#am)" style="filter:drop-shadow(0 0 6px #ffc83d)"/>
+<path d="M528 497 H752" stroke="#9aa0c3" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M974 548 V590" stroke="#9aa0c3" stroke-width="2" fill="none" marker-end="url(#a)"/>
+</svg>
+<div class="lab" style="left:600px;top:230px">HTTPS</div>
+<div class="lab" style="left:585px;top:342px;color:var(--amber);box-shadow:inset 0 0 0 1px #ffc83d88">WebSocket</div>
+<div class="lab" style="left:600px;top:482px">HTTPS</div>
+</div></body></html>

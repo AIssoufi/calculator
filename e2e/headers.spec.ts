@@ -36,7 +36,7 @@ const DISABLED_FEATURES = ['camera=()', 'microphone=()', 'geolocation=()'];
 // fallback, so the tests open the file itself.
 const NOT_FOUND_PATH = '/404.html';
 
-// The example of "How it computes" in the README, as the smoke tests type it.
+// The example of "How it computes" in docs/engine.md, as the smoke tests type it.
 const TYPED_KEYS = '2+3*4=';
 const EXPECTED_RESULT = '20';
 

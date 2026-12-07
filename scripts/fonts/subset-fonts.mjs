@@ -3,7 +3,8 @@
 // checks their SHA-256, limits the weights of the variable fonts with `fonttools varLib.instancer`,
 // then keeps the required characters of characters.mjs with `fonttools subset`, and writes each
 // `woff2` file with the license of its family. fontTools is not a dependency of the project: run
-// the script with the `fonttools` command of fontTools and Brotli on the PATH (see the README).
+// the script with the `fonttools` command of fontTools and Brotli on the PATH (see
+// docs/development.md).
 // Usage: node scripts/fonts/subset-fonts.mjs
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

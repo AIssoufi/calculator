@@ -1,0 +1,37 @@
+# How it computes
+
+The calculator works like a basic pocket calculator: it evaluates from left to right, so `2 + 3 × 4 =` gives `20`.
+
+- An operator applies the previous one and shows the running total; two operators in a row keep the last one.
+- `=` shows the result: an operator continues from it, a digit starts a new calculation.
+- `=` pressed again repeats the last operator and operand on the result: `2 + 3 = =` gives `8`, then `11`.
+- `%` after a pending `+` or `-` takes that share of the running total: `200 + 10 % =` gives `220`, and `100 - 20 % =` gives `80`. Otherwise it divides the number by 100: `50 × 10 % =` gives `5`, and `5 %` gives `0,05`.
+- `C` clears the number being typed, then the key turns into `AC`, which resets everything.
+- Results are rounded to 12 significant digits, and a division by zero shows `Erreur`. An integer is shown in full while it is exact (up to `2^53 - 1`); past that, or when its integer part fills the 12 digits, so that rounding drops its fraction, a result is shown in exponent notation, such as `1,52415787502e+16`, so a rounded value never looks exact.
+- A sum or a difference of operands below `10^15` first keeps 15 significant digits of its larger operand, which drops the float noise left when close values cancel out: `0.1 + 0.2 - 0.3 =` gives `0`, not `5.55111512313e-17`. It never drops the whole fraction of a result whose integer part fills the 12 digits, which would then look exact.
+
+The logic lives in a pure, framework-free engine, [`src/features/calculator/engine.ts`](../src/features/calculator/engine.ts): each key press is a function from one state to the next. Next to it, and outside it, [`expression.ts`](../src/features/calculator/expression.ts) follows the same key presses to write the expression shown above the result, and [`format.ts`](../src/features/calculator/format.ts) writes the numbers of the engine in French: a narrow no-break space between thousands, a decimal comma and the minus sign U+2212, as in `−1 250,75`. The Redux slice hands each key press to the engine and to `expression.ts`.
+
+## Keyboard and screen readers
+
+Every key is a button: Tab reaches it and outlines it, and Enter or Space presses it. The keyboard also works from anywhere on the page, except in a field, which keeps the keys typed in it, and while the sheet of the history is open:
+
+| Keyboard            | Key                                                               |
+| ------------------- | ----------------------------------------------------------------- |
+| `0` to `9`          | the digit                                                         |
+| `.` or `,`          | `,`                                                               |
+| `+`, `-`, `*`, `/`  | the operator                                                      |
+| `=` or Enter        | `=`, unless a button or link has the focus: Enter then presses it |
+| Escape or Backspace | `C`, then `AC`                                                    |
+| `%`                 | `%`                                                               |
+
+A key held down on the keyboard shows pressed. A key combined with Ctrl, Cmd or Alt is left to the browser, such as Ctrl and `-` to zoom out. Screen readers announce each change of the result, but not the expression above it, and read the symbol keys by their names, such as "Multiplier".
+
+The page has shortcuts of its own, listened to by [`PageShortcuts`](../src/features/shortcuts/PageShortcuts/PageShortcuts.tsx) and matched by `matchPageShortcut` in [`utils.ts`](../src/features/shortcuts/utils.ts), also ignored in a field and for a key held down:
+
+| Keyboard                  | Action                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `H`                       | opens or closes the history, in its panel or its sheet, as the button « Historique » does |
+| Ctrl C, or Cmd C on a Mac | copies the result, unless text is selected or a dialog is open: the browser copies then   |
+
+The result is also a button, « Copier le résultat », right after « Historique » in the order of Tab: a click or Enter on it copies the result. The copied text is the number as a spreadsheet reads it back, `2501,5` for « 2 501,5 », and the toast « Copié » confirms it, with a small cyan burst when the effects play. One listener writes every copy of the app, from the screen, the history or the Share dialog, to the clipboard.

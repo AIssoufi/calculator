@@ -8,7 +8,7 @@ const ERROR = 2;
 /**
  * Commit message convention: a Conventional Commits header, and a `Refs: CALC-<n>` git trailer
  * that names the ticket. Merge commits, reverts and the commits of release-please and Dependabot
- * are ignored. See the "Commit messages" section of the README.
+ * are ignored. See the "Commit messages" section of docs/development.md.
  *
  * @type {import('@commitlint/types').UserConfig}
  */

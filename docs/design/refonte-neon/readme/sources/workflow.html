@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+#c{width:1280px;height:660px;padding:44px 56px}
+.n{position:absolute;border-radius:16px;padding:18px 20px;background:var(--bg1)}
+.nt{font-family:CP;font-weight:600;font-size:22px;line-height:26px;display:flex;align-items:center;gap:10px}
+.ns{font-size:16px;line-height:23px;color:var(--muted);margin-top:6px}
+.tag{font-family:JB;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:var(--bg3);color:var(--muted)}
+svg{position:absolute;inset:0;overflow:visible}
+.lab{position:absolute;font-family:JB;font-size:14px;color:var(--muted)}
+</style></head><body><div id="c"><div class="grid-bg"></div>
+<div style="position:relative;display:flex;align-items:center;gap:12px"><span class="dot"></span><span class="eyebrow">How it is built</span></div>
+<div class="title" style="position:relative">A human sets the direction, AI agents do the work</div>
+
+<div class="n glow-a" style="left:56px;top:220px;width:250px"><div class="nt" style="color:var(--amber)">Owner</div><div class="ns">Sets the direction, answers the questions, keeps the last word</div></div>
+<div class="n glow-v" style="left:56px;top:440px;width:250px"><div class="nt" style="color:var(--violet)">Designer agent</div><div class="ns">Design system, mockups, answers every gap the code finds</div></div>
+
+<div class="n glow-c" style="left:396px;top:220px;width:250px"><div class="nt" style="color:var(--cyan)">Master agent</div><div class="ns">Keeps the board, writes the tickets, merges one pull request at a time</div></div>
+
+<div class="n card" style="left:736px;top:200px;width:236px;box-shadow:inset 0 0 0 1px var(--line)"><div class="nt">Worker agents</div><div class="ns">One per ticket, its own worktree and branch <span class="mono" style="color:var(--ink)">CALC-n</span></div></div>
+<div class="n card" style="left:736px;top:372px;width:236px;box-shadow:inset 0 0 0 1px var(--line)"><div class="nt">Reviewers</div><div class="ns">Read-only sub-agents: conventions, browser test, accessibility</div></div>
+
+<div class="n glow-l" style="left:1032px;top:220px;width:192px;height:300px"><div class="nt" style="color:var(--lime)">CI gate</div><div class="ns" style="line-height:30px">Types<br>Lint, format<br>Unit tests<br>Playwright<br>axe<br>Visual diffs</div></div>
+
+<div class="n card" style="left:396px;top:520px;width:576px;box-shadow:inset 0 0 0 1px var(--line);display:flex;gap:14px;align-items:center;padding:14px 20px"><span class="tag" style="white-space:nowrap">Hand-off</span><span class="ns" style="margin:0">workers list in <span class="mono" style="color:var(--ink)">ECARTS.md</span> what the mockups miss, <span class="mono" style="color:var(--ink)">REPONSES.md</span> settles it</span></div>
+
+<svg width="1280" height="660"><g transform="translate(0 50)"><defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9aa0c3"/></marker></defs>
+<g stroke="#9aa0c3" stroke-width="2" fill="none">
+<path d="M306 228 H396" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M646 228 H736" marker-end="url(#a)"/>
+<path d="M854 280 V322" marker-end="url(#a)"/>
+<path d="M972 228 H1032" marker-end="url(#a)"/>
+<path d="M181 300 V390" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M306 470 C350 470 350 505 396 505" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M1128 170 V120 H521 V170" marker-end="url(#a)"/>
+</g></g></svg>
+<div class="lab" style="left:700px;top:148px">green CI: merged, preview deployed</div>
+</div></body></html>
