@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { BURST_WATCH_MS, LANDSCAPE_VIEWPORT, LAPTOP_VIEWPORT } from './constants';
+import {
+  BURST_WATCH_MS,
+  FX_CANVAS_SELECTOR,
+  LANDSCAPE_VIEWPORT,
+  LAPTOP_VIEWPORT,
+  SWEEP_WATCH_MS
+} from './constants';
 import { watchCanvas, type Box, type WatchedAreas } from './utils';
 
 // The particles of the design system in the production build (« Particules et mouvement »): two
@@ -7,9 +13,8 @@ import { watchCanvas, type Box, type WatchedAreas } from './utils';
 // over the result while `=` clears its line, down the joint between the screen and the keys in
 // landscape.
 
-// Selectors of the canvas of the dust, under the calculator, and of the one of the bursts above it.
+// Selector of the canvas of the dust, under the calculator.
 const AMBIENT_CANVAS = '.e-particles--ambient';
-const FX_CANVAS = '.e-particles--fx';
 
 // Selectors of the screen, of its result, of the keypad, right of the screen in landscape, and of
 // the link of the footer, which bound the areas that the tests watch.
@@ -19,10 +24,6 @@ const SELECTORS = {
   keys: '.e-keys',
   link: '.footer a'
 };
-
-// How long the sweep of `=` and its particles may last: `dur-sweep` (320 ms) and the longest life
-// of its particles, `life-equals` × 1.1 (1,210 ms), with a margin.
-const SWEEP_WATCH_MS = 1700;
 
 /** Opens the calculator once its fonts are loaded. */
 const openCalculator = async (page: Page) => {
@@ -82,7 +83,11 @@ test.describe('with the effects on', () => {
 
     await pressKeys({ page, names: ['7'] });
 
-    const burst = await watchCanvas({ page, selector: FX_CANVAS, durationMs: BURST_WATCH_MS });
+    const burst = await watchCanvas({
+      page,
+      selector: FX_CANVAS_SELECTOR,
+      durationMs: BURST_WATCH_MS
+    });
 
     expect(dust.anywhere, 'the dust').toBeGreaterThan(0);
     expect(burst.anywhere, 'the burst of the digit').toBeGreaterThan(0);
@@ -96,7 +101,7 @@ test.describe('with the effects on', () => {
 
     const sweep = await watchCanvas({
       page,
-      selector: FX_CANVAS,
+      selector: FX_CANVAS_SELECTOR,
       durationMs: SWEEP_WATCH_MS,
       areas: await readAreas(page)
     });
@@ -119,7 +124,7 @@ test.describe('in landscape, with the effects on', () => {
 
     const sweep = await watchCanvas({
       page,
-      selector: FX_CANVAS,
+      selector: FX_CANVAS_SELECTOR,
       durationMs: SWEEP_WATCH_MS,
       areas: await readAreas(page)
     });
@@ -138,7 +143,11 @@ test.describe('when the system asks for less motion', () => {
     await pressKeys({ page, names: ['7', 'Plus', '5', 'Égal'] });
 
     const dust = await watchCanvas({ page, selector: AMBIENT_CANVAS, durationMs: BURST_WATCH_MS });
-    const bursts = await watchCanvas({ page, selector: FX_CANVAS, durationMs: BURST_WATCH_MS });
+    const bursts = await watchCanvas({
+      page,
+      selector: FX_CANVAS_SELECTOR,
+      durationMs: BURST_WATCH_MS
+    });
 
     expect(dust.anywhere, 'the dust').toBe(0);
     expect(bursts.anywhere, 'the bursts').toBe(0);
