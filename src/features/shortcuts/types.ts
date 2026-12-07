@@ -1,8 +1,8 @@
 /**
  * A shortcut of the whole page, outside the keys of the calculator (Settings mockup): H opens or
- * closes the history, Ctrl C or ⌘C copies the result.
+ * closes the history, Ctrl C or ⌘C copies the result, and `?` shows the list of the shortcuts.
  */
-export type PageShortcut = 'toggleHistory' | 'copyResult';
+export type PageShortcut = 'toggleHistory' | 'copyResult' | 'showShortcuts';
 
 /**
  * The dialogs open above the page: none, the sheet of the history alone, which H closes, or

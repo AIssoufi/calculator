@@ -1,4 +1,4 @@
-import { SHEET_CLOSING_SHARE, SHEET_UNDRAGGABLE_SELECTOR } from './constants';
+import { SHEET_CLOSING_SHARE, SHEET_CONTROL_SELECTOR } from './constants';
 
 /** Parameters of {@link getDragOffset}. */
 interface GetDragOffsetParams {
@@ -38,19 +38,60 @@ interface ShouldCloseSheetParams {
 export const shouldCloseSheet = ({ offset, height }: ShouldCloseSheetParams): boolean =>
   height > 0 && offset >= height * SHEET_CLOSING_SHARE;
 
+/** Parameters of {@link isInside}. */
+interface IsInsideParams {
+  /** What a press fell on, an element or not. */
+  target: EventTarget | null;
+  /** Selector of the elements to look for, around the target. */
+  selector: string;
+}
+
+/**
+ * Tells whether a press fell on an element that matches a selector, or inside one: never for a
+ * target that is not an element, nor for an empty or malformed selector.
+ *
+ * @returns Whether the target or one of its ancestors matches.
+ */
+const isInside = ({ target, selector }: IsInsideParams): boolean => {
+  const isElement = target instanceof Element;
+  const hasSelector = typeof selector === 'string' && selector.trim() !== '';
+
+  if (!isElement || !hasSelector) {
+    return false;
+  }
+
+  try {
+    return target.closest(selector) !== null;
+  } catch {
+    return false;
+  }
+};
+
+/** Parameters of {@link isDragStart}. */
+interface IsDragStartParams {
+  /** The `pointerdown` event. */
+  event: Pick<PointerEvent, 'button' | 'target'>;
+  /**
+   * Selector of the part of the sheet that scrolls, where a drag scrolls it rather than moving the
+   * sheet, such as the list of the history; none for a sheet that never scrolls.
+   */
+  scrollerSelector?: string;
+}
+
 /**
  * Tells whether a press can start a drag of the sheet: with the main button or a finger, outside
- * the buttons, the fields and the list, which scrolls.
+ * the buttons, the fields, the links and the part that scrolls.
  *
- * @param event - The `pointerdown` event.
  * @returns Whether the press drags the sheet.
+ * @example isDragStart({ event, scrollerSelector: '.history__list' })
  */
-export const isDragStart = (event: Pick<PointerEvent, 'button' | 'target'>): boolean => {
-  const isMainButton = event.button === 0;
-  const isOnControl =
-    event.target instanceof Element && event.target.closest(SHEET_UNDRAGGABLE_SELECTOR) !== null;
+export const isDragStart = ({ event, scrollerSelector = '' }: IsDragStartParams): boolean => {
+  const { button, target } = event;
+  const isMainButton = button === 0;
+  const isOnControl = isInside({ target, selector: SHEET_CONTROL_SELECTOR });
+  const isOnScroller = isInside({ target, selector: scrollerSelector });
 
-  return isMainButton && !isOnControl;
+  return isMainButton && !isOnControl && !isOnScroller;
 };
 
 /** Parameters of {@link isBackdropPress}. */

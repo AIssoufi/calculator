@@ -217,14 +217,47 @@ describe('usePageShortcuts', () => {
     });
   });
 
+  describe('?', () => {
+    it('opens the Settings panel on the list of the shortcuts', () => {
+      const { store } = renderProbe();
+
+      const event = pressKey({ key: '?', shiftKey: true });
+
+      expect(store.getState().settings.openSection).toBe('shortcuts');
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('types in a field rather than opening the panel (R9)', () => {
+      const { store } = renderProbe();
+      const field = document.body.appendChild(document.createElement('input'));
+
+      const event = pressKey({ key: '?' }, field);
+
+      expect(store.getState().settings.openSection).toBeNull();
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('does nothing while a dialog is open, the sheet of the history included', () => {
+      const { store } = renderProbe();
+      const sheet = addElement({ tag: 'dialog', className: 'history-sheet' });
+
+      sheet.setAttribute('open', '');
+      pressKey({ key: '?' }, sheet);
+
+      expect(store.getState().settings.openSection).toBeNull();
+    });
+  });
+
   it('stops listening once unmounted', () => {
     const { store, unmount, writeText } = renderProbe();
 
     unmount();
     pressKey({ key: 'h' });
     pressKey({ key: 'c', ctrlKey: true });
+    pressKey({ key: '?' });
 
     expect(store.getState().historyView.isSheetOpen).toBe(false);
+    expect(store.getState().settings.openSection).toBeNull();
     expect(writeText).not.toHaveBeenCalled();
   });
 });

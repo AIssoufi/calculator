@@ -1,7 +1,7 @@
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
-import { SHEET_DRAGGING_CLASS } from '../../constants';
-import { getDragOffset, isBackdropPress, isDragStart, shouldCloseSheet } from '../../utils';
+import { SHEET_DRAGGING_CLASS } from './constants';
+import { getDragOffset, isBackdropPress, isDragStart, shouldCloseSheet } from './utils';
 
 /** Parameters of {@link useSheetDrag}. */
 interface UseSheetDragParams {
@@ -9,21 +9,27 @@ interface UseSheetDragParams {
   sheetRef: RefObject<HTMLElement | null>;
   /** Closes the sheet, once it is dragged far enough. */
   onClose: () => void;
+  /**
+   * Selector of the part of the sheet that scrolls, which a drag scrolls rather than moving the
+   * sheet; none for a sheet that never scrolls.
+   */
+  scrollerSelector?: string;
 }
 
 /**
- * Lets the user drag the sheet down to close it (`Sheet` guideline): the sheet follows the pointer,
+ * Lets the user drag a sheet down to close it (`Sheet` guideline): the sheet follows the pointer,
  * then closes from a quarter of its height, or slides back, as after a drag the browser cancels.
- * The drag moves the sheet without rendering again.
+ * A press on a control or on the part that scrolls never drags it. The drag moves the sheet
+ * without rendering again.
  *
  * @returns The `pointerdown` handler of the sheet.
- * @example const startDrag = useSheetDrag({ sheetRef, onClose });
+ * @example const startDrag = useSheetDrag({ sheetRef, onClose, scrollerSelector: '.history__list' });
  */
-export const useSheetDrag = ({ sheetRef, onClose }: UseSheetDragParams) => {
+export const useSheetDrag = ({ sheetRef, onClose, scrollerSelector }: UseSheetDragParams) => {
   return (event: ReactPointerEvent<HTMLElement>) => {
     const sheet = sheetRef.current;
 
-    if (!sheet || !isDragStart(event)) {
+    if (!sheet || !isDragStart({ event, scrollerSelector })) {
       return;
     }
 

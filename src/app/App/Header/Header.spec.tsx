@@ -33,14 +33,21 @@ describe('Header', () => {
     expect(container.querySelector('.header__dot')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('holds the button of the history in its tools, and no feature not delivered yet', () => {
+  it('holds the shortcuts, the settings and the history in its tools, and no feature not delivered yet', () => {
     renderHeader();
     const tools = screen.getByRole('navigation', { name: 'Outils' });
-
-    expect(screen.getAllByRole('button')).toEqual([
+    const buttons = [
+      screen.getByRole('button', { name: 'Raccourcis clavier' }),
+      screen.getByRole('button', { name: 'Réglages' }),
       screen.getByRole('button', { name: 'Historique' })
-    ]);
-    expect(tools).toContainElement(screen.getByRole('button', { name: 'Historique' }));
+    ];
+
+    expect(screen.getAllByRole('button')).toEqual(buttons);
+
+    for (const button of buttons) {
+      expect(tools).toContainElement(button);
+    }
+
     expect(screen.queryAllByRole('link')).toEqual([]);
   });
 });

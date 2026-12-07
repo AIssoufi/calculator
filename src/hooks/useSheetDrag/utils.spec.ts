@@ -32,6 +32,9 @@ describe('shouldCloseSheet', () => {
 });
 
 describe('isDragStart', () => {
+  /** Selector of the part of the sheet that scrolls, in the tests. */
+  const SCROLLER_SELECTOR = '.history__list';
+
   afterEach(() => {
     document.body.innerHTML = '';
   });
@@ -40,28 +43,52 @@ describe('isDragStart', () => {
     document.body.innerHTML = '<dialog><div class="handle"></div><h2>Historique</h2></dialog>';
 
     for (const selector of ['.handle', 'h2', 'dialog']) {
-      const target = document.querySelector(selector);
+      const event = { button: 0, target: document.querySelector(selector) };
 
-      expect(isDragStart({ button: 0, target })).toBe(true);
+      expect(isDragStart({ event, scrollerSelector: SCROLLER_SELECTOR })).toBe(true);
     }
   });
 
-  it('never drags from a control or the list, which scrolls, nor with another button', () => {
+  it('never drags from a control or the part that scrolls, nor with another button', () => {
     document.body.innerHTML =
-      '<dialog><button>Fermer</button><input>' +
+      '<dialog><button>Fermer</button><input><a href="#x">Lien</a>' +
       '<div class="history__list"><p>Aucun</p></div></dialog>';
 
-    for (const selector of ['button', 'input', '.history__list p']) {
-      const target = document.querySelector(selector);
+    for (const selector of ['button', 'input', 'a', '.history__list p']) {
+      const event = { button: 0, target: document.querySelector(selector) };
 
-      expect(isDragStart({ button: 0, target })).toBe(false);
+      expect(isDragStart({ event, scrollerSelector: SCROLLER_SELECTOR })).toBe(false);
     }
 
-    expect(isDragStart({ button: 2, target: document.querySelector('dialog') })).toBe(false);
+    const event = { button: 2, target: document.querySelector('dialog') };
+
+    expect(isDragStart({ event, scrollerSelector: SCROLLER_SELECTOR })).toBe(false);
   });
 
-  it('drags from a target that is not an element, such as the document', () => {
-    expect(isDragStart({ button: 0, target: document })).toBe(true);
+  it('drags from anywhere but the controls of a sheet without a part that scrolls', () => {
+    document.body.innerHTML = '<dialog><button>Fermer</button><p>Texte</p></dialog>';
+    const onText = { button: 0, target: document.querySelector('p') };
+    const onButton = { button: 0, target: document.querySelector('button') };
+
+    for (const scrollerSelector of [undefined, '', '   ']) {
+      expect(isDragStart({ event: onText, scrollerSelector })).toBe(true);
+      expect(isDragStart({ event: onButton, scrollerSelector })).toBe(false);
+    }
+  });
+
+  it('ignores a malformed selector of the part that scrolls, rather than failing', () => {
+    document.body.innerHTML = '<dialog><p>Texte</p></dialog>';
+    const event = { button: 0, target: document.querySelector('p') };
+
+    expect(isDragStart({ event, scrollerSelector: '[[' })).toBe(true);
+  });
+
+  it('drags from a target that is not an element, such as the document or none', () => {
+    for (const target of [document, null]) {
+      expect(
+        isDragStart({ event: { button: 0, target }, scrollerSelector: SCROLLER_SELECTOR })
+      ).toBe(true);
+    }
   });
 });
 

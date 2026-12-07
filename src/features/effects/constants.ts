@@ -12,6 +12,12 @@ export const EFFECTS_INTENSITIES = Object.freeze({
 });
 
 /**
+ * Key of the local storage that keeps the setting chosen in « Réglages », for the next visit: one
+ * of the keys of {@link EFFECTS_INTENSITIES}.
+ */
+export const EFFECTS_STORAGE_KEY = 'calculator.effects';
+
+/**
  * Names of the CSS variables of `tokens.css` that the effects read once at start, without their
  * leading `--`: one source for the CSS and the script.
  */

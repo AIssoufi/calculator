@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { stubMatchMedia } from '../../../effects/testUtils';
+import { stubMatchMedia } from '../../features/effects/testUtils';
 import { useMediaQuery } from './useMediaQuery';
 
 describe('useMediaQuery', () => {

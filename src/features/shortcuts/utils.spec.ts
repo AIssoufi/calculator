@@ -239,9 +239,45 @@ describe('matchPageShortcut', () => {
     );
   });
 
+  describe('?', () => {
+    it('shows the list of the shortcuts', () => {
+      expect(matchPageShortcut({ press: { key: '?' } })).toBe('showShortcuts');
+      expect(matchPageShortcut({ press: { key: '?' }, isApple: true })).toBe('showShortcuts');
+    });
+
+    it('accepts Shift, which types ? on most layouts', () => {
+      expect(matchPageShortcut({ press: { key: '?', shiftKey: true } })).toBe('showShortcuts');
+    });
+
+    it.each<[string, ShortcutPress]>([
+      ['Ctrl', { key: '?', ctrlKey: true, shiftKey: true }],
+      ['⌘', { key: '?', metaKey: true, shiftKey: true }],
+      ['Alt', { key: '?', altKey: true }]
+    ])('leaves ? with %s to the browser', (_name, press) => {
+      expect(matchPageShortcut({ press })).toBeNull();
+      expect(matchPageShortcut({ press, isApple: true })).toBeNull();
+    });
+
+    it.each(['historySheet', 'other'] as const)(
+      'does nothing while a dialog is open, here %s (J81)',
+      openDialog => {
+        expect(matchPageShortcut({ press: { key: '?' }, openDialog })).toBeNull();
+      }
+    );
+
+    it('ignores selected text, which ? does not touch', () => {
+      expect(matchPageShortcut({ press: { key: '?' }, hasSelection: true })).toBe('showShortcuts');
+    });
+
+    it.each(['/', ',', '¿', '??'])('leaves %j alone, which is no shortcut of the page', key => {
+      expect(matchPageShortcut({ press: { key, shiftKey: true } })).toBeNull();
+    });
+  });
+
   describe('every shortcut', () => {
     it.each<ShortcutPress>([
       { key: 'h' },
+      { key: '?' },
       { key: 'c', ctrlKey: true },
       { key: 'c', metaKey: true }
     ])('is ignored in a field (R9): %j', press => {
@@ -251,6 +287,7 @@ describe('matchPageShortcut', () => {
 
     it.each<ShortcutPress>([
       { key: 'h', repeat: true },
+      { key: '?', shiftKey: true, repeat: true },
       { key: 'c', ctrlKey: true, repeat: true }
     ])('repeats nothing while its key is held down: %j', press => {
       expect(matchPageShortcut({ press })).toBeNull();
@@ -258,9 +295,10 @@ describe('matchPageShortcut', () => {
 
     it('waits for an input method that composes a character', () => {
       expect(matchPageShortcut({ press: { key: 'h', isComposing: true } })).toBeNull();
+      expect(matchPageShortcut({ press: { key: '?', isComposing: true } })).toBeNull();
     });
 
-    it.each(['7', '+', 'Enter', 'Escape', 'Backspace', '?', 'j', ' ', ''])(
+    it.each(['7', '+', 'Enter', 'Escape', 'Backspace', 'j', ' ', ''])(
       'asks for nothing on %j',
       key => {
         expect(matchPageShortcut({ press: { key } })).toBeNull();
