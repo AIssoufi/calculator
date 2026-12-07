@@ -77,6 +77,14 @@ export interface Expression {
   percentOf: string | null;
 }
 
+/** A point of the viewport, in CSS pixels, such as where a click landed. */
+export interface ScreenPoint {
+  /** Distance from the left edge. */
+  x: number;
+  /** Distance from the top edge. */
+  y: number;
+}
+
 /** A key press, as the expression follows it. */
 export type ExpressionKey =
   /** A digit or the decimal point. */

@@ -162,3 +162,10 @@ export const RESULT_CLASS = 'e-screen__result';
  * sweep of `=` runs down the joint between them.
  */
 export const KEYS_CLASS = 'e-keys';
+
+/**
+ * `detail` of a click that the keyboard fires on a focused button; a pointer click counts 1 or
+ * more. A key or the result clicked with a pointer gives the focus back to the page, so that Enter
+ * then means `=`.
+ */
+export const KEYBOARD_CLICK_DETAIL = 0;

@@ -47,6 +47,28 @@
   line-height: var(--lh-result-md);
 }
 
+/* The line of the result holds the result and, over it, the button that copies it (Display
+   guideline, journal J124): the result keeps role="status" alone, out of the button, whose content a
+   screen reader would read as its name rather than announce. The button covers the result, and
+   stays hit-min wide for a short one, such as 0, growing toward the left. */
+.e-screen__result-line {
+  position: relative;
+  max-width: 100%;
+}
+
+.e-screen__copy {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: max(100%, var(--hit-min));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  cursor: pointer;
+}
+
 .e-screen.is-error {
   box-shadow: var(--glow-red);
   background: var(--red-soft);

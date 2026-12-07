@@ -97,12 +97,16 @@ describe('App', () => {
     expect(getKey(label).textContent).toBe(label);
   });
 
-  it('reaches the history button, then each key in order, then the footer link', async () => {
+  it('reaches the history button, the copy of the result, each key in order, then the footer link', async () => {
     const { user } = renderApp();
 
     await user.tab();
 
     expect(screen.getByRole('button', { name: 'Historique' })).toHaveFocus();
+
+    await user.tab();
+
+    expect(screen.getByRole('button', { name: 'Copier le résultat' })).toHaveFocus();
 
     for (const label of KEY_LABELS) {
       await user.tab();
@@ -221,6 +225,7 @@ describe('App', () => {
     const { user } = renderApp();
 
     await user.keyboard('5');
+    await user.tab();
     await user.tab();
     await user.tab();
     await user.tab();

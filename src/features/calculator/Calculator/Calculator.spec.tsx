@@ -29,8 +29,9 @@ describe('Calculator', () => {
   it('renders the screen above the keypad, inside the body', () => {
     renderCalculator();
     const result = within(getBody()).getByRole('status');
-    const keys = within(getBody()).getAllByRole('button');
+    const [copyButton, ...keys] = within(getBody()).getAllByRole('button');
 
+    expect(copyButton).toHaveAccessibleName('Copier le résultat');
     expect(keys).toHaveLength(19);
     expect(result.compareDocumentPosition(keys[0])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });

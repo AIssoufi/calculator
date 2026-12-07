@@ -9,11 +9,13 @@ import {
   pressEquals,
   pressOperator,
   pressPercent,
-  pressToggleSign
+  pressToggleSign,
+  selectHasError
 } from '../calculator/calculatorSlice';
+import { copyResult } from '../calculator/actions';
 import { getEffectsRuntime } from './runtime';
 import { planEffects } from './utils/planEffects';
-import { playEffects } from './playEffects';
+import { playCopyBurst, playEffects } from './playEffects';
 
 /** Part of the root state that the listeners of the effects read. */
 export interface EffectsListenerState {
@@ -39,14 +41,15 @@ const isKeyAction = isAnyOf(
 /**
  * Plays the effects of each key action on the engines of the page (decision 0019), from the
  * states of the engine before and after it: a key typed on the keyboard, or later pressed by
- * another participant, plays the same effects as a click. Without mounted canvases, as in the tests
- * of the store, nothing plays.
+ * another participant, plays the same effects as a click. A copy of the result plays a small cyan
+ * burst, unless the screen shows an error, which copies nothing. Without mounted canvases, as in
+ * the tests of the store, nothing plays.
  *
  * @param startListening - `startListening` of the listener middleware of the store.
- * @returns A function that removes the listener.
+ * @returns A function that removes the listeners.
  */
-export const addEffectsListeners = (startListening: EffectsStartListening): (() => void) =>
-  startListening({
+export const addEffectsListeners = (startListening: EffectsStartListening): (() => void) => {
+  const removeKeyEffects = startListening({
     matcher: isKeyAction,
     effect: (action, listenerApi) => {
       const runtime = getEffectsRuntime();
@@ -66,3 +69,20 @@ export const addEffectsListeners = (startListening: EffectsStartListening): (() 
       }
     }
   });
+  const removeCopyBurst = startListening({
+    actionCreator: copyResult,
+    effect: (action, listenerApi) => {
+      const runtime = getEffectsRuntime();
+      const hasError = selectHasError(listenerApi.getState());
+
+      if (runtime && !hasError) {
+        playCopyBurst({ runtime, origin: action.payload });
+      }
+    }
+  });
+
+  return () => {
+    removeKeyEffects();
+    removeCopyBurst();
+  };
+};

@@ -1,6 +1,7 @@
 import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 
 import calculatorReducer from '../features/calculator/calculatorSlice';
+import { addScreenListeners, type ScreenListenerState } from '../features/calculator/listeners';
 import {
   addClipboardListeners,
   type ClipboardListenerState
@@ -84,6 +85,7 @@ export const setupStore = ({
       EffectsListenerState &
       HistoryListenerState &
       HistoryUiListenerState &
+      ScreenListenerState &
       ShareListenerState &
       ToastListenerState
   >();
@@ -97,6 +99,7 @@ export const setupStore = ({
     reload
   });
   addShareListeners({ startListening: listenerMiddleware.startListening });
+  addScreenListeners(listenerMiddleware.startListening);
   addClipboardListeners({ startListening: listenerMiddleware.startListening, clipboard });
   addToastListeners({
     startListening: listenerMiddleware.startListening,

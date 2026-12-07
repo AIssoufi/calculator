@@ -1,8 +1,5 @@
 import type { KeyFamily } from './types';
 
-/** `detail` of a click that the keyboard fires on a focused button; a pointer click counts 1 or more. */
-export const KEYBOARD_CLICK_DETAIL = 0;
-
 /** Families of the keys, each with its class of the design system. */
 export const KEY_FAMILIES: readonly KeyFamily[] = Object.freeze(['digit', 'fn', 'op', 'eq']);
 
