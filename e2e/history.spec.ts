@@ -131,11 +131,22 @@ const DRAG_STEPS = 10;
 /** Accessible name of the key `=`. */
 const EQUALS_NAME = 'Égal';
 
+/** The chunk of the content of the history, which the build names after its component. */
+const HISTORY_CHUNK_PATTERN = /\/assets\/HistoryContent-[^/]+\.js$/;
+
+/** Requests of a chunk loaded on demand: the preload of the build, then the import. */
+const CHUNK_REQUESTS = 2;
+
+/** A box of the page, as `boundingBox` gives it. */
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /** Tells whether two boxes of the page overlap. */
-const overlap = (
-  first: { x: number; y: number; width: number; height: number },
-  second: { x: number; y: number; width: number; height: number }
-) =>
+const overlap = ({ first, second }: { first: Box; second: Box }) =>
   first.x < second.x + second.width &&
   second.x < first.x + first.width &&
   first.y < second.y + second.height &&
@@ -168,6 +179,45 @@ test.describe('on a desktop', () => {
     await historyButton.click();
 
     await expect(panel.getByRole('listitem')).toContainText('= 15');
+  });
+
+  test('shows the actions of a row on hover (M5)', async ({ page }) => {
+    await openCalculator(page);
+    const row = page.getByRole('complementary', { name: 'Historique' }).getByRole('listitem');
+    const copy = row.getByRole('button', { name: 'Copier le résultat' });
+
+    await page.keyboard.type('12+3=');
+
+    await expect(copy).toBeHidden();
+
+    await row.hover();
+
+    await expect(copy).toBeVisible();
+  });
+
+  test('keeps the calculator working when the history fails to load (J83)', async ({ page }) => {
+    let failures = 0;
+    await page.route(HISTORY_CHUNK_PATTERN, route => {
+      failures += 1;
+      return route.abort();
+    });
+    const result = await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+    const historyButton = page.getByRole('button', { name: 'Historique' });
+
+    // The build preloads the chunk, then imports it: the import fails with the second request.
+    await expect.poll(() => failures).toBe(CHUNK_REQUESTS);
+    await page.keyboard.type('12+3=');
+
+    await expect(result).toHaveText('15');
+    await expect(panel.getByRole('heading')).toHaveCount(0);
+
+    await historyButton.click();
+    await historyButton.click();
+    await page.keyboard.type('*2=');
+
+    await expect(result).toHaveText('30');
+    await expect(panel.getByRole('heading')).toHaveCount(0);
   });
 
   test('deletes a calculation, which « Annuler » puts back', async ({ page }) => {
@@ -250,6 +300,26 @@ test.describe('on a desktop', () => {
     await expect(rows.last().getByRole('button', { expanded: true })).toContainText('= 2');
   });
 
+  test('lets the pointer press a row lower down after a deletion from the keyboard (J82)', async ({
+    page
+  }) => {
+    await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+    const rows = panel.getByRole('listitem');
+
+    await page.keyboard.type('1+1=');
+    await page.keyboard.type('2+2=');
+    await page.keyboard.type('3+3=');
+    await rows.first().getByRole('button', { expanded: false }).click();
+    await panel.getByRole('button', { name: 'Supprimer le calcul' }).press('Enter');
+
+    await expect(rows.first().getByRole('button', { name: 'Copier le résultat' })).toBeVisible();
+
+    await rows.last().getByRole('button', { expanded: false }).click();
+
+    await expect(rows.last().getByRole('button', { expanded: true })).toContainText('= 2');
+  });
+
   for (const viewport of LAPTOP_WINDOW_VIEWPORTS) {
     test(`shows the toast clear of the keys at ${viewport.width} × ${viewport.height} (J84)`, async ({
       page
@@ -266,7 +336,7 @@ test.describe('on a desktop', () => {
       const calculator = await page.getByRole('region', { name: CALCULATOR_NAME }).boundingBox();
       if (!toast || !calculator) throw new Error('the toast and the calculator are shown');
 
-      expect(overlap(toast, calculator)).toBe(false);
+      expect(overlap({ first: toast, second: calculator })).toBe(false);
       await expect(page.getByRole('button', { name: EQUALS_NAME })).toBeVisible();
     });
   }
@@ -299,6 +369,23 @@ test.describe('on a phone', () => {
 
     await expect(sheet).toHaveCount(0);
     await expect(historyButton).toBeFocused();
+  });
+
+  test('hides the toast of the sheet with it, clear of the keys (J87)', async ({ page }) => {
+    await openCalculator(page);
+    const sheet = page.getByRole('dialog', { name: 'Historique' });
+
+    await page.keyboard.type('12+3=');
+    await page.getByRole('button', { name: 'Historique' }).click();
+    await sheet.getByRole('button', { expanded: false }).click();
+    await sheet.getByRole('button', { name: 'Supprimer le calcul' }).click();
+
+    await expect(sheet.getByText('Calcul supprimé')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByText('Calcul supprimé')).toHaveCount(0);
   });
 
   test('closes the sheet with « Fermer » or a drag downwards', async ({ page }) => {
