@@ -1,0 +1,127 @@
+import { screen, within } from '@testing-library/react';
+
+import { useAppSelector } from '../../../../app/hooks';
+import { renderWithStore } from '../../../../app/testUtils';
+import { selectShownEntries } from '../../historySlice';
+import { createTestEntry, TEST_NOW } from '../../testUtils';
+import type { HistoryEntry } from '../../types';
+import { HistoryList } from './HistoryList';
+
+/** A day in milliseconds, between the entries of yesterday and of today. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Renders the list of the entries of the store, inside a history, as the panel does. */
+function ListOfStore() {
+  const entries = useAppSelector(selectShownEntries);
+
+  return (
+    <div className="history">
+      <HistoryList entries={entries} hasHistory={entries.length > 0} />
+    </div>
+  );
+}
+
+/** Renders the list of the entries given. */
+const renderList = (entries: HistoryEntry[]) => renderWithStore({ ui: <ListOfStore />, entries });
+
+/** Gives the headings of the groups, in the order of the list. */
+const getGroupHeadings = () =>
+  screen.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent);
+
+describe('HistoryList', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(TEST_NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('groups the rows: « Épinglés » first, then each day, newest first', () => {
+    renderList([
+      createTestEntry({ note: 'Aujourd’hui' }),
+      createTestEntry({ createdAt: TEST_NOW - DAY_MS, note: 'Hier' }),
+      createTestEntry({ createdAt: TEST_NOW - DAY_MS, pinned: true, note: 'Loyer' })
+    ]);
+
+    expect(getGroupHeadings()).toEqual(['Épinglés', "Aujourd'hui", 'Hier']);
+    expect(screen.getAllByRole('list')).toHaveLength(3);
+  });
+
+  it('shows the text of an empty history', () => {
+    renderList([]);
+
+    expect(screen.getByText("Aucun calcul pour l'instant")).toHaveClass('history__empty');
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('quotes the search when the history holds calculations but none is found', () => {
+    renderWithStore({ ui: <HistoryList entries={[]} query="loyer" hasHistory /> });
+
+    expect(screen.getByText('Aucun calcul ne correspond à « loyer »')).toBeInTheDocument();
+  });
+
+  it('selects a single row at a time, and unselects it on a second press', async () => {
+    vi.useRealTimers();
+    const { user } = renderList([createTestEntry(), createTestEntry()]);
+    const [first, second] = screen.getAllByRole('button', { expanded: false });
+
+    await user.click(first);
+
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(second);
+
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    expect(second).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(second);
+
+    expect(second).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('moves a pinned row to « Épinglés », keeping its selection and its focus', async () => {
+    vi.useRealTimers();
+    const { user } = renderList([createTestEntry({ note: 'Courses' }), createTestEntry()]);
+    const row = screen.getByText('Courses').closest('li');
+    if (!row) throw new Error('the row is rendered');
+
+    await user.click(within(row).getByRole('button', { expanded: false }));
+    await user.click(within(row).getByRole('button', { name: 'Épingler' }));
+
+    const pinnedRow = screen.getByText('Courses').closest('li');
+    if (!pinnedRow) throw new Error('the pinned row is rendered');
+
+    expect(getGroupHeadings()[0]).toBe('Épinglés');
+    expect(within(pinnedRow).getByRole('button', { expanded: true })).toBeInTheDocument();
+    expect(within(pinnedRow).getByRole('button', { name: 'Désépingler' })).toHaveFocus();
+  });
+
+  it('selects a row pinned from the keyboard without being selected, so that it keeps the focus', async () => {
+    vi.useRealTimers();
+    const { user } = renderList([createTestEntry({ note: 'Loyer' }), createTestEntry()]);
+    const row = screen.getByText('Loyer').closest('li');
+    if (!row) throw new Error('the row is rendered');
+
+    within(row).getByRole('button', { name: 'Épingler' }).focus();
+    await user.keyboard('{Enter}');
+
+    const pinnedRow = screen.getByText('Loyer').closest('li');
+    if (!pinnedRow) throw new Error('the pinned row is rendered');
+
+    expect(pinnedRow).toHaveClass('is-selected');
+    expect(within(pinnedRow).getByRole('button', { name: 'Désépingler' })).toHaveFocus();
+  });
+
+  it('gives the focus to the next row once a row is deleted', async () => {
+    vi.useRealTimers();
+    const { user } = renderList([createTestEntry({ note: 'Premier' }), createTestEntry()]);
+    const [firstDelete] = screen.getAllByRole('button', { name: 'Supprimer le calcul' });
+
+    await user.click(firstDelete);
+
+    expect(screen.queryByText('Premier')).toBeNull();
+    expect(screen.getByRole('button', { expanded: false })).toHaveFocus();
+  });
+});

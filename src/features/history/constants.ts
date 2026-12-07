@@ -89,6 +89,9 @@ export const MONTH_ABBREVIATIONS: readonly string[] = Object.freeze([
   'déc.'
 ]);
 
+/** Hours of a day: setting them on a date moves it to the midnight that starts the next day. */
+export const HOURS_PER_DAY = 24;
+
 /** Digits of the hours and minutes of a time, as in `09:05`. */
 export const TIME_PART_LENGTH = 2;
 
@@ -100,3 +103,34 @@ export const DAY_KEY_SEPARATOR = '-';
 
 /** Digits of the year of a day key. */
 export const DAY_KEY_YEAR_LENGTH = 4;
+
+/** Key of the local storage that keeps whether the panel of the history is open (J14). */
+export const HISTORY_PANEL_STORAGE_KEY = 'calculator.historyPanel';
+
+/** Value of {@link HISTORY_PANEL_STORAGE_KEY} once the user closed the panel. */
+export const CLOSED_PANEL_VALUE = 'closed';
+
+/** Value of {@link HISTORY_PANEL_STORAGE_KEY} once the user opened the panel again. */
+export const OPEN_PANEL_VALUE = 'open';
+
+/**
+ * Media query of the layouts where the history is a panel beside the body: wider than `bp-wide`
+ * and higher than `bp-short`, since the landscape layout leaves no room for it (journal J70).
+ * Elsewhere it is a sheet (design system README, « Largeurs d'écran »).
+ */
+export const PANEL_LAYOUT_QUERY = '(width > 960px) and (height > 500px)';
+
+/** Name of the history: heading of the panel and of the sheet, and name of their button. */
+export const HISTORY_LABEL = 'Historique';
+
+/** Toast once the result of a row is copied. */
+export const COPIED_TOAST = 'Copié';
+
+/** Toast once a row is deleted, with « Annuler » (J8). */
+export const DELETED_TOAST = 'Calcul supprimé';
+
+/** Toast once the whole history is deleted, with « Annuler ». */
+export const CLEARED_TOAST = 'Historique effacé';
+
+/** Toast once the browser refused to copy a result. */
+export const COPY_FAILED_TOAST = 'Copie impossible';

@@ -1,0 +1,52 @@
+/* The list of the history, which scrolls inside the panel or the sheet (Main and MobileHistory
+   mockups): its groups and rows space-3 apart, the gap of 10px of the mockups rounded to the
+   nearest step, upwards (journal J24, J72). */
+.history__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-right: var(--space-1);
+}
+
+.history__group,
+.history__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.history__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The heading of a group, copied from docs/design/refonte-neon/design-system/components.css with
+   its name and values (journal J3); the groups after the first stand space-2 lower, the 6px of
+   the mockups rounded upwards (journal J72). */
+.e-caption {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-caption);
+  letter-spacing: var(--ls-caption);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.history__group + .history__group {
+  margin-top: var(--space-2);
+}
+
+/* The text of an empty history or search, as in the Main mockup. */
+.history__empty {
+  margin: var(--space-6) 0;
+  text-align: center;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink-muted);
+}

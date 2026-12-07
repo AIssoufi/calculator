@@ -1,0 +1,89 @@
+import { type FocusEvent, useRef } from 'react';
+
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import { Icon } from '../../../components/Icon';
+import { ALERT_ICON_PATH, CHECK_ICON_PATH, UNDO_LABEL } from '../constants';
+import { hideToast, selectShownToast } from '../toastSlice';
+import { getFocusOrigin, getRegionClassName, getToastClassName, isInsideRegion } from './utils';
+import './Toast.css';
+
+/** Props of {@link Toast}. */
+interface ToastProps {
+  /**
+   * Whether the toast shows in an open sheet, which the rest of the page cannot cover: the toast of
+   * the page then hides, and this one shows above the sheet (`Sheet` guideline). @default false
+   */
+  inSheet?: boolean;
+}
+
+/**
+ * Renders the toast of the page at the bottom of the screen, in a polite live region that screen
+ * readers announce: its icon, `check` in `neon-lime` or `alert` in `neon-red` for a failure, its
+ * text and, for a removal, « Annuler », which puts back what was removed and gives the focus back
+ * to where it came from. Must be rendered inside a react-redux `<Provider>`.
+ */
+export function Toast({ inSheet = false }: ToastProps) {
+  const toast = useAppSelector(selectShownToast);
+  const dispatch = useAppDispatch();
+
+  const focusOriginRef = useRef<HTMLElement | null>(null);
+
+  const isFailure = toast?.tone === 'error';
+  const iconPath = isFailure ? ALERT_ICON_PATH : CHECK_ICON_PATH;
+
+  const rememberFocusOrigin = (event: FocusEvent<HTMLDivElement>) => {
+    const { relatedTarget, currentTarget } = event;
+
+    if (!isInsideRegion({ target: relatedTarget, region: currentTarget })) {
+      focusOriginRef.current = getFocusOrigin({ previous: relatedTarget, region: currentTarget });
+    }
+  };
+
+  // A focus that leaves the toast forgets where it came from, as does a press that gives none, as
+  // in Safari, where a click does not focus a button.
+  const forgetFocusOrigin = (event: FocusEvent<HTMLDivElement>) => {
+    const { relatedTarget, currentTarget } = event;
+
+    if (!isInsideRegion({ target: relatedTarget, region: currentTarget })) {
+      focusOriginRef.current = null;
+    }
+  };
+
+  const undo = () => {
+    if (!toast?.undo) {
+      return;
+    }
+
+    dispatch(toast.undo);
+    dispatch(hideToast(toast.id));
+
+    const origin = focusOriginRef.current;
+    focusOriginRef.current = null;
+
+    if (origin?.isConnected) {
+      origin.focus();
+    }
+  };
+
+  return (
+    <div
+      className={getRegionClassName(inSheet)}
+      aria-live="polite"
+      aria-atomic="true"
+      onFocus={rememberFocusOrigin}
+      onBlur={forgetFocusOrigin}
+    >
+      {toast && (
+        <div className={getToastClassName(isFailure)}>
+          <Icon path={iconPath} />
+          {toast.message}
+          {toast.undo && (
+            <button type="button" className="e-chip toast__undo" onClick={undo}>
+              {UNDO_LABEL}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

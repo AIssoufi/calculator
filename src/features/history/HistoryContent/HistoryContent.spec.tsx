@@ -1,0 +1,100 @@
+import { act, screen, within } from '@testing-library/react';
+
+import { renderWithStore } from '../../../app/testUtils';
+import { undoHistoryRemoval } from '../historySlice';
+import { createTestEntries, createTestEntry, TEST_NOW } from '../testUtils';
+import HistoryContent from './HistoryContent';
+
+describe('HistoryContent', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(TEST_NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('heads the history with the count of its calculations', () => {
+    renderWithStore({ ui: <HistoryContent />, entries: createTestEntries(3) });
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Historique 3' })).toBeInTheDocument();
+  });
+
+  it('shows the text of an empty history, without « Tout effacer »', () => {
+    renderWithStore({ ui: <HistoryContent /> });
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Historique 0' })).toBeInTheDocument();
+    expect(screen.getByText("Aucun calcul pour l'instant")).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tout effacer' })).toBeNull();
+  });
+
+  it('reminds that the calculations stay on the device', () => {
+    renderWithStore({ ui: <HistoryContent /> });
+
+    expect(screen.getByText('Les calculs restent sur cet appareil.')).toBeInTheDocument();
+  });
+
+  it('deletes every calculation with « Tout effacer », which « Annuler » puts back', async () => {
+    vi.useRealTimers();
+    const entries = createTestEntries(2);
+    const { store, user } = renderWithStore({ ui: <HistoryContent />, entries });
+
+    await user.click(screen.getByRole('button', { name: 'Tout effacer' }));
+
+    expect(screen.getByText("Aucun calcul pour l'instant")).toBeInTheDocument();
+    expect(store.getState().toast.shown?.message).toBe('Historique effacé');
+    expect(screen.getByRole('searchbox', { name: "Rechercher dans l'historique" })).toHaveFocus();
+
+    act(() => {
+      store.dispatch(undoHistoryRemoval());
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Historique 2' })).toBeInTheDocument();
+  });
+
+  it('lists only the calculations the search finds, by number or by note (M5)', async () => {
+    vi.useRealTimers();
+    const { user } = renderWithStore({
+      ui: <HistoryContent />,
+      entries: [
+        createTestEntry({ note: 'TVA facture Dupont' }),
+        createTestEntry({ result: '58.65', note: 'Courses' })
+      ]
+    });
+    const search = screen.getByRole('searchbox', { name: "Rechercher dans l'historique" });
+
+    expect(search).toHaveAttribute('placeholder', 'Rechercher un nombre ou une note');
+
+    await user.type(search, 'tva');
+
+    const list = screen.getByRole('list');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(list).getByText('TVA facture Dupont')).toBeInTheDocument();
+  });
+
+  it('quotes the text of a search that finds nothing', async () => {
+    vi.useRealTimers();
+    const { user } = renderWithStore({ ui: <HistoryContent />, entries: [createTestEntry()] });
+
+    await user.type(screen.getByRole('searchbox'), ' loyer ');
+
+    expect(screen.getByText('Aucun calcul ne correspond à « loyer »')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tout effacer' })).toBeInTheDocument();
+  });
+
+  it('shows « Fermer » only in the sheet, which it closes', async () => {
+    vi.useRealTimers();
+    const onClose = vi.fn();
+    const { user, unmount } = renderWithStore({ ui: <HistoryContent onClose={onClose} /> });
+
+    await user.click(screen.getByRole('button', { name: 'Fermer' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    unmount();
+    renderWithStore({ ui: <HistoryContent /> });
+
+    expect(screen.queryByRole('button', { name: 'Fermer' })).toBeNull();
+  });
+});

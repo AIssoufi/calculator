@@ -13,3 +13,9 @@ export const NO_KEYS: readonly string[] = Object.freeze([]);
  */
 export const EDITABLE_SELECTOR =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+
+/**
+ * An open dialog, such as the sheet of the history: the page behind it is inert, so no key presses
+ * a key of the calculator while it is open, wherever the focus is (`Sheet` guideline).
+ */
+export const OPEN_DIALOG_SELECTOR = 'dialog[open]';

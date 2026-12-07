@@ -1,0 +1,101 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import type { HistoryEntry } from '../../types';
+import { groupEntries } from '../../utils/days';
+import { useCurrentTime } from './hooks/useCurrentTime';
+import { useHeldRow } from './hooks/useHeldRow';
+import {
+  EMPTY_HISTORY_TEXT,
+  ENTRY_ROW_SELECTOR,
+  NO_ENTRIES,
+  NO_MATCH_TEXT,
+  PIN_BUTTON_SELECTOR
+} from './constants';
+import { HistoryRow } from './HistoryRow';
+import { canCopyText } from './utils';
+import './HistoryList.css';
+
+/** Props of {@link HistoryList}. */
+interface HistoryListProps {
+  /** Calculations to list, those the search finds, newest first. @default [] */
+  entries?: readonly HistoryEntry[];
+  /** Text searched, which the text of an empty search quotes. @default '' */
+  query?: string;
+  /** Whether the history holds a calculation, found by the search or not. @default false */
+  hasHistory?: boolean;
+}
+
+/**
+ * Renders the list of the history, which scrolls: « Épinglés » first, then a group per day, each
+ * under its heading, or the text of an empty history or of a search that finds nothing. A single
+ * row is selected at a time; a row pinned or unpinned moves to its group, selected, and keeps the
+ * focus on « Épingler ». A press of the pointer keeps the row open by a focus of the keyboard until
+ * it ends (J82). Must be rendered inside a react-redux `<Provider>`, in the history.
+ */
+export function HistoryList({
+  entries = NO_ENTRIES,
+  query = '',
+  hasHistory = false
+}: HistoryListProps) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const pinnedIdRef = useRef<string | null>(null);
+  const now = useCurrentTime();
+  const { heldId, holdFocusedRow } = useHeldRow();
+  const groups = useMemo(() => groupEntries({ entries, now }), [entries, now]);
+  const canCopy = canCopyText(globalThis.navigator?.clipboard);
+
+  useEffect(() => {
+    const pinnedId = pinnedIdRef.current;
+
+    if (!pinnedId) {
+      return;
+    }
+
+    pinnedIdRef.current = null;
+    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>(ENTRY_ROW_SELECTOR) ?? [])];
+    const pinnedRow = rows.find(row => row.dataset.entryId === pinnedId);
+
+    pinnedRow?.querySelector<HTMLElement>(PIN_BUTTON_SELECTOR)?.focus();
+  });
+
+  const select = (id: string) => {
+    setSelectedId(currentId => (currentId === id ? null : id));
+  };
+
+  // The moved row is selected, so that its actions, « Épingler » included, show and take the focus.
+  const keepPinFocus = (id: string) => {
+    pinnedIdRef.current = id;
+    setSelectedId(id);
+  };
+
+  return (
+    <div ref={listRef} className="history__list" onPointerDown={holdFocusedRow}>
+      {groups.map(group => (
+        <div key={group.id} className="history__group">
+          <h3 className="e-caption">{group.label}</h3>
+          <ul className="history__rows">
+            {group.entries.map(entry => (
+              <HistoryRow
+                key={entry.id}
+                entry={entry}
+                isSelected={entry.id === selectedId}
+                isHeld={entry.id === heldId}
+                canCopy={canCopy}
+                onSelect={select}
+                onPin={keepPinFocus}
+              />
+            ))}
+          </ul>
+        </div>
+      ))}
+      {groups.length === 0 && (
+        <p className="history__empty">
+          {hasHistory
+            ? `${NO_MATCH_TEXT.before}${query}${NO_MATCH_TEXT.after}`
+            : EMPTY_HISTORY_TEXT}
+        </p>
+      )}
+    </div>
+  );
+}

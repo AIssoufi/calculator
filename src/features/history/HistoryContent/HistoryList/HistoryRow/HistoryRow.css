@@ -1,0 +1,156 @@
+/* A row of the history, copied from docs/design/refonte-neon/design-system/components.css with its
+   names and values (journal J3). */
+.e-hist-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-200);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.e-hist-item.is-selected {
+  background: var(--cyan-soft);
+  box-shadow: inset 0 0 0 1px var(--cyan-line);
+}
+
+.e-hist-item.is-pending {
+  opacity: var(--opacity-pending);
+}
+
+.e-hist-item__expr {
+  font-family: var(--font-mono);
+  font-size: var(--fs-expr);
+  line-height: var(--lh-expr);
+  color: var(--ink-muted);
+}
+
+.e-hist-item__time {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono-sm);
+  line-height: var(--lh-mono-sm);
+  color: var(--ink-faint);
+  text-align: right;
+}
+
+.e-hist-item__result {
+  font-family: var(--font-display);
+  font-size: var(--fs-history-result);
+  line-height: var(--lh-history-result);
+  font-weight: var(--fw-history-result);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.e-hist-item__note {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-label);
+  color: var(--neon-amber);
+}
+
+.e-hist-item__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* The row of the HistRow mockup: a block, whose button lays out the expression, the time and the
+   result in the grid of e-hist-item, and a note under it, space-2 apart (journal J72). Long numbers
+   and notes wrap. */
+.history-row {
+  display: block;
+}
+
+.history-row .e-hist-item__note {
+  display: flex;
+  margin-top: var(--space-2);
+  line-height: var(--lh-label);
+}
+
+.history-row .e-hist-item__expr,
+.history-row .e-hist-item__result,
+.history-row .e-hist-item__note {
+  overflow-wrap: anywhere;
+}
+
+.history-row .e-hist-item__note svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+/* On the cyan of a selected row, ink-faint reads at 3.6:1 only: the time takes ink-muted, at 5.4:1
+   (journal J75). */
+.history-row.is-selected .e-hist-item__time {
+  color: var(--ink-muted);
+}
+
+/* The button of the row, without the look of a button, as in the HistRow mockup. It reaches
+   space-1 beyond its text on each side, so that its focus ring does not touch the text, without
+   moving it. */
+.history-row__summary {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-3);
+  width: calc(100% + 2 * var(--space-1));
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.history-row__summary:focus-visible {
+  box-shadow: var(--glow-cyan);
+}
+
+/* The actions show while the row is selected, on hover and on focus (M5). A focus that a press gave
+   keeps them open only under the pointer, so that the row never closes under a later press and
+   moves its target (journal J82); a press holds open the row that a focus of the keyboard opened,
+   until it ends. The rules that hide them weigh one class, in :where(), so that the hover rule wins
+   even once the minifier merges them into :is(). */
+:where(.history-row:not(.is-selected, .is-held, :focus-within)) .e-hist-item__actions,
+:where(.history-row:not(.is-selected, :hover):has(:focus:not(:focus-visible)))
+  .e-hist-item__actions {
+  display: none;
+}
+
+@media (hover: hover) {
+  .history-row:hover .e-hist-item__actions {
+    display: flex;
+  }
+}
+
+.history-row__pin.is-pinned {
+  color: var(--neon-cyan);
+}
+
+/* « Supprimer », apart on the right, in neon-red. */
+.history-row__delete {
+  margin-left: auto;
+  color: var(--neon-red);
+}
+
+@media (forced-colors: active) {
+  .e-hist-item {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .e-hist-item.is-selected {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .history-row__summary:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

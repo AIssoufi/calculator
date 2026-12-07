@@ -1,6 +1,6 @@
 import { PINNED_GROUP_ID, PINNED_GROUP_LABEL, TODAY_LABEL, YESTERDAY_LABEL } from '../constants';
 import { createTestEntry } from '../testUtils';
-import { formatTime, getDayKey, getDayLabel, groupEntries } from './days';
+import { formatTime, getDayKey, getDayLabel, getTimeToNextDay, groupEntries } from './days';
 
 /** A local time, in milliseconds since the epoch, in the time zone of the machine. */
 const at = (date: Date) => date.getTime();
@@ -126,5 +126,23 @@ describe('groupEntries', () => {
 
   it('gives no group for an empty history', () => {
     expect(groupEntries({ entries: [], now: NOW })).toEqual([]);
+  });
+});
+
+describe('getTimeToNextDay', () => {
+  it('gives the time until midnight, in the time zone of the browser', () => {
+    expect(getTimeToNextDay(new Date(2026, 11, 7, 23, 59).getTime())).toBe(60_000);
+    expect(getTimeToNextDay(NOW)).toBe(at(new Date(2026, 11, 8)) - NOW);
+  });
+
+  it('gives a whole day at midnight, as the day has just started', () => {
+    const midnight = new Date(2026, 11, 7).getTime();
+
+    expect(getTimeToNextDay(midnight)).toBe(new Date(2026, 11, 8).getTime() - midnight);
+  });
+
+  it('gives 0 for a time that is not a number, rather than failing', () => {
+    expect(getTimeToNextDay(Number.NaN)).toBe(0);
+    expect(getTimeToNextDay(Number.POSITIVE_INFINITY)).toBe(0);
   });
 });

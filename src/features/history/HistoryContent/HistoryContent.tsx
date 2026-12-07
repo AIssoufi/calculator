@@ -1,0 +1,85 @@
+import { useRef, useState } from 'react';
+
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import { Icon } from '../../../components/Icon';
+import { HISTORY_LABEL } from '../constants';
+import { clearHistory, selectShownEntries } from '../historySlice';
+import { filterEntries } from '../utils/search';
+import {
+  CLEAR_ALL_LABEL,
+  CLOSE_ICON_PATH,
+  CLOSE_LABEL,
+  LOCAL_HISTORY_TEXT,
+  SEARCH_LABEL,
+  SEARCH_PLACEHOLDER
+} from './constants';
+import { HistoryList } from './HistoryList';
+import './HistoryContent.css';
+
+/** Props of {@link HistoryContent}. */
+export interface HistoryContentProps {
+  /** Closes the sheet the history shows in, from the button « Fermer »; the panel has none. */
+  onClose?: () => void;
+}
+
+/**
+ * Renders the history, in the panel of the desktop or in the sheet (Main and MobileHistory
+ * mockups): its heading with the count of calculations, « Tout effacer », the search, the list and
+ * the reminder that the calculations stay on the device. The page loads it on demand, the first
+ * time the history shows. Must be rendered inside a react-redux `<Provider>`.
+ */
+export default function HistoryContent({ onClose }: HistoryContentProps) {
+  const entries = useAppSelector(selectShownEntries);
+  const dispatch = useAppDispatch();
+  const [query, setQuery] = useState('');
+  const searchFieldRef = useRef<HTMLInputElement>(null);
+  const foundEntries = filterEntries({ entries, query });
+  const hasHistory = entries.length > 0;
+
+  // « Tout effacer » hides with the rows (J78): the focus moves to the search field.
+  const clearAll = () => {
+    dispatch(clearHistory());
+    searchFieldRef.current?.focus();
+  };
+
+  return (
+    <div className="history">
+      <div className="history__header">
+        <h2 className="history__title">
+          {HISTORY_LABEL} <span className="history__count">{entries.length}</span>
+        </h2>
+        <div className="history__tools">
+          {hasHistory && (
+            <button type="button" className="e-chip" onClick={clearAll}>
+              {CLEAR_ALL_LABEL}
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              className="e-iconbtn history__close"
+              aria-label={CLOSE_LABEL}
+              title={CLOSE_LABEL}
+              onClick={onClose}
+            >
+              <Icon path={CLOSE_ICON_PATH} />
+            </button>
+          )}
+        </div>
+      </div>
+      <label className="history__search">
+        <span className="visually-hidden">{SEARCH_LABEL}</span>
+        <input
+          ref={searchFieldRef}
+          type="search"
+          className="e-input"
+          placeholder={SEARCH_PLACEHOLDER}
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+        />
+      </label>
+      <HistoryList entries={foundEntries} query={query.trim()} hasHistory={hasHistory} />
+      <p className="history__footer">{LOCAL_HISTORY_TEXT}</p>
+    </div>
+  );
+}

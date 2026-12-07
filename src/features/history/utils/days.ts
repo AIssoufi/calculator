@@ -1,6 +1,7 @@
 import {
   DAY_KEY_SEPARATOR,
   DAY_KEY_YEAR_LENGTH,
+  HOURS_PER_DAY,
   MONTH_ABBREVIATIONS,
   PINNED_GROUP_ID,
   PINNED_GROUP_LABEL,
@@ -169,4 +170,23 @@ export const groupEntries = ({ entries, now }: GroupEntriesParams): HistoryGroup
   }
 
   return groups;
+};
+
+/**
+ * Gives the time left until the next day starts, at midnight in the time zone of the browser, a
+ * change of clock included.
+ *
+ * @param timestamp - Current time, in milliseconds since the epoch.
+ * @returns The milliseconds until midnight, more than 0; 0 for a time that is not a number.
+ * @example getTimeToNextDay(new Date(2026, 11, 7, 23, 59).getTime()) // 60000
+ */
+export const getTimeToNextDay = (timestamp: number): number => {
+  if (!Number.isFinite(timestamp)) {
+    return 0;
+  }
+
+  const nextDay = new Date(timestamp);
+  nextDay.setHours(HOURS_PER_DAY, 0, 0, 0);
+
+  return nextDay.getTime() - timestamp;
 };
