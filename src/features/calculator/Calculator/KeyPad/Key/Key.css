@@ -112,8 +112,8 @@
   box-shadow: var(--glow-magenta);
 }
 
-/* The keyboard focus stays visible on an armed operator, in glow-cyan (design system README,
-   accessibility): the copy of components.css lets the magenta glow hide it (journal J47). */
+/* The keyboard focus stays visible on an armed operator: glow-cyan wins over the magenta glow, on
+   the same background (question Q35, journal J47). */
 .e-key--op.is-armed:focus-visible {
   box-shadow: var(--glow-cyan);
 }
