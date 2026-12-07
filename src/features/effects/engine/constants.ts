@@ -75,17 +75,17 @@ export const WAVE = Object.freeze({
 });
 
 /**
- * The sweep of `=`: its line, its glow, how fast the line crosses, when the particles leave it, and
- * the particles themselves.
+ * The sweep of `=`: the thickness of its line and of its glow, how fast the line crosses, when the
+ * particles leave it, how far across the line they start, and the particles themselves.
  */
 export const SWEEP = Object.freeze({
-  lineHeight: 3,
+  lineThickness: 3,
   lineAlphaLoss: 0.6,
-  glowHeight: 28,
+  glowThickness: 28,
   glowAlpha: 0.35,
   crossingSpeed: 1.6,
   releaseProgress: 0.55,
-  yJitter: 10,
+  acrossJitter: 10,
   speedMin: 1,
   speedRange: 5,
   upwardSpeed: 1.2,

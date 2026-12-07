@@ -78,10 +78,22 @@ interface CreateRingParticlesParams {
   random: Random;
 }
 
+/** What {@link getSweepStart} needs. */
+interface GetSweepStartParams {
+  /** Box of the line. */
+  rect: Rect;
+  /** Whether the line is vertical. */
+  isVertical: boolean;
+  /** Source of randomness. */
+  random: Random;
+}
+
 /** What {@link createSweepParticles} needs. */
 interface CreateSweepParticlesParams {
   /** Box of the line, whose middle they leave from. */
   rect: Rect;
+  /** Whether the line is vertical, swept from the top. @default false */
+  isVertical?: boolean;
   /** Number of particles. */
   count: number;
   /** Colors, picked at random. */
@@ -230,24 +242,44 @@ export const createRingParticles = ({
     };
   });
 
-/** Creates the particles that the sweep of `=` releases all along its line. */
+/**
+ * Gives where a particle of the sweep starts: anywhere along the line, and near its middle across
+ * it.
+ */
+const getSweepStart = ({ rect, isVertical, random }: GetSweepStartParams): Point => {
+  if (isVertical) {
+    return {
+      x: rect.x + rect.width / 2 + randomAroundZero(random) * SWEEP.acrossJitter,
+      y: rect.y + random() * rect.height
+    };
+  }
+
+  return {
+    x: rect.x + random() * rect.width,
+    y: rect.y + rect.height / 2 + randomAroundZero(random) * SWEEP.acrossJitter
+  };
+};
+
+/**
+ * Creates the particles that the sweep of `=` releases all along its line. Those of a vertical
+ * line all leave to the right, toward the keys.
+ */
 export const createSweepParticles = ({
   rect,
+  isVertical = false,
   count,
   colors,
   life,
   random
-}: CreateSweepParticlesParams): Particle[] => {
-  const middle = rect.y + rect.height / 2;
-
-  return Array.from({ length: count }, () => {
+}: CreateSweepParticlesParams): Particle[] =>
+  Array.from({ length: count }, () => {
     const angle = random() * FULL_TURN;
     const speed = randomShare({ min: SWEEP.speedMin, range: SWEEP.speedRange, random });
+    const horizontalSpeed = Math.cos(angle) * speed;
 
     return {
-      x: rect.x + random() * rect.width,
-      y: middle + randomAroundZero(random) * SWEEP.yJitter,
-      vx: Math.cos(angle) * speed,
+      ...getSweepStart({ rect, isVertical, random }),
+      vx: isVertical ? Math.abs(horizontalSpeed) : horizontalSpeed,
       vy: Math.sin(angle) * speed - SWEEP.upwardSpeed,
       gravity: SWEEP.gravity,
       life: life * randomShare({ min: SWEEP.lifeMinShare, range: SWEEP.lifeRandomShare, random }),
@@ -259,7 +291,6 @@ export const createSweepParticles = ({
       delay: 0
     };
   });
-};
 
 /** Creates the falling points of a dissolving text, which leave from left to right. */
 export const createDissolveParticles = ({

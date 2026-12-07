@@ -149,6 +149,7 @@ describe('drawFrame', () => {
 
     state.sweeps.push({
       rect: { x: 0, y: 100, width: 300, height: 0 },
+      isVertical: false,
       age: 0,
       hasReleased: false,
       count: 120,
@@ -167,6 +168,26 @@ describe('drawFrame', () => {
 
     expect(state.particles.length).toBeLessThanOrEqual(48);
     expect(state.sweeps).toEqual([]);
+  });
+
+  it('releases the particles of a vertical sweep along its line, toward the right', () => {
+    const state = createState();
+
+    state.sweeps.push({
+      rect: { x: 400, y: 10, width: 0, height: 370 },
+      isVertical: true,
+      age: 0,
+      hasReleased: false,
+      count: 120,
+      colors: ['#ffc83d']
+    });
+    draw({ state, elapsedMs: TOKENS.durations.sweep * SWEEP.releaseProgress });
+
+    expect(state.particles).toHaveLength(120);
+    // The randomness of the frame, 0.5, aims every particle to the left, which the line turns
+    // right.
+    expect(state.particles.every(({ vx }) => vx > 0)).toBe(true);
+    expect(state.particles.every(({ x }) => x >= 400)).toBe(true);
   });
 
   it('draws nothing inside the protected box until its time, then forgets it', () => {

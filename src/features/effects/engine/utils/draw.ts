@@ -42,6 +42,16 @@ interface DrawSweepParams {
   color: string;
 }
 
+/** What {@link getSweepBand} needs. */
+interface GetSweepBandParams {
+  /** The sweep. */
+  sweep: Sweep;
+  /** Length of the line that the sweep has crossed, in CSS pixels. */
+  crossed: number;
+  /** Thickness of the band across the line, in CSS pixels. */
+  thickness: number;
+}
+
 /** What {@link clipOut} needs. */
 interface ClipOutParams {
   /** Context of the canvas. */
@@ -97,16 +107,38 @@ export const drawWave = ({ context, wave, progress }: DrawWaveParams): void => {
   context.stroke();
 };
 
-/** Draws the sweep of `=`: a line that crosses the box from the left, in a fading glow. */
+/**
+ * Gives the box of a band of the sweep: along the line, as far as the sweep has crossed it, and
+ * centered on the middle of the line across it.
+ */
+const getSweepBand = ({ sweep, crossed, thickness }: GetSweepBandParams): Rect => {
+  const { rect, isVertical } = sweep;
+
+  if (isVertical) {
+    const middle = rect.x + rect.width / 2;
+
+    return { x: middle - thickness / 2, y: rect.y, width: thickness, height: crossed };
+  }
+
+  const middle = rect.y + rect.height / 2;
+
+  return { x: rect.x, y: middle - thickness / 2, width: crossed, height: thickness };
+};
+
+/**
+ * Draws the sweep of `=`: a line that crosses the box from the left, or from the top when it is
+ * vertical, in a fading glow.
+ */
 export const drawSweep = ({ context, sweep, progress, color }: DrawSweepParams): void => {
-  const middle = sweep.rect.y + sweep.rect.height / 2;
-  const length = sweep.rect.width * Math.min(1, progress * SWEEP.crossingSpeed);
+  const lineLength = sweep.isVertical ? sweep.rect.height : sweep.rect.width;
+  const crossed = lineLength * Math.min(1, progress * SWEEP.crossingSpeed);
+  const fillBand = ({ x, y, width, height }: Rect) => context.fillRect(x, y, width, height);
 
   context.fillStyle = color;
   context.globalAlpha = 1 - progress * SWEEP.lineAlphaLoss;
-  context.fillRect(sweep.rect.x, middle - SWEEP.lineHeight / 2, length, SWEEP.lineHeight);
+  fillBand(getSweepBand({ sweep, crossed, thickness: SWEEP.lineThickness }));
   context.globalAlpha = (1 - progress) * SWEEP.glowAlpha;
-  context.fillRect(sweep.rect.x, middle - SWEEP.glowHeight / 2, length, SWEEP.glowHeight);
+  fillBand(getSweepBand({ sweep, crossed, thickness: SWEEP.glowThickness }));
 };
 
 /**

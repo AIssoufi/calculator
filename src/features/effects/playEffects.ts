@@ -1,14 +1,14 @@
-import { RESULT_CLASS, SCREEN_CLASS } from '../calculator/constants';
+import { KEYS_CLASS, RESULT_CLASS, SCREEN_CLASS } from '../calculator/constants';
 import { EQUALS_BURST_SPEED, SPARK_SPEED, SPRAY } from './constants';
 import { prefersReducedMotion } from './engine/environment';
 import type { EffectsPlan, EffectsRuntime, PlannedEffect } from './types';
 import {
   getCenter,
   getFont,
-  getLineUnderScreen,
   getRect,
   getResultArea,
-  getShardsOrigin
+  getShardsOrigin,
+  getSweepLine
 } from './utils/geometry';
 import { shakeElement } from './shake';
 
@@ -30,6 +30,8 @@ interface EffectElements {
   screen: Element | null;
   /** Result, inside the screen. */
   result: Element | null;
+  /** Keypad, beside the screen in landscape and under it elsewhere. */
+  keys: Element | null;
 }
 
 /** What {@link playEffect} needs. */
@@ -113,12 +115,16 @@ const playScreenEffect = ({ effect, elements, runtime }: PlayEffectParams): void
   const resultRect = getRect(result);
 
   switch (effect.recipe) {
-    case 'lineClear':
+    case 'lineClear': {
+      const screenRect = getRect(screen);
+      const keysRect = elements.keys ? getRect(elements.keys) : null;
+
       fx.lineClear({
-        rect: getLineUnderScreen({ rect: getRect(screen), tokens }),
-        protectedRect: getResultArea({ screen: getRect(screen), result: resultRect })
+        ...getSweepLine({ screen: screenRect, keys: keysRect, tokens }),
+        protectedRect: getResultArea({ screen: screenRect, result: resultRect })
       });
       break;
+    }
     case 'dissolve':
       fx.dissolve({
         rect: resultRect,
@@ -169,7 +175,8 @@ export const playEffects = ({ plan, runtime, root = document }: PlayEffectsParam
   const elements: EffectElements = {
     key: root.querySelector(toKeySelector(plan.keyId)),
     screen: root.querySelector(`.${SCREEN_CLASS}`),
-    result: root.querySelector(`.${RESULT_CLASS}`)
+    result: root.querySelector(`.${RESULT_CLASS}`),
+    keys: root.querySelector(`.${KEYS_CLASS}`)
   };
 
   for (const effect of plan.effects) {

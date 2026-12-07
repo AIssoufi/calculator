@@ -1,17 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LAPTOP_VIEWPORT } from './constants';
+import { LANDSCAPE_VIEWPORT, LAPTOP_VIEWPORT } from './constants';
 
 // The particles of the design system in the production build (« Particules et mouvement »): two
 // canvases over the page, which draw nothing when the system asks for less motion, and never draw
-// over the result while `=` clears its line.
+// over the result while `=` clears its line, down the joint between the screen and the keys in
+// landscape.
 
 // Selectors of the canvas of the dust, under the calculator, and of the one of the bursts above it.
 const AMBIENT_CANVAS = '.e-particles--ambient';
 const FX_CANVAS = '.e-particles--fx';
 
-// Selectors of the screen and of its result, which bound the area that the bursts leave clear.
-const SCREEN = '.e-screen';
-const RESULT = '.e-screen__result';
+// Selectors of the screen, of its result, of the keypad, right of the screen in landscape, and of
+// the link of the footer, which bound the areas that the tests watch.
+const SELECTORS = {
+  screen: '.e-screen',
+  result: '.e-screen__result',
+  keys: '.e-keys',
+  link: '.footer a'
+};
 
 // Channels of a pixel in the data of a canvas (red, green, blue and alpha), and the alpha one.
 const RGBA_CHANNEL_COUNT = 4;
@@ -36,13 +42,21 @@ interface Box {
   height: number;
 }
 
-/** What the canvas of the bursts drew, frame after frame, over the result and anywhere. */
-interface DrawnAlphas {
-  /** Highest alpha drawn over the area of the result, out of 255. */
-  overResult: number;
-  /** Highest alpha drawn anywhere on the canvas, out of 255. */
-  anywhere: number;
+/** Parts of the page that a test watches on a canvas, each `null` when it is missing. */
+interface WatchedAreas {
+  /** The area of the result: the width of the screen, from the top of the result to its bottom. */
+  result: Box | null;
+  /** The link of the footer. */
+  link: Box | null;
+  /**
+   * The gap between the screen and the keys, over the height of the page, when the keys stand
+   * right of the screen; `null` when they stand under it.
+   */
+  joint: Box | null;
 }
+
+/** Highest alpha that a canvas drew over each watched area and anywhere, out of 255. */
+type DrawnAlphas = Record<keyof WatchedAreas | 'anywhere', number>;
 
 /** Opens the calculator once its fonts are loaded. */
 const openCalculator = async (page: Page) => {
@@ -57,30 +71,66 @@ const pressKeys = async ({ page, names }: { page: Page; names: string[] }) => {
   }
 };
 
+/** Reads the boxes of the parts of the page that the tests watch, from the layout of the page. */
+const readAreas = (page: Page) =>
+  page.evaluate((selectors): WatchedAreas => {
+    const getBox = (selector: string): Box | null => {
+      const rect = document.querySelector(selector)?.getBoundingClientRect();
+
+      return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
+    };
+    const screen = getBox(selectors.screen);
+    const result = getBox(selectors.result);
+    const keys = getBox(selectors.keys);
+    const screenRight = screen ? screen.x + screen.width : 0;
+    const jointWidth = screen && keys ? keys.x - screenRight : 0;
+    const resultArea =
+      screen && result
+        ? {
+            x: screen.x,
+            y: result.y,
+            width: screen.width,
+            height: screen.y + screen.height - result.y
+          }
+        : null;
+
+    return {
+      result: resultArea,
+      link: getBox(selectors.link),
+      joint:
+        jointWidth > 0 ? { x: screenRight, y: 0, width: jointWidth, height: innerHeight } : null
+    };
+  }, SELECTORS);
+
 /**
- * Watches a canvas frame after frame for a time, and gives the highest alpha it drew over a box
- * and anywhere. The area of the result spans the width of the screen, from the top of the result
- * to the bottom of the screen.
+ * Watches a canvas frame after frame for a time, and gives the highest alpha it drew over each
+ * area and anywhere: -1 for an area missing from the page, or for a canvas missing.
  */
 const watchCanvas = ({
   page,
   selector,
-  durationMs
+  durationMs,
+  areas = { result: null, link: null, joint: null }
 }: {
   page: Page;
   selector: string;
   durationMs: number;
+  areas?: WatchedAreas;
 }) =>
   page.evaluate(
-    ({ selector, durationMs, selectors, channels }) =>
+    ({ selector, durationMs, areas, channels }) =>
       new Promise<DrawnAlphas>(resolve => {
         const canvas = document.querySelector<HTMLCanvasElement>(selector);
         const context = canvas?.getContext('2d');
-        const screen = document.querySelector(selectors.screen)?.getBoundingClientRect();
-        const resultTop = document.querySelector(selectors.result)?.getBoundingClientRect().y;
+        const boxes = {
+          ...areas,
+          anywhere: { x: 0, y: 0, width: innerWidth, height: innerHeight }
+        };
+        const names = Object.keys(boxes) as (keyof typeof boxes)[];
+        const drawn = Object.fromEntries(names.map(name => [name, -1])) as DrawnAlphas;
 
-        if (!canvas || !context || !screen || resultTop === undefined) {
-          resolve({ overResult: -1, anywhere: -1 });
+        if (!canvas || !context) {
+          resolve(drawn);
 
           return;
         }
@@ -101,20 +151,15 @@ const watchCanvas = ({
 
           return max;
         };
-        const resultArea = {
-          x: screen.x,
-          y: resultTop,
-          width: screen.width,
-          height: screen.y + screen.height - resultTop
-        };
-        const drawn = { overResult: 0, anywhere: 0 };
         const start = performance.now();
         const sample = (now: number) => {
-          drawn.overResult = Math.max(drawn.overResult, maxAlpha(resultArea));
-          drawn.anywhere = Math.max(
-            drawn.anywhere,
-            maxAlpha({ x: 0, y: 0, width: innerWidth, height: innerHeight })
-          );
+          for (const name of names) {
+            const box = boxes[name];
+
+            if (box) {
+              drawn[name] = Math.max(drawn[name], maxAlpha(box));
+            }
+          }
 
           if (now - start < durationMs) {
             requestAnimationFrame(sample);
@@ -128,7 +173,7 @@ const watchCanvas = ({
     {
       selector,
       durationMs,
-      selectors: { screen: SCREEN, result: RESULT },
+      areas,
       channels: { count: RGBA_CHANNEL_COUNT, alpha: ALPHA_CHANNEL }
     }
   );
@@ -159,10 +204,39 @@ test.describe('with the effects on', () => {
     await page.waitForTimeout(SWEEP_WATCH_MS);
     await pressKeys({ page, names: ['Égal'] });
 
-    const sweep = await watchCanvas({ page, selector: FX_CANVAS, durationMs: SWEEP_WATCH_MS });
+    const sweep = await watchCanvas({
+      page,
+      selector: FX_CANVAS,
+      durationMs: SWEEP_WATCH_MS,
+      areas: await readAreas(page)
+    });
 
     expect(sweep.anywhere, 'the line and its particles').toBeGreaterThan(0);
-    expect(sweep.overResult, 'the area of the result').toBe(0);
+    expect(sweep.result, 'the area of the result').toBe(0);
+  });
+});
+
+test.describe('in landscape, with the effects on', () => {
+  test.use({ viewport: LANDSCAPE_VIEWPORT, reducedMotion: 'no-preference' });
+
+  test('clears the line down the joint, never over the result nor the footer link', async ({
+    page
+  }) => {
+    await openCalculator(page);
+    await pressKeys({ page, names: ['1', '2', 'Plus', '3'] });
+    await page.waitForTimeout(SWEEP_WATCH_MS);
+    await pressKeys({ page, names: ['Égal'] });
+
+    const sweep = await watchCanvas({
+      page,
+      selector: FX_CANVAS,
+      durationMs: SWEEP_WATCH_MS,
+      areas: await readAreas(page)
+    });
+
+    expect(sweep.joint, 'the line down the joint').toBeGreaterThan(0);
+    expect(sweep.result, 'the area of the result').toBe(0);
+    expect(sweep.link, 'the link of the footer').toBe(0);
   });
 });
 

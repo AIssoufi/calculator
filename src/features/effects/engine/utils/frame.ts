@@ -116,6 +116,7 @@ export const drawFrame = ({
         state,
         created: createSweepParticles({
           rect: sweep.rect,
+          isVertical: sweep.isVertical,
           count: scaleCount({ count: sweep.count, intensity }),
           colors: sweep.colors,
           life: lives.equals,

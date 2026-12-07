@@ -165,9 +165,52 @@ describe('createSweepParticles', () => {
     for (const particle of particles) {
       expect(particle.x).toBeGreaterThanOrEqual(50);
       expect(particle.x).toBeLessThanOrEqual(450);
-      expect(Math.abs(particle.y - 300)).toBeLessThanOrEqual(SWEEP.yJitter / 2);
+      expect(Math.abs(particle.y - 300)).toBeLessThanOrEqual(SWEEP.acrossJitter / 2);
       expect(particle.life).toBeGreaterThanOrEqual(1100 * SWEEP.lifeMinShare);
     }
+
+    expect(
+      particles.some(({ vx }) => vx < 0),
+      'some leave to the left'
+    ).toBe(true);
+  });
+
+  it('releases the particles of a vertical line along it, all to the right', () => {
+    const particles = createSweepParticles({
+      rect: { x: 400, y: 10, width: 0, height: 370 },
+      isVertical: true,
+      count: 30,
+      colors: COLORS,
+      life: 1100,
+      random: createSequence([0.1, 0.9, 0.5, 0.3, 0.7])
+    });
+
+    expect(particles).toHaveLength(30);
+
+    for (const particle of particles) {
+      expect(Math.abs(particle.x - 400)).toBeLessThanOrEqual(SWEEP.acrossJitter / 2);
+      expect(particle.y).toBeGreaterThanOrEqual(10);
+      expect(particle.y).toBeLessThanOrEqual(380);
+      expect(particle.vx).toBeGreaterThanOrEqual(0);
+    }
+
+    expect(
+      particles.some(({ vx }) => vx > 0),
+      'some leave to the right'
+    ).toBe(true);
+  });
+
+  it.each([0, -1, Number.NaN])('releases no particle for a count of %d', count => {
+    const particles = createSweepParticles({
+      rect: { x: 400, y: 10, width: 0, height: 370 },
+      isVertical: true,
+      count,
+      colors: COLORS,
+      life: 1100,
+      random: Math.random
+    });
+
+    expect(particles).toEqual([]);
   });
 });
 

@@ -87,13 +87,14 @@ export const createRecipes = ({
         );
       }
     },
-    lineClear: ({ rect, count, colors: sweepColors, protectedRect }) => {
+    lineClear: ({ rect, isVertical = false, count, colors: sweepColors, protectedRect }) => {
       if (!getIntensity()) {
         return;
       }
 
       state.sweeps.push({
         rect,
+        isVertical,
         age: 0,
         hasReleased: false,
         count: count ?? counts.equals,
