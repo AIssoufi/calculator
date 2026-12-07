@@ -3,7 +3,7 @@
    lues une fois au démarrage : une seule source pour le CSS et le script.
    Les vitesses, tailles et frottements restent des constantes du moteur : ce sont des
    réglages de rendu, pas des choix de design.
-   API : burst, ring, lineClear, dissolve, shards, trail, wave, ambient([n]),
+   API : burst, ring, lineClear(rect, { vertical }), dissolve, shards, trail, wave, ambient([n]),
    setIntensity(0 | 0.4 | 1), destroy(). */
 function Sparks(canvas, opts) {
   opts = opts || {};
@@ -73,7 +73,7 @@ function Sparks(canvas, opts) {
   self.lineClear = function (rect, o) {
     o = o || {};
     if (!self.intensity) return;
-    sweeps.push({ x: rect.x, y: rect.y, w: rect.w, h: rect.h, t: 0, life: o.sweep || SWEEP_T, done: false, count: o.count || self.count.eq, cols: o.colors || [C.amber, C.amber, C.cyan, C.magenta, C.ink] });
+    sweeps.push({ x: rect.x, y: rect.y, w: rect.w, h: rect.h, vertical: !!o.vertical, t: 0, life: o.sweep || SWEEP_T, done: false, count: o.count || self.count.eq, cols: o.colors || [C.amber, C.amber, C.cyan, C.magenta, C.ink] });
     kick();
   };
   self.dissolve = function (rect, text, font, color) {
@@ -119,14 +119,27 @@ function Sparks(canvas, opts) {
     }
     for (var s = sweeps.length - 1; s >= 0; s--) {
       var sw = sweeps[s]; sw.t += dt; var q = Math.min(1, sw.t / sw.life);
-      var yy = sw.y + sw.h * .5;
       ctx.globalAlpha = 1 - q * .6; ctx.fillStyle = C.amber;
-      var x0 = sw.x, x1 = sw.x + sw.w * Math.min(1, q * 1.6);
-      ctx.fillRect(x0, yy - 1.5, x1 - x0, 3);
-      ctx.globalAlpha = (1 - q) * .35; ctx.fillRect(x0, yy - 14, x1 - x0, 28);
+      var grow = Math.min(1, q * 1.6), cnt, m, ang, sp;
+      if (!sw.vertical) {
+        var yy = sw.y + sw.h * .5, x0 = sw.x, x1 = sw.x + sw.w * grow;
+        ctx.fillRect(x0, yy - 1.5, x1 - x0, 3);
+        ctx.globalAlpha = (1 - q) * .35; ctx.fillRect(x0, yy - 14, x1 - x0, 28);
+      } else {
+        /* Paysage : la jonction écran/clavier est verticale, balayée de haut en bas ; les particules partent vers le clavier, à droite. */
+        var xx = sw.x + sw.w * .5, y0 = sw.y, y1 = sw.y + sw.h * grow;
+        ctx.fillRect(xx - 1.5, y0, 3, y1 - y0);
+        ctx.globalAlpha = (1 - q) * .35; ctx.fillRect(xx - 14, y0, 28, y1 - y0);
+      }
       if (q >= .55 && !sw.done) {
-        sw.done = true; var cnt = n(sw.count);
-        for (var m = 0; m < cnt; m++) { var px = sw.x + Math.random() * sw.w, ang = Math.random() * 6.283, sp = 1 + Math.random() * 5; add({ x: px, y: yy + (Math.random() - .5) * 10, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 1.2, g: .03, life: self.life.eq * (.65 + Math.random() * .45), t: 0, r: 1.2 + Math.random() * 1.8, c: sw.cols[(Math.random() * sw.cols.length) | 0], drag: .955, streak: Math.random() < .4 }); }
+        sw.done = true; cnt = n(sw.count);
+        for (m = 0; m < cnt; m++) {
+          ang = Math.random() * 6.283; sp = 1 + Math.random() * 5;
+          var base = { vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 1.2, g: .03, life: self.life.eq * (.65 + Math.random() * .45), t: 0, r: 1.2 + Math.random() * 1.8, c: sw.cols[(Math.random() * sw.cols.length) | 0], drag: .955, streak: Math.random() < .4 };
+          if (!sw.vertical) { base.x = sw.x + Math.random() * sw.w; base.y = sw.y + sw.h * .5 + (Math.random() - .5) * 10; }
+          else { base.x = sw.x + sw.w * .5 + (Math.random() - .5) * 10; base.y = sw.y + Math.random() * sw.h; base.vx = Math.abs(base.vx); }
+          add(base);
+        }
       }
       if (q >= 1) sweeps.splice(s, 1);
     }

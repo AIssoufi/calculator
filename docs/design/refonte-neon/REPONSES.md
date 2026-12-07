@@ -156,3 +156,22 @@ Réponses du designer, le 2026-12-06 à 21 h, aux questions Q28 à Q32 ouvertes 
 | Q32 | Tu avais raison : l'outil de capture n'atteignait pas Google Fonts. Les maquettes ne chargent plus rien chez Google : elles ont leurs propres polices (Chakra Petch 400, 500, 600 ; Sora 400 à 600 ; JetBrains Mono 400 et 500). Les 28 captures sont refaites aux mêmes tailles, polices chargées, **sans poussière** et avec un aléatoire à graine fixe pour les gerbes de l'écran Effects. Les tests visuels peuvent comparer les textes. |
 
 Ces fichiers sont modifiés dans la copie de travail de `master`, sans commit. Ajoute-les par une pull request de documentation, puis reporte dans T2 : `tokens.css` recopié (jetons `display-min`, `fs-logo`, `lh-logo`, `fw-logo`, `ls-logo`), la classe `e-logo`, `box-sizing: border-box` sur l'écran, et les nouvelles captures pour `e2e/visual.spec.ts`.
+
+## Réponses aux questions de T2 et T3 (suite)
+
+Réponses du designer, le 2026-12-07 au matin, aux questions Q33 à Q41 (journal J44 à J59, branche `CALC-109`). Les décisions de J45, J48, J51, J52, J54, J56, J57 et J58 sont confirmées telles quelles.
+
+| Question | Réponse |
+| --- | --- |
+| Q33 | Accepté. Jeton `bp-tall` (836px). Entre `bp-short` et `bp-tall` de haut, au-delà de `bp-compact` de large : desktop resserré, avec les marges et tailles que tu proposes (page en `space-2`, `main` sans marge, corps en `space-4`, touches à `key-size-mobile`, écran sans hauteur minimale). La règle est dans `components.css` et dans le tableau « Largeurs d'écran » du README. |
+| Q34 | Accepté : « … » au début, la fin de l'expression reste. Règle `.e-screen__expr` dans `components.css` (`direction: rtl`, `text-overflow: ellipsis`, texte dans un `<bdi>`), écrite dans la fiche Display. |
+| Q35 | Accepté : pointillés pour l'opérateur armé (et la touche d'un autre participant), trait plein pour le focus, qui l'emporte. Dans `components.css` et la fiche Key. |
+| J47 | Reporté dans `components.css` : `.e-key--op.is-armed:focus-visible` garde `glow-cyan`. |
+| Q36 | Accepté : `.e-key--eq:hover` garde `amber-soft`, dans `components.css` et la fiche Key. |
+| Q37 | Accepté : on garde la maquette. Écrit dans la fiche Key : la lueur d'un focus peut se poser sur ses voisins tant que leur texte reste lisible. |
+| Q38 | Accepté : gerbe ambre de `particle-function` points, dans la table « Particules et mouvement ». |
+| Q39 | Accepté, avec ta formulation, dans « Performance » : 30 images par seconde sur les mises en page téléphone (plus étroites que `bp-compact` ou moins hautes que `bp-short`) et sur tout appareil qui ne tient pas 60. |
+| Q40 | Décision qui revenait à Adam, prise sur ma recommandation comme il l'a demandé pour tout ce qui reste à trancher : T3 est accepté avec ses mesures (INP sous 88 ms, loin des 200 ms d'un INP « bon »). La mesure sur un vrai téléphone Android se fera quand Adam en aura l'occasion ; si l'écart s'y retrouve, un ticket le réduira (effets lancés une image après l'affichage du résultat). |
+| Q41 | Accepté : en paysage, le balayage descend le long de la jonction verticale, les particules partent vers le clavier, la zone du résultat reste découpée. `effets/sparks.js` a maintenant `lineClear(rect, { vertical: true })` comme référence ; le ticket qui suit T3 le porte. |
+
+Les fichiers modifiés sont dans la copie de travail de `master`, sans commit : `REPONSES.md`, le README, `tokens.json`, `tokens.css` et `components.css` du design system, les fiches Key et Display, les aperçus Key et Particles, `effets/sparks.js`, et les maquettes, dont l'expression est maintenant dans un `<bdi>` (Q34). Ajoute-les par une pull request de documentation, puis reporte `bp-tall`, les règles de `components.css` et le balayage vertical dans les tickets concernés. Les captures ne changent pas : aucune de ces règles ne touche leur taille.

@@ -19,4 +19,11 @@ Repos : bord `line-strong`, seule la touche = garde une lueur douce. Pressé (`i
 
 ## Ce que fournit l'intégration
 
-Le nom accessible, qui commence toujours par le libellé visible : « AC, tout effacer », « C, effacer la saisie », « Changer de signe » pour ±, « Multiplier ». La touche affiche C dès qu'une saisie, un résultat ou une erreur est à l'écran, AC sinon ; un appui sur C efface la saisie puis la touche redevient AC. La saisie s'arrête à 9 chiffres : la dixième touche chiffre ne fait rien, sans effet ni erreur. Une touche reçue du clavier joue le même effet que le clic. Échap et Retour arrière (⌫) jouent la touche C puis AC, comme aujourd'hui. L'intégration fournit aussi et l'appel de l'effet de particules depuis le point d'appui (ou le centre de la touche pour le clavier).
+Le nom accessible, qui commence toujours par le libellé visible : « AC, tout effacer », « C, effacer la saisie », « Changer de signe » pour ±, « Multiplier ». La touche affiche C dès qu'une saisie, un résultat ou une erreur est à l'écran, AC sinon ; un appui sur C efface la saisie puis la touche redevient AC. La saisie s'arrête à 9 chiffres : la dixième touche chiffre ne fait rien, sans effet ni erreur. Une touche reçue du clavier joue le même effet que le clic. Échap et Retour arrière (⌫) jouent la touche C puis AC, comme aujourd'hui. L'intégration fournit aussi l'appel de l'effet de particules depuis le point d'appui (ou le centre de la touche pour le clavier).
+
+## États
+
+* Survol : `bg-300`, sauf la touche = qui garde `amber-soft` ; une famille ne prend jamais la couleur d'une autre.
+* Opérateur armé (`is-armed`) : `magenta-soft` et `glow-magenta`. S'il a le focus clavier, l'anneau `glow-cyan` l'emporte sur la lueur magenta, sur le même fond.
+* Contraste forcé : contour `Highlight` de 2px, en pointillés pour l'opérateur armé et la touche d'un autre participant, en trait plein pour le focus, qui l'emporte.
+* Un élément qui a le focus peut poser sa lueur sur ses voisins (le lien GitHub sous le clavier mobile) : c'est accepté tant que le texte des voisins reste lisible.
