@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="etincelle.css"><link rel="stylesheet" href="base.css"><style>
+@font-face{font-family:"Chakra Petch";src:url(chakra-petch-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:"Chakra Petch";src:url(chakra-petch-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:"Sora";src:url(sora-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:"Sora";src:url(sora-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:"JetBrains Mono";src:url(jetbrains-mono-latin-400-normal.woff2);font-weight:400}
+#c{width:1280px;height:560px;padding:44px 56px}
+.col{position:absolute;top:150px}
+.h{font-family:JB;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:16px}
+.sw{display:grid;grid-template-columns:repeat(3,122px);gap:14px}
+.s{height:86px;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-end;font-family:JB;font-size:13px;color:#05060d}
+.type div{margin-bottom:14px}
+.keys{display:grid;grid-template-columns:repeat(4,76px);gap:12px}
+.keys .e-key{height:76px}
+.flow{position:absolute;left:56px;right:56px;bottom:44px;display:flex;align-items:center;gap:14px;font-family:JB;font-size:17px}
+.flow .p{padding:12px 18px;border-radius:12px;background:var(--bg1);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
+.flow .ar{color:var(--faint)}
+</style></head><body><div id="c"><div class="grid-bg"></div>
+<div style="position:relative;display:flex;align-items:center;gap:12px"><span class="dot"></span><span class="eyebrow">Design system</span></div>
+<div class="title" style="position:relative">Every value is a token, every component has its rules</div>
+
+<div class="col" style="left:56px">
+  <div class="h">Color</div>
+  <div class="sw">
+    <div class="s" style="background:#2ef2ff;box-shadow:0 0 24px -4px #2ef2ff">neon-cyan</div>
+    <div class="s" style="background:#ff5ad4;box-shadow:0 0 24px -4px #ff5ad4">neon-magenta</div>
+    <div class="s" style="background:#ffc83d;box-shadow:0 0 24px -4px #ffc83d">neon-amber</div>
+    <div class="s" style="background:#9dff4a;box-shadow:0 0 24px -4px #9dff4a">neon-lime</div>
+    <div class="s" style="background:#ff4d5e;box-shadow:0 0 24px -4px #ff4d5e">neon-red</div>
+    <div class="s" style="background:#11142a;color:#9aa0c3;box-shadow:inset 0 0 0 1px #262b4d">bg-200</div>
+  </div>
+</div>
+
+<div class="col type" style="left:470px;width:330px">
+  <div class="h">Type</div>
+  <div style="font-family:'Chakra Petch';font-weight:500;font-size:64px;line-height:64px">1 250,75</div>
+  <div style="font-family:'JetBrains Mono';font-size:20px;color:var(--muted)">1 250 × 12 % =</div>
+  <div style="font-family:Sora;font-size:18px;line-height:26px;color:var(--muted)">Sora for the interface, Chakra Petch for numbers, JetBrains Mono for expressions</div>
+</div>
+
+<div class="col" style="left:860px">
+  <div class="h">Components</div>
+  <div class="keys">
+    <button class="e-key e-key--fn">AC</button><button class="e-key e-key--digit">7</button><button class="e-key e-key--op">×</button><button class="e-key e-key--eq">=</button>
+  </div>
+  <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;width:340px">
+    <span class="e-chip e-chip--amber">Ajouter une note</span><span class="e-chip">Copier le lien</span>
+  </div>
+</div>
+
+<div class="flow">
+  <span class="p">tokens.json</span><span class="ar">→</span><span class="p">CSS variables</span><span class="ar">→</span><span class="p">components.css</span><span class="ar">→</span><span class="p">mockups</span><span class="ar">→</span><span class="p" style="color:var(--lime);box-shadow:inset 0 0 0 1px #9dff4a66">checked in CI</span>
+</div>
+</div></body></html>

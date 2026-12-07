@@ -2,26 +2,44 @@
   <img src="docs/readme/banner.png" alt="Calculatrice: the calculator on a laptop and a phone, during a session shared by two people" width="100%">
 </p>
 
+<h3 align="center">A pocket calculator rebuilt as a neon instrument: particles on every key, live sessions for four people, one engine in the browser and at the edge.</h3>
+
 <p align="center">
-  <a href="https://calculator.issoufi.fr"><b>Open the calculator</b></a>
+  <a href="https://calculator.issoufi.fr"><b>Try it live</b></a>
+  &nbsp;·&nbsp; <a href="#what-this-project-shows">What it shows</a>
   &nbsp;·&nbsp; <a href="#features">Features</a>
   &nbsp;·&nbsp; <a href="#architecture">Architecture</a>
+  &nbsp;·&nbsp; <a href="#engineering">Engineering</a>
   &nbsp;·&nbsp; <a href="#getting-started">Getting started</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/AIssoufi/calculator/actions/workflows/ci.yml"><img src="https://github.com/AIssoufi/calculator/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/AIssoufi/calculator/actions/workflows/live-check.yml"><img src="https://github.com/AIssoufi/calculator/actions/workflows/live-check.yml/badge.svg" alt="Live check"></a>
-  <img src="https://img.shields.io/badge/TypeScript-strict-3178c6" alt="TypeScript strict">
-  <img src="https://img.shields.io/badge/React-19-61dafb" alt="React 19">
-  <img src="https://img.shields.io/badge/Cloudflare-Workers-f38020" alt="Cloudflare Workers">
+  <br>
+  <img src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white&labelColor=0b0d1a" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white&labelColor=0b0d1a" alt="TypeScript strict">
+  <img src="https://img.shields.io/badge/Redux_Toolkit-2-764abc?logo=redux&logoColor=white&labelColor=0b0d1a" alt="Redux Toolkit 2">
+  <img src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white&labelColor=0b0d1a" alt="Vite 8">
+  <img src="https://img.shields.io/badge/Cloudflare-Workers_·_Durable_Objects_·_D1-f38020?logo=cloudflare&logoColor=white&labelColor=0b0d1a" alt="Cloudflare Workers, Durable Objects, D1">
+  <img src="https://img.shields.io/badge/Tested_with-Vitest_·_Playwright_·_axe-2ef2ff?labelColor=0b0d1a" alt="Vitest, Playwright, axe">
 </p>
 
-# Calculatrice
+<p align="center">
+  <img src="docs/readme/numbers.png" alt="At a glance: 660+ automated tests, Lighthouse 100 in all four categories on mobile, 0 known vulnerability, 19 architecture decision records, one codebase since 2018, 4 people live on one calculator" width="100%">
+</p>
 
-A pocket calculator rebuilt as a neon instrument. Every key throws sparks, a result clears like a full line in a puzzle game, and a calculation can be shared by link, kept in a synced history, or computed by several people at once, each seeing the others' cursors.
+## What this project shows
 
-The interface is in French. The engine computes like a real pocket calculator, from left to right, and the very same engine runs in the browser and on the server.
+A calculator is a small product, so every part of it can be done properly. This repository is where I show how I build a front-end product from end to end.
+
+| | |
+| --- | --- |
+| **Product and UX design** | A design system with tokens and component rules, 28 mockups covering every state (loading, offline, errors, sessions), particle effects tuned per key, a phone layout of its own. |
+| **Front-end engineering** | React 19 and TypeScript in strict mode, a framework-free engine, side effects isolated in Redux listeners, a canvas particle system running outside React at 60 fps, a performance budget on the script. |
+| **Real-time and back-end** | Live sessions over WebSocket on Cloudflare Durable Objects, accounts with Better Auth and D1, a history that syncs entry by entry and keeps working offline. |
+| **Quality** | 660+ tests, end-to-end tests with accessibility checks (axe) and visual comparisons on every pull request, Lighthouse 100 on mobile, a strict Content-Security-Policy. |
+| **Method** | One architecture decision record per choice, eight years of the same codebase with each era measured, and a workflow where AI agents write the code under human direction. |
 
 ## Features
 
@@ -30,19 +48,19 @@ The interface is in French. The engine computes like a real pocket calculator, f
     <td width="50%" valign="top">
       <img src="docs/readme/feature-particles.png" alt="The eight particle effects">
       <h3>Every key has its effect</h3>
-      Digits throw cyan sparks, operators a magenta ring, <code>=</code> sweeps the screen and bursts into a hundred particles. A drifting field of dust answers every press. All of it is drawn on one canvas, outside React, and turns off when the system asks for reduced motion.
+      Digits throw cyan sparks, operators a magenta ring, <code>=</code> sweeps the screen and bursts into a hundred particles. All of it is drawn on one canvas, outside React, and turns off when the system asks for reduced motion.
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/feature-live-session.png" alt="A session shared by two people, with the cursor of the other person">
       <h3>Calculate together, live</h3>
-      Share a link and up to four people use the same calculator. Each one has a color: their cursor, their keys and their particles. The server applies every key with the same engine as the browser, so every screen always shows the same number.
+      Share a link and up to four people use the same calculator, each with a color for their cursor, keys and particles. The server applies every key with the same engine as the browser, so every screen shows the same number.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/feature-history.png" alt="The calculator and its history panel">
       <h3>A history that remembers why</h3>
-      Every result lands in the history with its expression. Add a note, pin it, search it, reuse it as the next number. Clearing the history can be undone for five seconds.
+      Every result lands in the history with its expression. Add a note, pin it, search it, reuse it as the next number. Deleting can be undone for five seconds.
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/feature-share.png" alt="The share dialog with its image card">
@@ -59,7 +77,7 @@ The interface is in French. The engine computes like a real pocket calculator, f
     <td width="50%" valign="top">
       <img src="docs/readme/feature-offline.png" alt="A shared session reconnecting after a lost connection">
       <h3>Never waits for the network</h3>
-      The calculator keeps working when the network drops. Changes wait in a queue and sync when the network returns; a dropped session reconnects with the same color and role.
+      The calculator keeps working offline. Changes wait in a queue and sync when the network returns; a dropped session reconnects with the same color and role.
     </td>
   </tr>
 </table>
@@ -68,29 +86,25 @@ The interface is in French. The engine computes like a real pocket calculator, f
   <img src="docs/readme/feature-mobile.png" alt="The calculator, the history and a shared session on a phone" width="100%">
 </p>
 
-**Made for phones**, with the history as a sheet and the keys of the other participants lighting up under your thumbs. **Usable without a mouse**: every key is a real button, the whole keyboard works from anywhere on the page, and screen readers announce each result. Accessibility is tested on every pull request (see [Development](docs/development.md)).
+**Made for phones**, with the history as a sheet and the keys of the other participants lighting up under your thumbs. **Usable without a mouse**: every key is a real button, the keyboard works from anywhere on the page, and screen readers announce each result.
 
 ## Architecture
 
-```mermaid
-flowchart TB
-  subgraph browser["Browser"]
-    direction LR
-    ui["React app<br/>Redux Toolkit"] --> engine["Calculator engine<br/>pure TypeScript"]
-    ui --> local[("Local history<br/>on the device")]
-  end
-  subgraph worker["One Cloudflare Worker"]
-    direction LR
-    assets["Static assets"]
-    session["Session · Durable Object<br/>runs the same engine"]
-    api["/api<br/>Better Auth, sync"] --> d1[("D1<br/>accounts, history")]
-  end
-  browser -- "HTTPS" --> assets
-  browser <-- "WebSocket" --> session
-  browser -- "HTTPS" --> api
-```
+<p align="center">
+  <img src="docs/readme/architecture.png" alt="Architecture: the browser runs the React app, the calculator engine, the particles and the local history; one Cloudflare Worker serves the static assets, runs each live session in a Durable Object with the same engine, and exposes an API backed by D1" width="100%">
+</p>
 
-A key pressed by another participant, from their finger to your screen:
+| Choice | Why |
+| --- | --- |
+| [One pure engine, run in the browser and on the server](docs/decisions/0016-run-each-shared-session-in-a-durable-object.md) | Each key is a function from one state to the next: every participant gets the same result, and the engine is tested once |
+| [One Durable Object per session, holding the only state](docs/decisions/0016-run-each-shared-session-in-a-durable-object.md) | Keys from four people are applied in one order; nothing to merge |
+| [One Cloudflare Worker for the site, the API and the sessions](docs/decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md) | One deployment, one origin for cookies and WebSocket, a preview with isolated sessions for each pull request |
+| [Better Auth and D1, social sign-in first](docs/decisions/0017-accounts-with-better-auth-and-d1.md) | No password to store, no third-party auth vendor |
+| [History synced entry by entry, last write wins](docs/decisions/0018-sync-the-history-entry-by-entry.md) | Works offline with a simple queue; no merge library for small entries |
+| [Features in folders, side effects in Redux listeners, self-hosted fonts](docs/decisions/0019-organize-the-app-by-feature-and-self-host-the-fonts.md) | A remote key plays the same effects as a local one, the solo calculator loads no session code, and no request leaves the site |
+
+<details>
+<summary>A key pressed by another participant, from their finger to your screen</summary>
 
 ```mermaid
 sequenceDiagram
@@ -105,44 +119,62 @@ sequenceDiagram
   A->>A: lights × in Sarah's color, plays her particles
 ```
 
-The choices behind it, each recorded in [`docs/decisions/`](docs/decisions/):
+</details>
 
-| Choice                                                                                                   | Why                                                                                                     |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [One pure engine, run in the browser and on the server](docs/decisions/0016-run-each-shared-session-in-a-durable-object.md) | Each key is a function from one state to the next, so every participant gets the same result, and the engine is tested once |
-| [One Durable Object per session, holding the only state](docs/decisions/0016-run-each-shared-session-in-a-durable-object.md) | Keys from four people are applied in one order; nothing to merge                                         |
-| [One Cloudflare Worker for the site, the API and the sessions](docs/decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md) | One deployment, one origin for the cookies and the WebSocket, a preview with isolated sessions for each pull request |
-| [Better Auth and D1, social sign-in first](docs/decisions/0017-accounts-with-better-auth-and-d1.md)        | No password to store, no third-party auth vendor                                                         |
-| [History synced entry by entry, last write wins](docs/decisions/0018-sync-the-history-entry-by-entry.md)   | Keeps working when the network drops, with a simple queue; no merge library for small entries                                    |
-| [Features in folders, side effects from Redux listeners, self-hosted fonts](docs/decisions/0019-organize-the-app-by-feature-and-self-host-the-fonts.md) | A remote key plays the same effects as a local one, the solo calculator loads no session code, and the strict Content-Security-Policy stays: no request leaves the site |
+## Engineering
 
-## Design system
+### Quality on every pull request
 
-The look comes from one design system: colors, type, spacing, glows, motion and the number of particles of each effect are tokens, and every component has its guidelines. See [`docs/design/refonte-neon/design-system/`](docs/design/refonte-neon/design-system/README.md).
+| Check | What it guards |
+| --- | --- |
+| TypeScript strict, ESLint, Prettier | Types and conventions, on the app and on the end-to-end tests |
+| Unit tests (Vitest, Node.js test runner) | The engine, the formats, the store, the components |
+| End-to-end tests (Playwright) | Each screen against its mockup capture, the share links, the keyboard, the layouts from 320px to desktop |
+| Accessibility (axe) | Every screen, every state, on every pull request |
+| Design tokens check | No hand-written value outside the design system |
+| Live check | The production site, its headers and its Content-Security-Policy, after each deployment |
+
+### Design system
+
+<p align="center">
+  <img src="docs/readme/design-system.png" alt="The design system: neon colors, type specimen, keys and chips built from the tokens" width="100%">
+</p>
+
+Colors, type, spacing, glows, motion and the number of particles of each effect are tokens; every component has its guidelines. See [`docs/design/refonte-neon/design-system/`](docs/design/refonte-neon/design-system/README.md).
+
+### Eight years of one codebase
+
+<p align="center">
+  <img src="docs/readme/evolution.png" alt="Evolution from 2018 to 2026: Create React App, React 18 and Redux Toolkit, tested engine and modern tooling, edge back-end, neon redesign; tests from 0 to 660+, vulnerable packages from 304 to 0, Lighthouse 100 in all four categories" width="100%">
+</p>
+
+The calculator started in 2018 as a Create React App. Each migration since then has its decision record and its before and after figures: install and build times, bundle size, tests, vulnerabilities, Lighthouse. See [Evolution](docs/evolution.md).
+
+### Built by AI agents, steered by a human
+
+<p align="center">
+  <img src="docs/readme/workflow.png" alt="Workflow: the owner directs a master agent, which gives each ticket to a worker agent in its own worktree; reviewers check the work, a CI gate runs the tests, and a designer agent answers the gaps listed by the workers" width="100%">
+</p>
+
+Most issues and pull requests are written by Claude Code agents. A master agent keeps the board and merges, one worker agent per ticket works in its own Git worktree, read-only sub-agents review and test in a browser, and a designer agent answers every gap the code finds between the mockups and reality. I set the direction, decide, and keep the last word. See [AI workflow](docs/ai-workflow/overview.md).
 
 ## Tech stack
 
-| Layer      | Tools                                                                     |
-| ---------- | ------------------------------------------------------------------------- |
-| Interface  | React 19, TypeScript in strict mode, CSS variables from the design tokens |
-| State      | Redux Toolkit and its listener middleware                                 |
-| Build      | Vite, with the Cloudflare plugin for the Worker                           |
-| Server     | Cloudflare Workers, Durable Objects with WebSocket hibernation, D1        |
-| Accounts   | Better Auth, Drizzle                                                      |
-| Tests      | Vitest, Testing Library, Playwright, axe                                  |
-| Quality    | ESLint, Prettier, commitlint and husky, Dependabot                        |
-| Delivery   | GitHub Actions, Workers Builds with a preview per pull request            |
-
-## Built by AI agents, steered by a human
-
-Most issues and pull requests of this repository are written by Claude Code agents: a master agent keeps the board and merges, one worker agent per ticket works in its own worktree, and read-only sub-agents audit, review and test in a browser. The owner sets the direction and keeps the last word. See [`docs/ai-workflow/`](docs/ai-workflow/overview.md).
+| Layer | Tools |
+| --- | --- |
+| Interface | React 19, TypeScript strict, CSS variables from the design tokens, Canvas 2D |
+| State | Redux Toolkit and its listener middleware |
+| Server | Cloudflare Workers, Durable Objects with WebSocket hibernation, D1 |
+| Accounts | Better Auth, Drizzle |
+| Build | Vite, with the Cloudflare plugin for the Worker; pnpm, Node.js 26 |
+| Tests | Vitest, Testing Library, Playwright, axe |
+| Quality | ESLint, Prettier, commitlint and husky, Dependabot |
+| Delivery | GitHub Actions, Workers Builds with a preview per pull request |
 
 ## Getting started
 
-The project uses Node.js 26, pinned in `.nvmrc`, and pnpm 12.14.0, pinned by the `packageManager` field of `package.json`.
-
 ```bash
-pnpm install    # dependencies and git hooks
+pnpm install    # dependencies and git hooks (Node.js 26, pnpm 12, both pinned)
 pnpm start      # the app and its Worker on http://localhost:5173/
 pnpm test       # unit tests
 pnpm test:e2e   # end-to-end tests in Chromium
@@ -151,11 +183,15 @@ pnpm build      # production build
 
 ## Documentation
 
-| Page                                           | What it covers                                                     |
-| ---------------------------------------------- | ------------------------------------------------------------------ |
-| [How it computes](docs/engine.md)              | The rules of the engine, the keyboard and the screen readers       |
-| [Development](docs/development.md)             | Tests, linting, formatting, commit messages, dependency updates    |
-| [Deployment](docs/deployment.md)               | The Worker, its previews, the security headers and the live check  |
-| [Decisions](docs/decisions/)                   | One record per technical decision                                  |
-| [Evolution](docs/evolution.md)                 | How the stack changed since 2018, with its figures                 |
-| [AI workflow](docs/ai-workflow/overview.md)    | How the agents work on this repository                             |
+| Page | What it covers |
+| --- | --- |
+| [How it computes](docs/engine.md) | The rules of the engine, the keyboard and the screen readers |
+| [Development](docs/development.md) | Tests, linting, formatting, commit messages, dependency updates |
+| [Deployment](docs/deployment.md) | The Worker, its previews, the security headers and the live check |
+| [Decisions](docs/decisions/) | One record per technical decision |
+| [Evolution](docs/evolution.md) | How the stack changed since 2018, with its figures |
+| [AI workflow](docs/ai-workflow/overview.md) | How the agents work on this repository |
+
+## Author
+
+A project by **Adam Issoufi**, senior React developer. More of my work on [issoufi.fr](https://issoufi.fr) and [GitHub](https://github.com/AIssoufi).
