@@ -1,15 +1,50 @@
-import { calculatorSlice, pressDigit } from '../features/calculator/calculatorSlice';
+import {
+  calculatorSlice,
+  pressDigit,
+  pressEquals,
+  pressOperator
+} from '../features/calculator/calculatorSlice';
+import { OPERATORS } from '../features/calculator/constants';
 import { effectsSlice } from '../features/effects/effectsSlice';
 import { clearEffectsRuntime, setEffectsRuntime } from '../features/effects/runtime';
 import { createFakeRuntime } from '../features/effects/testUtils';
+import { HISTORY_STORAGE_KEY } from '../features/history/constants';
+import { historySlice } from '../features/history/historySlice';
+import { createMemoryStorage, createTestEntry } from '../features/history/testUtils';
 import { setupStore } from './store';
 
 describe('setupStore', () => {
   it('starts with the initial state of every slice', () => {
     expect(setupStore().getState()).toEqual({
       calculator: calculatorSlice.getInitialState(),
-      effects: effectsSlice.getInitialState()
+      effects: effectsSlice.getInitialState(),
+      history: historySlice.getInitialState()
     });
+  });
+
+  it('reads the history from the storage given, and records each calculation in it', () => {
+    const entry = createTestEntry();
+    const storage = createMemoryStorage({
+      [HISTORY_STORAGE_KEY]: JSON.stringify({ version: 1, entries: [entry] })
+    });
+    const store = setupStore({ storage });
+
+    expect(store.getState().history.entries).toEqual([entry]);
+
+    store.dispatch(pressDigit('2'));
+    store.dispatch(pressOperator(OPERATORS.ADD));
+    store.dispatch(pressDigit('3'));
+    store.dispatch(pressEquals());
+
+    const stored = JSON.parse(storage.items.get(HISTORY_STORAGE_KEY) ?? 'null');
+    expect(stored.entries).toEqual(store.getState().history.entries);
+    expect(stored.entries).toHaveLength(2);
+  });
+
+  it('starts with an empty history from a storage that holds unreadable data', () => {
+    const storage = createMemoryStorage({ [HISTORY_STORAGE_KEY]: '{not json' });
+
+    expect(setupStore({ storage }).getState().history).toEqual(historySlice.getInitialState());
   });
 
   it('creates a new store on each call, so a dispatch never reaches another store', () => {

@@ -1,0 +1,293 @@
+import { createSlice, current, type PayloadAction } from '@reduxjs/toolkit';
+
+import type { HistoryEntry, RecordedCalculation } from './types';
+import {
+  capEntries,
+  cleanNote,
+  createDeletionMark,
+  isShownEntry,
+  sortNewestFirst
+} from './utils/entries';
+import { createEntryId } from './utils/ids';
+
+/** State of the history slice. */
+export interface HistorySliceState {
+  /** Entries, newest first, deletion marks included. */
+  entries: HistoryEntry[];
+  /**
+   * Entries that the last deletion or « Tout effacer » removed, as they were before, which
+   * « Annuler » puts back; `null` when there is nothing to put back.
+   */
+  lastRemoved: HistoryEntry[] | null;
+}
+
+/** Part of the root state that the selectors of this slice read. */
+interface HistoryRootState {
+  /** State of this slice, under the key the store gives it. */
+  history: HistorySliceState;
+}
+
+/** A cache of the last result of {@link selectShownEntries}. */
+interface ShownEntriesCache {
+  /** Stored entries last read; `null` before the first call. */
+  stored: HistoryEntry[] | null;
+  /** Entries shown among them. */
+  shown: HistoryEntry[];
+}
+
+/** Payload of an action that changes the history at a given time. */
+interface TimedPayload {
+  /** When the change was made, in milliseconds since the epoch, which the entries keep. */
+  at: number;
+}
+
+/** Payload of an action that changes one entry. */
+interface EntryChangePayload extends TimedPayload {
+  /** Identifier of the entry; an unknown or deleted entry is left as it is. */
+  id: string;
+}
+
+/** Payload of {@link saveHistoryNote}. */
+interface NoteChangePayload extends EntryChangePayload {
+  /** Note typed, which is trimmed and cut to 60 characters; `''` removes the note. */
+  note: string;
+}
+
+/** Parameters of {@link saveHistoryNote}. */
+interface SaveHistoryNoteParams {
+  /** Identifier of the entry. */
+  id: string;
+  /** Note typed; `''` removes the note. */
+  note: string;
+}
+
+/** Parameters of {@link pinHistoryEntry}. */
+interface PinHistoryEntryParams {
+  /** Identifier of the entry. */
+  id: string;
+  /**
+   * Whether the entry is to be pinned: the action carries the pin the user chose, rather than a
+   * toggle, so that it gives the same pin when applied twice, in this tab and to the history of
+   * another.
+   */
+  pinned: boolean;
+}
+
+/** Payload of {@link pinHistoryEntry}. */
+type PinChangePayload = EntryChangePayload & Pick<PinHistoryEntryParams, 'pinned'>;
+
+/**
+ * Creates the state of the slice with the entries read from the storage.
+ *
+ * @param entries - Entries, newest first. Defaults to none.
+ * @returns The state, with nothing to put back.
+ */
+export const createHistoryState = (entries: readonly HistoryEntry[] = []): HistorySliceState => ({
+  entries: [...entries],
+  lastRemoved: null
+});
+
+/** Gives the time of a change. */
+const prepareTimed = () => ({ payload: { at: Date.now() } });
+
+/** Gives the identifier of the entry a change applies to, and its time. */
+const prepareEntryChange = (id: string) => ({ payload: { id, at: Date.now() } });
+
+/** Parameters of {@link findShownEntry}. */
+interface FindShownEntryParams {
+  /** State of the slice. */
+  state: HistorySliceState;
+  /** Identifier of the entry. */
+  id: string;
+}
+
+/** Finds an entry shown in the list, which a change can apply to. */
+const findShownEntry = ({ state, id }: FindShownEntryParams): HistoryEntry | undefined =>
+  state.entries.find(entry => entry.id === id && isShownEntry(entry));
+
+/**
+ * Redux slice of the local history (T4): one entry per calculation, with the fields and the
+ * deletion marks of decision 0018, at most 500 shown entries. A listener of the store adds the
+ * calculations and writes the history to the local storage (decision 0019).
+ */
+export const historySlice = createSlice({
+  name: 'history',
+  initialState: createHistoryState(),
+  reducers: {
+    /** Adds a calculation at the top of the history, then keeps the 500 newest shown entries. */
+    addHistoryEntry: {
+      reducer: (state, action: PayloadAction<HistoryEntry>) => {
+        state.entries = [...capEntries({ entries: [action.payload, ...state.entries] })];
+      },
+      prepare: (calculation: RecordedCalculation) => {
+        const at = Date.now();
+        const entry: HistoryEntry = {
+          id: createEntryId(),
+          expression: calculation.expression,
+          result: calculation.result,
+          note: '',
+          pinned: false,
+          createdAt: at,
+          updatedAt: at,
+          deletedAt: null
+        };
+
+        return { payload: entry };
+      }
+    },
+    /** Saves the note of an entry, trimmed and cut to 60 characters; `''` removes it. */
+    saveHistoryNote: {
+      reducer: (state, action: PayloadAction<NoteChangePayload>) => {
+        const { id, note, at } = action.payload;
+        const entry = findShownEntry({ state, id });
+        const cleanedNote = cleanNote(note);
+
+        if (!entry || entry.note === cleanedNote) {
+          return;
+        }
+
+        entry.note = cleanedNote;
+        entry.updatedAt = at;
+      },
+      prepare: ({ id, note }: SaveHistoryNoteParams) => ({
+        payload: { id, note, at: Date.now() }
+      })
+    },
+    /** Pins or unpins an entry; an entry that already has that pin is left as it is. */
+    pinHistoryEntry: {
+      reducer: (state, action: PayloadAction<PinChangePayload>) => {
+        const { id, pinned, at } = action.payload;
+        const entry = findShownEntry({ state, id });
+
+        if (!entry || entry.pinned === pinned) {
+          return;
+        }
+
+        entry.pinned = pinned;
+        entry.updatedAt = at;
+      },
+      prepare: ({ id, pinned }: PinHistoryEntryParams) => ({
+        payload: { id, pinned, at: Date.now() }
+      })
+    },
+    /**
+     * Replaces an entry with its deletion mark, and keeps it as it was, in memory only, for
+     * « Annuler ».
+     */
+    deleteHistoryEntry: {
+      reducer: (state, action: PayloadAction<EntryChangePayload>) => {
+        const entry = findShownEntry({ state, id: action.payload.id });
+
+        if (!entry) {
+          return;
+        }
+
+        state.lastRemoved = [current(entry)];
+        Object.assign(entry, createDeletionMark({ ...entry, deletedAt: action.payload.at }));
+      },
+      prepare: prepareEntryChange
+    },
+    /**
+     * Replaces every shown entry, pinned ones included, with its deletion mark, and keeps them as
+     * they were, in memory only, for « Annuler ».
+     */
+    clearHistory: {
+      reducer: (state, action: PayloadAction<TimedPayload>) => {
+        const shownEntries = state.entries.filter(isShownEntry);
+
+        if (shownEntries.length === 0) {
+          return;
+        }
+
+        state.lastRemoved = shownEntries.map(entry => current(entry));
+
+        for (const entry of shownEntries) {
+          Object.assign(entry, createDeletionMark({ ...entry, deletedAt: action.payload.at }));
+        }
+      },
+      prepare: prepareTimed
+    },
+    /**
+     * Puts back the entries the last deletion or « Tout effacer » removed, exactly as they were,
+     * then keeps the 500 newest shown entries.
+     */
+    undoHistoryRemoval: state => {
+      const removed = state.lastRemoved;
+
+      if (!removed) {
+        return;
+      }
+
+      const removedIds = new Set(removed.map(entry => entry.id));
+      const kept = state.entries.filter(entry => !removedIds.has(entry.id));
+
+      state.entries = [...capEntries({ entries: sortNewestFirst([...kept, ...removed]) })];
+      state.lastRemoved = null;
+    },
+    /**
+     * Replaces the entries with those of the storage, as another tab wrote them or once a change of
+     * this tab applied to them; what « Annuler » would put back in this tab is kept.
+     */
+    replaceHistoryEntries: (state, action: PayloadAction<HistoryEntry[]>) => {
+      state.entries = action.payload;
+    }
+  }
+});
+
+export const {
+  addHistoryEntry,
+  clearHistory,
+  deleteHistoryEntry,
+  replaceHistoryEntries,
+  saveHistoryNote,
+  pinHistoryEntry,
+  undoHistoryRemoval
+} = historySlice.actions;
+
+/**
+ * Selects every entry of the history, deletion marks included, as the storage keeps them.
+ *
+ * @param state - Root state of the store.
+ * @returns The entries, newest first.
+ */
+export const selectStoredEntries = (state: HistoryRootState): HistoryEntry[] =>
+  state.history.entries;
+
+/**
+ * The stored entries {@link selectShownEntries} last read, and the shown ones it gave: a cache of
+ * one, lighter than `createSelector` in the main script.
+ */
+const shownEntriesCache: ShownEntriesCache = {
+  stored: null,
+  shown: []
+};
+
+/**
+ * Selects the entries shown in the list: the deletion marks left out. The same array comes back
+ * while the entries do not change, so a component re-renders only on a change.
+ *
+ * @param state - Root state of the store.
+ * @returns The entries shown, newest first.
+ */
+export const selectShownEntries = (state: HistoryRootState): HistoryEntry[] => {
+  const { entries } = state.history;
+
+  if (entries !== shownEntriesCache.stored) {
+    shownEntriesCache.stored = entries;
+    shownEntriesCache.shown = entries.filter(isShownEntry);
+  }
+
+  return shownEntriesCache.shown;
+};
+
+/**
+ * Selects whether « Annuler » has something to put back.
+ *
+ * @param state - Root state of the store.
+ * @returns Whether a deletion or « Tout effacer » removed entries since the last undo.
+ */
+export const selectCanUndoRemoval = (state: HistoryRootState): boolean =>
+  state.history.lastRemoved !== null;
+
+/** Reducer of the history slice, which the store holds under the `history` key. */
+export default historySlice.reducer;

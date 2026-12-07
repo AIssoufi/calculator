@@ -1,7 +1,7 @@
 # 0019. Organize the app by feature, drive side effects from Redux, self-host the fonts
 
 - Date: 2026-12-06
-- Status: Accepted; the folders and the fonts are implemented by the pull request of #107, the particles by the pull request of #109
+- Status: Accepted; the folders and the fonts are implemented by the pull request of #107, the particles by the pull request of #109, the saving of the history by the pull requests of #110
 
 ## Context
 

@@ -1,0 +1,241 @@
+import { ENGINE_NUMBER_PATTERN } from '../../calculator/constants';
+import { isOperator } from '../../calculator/utils';
+import { HISTORY_STORAGE_KEY, HISTORY_STORAGE_VERSION } from '../constants';
+import type { HistoryEntry, HistoryStorage, HistoryTerm, StoredHistory } from '../types';
+import {
+  capEntries,
+  cleanNote,
+  createDeletionMark,
+  purgeDeletionMarks,
+  sortNewestFirst
+} from './entries';
+
+/** Parameters of {@link readHistory}. */
+interface ReadHistoryParams {
+  /** Storage to read, or `null` when the browser gives none. */
+  storage: HistoryStorage | null;
+  /** Current time, in milliseconds since the epoch, which ages the deletion marks. */
+  now: number;
+}
+
+/** Parameters of {@link parseHistory}. */
+interface ParseHistoryParams {
+  /** Text the storage holds under the key of the history; any other value gives no entry. */
+  text: unknown;
+  /** Current time, in milliseconds since the epoch, which ages the deletion marks. */
+  now: number;
+}
+
+/** Parameters of {@link writeHistory}. */
+interface WriteHistoryParams {
+  /** Storage to write, or `null` when the browser gives none. */
+  storage: HistoryStorage | null;
+  /** Entries to keep, deletion marks included. */
+  entries: readonly HistoryEntry[];
+}
+
+/** Tells whether a value is an object whose fields can be read. */
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Tells whether a value is a number as the engine writes it, such as `'-1250.75'`. */
+const isEngineNumber = (value: unknown): value is string =>
+  typeof value === 'string' && ENGINE_NUMBER_PATTERN.test(value);
+
+/** Tells whether a value is a date in milliseconds since the epoch. */
+const isTimestamp = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
+/** Reads a term of an expression; `null` for anything else, an `=` included. */
+const toHistoryTerm = (value: unknown): HistoryTerm | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  if (value.type === 'operator') {
+    return isOperator(value.operator) ? { type: 'operator', operator: value.operator } : null;
+  }
+
+  const isNumberTerm = value.type === 'number' || value.type === 'percent';
+
+  if (!isNumberTerm || !isEngineNumber(value.value)) {
+    return null;
+  }
+
+  return { type: value.type === 'percent' ? 'percent' : 'number', value: value.value };
+};
+
+/** Reads the terms of an expression; `null` unless it is a list of valid terms, at least one. */
+const toExpression = (value: unknown): HistoryTerm[] | null => {
+  if (!Array.isArray(value) || value.length === 0) {
+    return null;
+  }
+
+  const terms = value.map(toHistoryTerm);
+  const hasInvalidTerm = terms.some(term => term === null);
+
+  return hasInvalidTerm ? null : (terms as HistoryTerm[]);
+};
+
+/**
+ * Reads an entry of the history from the storage, written by this app or altered by hand.
+ *
+ * A deletion mark is read with its identifier and its dates only, whatever else it holds.
+ *
+ * @param value - Any value, from the parsed JSON of the storage.
+ * @returns The entry, its note cut to 60 characters; `null` when a field is missing or invalid.
+ */
+export const toHistoryEntry = (value: unknown): HistoryEntry | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const { id, result, note, pinned, createdAt, updatedAt, deletedAt } = value;
+  const hasValidIdentity =
+    typeof id === 'string' && id !== '' && isTimestamp(createdAt) && isTimestamp(updatedAt);
+
+  if (!hasValidIdentity) {
+    return null;
+  }
+
+  if (isTimestamp(deletedAt)) {
+    return createDeletionMark({ id, createdAt, deletedAt });
+  }
+
+  const expression = toExpression(value.expression);
+  const hasValidCalculation =
+    deletedAt === null &&
+    expression !== null &&
+    isEngineNumber(result) &&
+    typeof note === 'string' &&
+    typeof pinned === 'boolean';
+
+  if (!hasValidCalculation) {
+    return null;
+  }
+
+  return { id, expression, result, note: cleanNote(note), pinned, createdAt, updatedAt, deletedAt };
+};
+
+/** Parses the text of the storage into an object; `null` for anything else. */
+const parseStoredRecord = (text: unknown): Record<string, unknown> | null => {
+  if (typeof text !== 'string') {
+    return null;
+  }
+
+  try {
+    const stored: unknown = JSON.parse(text);
+
+    return isRecord(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Tells whether the storage holds the history in a newer format than this version of the app
+ * reads, as a tab left open from before an update of the format or a rollback would find it: the
+ * app then writes nothing over it.
+ *
+ * @param text - Text the storage holds under the key of the history.
+ * @returns Whether its version is higher than `HISTORY_STORAGE_VERSION`.
+ */
+export const isNewerHistoryFormat = (text: unknown): boolean => {
+  const version = parseStoredRecord(text)?.version;
+
+  return typeof version === 'number' && version > HISTORY_STORAGE_VERSION;
+};
+
+/**
+ * Reads the history from the text of the storage: the valid entries, each identifier once, newest
+ * first, without the deletion marks older than 30 days and capped to 500 shown entries.
+ *
+ * @returns The entries; none for an empty, unparsable or unknown text, or another version.
+ */
+export const parseHistory = ({ text, now }: ParseHistoryParams): HistoryEntry[] => {
+  const stored = parseStoredRecord(text);
+  const storedEntries = stored?.entries;
+  const isKnownFormat = stored?.version === HISTORY_STORAGE_VERSION && Array.isArray(storedEntries);
+
+  if (!isKnownFormat) {
+    return [];
+  }
+
+  const seenIds = new Set<string>();
+  const entries = storedEntries.flatMap(value => {
+    const entry = toHistoryEntry(value);
+
+    if (entry === null || seenIds.has(entry.id)) {
+      return [];
+    }
+
+    seenIds.add(entry.id);
+    return [entry];
+  });
+
+  const kept = purgeDeletionMarks({ entries: sortNewestFirst(entries), now });
+
+  return [...capEntries({ entries: kept })];
+};
+
+/**
+ * Reads the text the storage holds under the key of the history.
+ *
+ * @param storage - Storage to read, or `null` when the browser gives none.
+ * @returns The text; `null` when there is none, or when the storage is missing or refused.
+ */
+export const readHistoryText = (storage: HistoryStorage | null): string | null => {
+  try {
+    return storage?.getItem(HISTORY_STORAGE_KEY) ?? null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Reads the history from the storage. A storage that is missing, refused by the browser or holds
+ * unreadable data gives an empty history, so the calculator always works.
+ *
+ * @returns The entries, newest first, deletion marks included.
+ */
+export const readHistory = ({ storage, now }: ReadHistoryParams): HistoryEntry[] =>
+  parseHistory({ text: readHistoryText(storage), now });
+
+/**
+ * Writes the history to the storage. A storage that is missing, full or refused by the browser
+ * keeps what it held: the history of the visit stays in memory, and the calculator works on.
+ *
+ * @returns The text written, or `null` when the storage refused it.
+ */
+export const writeHistory = ({ storage, entries }: WriteHistoryParams): string | null => {
+  if (!storage) {
+    return null;
+  }
+
+  const stored: StoredHistory = { version: HISTORY_STORAGE_VERSION, entries: [...entries] };
+  const text = JSON.stringify(stored);
+
+  try {
+    storage.setItem(HISTORY_STORAGE_KEY, text);
+    return text;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Gives the local storage of the browser, whose mere reading throws where the user blocks the
+ * storage of sites.
+ *
+ * @param scope - Where to read `localStorage`. Defaults to the global scope.
+ * @returns The storage, or `null` when the browser has none or refuses it.
+ */
+export const getLocalStorage = (
+  scope: { localStorage?: HistoryStorage } = globalThis
+): HistoryStorage | null => {
+  try {
+    return scope.localStorage ?? null;
+  } catch {
+    return null;
+  }
+};

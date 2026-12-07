@@ -1,0 +1,268 @@
+import {
+  DELETION_MARK_LIFETIME_MS,
+  HISTORY_STORAGE_KEY,
+  HISTORY_STORAGE_VERSION,
+  MAX_HISTORY_ENTRIES,
+  MAX_NOTE_LENGTH
+} from '../constants';
+import { createMemoryStorage, createTestEntries, createTestEntry, TEST_NOW } from '../testUtils';
+import type { HistoryEntry } from '../types';
+import {
+  getLocalStorage,
+  isNewerHistoryFormat,
+  parseHistory,
+  readHistory,
+  readHistoryText,
+  toHistoryEntry,
+  writeHistory
+} from './storage';
+import { createDeletionMark } from './entries';
+
+/** Writes entries as the storage holds them. */
+const toStoredText = (entries: unknown[], version: unknown = HISTORY_STORAGE_VERSION) =>
+  JSON.stringify({ version, entries });
+
+describe('toHistoryEntry', () => {
+  it('reads an entry written by the app', () => {
+    const entry = createTestEntry({ note: 'TVA', pinned: true });
+
+    expect(toHistoryEntry(JSON.parse(JSON.stringify(entry)))).toEqual(entry);
+  });
+
+  it('reads a deletion mark with its identifier and its dates only, whatever else it holds', () => {
+    const entry = createTestEntry({ note: 'TVA', pinned: true, deletedAt: TEST_NOW });
+    const { id, createdAt } = entry;
+    const mark = createDeletionMark({ id, createdAt, deletedAt: TEST_NOW });
+
+    expect(toHistoryEntry(entry)).toEqual(mark);
+    expect(toHistoryEntry({ ...entry, result: 'Erreur', expression: 'x', note: 1 })).toEqual(mark);
+    expect(toHistoryEntry(mark)).toEqual(mark);
+  });
+
+  it('reads every kind of term, a negative number and an exponent included', () => {
+    const expression = [
+      { type: 'number', value: '-1.52415787502e+16' },
+      { type: 'operator', operator: '/' },
+      { type: 'percent', value: '0.5' }
+    ];
+
+    expect(toHistoryEntry({ ...createTestEntry(), expression })?.expression).toEqual(expression);
+  });
+
+  it('cuts a note longer than 60 characters, as one altered by hand', () => {
+    const entry = toHistoryEntry({ ...createTestEntry(), note: 'a'.repeat(MAX_NOTE_LENGTH + 1) });
+
+    expect(entry?.note).toHaveLength(MAX_NOTE_LENGTH);
+  });
+
+  it.each([
+    ['a missing identifier', { id: undefined }],
+    ['an empty identifier', { id: '' }],
+    ['a result that is not a number', { result: 'Erreur' }],
+    ['a result as a number', { result: 150 }],
+    ['a missing note', { note: undefined }],
+    ['a pin that is not a boolean', { pinned: 'true' }],
+    ['a creation date that is not a number', { createdAt: '2026-12-07' }],
+    ['a creation date that is not finite', { createdAt: Number.NaN }],
+    ['a missing update date', { updatedAt: undefined }],
+    ['a missing deletion mark', { deletedAt: undefined }],
+    ['a deletion mark that is not a date', { deletedAt: '2026-12-07' }],
+    ['a deletion mark that is not finite', { deletedAt: Number.POSITIVE_INFINITY }],
+    ['a deletion mark without identifier', { deletedAt: TEST_NOW, id: undefined }],
+    ['an empty expression', { expression: [] }],
+    ['an expression that is not a list', { expression: '1250 × 12 %' }],
+    ['an = in the expression', { expression: [{ type: 'equals' }] }],
+    ['an unknown operator', { expression: [{ type: 'operator', operator: '^' }] }],
+    ['a term with text', { expression: [{ type: 'number', value: 'douze' }] }],
+    ['an unknown term', { expression: [{ type: 'root', value: '4' }] }],
+    ['a term that is not an object', { expression: ['1250'] }]
+  ])('refuses an entry with %s', (_name, change) => {
+    expect(toHistoryEntry({ ...createTestEntry(), ...change })).toBeNull();
+  });
+
+  it.each([[null], [undefined], ['entry'], [42], [[createTestEntry()]]])('refuses %j', value => {
+    expect(toHistoryEntry(value)).toBeNull();
+  });
+});
+
+describe('parseHistory', () => {
+  it('reads the entries written by the app, newest first', () => {
+    const [newest, oldest] = createTestEntries(2);
+
+    expect(parseHistory({ text: toStoredText([oldest, newest]), now: TEST_NOW })).toEqual([
+      newest,
+      oldest
+    ]);
+  });
+
+  it('keeps the valid entries and drops the invalid ones', () => {
+    const entry = createTestEntry();
+    const text = toStoredText([null, { ...createTestEntry(), result: 'NaN' }, entry, 'x']);
+
+    expect(parseHistory({ text, now: TEST_NOW })).toEqual([entry]);
+  });
+
+  it('keeps the first of two entries with the same identifier', () => {
+    const [first, second] = createTestEntries(2);
+
+    expect(
+      parseHistory({ text: toStoredText([first, { ...second, id: first.id }]), now: TEST_NOW })
+    ).toEqual([first]);
+  });
+
+  it('purges the deletion marks older than 30 days', () => {
+    const shown = createTestEntry();
+    const oldMark = createTestEntry({ deletedAt: TEST_NOW - DELETION_MARK_LIFETIME_MS - 1 });
+
+    expect(parseHistory({ text: toStoredText([shown, oldMark]), now: TEST_NOW })).toEqual([shown]);
+  });
+
+  it('caps the history to 500 shown entries, as one altered by hand', () => {
+    const entries = createTestEntries(MAX_HISTORY_ENTRIES + 1);
+
+    expect(parseHistory({ text: toStoredText(entries), now: TEST_NOW })).toEqual(
+      entries.slice(0, MAX_HISTORY_ENTRIES)
+    );
+  });
+
+  it.each([
+    ['no text', null],
+    ['an empty text', ''],
+    ['text that is not JSON', '{"version":1,'],
+    ['JSON of another shape', '[]'],
+    ['JSON without entries', '{"version":1}'],
+    ['entries that are not a list', '{"version":1,"entries":{}}'],
+    ['another version', toStoredText([createTestEntry()], HISTORY_STORAGE_VERSION + 1)],
+    ['no version', JSON.stringify({ entries: [createTestEntry()] })],
+    ['a value that is not text', 42]
+  ])('gives no entry for %s', (_name, text) => {
+    expect(parseHistory({ text, now: TEST_NOW })).toEqual([]);
+  });
+});
+
+describe('readHistory', () => {
+  it('reads the history from the storage, under its key', () => {
+    const entry = createTestEntry();
+    const storage = createMemoryStorage({ [HISTORY_STORAGE_KEY]: toStoredText([entry]) });
+
+    expect(readHistory({ storage, now: TEST_NOW })).toEqual([entry]);
+  });
+
+  it('gives an empty history for an empty storage, or without storage', () => {
+    expect(readHistory({ storage: createMemoryStorage(), now: TEST_NOW })).toEqual([]);
+    expect(readHistory({ storage: null, now: TEST_NOW })).toEqual([]);
+  });
+
+  it('gives an empty history when the browser refuses the reading', () => {
+    const storage = {
+      getItem: () => {
+        throw new DOMException('The operation is insecure.', 'SecurityError');
+      },
+      setItem: () => undefined
+    };
+
+    expect(readHistory({ storage, now: TEST_NOW })).toEqual([]);
+  });
+});
+
+describe('readHistoryText', () => {
+  it('reads the text of the history, under its key', () => {
+    const text = toStoredText([createTestEntry()]);
+
+    expect(readHistoryText(createMemoryStorage({ [HISTORY_STORAGE_KEY]: text }))).toBe(text);
+  });
+
+  it('gives null for an empty storage, without storage, or when the browser refuses it', () => {
+    const refusedStorage = {
+      getItem: () => {
+        throw new DOMException('The operation is insecure.', 'SecurityError');
+      },
+      setItem: () => undefined
+    };
+
+    expect(readHistoryText(createMemoryStorage())).toBeNull();
+    expect(readHistoryText(null)).toBeNull();
+    expect(readHistoryText(refusedStorage)).toBeNull();
+  });
+});
+
+describe('isNewerHistoryFormat', () => {
+  it('tells a history stored in a newer format', () => {
+    const text = toStoredText([createTestEntry()], HISTORY_STORAGE_VERSION + 1);
+
+    expect(isNewerHistoryFormat(text)).toBe(true);
+  });
+
+  it.each([
+    ['the format of this version', toStoredText([createTestEntry()])],
+    ['an older format', toStoredText([], HISTORY_STORAGE_VERSION - 1)],
+    ['a version that is not a number', toStoredText([], '2')],
+    ['no version', JSON.stringify({ entries: [] })],
+    ['text that is not JSON', '{"version":2,'],
+    ['JSON of another shape', '[2]'],
+    ['no text', null]
+  ])('does not take %s for a newer format', (_name, text) => {
+    expect(isNewerHistoryFormat(text)).toBe(false);
+  });
+});
+
+describe('writeHistory', () => {
+  it('writes the entries under the key of the history, with the version of the format', () => {
+    const storage = createMemoryStorage();
+    const entries = createTestEntries(2);
+
+    const text = writeHistory({ storage, entries });
+
+    expect(text).toBe(storage.items.get(HISTORY_STORAGE_KEY));
+    expect(JSON.parse(text ?? '')).toEqual({ version: HISTORY_STORAGE_VERSION, entries });
+  });
+
+  it('writes what readHistory reads back', () => {
+    const storage = createMemoryStorage();
+    const entries: HistoryEntry[] = [
+      createTestEntry({ note: 'Loyer partagé', pinned: true }),
+      createDeletionMark({ id: 'deleted', createdAt: TEST_NOW - 1, deletedAt: TEST_NOW })
+    ];
+
+    writeHistory({ storage, entries });
+
+    expect(readHistory({ storage, now: TEST_NOW })).toEqual(entries);
+  });
+
+  it('gives null and keeps what the storage held when it is full', () => {
+    const storage = createMemoryStorage({ [HISTORY_STORAGE_KEY]: 'before' });
+    storage.setItem = () => {
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    };
+
+    expect(writeHistory({ storage, entries: createTestEntries(1) })).toBeNull();
+    expect(storage.items.get(HISTORY_STORAGE_KEY)).toBe('before');
+  });
+
+  it('gives null without storage', () => {
+    expect(writeHistory({ storage: null, entries: createTestEntries(1) })).toBeNull();
+  });
+});
+
+describe('getLocalStorage', () => {
+  it('gives the local storage of the page', () => {
+    expect(getLocalStorage()).toBe(window.localStorage);
+  });
+
+  it('gives the storage of the scope given, or null when it has none', () => {
+    const storage = createMemoryStorage();
+
+    expect(getLocalStorage({ localStorage: storage })).toBe(storage);
+    expect(getLocalStorage({})).toBeNull();
+  });
+
+  it('gives null when the browser refuses the storage of sites', () => {
+    const scope = {
+      get localStorage(): Storage {
+        throw new DOMException('The operation is insecure.', 'SecurityError');
+      }
+    };
+
+    expect(getLocalStorage(scope)).toBeNull();
+  });
+});

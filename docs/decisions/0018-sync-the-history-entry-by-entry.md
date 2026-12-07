@@ -1,7 +1,7 @@
 # 0018. Sync the history entry by entry, last write wins
 
 - Date: 2026-12-06
-- Status: Accepted
+- Status: Accepted; the identifiers, the fields, the deletion marks and the cap of the local history are implemented by the pull requests of #110, the sync comes with T11b
 - Revised: 2026-12-06, after the gap report of the redesign (Q18, R10, R14)
 
 ## Context
