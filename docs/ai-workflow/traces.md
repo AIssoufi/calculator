@@ -21,7 +21,7 @@ gh pr list --state merged       # the merged pull requests and their branches
 
 ## Deviations
 
-What a ticket session decided alone is in `docs/deviations/CALC-<n>.md`: what it found, the provisional choice it built, its question, and the designer's answer. The gaps of the neon redesign found until 2026-12-07 are in the journal of [`ECARTS.md`](../design/refonte-neon/ECARTS.md#journal-de-limplémentation), answered in [`REPONSES.md`](../design/refonte-neon/REPONSES.md).
+What a ticket session decided alone is in `docs/deviations/CALC-<n>.md`: what it found, the provisional choice it built, its question, and the designer's answer. The gaps between the design package of the neon redesign and the code, the README included, are in the journal of [`ECARTS.md`](../design/refonte-neon/ECARTS.md#journal-de-limplémentation), answered in [`REPONSES.md`](../design/refonte-neon/REPONSES.md).
 
 ## On the owner's machine
 
