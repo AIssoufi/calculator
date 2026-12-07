@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { LANDSCAPE_VIEWPORT, VIEWPORTS } from './constants';
+import { LANDSCAPE_VIEWPORT, SHARED_CARD_NAME, SHARED_VAT_ADDRESS, VIEWPORTS } from './constants';
 import { holdsChip } from './utils';
 
 // The rules of WCAG 2.0, 2.1 and 2.2 at levels A and AA, with the best practices of axe. axe 4.14
@@ -47,6 +47,20 @@ for (const { name, route, readyRole, viewports } of PAGES) {
       });
     });
   }
+}
+
+// The card of a calculation received by link, with its note, above the body.
+for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the card of a shared calculation has no axe violation', async ({ page }) => {
+      await page.goto(SHARED_VAT_ADDRESS);
+      await expect(page.getByRole('region', { name: SHARED_CARD_NAME })).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the card').toEqual([]);
+    });
+  });
 }
 
 // The history with calculations, a pinned one and a selected row showing its actions: in the panel
