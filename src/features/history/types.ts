@@ -55,3 +55,11 @@ export interface StoredHistory {
   /** Entries, deletion marks included. */
   entries: HistoryEntry[];
 }
+
+/** A row of the history whose result « Réutiliser » puts back on the screen. */
+export interface ReusedEntry {
+  /** Identifier of the entry, which the Envol effect finds its row by. */
+  id: string;
+  /** Result of the entry, as the engine writes it. */
+  result: string;
+}

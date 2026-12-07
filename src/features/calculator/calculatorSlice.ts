@@ -14,6 +14,7 @@ import {
   toggleSign
 } from './engine';
 import { followKey } from './expression';
+import { reuseValue } from './reuse';
 import type { CalculatorState, Expression, ExpressionKey, Operator } from './types';
 
 /** State of the calculator slice: the engine, and the expression that follows its key presses. */
@@ -84,7 +85,21 @@ export const calculatorSlice = createSlice({
     pressToggleSign: state => pressKey({ state, key: { type: 'toggleSign' }, apply: toggleSign }),
     pressPercent: state => pressKey({ state, key: { type: 'percent' }, apply: applyPercent }),
     pressClearEntry: state => pressKey({ state, key: { type: 'clearEntry' }, apply: clearEntry }),
-    pressAllClear: state => pressKey({ state, key: { type: 'clearAll' }, apply: clearAll })
+    pressAllClear: state => pressKey({ state, key: { type: 'clearAll' }, apply: clearAll }),
+    /**
+     * Puts a result of the history back on the screen, as « Réutiliser » does: the calculation
+     * starts again from it, and the expression empties (M4). A value that is not a number changes
+     * nothing.
+     */
+    reuseResult: (state, action: PayloadAction<string>) => {
+      const engine = reuseValue({ state: state.engine, value: action.payload });
+
+      if (engine === state.engine) {
+        return state;
+      }
+
+      return { engine, expression: EMPTY_EXPRESSION };
+    }
   }
 });
 
@@ -96,7 +111,8 @@ export const {
   pressEquals,
   pressOperator,
   pressPercent,
-  pressToggleSign
+  pressToggleSign,
+  reuseResult
 } = calculatorSlice.actions;
 
 /**

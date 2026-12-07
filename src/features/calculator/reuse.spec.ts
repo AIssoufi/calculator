@@ -1,0 +1,61 @@
+import { INITIAL_STATE } from './constants';
+import { chooseOperator, evaluate, getDisplayValue, inputDigit } from './engine';
+import { reuseValue } from './reuse';
+
+describe('reuseValue', () => {
+  it('puts a number back on the screen, as a result the calculation starts from (M4)', () => {
+    const state = reuseValue({ value: '150' });
+
+    expect(state).toEqual({ ...INITIAL_STATE, entry: '150', result: 150, justEvaluated: true });
+    expect(getDisplayValue(state)).toBe('150');
+  });
+
+  it('drops the calculation in progress', () => {
+    const pending = chooseOperator({ state: inputDigit({ digit: '5' }), operator: '+' });
+
+    expect(reuseValue({ state: pending, value: '-7.25' })).toEqual({
+      ...INITIAL_STATE,
+      entry: '-7.25',
+      result: -7.25,
+      justEvaluated: true
+    });
+  });
+
+  it('continues from the number with an operator, and starts a new entry with a digit', () => {
+    const reused = reuseValue({ value: '150' });
+    const continued = evaluate(
+      inputDigit({ state: chooseOperator({ state: reused, operator: '*' }), digit: '2' })
+    );
+
+    expect(getDisplayValue(continued)).toBe('300');
+    expect(getDisplayValue(inputDigit({ state: reused, digit: '4' }))).toBe('4');
+  });
+
+  it('repeats no operation with =', () => {
+    const reused = reuseValue({ value: '150' });
+
+    expect(getDisplayValue(evaluate(reused))).toBe('150');
+  });
+
+  it('keeps a large result written with an exponent', () => {
+    expect(reuseValue({ value: '1.52415787502e+16' }).result).toBe(1.52415787502e16);
+  });
+
+  it('reuses zero and a negative zero as zero', () => {
+    expect(getDisplayValue(reuseValue({ value: '0' }))).toBe('0');
+    expect(reuseValue({ value: '-0' }).result).toBe(-0);
+  });
+
+  it.each(['', ' ', 'abc', '1,5', '1 250', 'NaN', 'Infinity', '--1', '1e400x', '1e+400'])(
+    'leaves the state as it is for %j, which is not a finite number',
+    value => {
+      const state = inputDigit({ digit: '7' });
+
+      expect(reuseValue({ state, value })).toBe(state);
+    }
+  );
+
+  it('starts from the initial state without parameters', () => {
+    expect(reuseValue()).toBe(INITIAL_STATE);
+  });
+});

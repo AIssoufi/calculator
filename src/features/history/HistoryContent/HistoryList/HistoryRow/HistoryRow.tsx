@@ -4,7 +4,7 @@ import { useAppDispatch } from '../../../../../app/hooks';
 import { Icon } from '../../../../../components/Icon';
 import { formatTerms } from '../../../../calculator/expression';
 import { formatFrenchNumber } from '../../../../calculator/format';
-import { copyHistoryResult } from '../../../actions';
+import { copyHistoryResult, reuseHistoryEntry } from '../../../actions';
 import { deleteHistoryEntry, pinHistoryEntry } from '../../../historySlice';
 import type { HistoryEntry } from '../../../types';
 import { formatTime } from '../../../utils/days';
@@ -15,6 +15,7 @@ import {
   NOTE_ICON_PATH,
   PIN_ICON_PATH,
   RESULT_PREFIX,
+  REUSE_ICON_PATH,
   ROW_ACTION_LABELS,
   TRASH_ICON_PATH
 } from './constants';
@@ -43,8 +44,8 @@ interface HistoryRowProps {
 /**
  * Renders a row of the history (`HistoryItem` guideline, mockup `HistRow`): the expression, the
  * time and the result, in a button that selects the row, then its note, then its actions, which
- * show on hover, on focus and while the row is selected (M5): « Copier », « Épingler » and, apart
- * on the right, « Supprimer ». Must be rendered inside a react-redux `<Provider>`, in a list.
+ * show on hover, on focus and while the row is selected (M5): « Réutiliser », « Copier »,
+ * « Épingler » and, apart on the right, « Supprimer ». Must be rendered inside a react-redux `<Provider>`, in a list.
  */
 export function HistoryRow({
   entry,
@@ -62,6 +63,10 @@ export function HistoryRow({
 
   const result = formatFrenchNumber(entry.result);
   const pinLabels = entry.pinned ? ROW_ACTION_LABELS.unpin : ROW_ACTION_LABELS.pin;
+
+  const reuse = () => {
+    dispatch(reuseHistoryEntry({ id: entry.id, result: entry.result }));
+  };
 
   const copy = () => {
     dispatch(copyHistoryResult(result));
@@ -101,6 +106,15 @@ export function HistoryRow({
         </div>
       )}
       <div className="e-hist-item__actions">
+        <button
+          type="button"
+          className="e-iconbtn e-iconbtn--ghost"
+          aria-label={ROW_ACTION_LABELS.reuse.name}
+          title={ROW_ACTION_LABELS.reuse.title}
+          onClick={reuse}
+        >
+          <Icon path={REUSE_ICON_PATH} />
+        </button>
         {canCopy && (
           <button
             type="button"

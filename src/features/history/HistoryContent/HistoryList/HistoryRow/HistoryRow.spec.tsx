@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 
 import { renderWithStore } from '../../../../../app/testUtils';
 import { createTestEntry } from '../../../testUtils';
@@ -92,6 +92,27 @@ describe('HistoryRow', () => {
       'title',
       'Copier'
     );
+  });
+
+  it('offers its actions in the order of HistRow: « Réutiliser » first, « Supprimer » last', () => {
+    const { container } = renderRow({ canCopy: true });
+    const actions = container.querySelector<HTMLElement>('.e-hist-item__actions');
+    if (!actions) throw new Error('the actions are rendered');
+
+    expect(
+      within(actions)
+        .getAllByRole('button')
+        .map(button => button.title)
+    ).toEqual(['Réutiliser', 'Copier', 'Épingler', 'Supprimer']);
+  });
+
+  it('puts the result back on the screen, with an empty expression (M4)', async () => {
+    const { user, store } = renderRow({ entry: createTestEntry({ result: '-7.25' }) });
+
+    await user.click(screen.getByRole('button', { name: 'Réutiliser le résultat' }));
+
+    expect(store.getState().calculator.engine).toMatchObject({ entry: '-7.25', result: -7.25 });
+    expect(store.getState().calculator.expression.terms).toEqual([]);
   });
 
   it('copies the result as the row shows it', async () => {

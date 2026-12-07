@@ -292,6 +292,30 @@ test.describe('on a desktop', () => {
     await expect(panel.getByRole('button', { name: 'Désépingler' })).toBeFocused();
   });
 
+  test('reuses a result, which the next calculation continues (M4)', async ({ page }) => {
+    const result = await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+    const expression = page
+      .getByRole('region', { name: CALCULATOR_NAME })
+      .locator('.e-screen__expr');
+
+    await page.keyboard.type('12+3=');
+    await page.keyboard.type('2*4=');
+    await panel
+      .getByRole('listitem')
+      .filter({ hasText: '= 15' })
+      .getByRole('button', { expanded: false })
+      .click();
+    await panel.getByRole('button', { name: 'Réutiliser le résultat' }).click();
+
+    await expect(result).toHaveText('15');
+    await expect(expression).toHaveText('');
+
+    await page.keyboard.type('*2=');
+
+    await expect(result).toHaveText('30');
+  });
+
   test('lets the pointer press a row lower down after a deletion (J82)', async ({ page }) => {
     await openCalculator(page);
     const panel = page.getByRole('complementary', { name: 'Historique' });
@@ -394,6 +418,28 @@ test.describe('on a phone', () => {
 
     await expect(sheet).toHaveCount(0);
     await expect(page.getByText('Calcul supprimé')).toHaveCount(0);
+  });
+
+  test('closes the sheet once a result is reused, so that the screen shows it', async ({
+    page
+  }) => {
+    const result = await openCalculator(page);
+    const historyButton = page.getByRole('button', { name: 'Historique' });
+    const sheet = page.getByRole('dialog', { name: 'Historique' });
+
+    await page.keyboard.type('12+3=');
+    await page.keyboard.type('2*4=');
+    await historyButton.click();
+    await sheet
+      .getByRole('listitem')
+      .filter({ hasText: '= 15' })
+      .getByRole('button', { expanded: false })
+      .click();
+    await sheet.getByRole('button', { name: 'Réutiliser le résultat' }).click();
+
+    await expect(sheet).toHaveCount(0);
+    await expect(result).toHaveText('15');
+    await expect(historyButton).toBeFocused();
   });
 
   test('closes the sheet with « Fermer » or a drag downwards', async ({ page }) => {

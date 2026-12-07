@@ -1,7 +1,14 @@
 import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 
+import calculatorReducer, {
+  pressDigit,
+  pressOperator,
+  selectDisplayValue,
+  selectExpression
+} from '../calculator/calculatorSlice';
+import { EMPTY_EXPRESSION } from '../calculator/constants';
 import toastReducer from '../toast/toastSlice';
-import { copyHistoryResult } from './actions';
+import { copyHistoryResult, reuseHistoryEntry } from './actions';
 import { HISTORY_PANEL_STORAGE_KEY } from './constants';
 import historyReducer, {
   clearHistory,
@@ -40,7 +47,12 @@ const setup = ({ storage = createMemoryStorage(), clipboard = null }: SetupParam
   });
   const entries = createTestEntries(2);
   const store = configureStore({
-    reducer: { history: historyReducer, historyView: historyViewReducer, toast: toastReducer },
+    reducer: {
+      calculator: calculatorReducer,
+      history: historyReducer,
+      historyView: historyViewReducer,
+      toast: toastReducer
+    },
     preloadedState: { history: createHistoryState(entries) },
     middleware: getDefault => getDefault().prepend(listenerMiddleware.middleware)
   });
@@ -153,6 +165,36 @@ describe('addHistoryUiListeners', () => {
 
     expect(store.getState().historyView.isSheetOpen).toBe(false);
     expect(store.getState().toast.shown).toBeNull();
+  });
+
+  it('puts a reused result back on the screen, with an empty expression (M4)', () => {
+    const { store, entries } = setup();
+
+    store.dispatch(pressDigit('5'));
+    store.dispatch(pressOperator('+'));
+    store.dispatch(reuseHistoryEntry({ id: entries[0].id, result: '-7.25' }));
+
+    expect(selectDisplayValue(store.getState())).toBe('-7.25');
+    expect(selectExpression(store.getState())).toEqual(EMPTY_EXPRESSION);
+  });
+
+  it('closes the sheet once a result is reused, so that the screen shows', () => {
+    const { store, entries } = setup();
+
+    store.dispatch(openHistorySheet());
+    store.dispatch(reuseHistoryEntry({ id: entries[0].id, result: '150' }));
+
+    expect(store.getState().historyView.isSheetOpen).toBe(false);
+    expect(store.getState().historyView.isPanelOpen).toBe(true);
+  });
+
+  it('leaves the screen as it is for a result that is not a number', () => {
+    const { store, entries } = setup();
+
+    store.dispatch(pressDigit('7'));
+    store.dispatch(reuseHistoryEntry({ id: entries[0].id, result: '' }));
+
+    expect(selectDisplayValue(store.getState())).toBe('7');
   });
 
   it('shows no toast once the listeners are removed', () => {
