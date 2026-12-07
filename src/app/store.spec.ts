@@ -10,7 +10,9 @@ import { clearEffectsRuntime, setEffectsRuntime } from '../features/effects/runt
 import { createFakeRuntime } from '../features/effects/testUtils';
 import { HISTORY_STORAGE_KEY } from '../features/history/constants';
 import { historySlice } from '../features/history/historySlice';
+import { historyViewSlice } from '../features/history/viewSlice';
 import { createMemoryStorage, createTestEntry } from '../features/history/testUtils';
+import { toastSlice } from '../features/toast/toastSlice';
 import { setupStore } from './store';
 
 describe('setupStore', () => {
@@ -18,7 +20,9 @@ describe('setupStore', () => {
     expect(setupStore().getState()).toEqual({
       calculator: calculatorSlice.getInitialState(),
       effects: effectsSlice.getInitialState(),
-      history: historySlice.getInitialState()
+      history: historySlice.getInitialState(),
+      historyView: historyViewSlice.getInitialState(),
+      toast: toastSlice.getInitialState()
     });
   });
 

@@ -7,7 +7,26 @@ import historyReducer, { createHistoryState } from '../features/history/historyS
 import { addHistoryListeners, type HistoryListenerState } from '../features/history/listeners';
 import { followOtherTabs } from '../features/history/otherTabs';
 import type { HistoryStorage } from '../features/history/types';
-import { getLocalStorage, readHistory } from '../features/history/utils/storage';
+import {
+  addHistoryUiListeners,
+  type HistoryClipboard,
+  type HistoryUiListenerState
+} from '../features/history/uiListeners';
+import { getLocalStorage, readHistory, readPanelOpen } from '../features/history/utils/storage';
+import historyViewReducer, { createHistoryViewState } from '../features/history/viewSlice';
+import { addToastListeners, type ToastListenerState } from '../features/toast/listeners';
+import toastReducer from '../features/toast/toastSlice';
+import { getToastDuration } from '../features/toast/utils';
+
+/**
+ * Reads a CSS variable of the root of the document, as `tokens.css` of the design system defines
+ * it.
+ *
+ * @param name - Name of the variable, with its leading `--`.
+ * @returns Its value, or `''` when the page does not define it.
+ */
+const readDocumentProperty = (name: string): string =>
+  getComputedStyle(document.documentElement).getPropertyValue(name);
 
 /** Parameters of {@link setupStore}. */
 interface SetupStoreParams {
@@ -16,32 +35,55 @@ interface SetupStoreParams {
    * stays in memory, as in the tests. @default null
    */
   storage?: HistoryStorage | null;
+  /**
+   * Clipboard the results of the history are copied to; without one, a copy shows « Copie
+   * impossible ». @default null
+   */
+  clipboard?: HistoryClipboard | null;
+  /**
+   * Gives the value of a CSS variable of the design system, by its name with its leading `--`, from
+   * which the toasts read how long they stay. @default the computed style of the document
+   */
+  readProperty?: (name: string) => string;
 }
 
 /**
- * Creates a store holding the calculator, the setting of the effects and the history, with its own
- * listener middleware, which plays the effects of each key action, records each calculation and
- * writes the history to the storage (decision 0019). The app uses the single `store` below; each
+ * Creates a store holding the calculator, the setting of the effects, the history, where it shows
+ * and the toast, with its own listener middleware, which plays the effects of each key action,
+ * records each calculation, writes the history to the storage, shows and hides the toasts and
+ * copies the results (decision 0019). The app uses the single `store` below; each
  * test creates its own, so no state leaks between tests.
  *
  * @returns A new store, typed with the state and the actions of its slices.
  */
-export const setupStore = ({ storage = null }: SetupStoreParams = {}) => {
+export const setupStore = ({
+  storage = null,
+  clipboard = null,
+  readProperty = readDocumentProperty
+}: SetupStoreParams = {}) => {
   const listenerMiddleware = createListenerMiddleware<
-    EffectsListenerState & HistoryListenerState
+    EffectsListenerState & HistoryListenerState & HistoryUiListenerState & ToastListenerState
   >();
 
   addEffectsListeners(listenerMiddleware.startListening);
   addHistoryListeners({ startListening: listenerMiddleware.startListening, storage });
+  addHistoryUiListeners({ startListening: listenerMiddleware.startListening, storage, clipboard });
+  addToastListeners({
+    startListening: listenerMiddleware.startListening,
+    readDuration: toast => getToastDuration({ toast, readProperty })
+  });
 
   return configureStore({
     reducer: {
       calculator: calculatorReducer,
       effects: effectsReducer,
-      history: historyReducer
+      history: historyReducer,
+      historyView: historyViewReducer,
+      toast: toastReducer
     },
     preloadedState: {
-      history: createHistoryState(readHistory({ storage, now: Date.now() }))
+      history: createHistoryState(readHistory({ storage, now: Date.now() })),
+      historyView: createHistoryViewState({ isPanelOpen: readPanelOpen(storage) })
     },
     middleware: getDefaultMiddleware =>
       getDefaultMiddleware().prepend(listenerMiddleware.middleware)
@@ -52,7 +94,10 @@ export const setupStore = ({ storage = null }: SetupStoreParams = {}) => {
 const browserStorage = getLocalStorage();
 
 /** Store of the app, which `index.tsx` provides to the components, with the local storage. */
-export const store = setupStore({ storage: browserStorage });
+export const store = setupStore({
+  storage: browserStorage,
+  clipboard: navigator.clipboard ?? null
+});
 
 if (browserStorage) {
   followOtherTabs({ target: window, storage: browserStorage, dispatch: store.dispatch });

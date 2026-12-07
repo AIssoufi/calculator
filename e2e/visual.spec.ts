@@ -93,13 +93,13 @@ interface Capture {
 
 const CAPTURES: readonly Capture[] = [
   {
-    // The history panel (T4) pushes the body to the left: its height and its look are compared.
+    // The history panel, open by default, sets the body on its left, as on the capture (T4).
     name: 'Main',
     viewport: { width: 1440, height: 900 },
     typedKeys: '',
     comparedPart: 'body',
     comparedBox: { x: 302, y: 132, width: 424, height: 636 },
-    checkedEdges: ['y', 'bottom'],
+    checkedEdges: ['x', 'y', 'right', 'bottom'],
     logoDotCenter: { x: 52.5, y: 45.5 },
     githubLogoCenterY: 853.5
   },

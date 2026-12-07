@@ -1,0 +1,88 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import type { HistoryEntry } from '../../types';
+import { groupEntries } from '../../utils/days';
+import { useCurrentTime } from './hooks/useCurrentTime';
+import { EMPTY_HISTORY_TEXT, NO_MATCH_TEXT } from './constants';
+import { HistoryRow } from './HistoryRow';
+import { canCopyText } from './utils';
+import './HistoryList.css';
+
+/** Props of {@link HistoryList}. */
+interface HistoryListProps {
+  /** Calculations to list, those the search finds, newest first. @default [] */
+  entries?: readonly HistoryEntry[];
+  /** Text searched, which the text of an empty search quotes. @default '' */
+  query?: string;
+  /** Whether the history holds a calculation, found by the search or not. @default false */
+  hasHistory?: boolean;
+}
+
+/** Selector of the button « Épingler » of a row, which keeps the focus once the row moves. */
+const PIN_BUTTON_SELECTOR = '.history-row__pin';
+
+/**
+ * Renders the list of the history, which scrolls: « Épinglés » first, then a group per day, each
+ * under its heading, or the text of an empty history or of a search that finds nothing. A single
+ * row is selected at a time; a row pinned or unpinned moves to its group and keeps the focus. Must
+ * be rendered inside a react-redux `<Provider>`, in the history.
+ */
+export function HistoryList({ entries = [], query = '', hasHistory = false }: HistoryListProps) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const pinnedIdRef = useRef<string | null>(null);
+  const now = useCurrentTime();
+  const groups = useMemo(() => groupEntries({ entries, now }), [entries, now]);
+  const canCopy = canCopyText(globalThis.navigator?.clipboard);
+
+  useEffect(() => {
+    const pinnedId = pinnedIdRef.current;
+
+    if (!pinnedId) {
+      return;
+    }
+
+    pinnedIdRef.current = null;
+    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-entry-id]') ?? [])];
+    const pinnedRow = rows.find(row => row.dataset.entryId === pinnedId);
+
+    pinnedRow?.querySelector<HTMLElement>(PIN_BUTTON_SELECTOR)?.focus();
+  });
+
+  const select = (id: string) => {
+    setSelectedId(currentId => (currentId === id ? null : id));
+  };
+
+  const keepPinFocus = (id: string) => {
+    pinnedIdRef.current = id;
+  };
+
+  return (
+    <div ref={listRef} className="history__list">
+      {groups.map(group => (
+        <div key={group.id} className="history__group">
+          <h3 className="e-caption">{group.label}</h3>
+          <ul className="history__rows">
+            {group.entries.map(entry => (
+              <HistoryRow
+                key={entry.id}
+                entry={entry}
+                isSelected={entry.id === selectedId}
+                canCopy={canCopy}
+                onSelect={select}
+                onPin={keepPinFocus}
+              />
+            ))}
+          </ul>
+        </div>
+      ))}
+      {groups.length === 0 && (
+        <p className="history__empty">
+          {hasHistory
+            ? `${NO_MATCH_TEXT.before}${query}${NO_MATCH_TEXT.after}`
+            : EMPTY_HISTORY_TEXT}
+        </p>
+      )}
+    </div>
+  );
+}

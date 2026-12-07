@@ -1,5 +1,6 @@
 import {
   DELETION_MARK_LIFETIME_MS,
+  HISTORY_PANEL_STORAGE_KEY,
   HISTORY_STORAGE_KEY,
   HISTORY_STORAGE_VERSION,
   MAX_HISTORY_ENTRIES,
@@ -13,8 +14,10 @@ import {
   parseHistory,
   readHistory,
   readHistoryText,
+  readPanelOpen,
   toHistoryEntry,
-  writeHistory
+  writeHistory,
+  writePanelOpen
 } from './storage';
 import { createDeletionMark } from './entries';
 
@@ -264,5 +267,47 @@ describe('getLocalStorage', () => {
     };
 
     expect(getLocalStorage(scope)).toBeNull();
+  });
+});
+
+describe('readPanelOpen', () => {
+  it('opens the panel unless the user closed it (J14)', () => {
+    expect(readPanelOpen(createMemoryStorage())).toBe(true);
+    expect(readPanelOpen(createMemoryStorage({ [HISTORY_PANEL_STORAGE_KEY]: 'open' }))).toBe(true);
+    expect(readPanelOpen(createMemoryStorage({ [HISTORY_PANEL_STORAGE_KEY]: 'closed' }))).toBe(
+      false
+    );
+  });
+
+  it('opens the panel for an unknown value, without storage or when the storage refuses', () => {
+    const refusing = createMemoryStorage();
+    refusing.getItem = () => {
+      throw new DOMException('The storage is disabled.', 'SecurityError');
+    };
+
+    expect(readPanelOpen(createMemoryStorage({ [HISTORY_PANEL_STORAGE_KEY]: 'shut' }))).toBe(true);
+    expect(readPanelOpen(null)).toBe(true);
+    expect(readPanelOpen(refusing)).toBe(true);
+  });
+});
+
+describe('writePanelOpen', () => {
+  it('keeps whether the panel is open', () => {
+    const storage = createMemoryStorage();
+
+    expect(writePanelOpen({ storage, isOpen: false })).toBe(true);
+    expect(storage.items.get(HISTORY_PANEL_STORAGE_KEY)).toBe('closed');
+    expect(writePanelOpen({ storage, isOpen: true })).toBe(true);
+    expect(storage.items.get(HISTORY_PANEL_STORAGE_KEY)).toBe('open');
+  });
+
+  it('writes nothing without storage or when the storage is full, without failing', () => {
+    const full = createMemoryStorage();
+    full.setItem = () => {
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    };
+
+    expect(writePanelOpen({ storage: null, isOpen: false })).toBe(false);
+    expect(writePanelOpen({ storage: full, isOpen: false })).toBe(false);
   });
 });

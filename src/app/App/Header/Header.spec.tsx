@@ -1,16 +1,26 @@
 import { render, screen } from '@testing-library/react';
+import { Provider } from 'react-redux';
 
+import { setupStore } from '../../store';
 import { Header } from './Header';
+
+/** Renders the header with a store of its own. */
+const renderHeader = () =>
+  render(
+    <Provider store={setupStore()}>
+      <Header />
+    </Provider>
+  );
 
 describe('Header', () => {
   it('is the banner of the page', () => {
-    render(<Header />);
+    renderHeader();
 
     expect(screen.getByRole('banner')).toBeInTheDocument();
   });
 
   it('shows the heading of the page, Calculatrice, as the label of the logo', () => {
-    render(<Header />);
+    renderHeader();
     const heading = screen.getByRole('heading', { level: 1, name: 'Calculatrice' });
 
     expect(screen.getByRole('banner')).toContainElement(heading);
@@ -18,15 +28,19 @@ describe('Header', () => {
   });
 
   it('hides the dot of the logo from screen readers', () => {
-    const { container } = render(<Header />);
+    const { container } = renderHeader();
 
     expect(container.querySelector('.header__dot')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('holds no button nor link of a feature not delivered yet', () => {
-    render(<Header />);
+  it('holds the button of the history in its tools, and no feature not delivered yet', () => {
+    renderHeader();
+    const tools = screen.getByRole('navigation', { name: 'Outils' });
 
-    expect(screen.queryAllByRole('button')).toEqual([]);
+    expect(screen.getAllByRole('button')).toEqual([
+      screen.getByRole('button', { name: 'Historique' })
+    ]);
+    expect(tools).toContainElement(screen.getByRole('button', { name: 'Historique' }));
     expect(screen.queryAllByRole('link')).toEqual([]);
   });
 });

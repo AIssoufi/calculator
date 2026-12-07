@@ -1,0 +1,49 @@
+/* The panel of the Main mockup, on the tokens: panel-width wide, as high as panel-height or as the
+   row of the page when the window is lower (journal J73), beside the body, space-8 apart, above
+   the ghost digit. Its size never stretches the row of the page, which the body and the window
+   set. */
+.history-panel {
+  position: relative;
+  z-index: var(--z-content);
+  box-sizing: border-box;
+  width: var(--panel-width);
+  height: 100%;
+  max-height: var(--panel-height);
+  contain: size;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6);
+  background: var(--bg-100);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* The page sets the body and the panel side by side, centered together, only where the panel
+   shows: wider than bp-wide and higher than bp-short. */
+@media (width > 960px) and (height > 500px) {
+  .app:has(> .history-panel) {
+    grid-template-columns: 1fr auto auto 1fr;
+    column-gap: var(--space-8);
+  }
+
+  .app:has(> .history-panel) > .header,
+  .app:has(> .history-panel) > .footer {
+    grid-column: 1 / -1;
+  }
+
+  .app:has(> .history-panel) > .calculator {
+    grid-column: 2;
+  }
+
+  .app > .history-panel {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}
+
+@media (forced-colors: active) {
+  .history-panel {
+    outline: 1px solid CanvasText;
+  }
+}

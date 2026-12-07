@@ -1,6 +1,12 @@
 import { ENGINE_NUMBER_PATTERN } from '../../calculator/constants';
 import { isOperator } from '../../calculator/utils';
-import { HISTORY_STORAGE_KEY, HISTORY_STORAGE_VERSION } from '../constants';
+import {
+  CLOSED_PANEL_VALUE,
+  HISTORY_PANEL_STORAGE_KEY,
+  HISTORY_STORAGE_KEY,
+  HISTORY_STORAGE_VERSION,
+  OPEN_PANEL_VALUE
+} from '../constants';
 import type { HistoryEntry, HistoryStorage, HistoryTerm, StoredHistory } from '../types';
 import {
   capEntries,
@@ -237,5 +243,43 @@ export const getLocalStorage = (
     return scope.localStorage ?? null;
   } catch {
     return null;
+  }
+};
+
+/**
+ * Reads whether the panel of the desktop is open: open unless the user closed it (J14). A storage
+ * that is missing or refused gives an open panel.
+ *
+ * @param storage - Storage to read, or `null` when the browser gives none.
+ * @returns Whether the panel opens with the page.
+ */
+export const readPanelOpen = (storage: HistoryStorage | null): boolean => {
+  try {
+    return storage?.getItem(HISTORY_PANEL_STORAGE_KEY) !== CLOSED_PANEL_VALUE;
+  } catch {
+    return true;
+  }
+};
+
+/** Parameters of {@link writePanelOpen}. */
+interface WritePanelOpenParams {
+  /** Storage to write, or `null` when the browser gives none. */
+  storage: HistoryStorage | null;
+  /** Whether the panel is open. */
+  isOpen: boolean;
+}
+
+/**
+ * Keeps whether the panel of the desktop is open, for the next visit (J14). A storage that is
+ * missing, full or refused keeps the choice for the visit only.
+ *
+ * @returns Whether the choice was written.
+ */
+export const writePanelOpen = ({ storage, isOpen }: WritePanelOpenParams): boolean => {
+  try {
+    storage?.setItem(HISTORY_PANEL_STORAGE_KEY, isOpen ? OPEN_PANEL_VALUE : CLOSED_PANEL_VALUE);
+    return storage !== null;
+  } catch {
+    return false;
   }
 };

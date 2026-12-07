@@ -1,0 +1,52 @@
+/* The toast of the page, centered at the bottom of the screen, above the calculator (fiche Toast),
+   in the place of the Main mockup. While a sheet is open, the toast of the page hides: the sheet
+   shows its own, above it (fiche Sheet), since nothing of the page can cover an open dialog. */
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-8);
+  z-index: var(--z-toast);
+  transform: translateX(-50%);
+}
+
+body:has(dialog[open]) .toast-region--page {
+  display: none;
+}
+
+/* The toast, copied from docs/design/refonte-neon/design-system/components.css with its names and
+   values (journal J3), on one line, as the fiche asks. */
+.e-toast {
+  position: relative;
+  z-index: var(--z-toast);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-100);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    0 var(--space-3) var(--space-8) var(--shadow-ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-label);
+  white-space: nowrap;
+}
+
+.e-toast svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--neon-lime);
+  stroke-width: 2;
+}
+
+.e-toast--error svg {
+  color: var(--neon-red);
+}
+
+/* « Annuler », a chip of pill-height, as in the Main mockup. */
+.toast__undo {
+  min-height: var(--pill-height);
+  margin-left: var(--space-1);
+}

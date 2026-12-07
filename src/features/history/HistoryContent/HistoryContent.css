@@ -1,0 +1,57 @@
+/* The history, in the panel or in the sheet (Main and MobileHistory mockups): its heading and its
+   tools, the search, the list that takes the remaining height, and the reminder at the bottom. */
+.history {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.history__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.history__title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-title);
+  color: var(--ink);
+}
+
+.history__count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono-sm);
+  line-height: var(--lh-mono-sm);
+  font-weight: var(--fw-mono-sm);
+  color: var(--ink-faint);
+}
+
+.history__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.history__search {
+  display: block;
+}
+
+/* The reminder, in the size of mono-sm, in the font of the page, as in the mockups (J72). */
+.history__footer {
+  margin: 0;
+  font-size: var(--fs-mono-sm);
+  line-height: var(--lh-mono-sm);
+  color: var(--ink-faint);
+}
+
+/* In the sheet, a list shorter than the sheet leaves the reminder at the bottom, as in the
+   MobileHistory mockup. */
+.history__list + .history__footer {
+  margin-top: auto;
+}

@@ -1,0 +1,69 @@
+import { screen } from '@testing-library/react';
+import { act } from 'react';
+
+import { renderWithStore } from '../../../app/testUtils';
+import { deleteHistoryEntry } from '../../history/historySlice';
+import { createTestEntry } from '../../history/testUtils';
+import { showToast } from '../toastSlice';
+import { Toast } from './Toast';
+
+describe('Toast', () => {
+  it('shows nothing, in a polite live region, until a toast comes', () => {
+    const { container } = renderWithStore({ ui: <Toast /> });
+    const region = container.querySelector('.toast-region');
+
+    expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(region).toBeEmptyDOMElement();
+  });
+
+  it('shows the text of a toast of success with its check icon', () => {
+    const { store, container } = renderWithStore({ ui: <Toast /> });
+
+    act(() => {
+      store.dispatch(showToast({ message: 'Copié' }));
+    });
+
+    expect(screen.getByText('Copié')).toHaveClass('e-toast');
+    expect(container.querySelector('.e-toast--error')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('shows a failure in the tone of an error', () => {
+    const { store } = renderWithStore({ ui: <Toast /> });
+
+    act(() => {
+      store.dispatch(showToast({ message: 'Copie impossible', tone: 'error' }));
+    });
+
+    expect(screen.getByText('Copie impossible')).toHaveClass('e-toast', 'e-toast--error');
+  });
+
+  it('dispatches the action of « Annuler », then hides the toast', async () => {
+    const entry = createTestEntry();
+    const { store, user } = renderWithStore({ ui: <Toast />, entries: [entry] });
+
+    act(() => {
+      store.dispatch(deleteHistoryEntry(entry.id));
+    });
+    await user.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(store.getState().history.entries).toEqual([entry]);
+    expect(store.getState().toast.shown).toBeNull();
+    expect(screen.queryByText('Calcul supprimé')).toBeNull();
+  });
+
+  it('marks the toast of the page, which an open sheet hides, apart from that of the sheet', () => {
+    const { container } = renderWithStore({
+      ui: (
+        <>
+          <Toast />
+          <Toast inSheet />
+        </>
+      )
+    });
+    const [pageRegion, sheetRegion] = container.querySelectorAll('.toast-region');
+
+    expect(pageRegion).toHaveClass('toast-region--page');
+    expect(sheetRegion).not.toHaveClass('toast-region--page');
+  });
+});

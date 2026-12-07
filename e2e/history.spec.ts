@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CALCULATOR_NAME } from './constants';
+import { CALCULATOR_NAME, LAPTOP_VIEWPORT, VIEWPORTS } from './constants';
 
 /** Key of the local storage under which the app keeps the history (`HISTORY_STORAGE_KEY`). */
 const HISTORY_STORAGE_KEY = 'calculator.history';
@@ -117,4 +117,146 @@ test('computes as usual when the browser refuses the storage', async ({ page }) 
 
   await expect(result).toHaveText('42');
   expect(errors).toEqual([]);
+});
+
+/** The phone of `VIEWPORTS`, where the history is a sheet. */
+const PHONE_VIEWPORT = VIEWPORTS[0];
+
+/** How far a drag moves the sheet down, more than a quarter of its height (journal J71). */
+const CLOSING_DRAG_PX = 300;
+
+/** Steps of the drag, so that the sheet follows the pointer as under a finger. */
+const DRAG_STEPS = 10;
+
+test.describe('on a desktop', () => {
+  test.use({ viewport: LAPTOP_VIEWPORT });
+
+  test('shows each calculation in the panel, which stays closed once closed', async ({ page }) => {
+    await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+    const historyButton = page.getByRole('button', { name: 'Historique' });
+
+    await page.keyboard.type('12+3=');
+
+    await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Historique 1');
+    await expect(panel.getByRole('listitem')).toContainText('= 15');
+    await expect(historyButton).toHaveAttribute('aria-pressed', 'true');
+
+    await historyButton.click();
+
+    await expect(panel).toHaveCount(0);
+
+    await page.reload();
+    await openCalculator(page);
+
+    await expect(panel).toHaveCount(0);
+    await expect(historyButton).toHaveAttribute('aria-pressed', 'false');
+
+    await historyButton.click();
+
+    await expect(panel.getByRole('listitem')).toContainText('= 15');
+  });
+
+  test('deletes a calculation, which « Annuler » puts back', async ({ page }) => {
+    await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+
+    await page.keyboard.type('12+3=');
+    await panel.getByRole('button', { expanded: false }).click();
+    await panel.getByRole('button', { name: 'Supprimer le calcul' }).click();
+
+    await expect(panel.getByText("Aucun calcul pour l'instant")).toBeVisible();
+    await expect(page.getByText('Calcul supprimé')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Annuler' }).click();
+
+    await expect(panel.getByRole('listitem')).toContainText('= 15');
+    await expect(page.getByText('Calcul supprimé')).toHaveCount(0);
+  });
+
+  test('copies the result of a calculation, and says so', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+
+    await page.keyboard.type('1250*2=');
+    await panel.getByRole('button', { expanded: false }).click();
+    await panel.getByRole('button', { name: 'Copier le résultat' }).click();
+
+    await expect(page.getByText('Copié')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('2\u202F500');
+  });
+
+  test('types nothing in the calculator from the search field (R9)', async ({ page }) => {
+    const result = await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+
+    await page.keyboard.type('12+3=');
+    await page.keyboard.type('48*3+12=');
+    await panel.getByRole('searchbox').click();
+    await page.keyboard.type('48');
+    await page.keyboard.press('Enter');
+
+    await expect(result).toHaveText('156');
+    await expect(panel.getByRole('listitem')).toHaveCount(1);
+    await expect(panel.getByRole('listitem')).toContainText('= 156');
+  });
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: PHONE_VIEWPORT });
+
+  test('opens the history in a sheet, which Escape closes, giving the focus back', async ({
+    page
+  }) => {
+    const result = await openCalculator(page);
+    const historyButton = page.getByRole('button', { name: 'Historique' });
+    const sheet = page.getByRole('dialog', { name: 'Historique' });
+
+    await page.keyboard.type('12+3=');
+
+    await expect(page.getByRole('complementary')).toHaveCount(0);
+
+    await historyButton.click();
+
+    await expect(sheet.getByRole('listitem')).toContainText('= 15');
+
+    await page.keyboard.press('7');
+
+    await expect(result).toHaveText('15');
+
+    await page.keyboard.press('Escape');
+
+    await expect(sheet).toHaveCount(0);
+    await expect(historyButton).toBeFocused();
+  });
+
+  test('closes the sheet with « Fermer » or a drag downwards', async ({ page }) => {
+    await openCalculator(page);
+    const historyButton = page.getByRole('button', { name: 'Historique' });
+    const sheet = page.getByRole('dialog', { name: 'Historique' });
+
+    await historyButton.click();
+    await sheet.getByRole('button', { name: 'Fermer' }).click();
+
+    await expect(sheet).toHaveCount(0);
+    await expect(historyButton).toBeFocused();
+
+    await historyButton.click();
+    // The handle is measured once the sheet has risen, so that the press falls on it.
+    await sheet.evaluate(element =>
+      Promise.all(element.getAnimations().map(animation => animation.finished))
+    );
+    const handle = await sheet.locator('.e-sheet__handle').boundingBox();
+    if (!handle) throw new Error('the handle is shown');
+    const x = handle.x + handle.width / 2;
+    const y = handle.y + handle.height / 2;
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + CLOSING_DRAG_PX, { steps: DRAG_STEPS });
+    await page.mouse.up();
+
+    await expect(sheet).toHaveCount(0);
+  });
 });

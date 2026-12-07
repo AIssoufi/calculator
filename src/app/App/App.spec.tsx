@@ -97,8 +97,12 @@ describe('App', () => {
     expect(getKey(label).textContent).toBe(label);
   });
 
-  it('reaches every key with Tab, in reading order, then the link of the footer', async () => {
+  it('reaches the history button, then each key in order, then the footer link', async () => {
     const { user } = renderApp();
+
+    await user.tab();
+
+    expect(screen.getByRole('button', { name: 'Historique' })).toHaveFocus();
 
     for (const label of KEY_LABELS) {
       await user.tab();
@@ -217,6 +221,7 @@ describe('App', () => {
     const { user } = renderApp();
 
     await user.keyboard('5');
+    await user.tab();
     await user.tab();
     await user.tab();
     await user.keyboard('{Enter}');

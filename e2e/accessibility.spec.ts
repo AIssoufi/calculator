@@ -39,3 +39,39 @@ for (const { name, route, readyRole, viewports } of PAGES) {
     });
   }
 }
+
+// The history with calculations, a pinned one and a selected row showing its actions: in the panel
+// beside the body where the window is wide and high enough, in the sheet elsewhere.
+for (const viewport of VIEWPORTS) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the history has no axe violation', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByRole('status').first()).toBeVisible();
+      await page.keyboard.type('12+3=');
+      await page.keyboard.type('48*3+12=');
+
+      const historyButton = page.getByRole('button', { name: 'Historique' });
+      const opensSheet = (await historyButton.getAttribute('aria-pressed')) === 'false';
+      if (opensSheet) {
+        await historyButton.click();
+      }
+      const history = opensSheet
+        ? page.getByRole('dialog', { name: 'Historique' })
+        : page.getByRole('complementary', { name: 'Historique' });
+      await history.getByRole('button', { expanded: false }).first().click();
+      await history.getByRole('button', { name: 'Épingler' }).click();
+      await expect(history.getByRole('heading', { level: 3 }).first()).toHaveText('Épinglés');
+
+      const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+      // Each rule with its impact and the selectors of the elements that break it.
+      const violationSummaries = violations.map(
+        ({ id, impact, nodes }) =>
+          `${id} (${impact ?? 'unknown impact'}): ${nodes.map(node => node.target.join(' ')).join(', ')}`
+      );
+
+      expect(violationSummaries, 'the axe violations of the history').toEqual([]);
+    });
+  });
+}
