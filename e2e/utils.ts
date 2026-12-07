@@ -1,5 +1,12 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { BP_COMPACT, BP_TALL, BP_TALL_PHONE } from './constants';
+import {
+  BP_COMPACT,
+  BP_TALL,
+  BP_TALL_PHONE,
+  HISTORY_STORAGE_KEY,
+  SHARE_DIALOG_NAME,
+  VAT_ENTRY
+} from './constants';
 
 /** A point of the page, in CSS pixels from its top-left corner. */
 export interface Point {
@@ -93,4 +100,65 @@ export const holdsChip = ({ width, height }: { width: number; height: number }):
   const isTightenedWindow = width > BP_COMPACT && height < BP_TALL;
 
   return !isTooLow && !isTightenedWindow;
+};
+
+/** Puts the calculation of the Share mockup in the history, before the page loads, once. */
+export const seedHistory = async (page: Page) => {
+  await page.addInitScript(
+    ({ key, entry }) => {
+      if (window.localStorage.getItem(key) === null) {
+        window.localStorage.setItem(key, JSON.stringify({ version: 1, entries: [entry] }));
+      }
+    },
+    { key: HISTORY_STORAGE_KEY, entry: VAT_ENTRY }
+  );
+};
+
+/** Gives the browser a share menu that records what it receives, as a phone has. */
+export const stubSystemShare = async (page: Page) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (data: ShareData) => {
+        (window as unknown as { sharedData: ShareData[] }).sharedData ??= [];
+        (window as unknown as { sharedData: ShareData[] }).sharedData.push(data);
+      }
+    });
+  });
+};
+
+/**
+ * Opens the page with the calculation of the Share mockup in its history, then the row actions of
+ * that calculation: in the panel of a desktop, or in the sheet that « Historique » opens.
+ */
+export const openRowActions = async (page: Page) => {
+  await seedHistory(page);
+  await page.goto('/');
+
+  const historyButton = page.getByRole('button', { name: 'Historique' });
+
+  await expect(historyButton).toBeVisible();
+
+  // The panel of a desktop is open from the start, and its button pressed; elsewhere, it opens
+  // the sheet.
+  if ((await historyButton.getAttribute('aria-pressed')) !== 'true') {
+    await historyButton.click();
+  }
+
+  await page.locator('.history-row__summary').first().click();
+
+  return page.getByRole('button', { name: 'Partager le calcul' });
+};
+
+/** Opens the Share dialog from the row of the calculation of the Share mockup. */
+export const openShareDialog = async (page: Page) => {
+  const shareButton = await openRowActions(page);
+
+  await shareButton.click();
+
+  const dialog = page.getByRole('dialog', { name: SHARE_DIALOG_NAME });
+
+  await expect(dialog).toBeVisible();
+
+  return { dialog, shareButton };
 };

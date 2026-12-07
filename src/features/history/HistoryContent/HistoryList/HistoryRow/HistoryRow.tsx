@@ -10,6 +10,8 @@ import { deleteHistoryEntry, pinHistoryEntry, saveHistoryNote } from '../../../h
 import type { HistoryEntry } from '../../../types';
 import { formatTime } from '../../../utils/days';
 import { closeNoteEditor, editHistoryNote } from '../../../viewSlice';
+import { SHARE_ICON_PATH, SHARE_OPENER_CLASS } from '../../../../share/constants';
+import { openShareDialog } from '../../../../share/shareSlice';
 import { ROW_SUMMARY_CLASS } from '../constants';
 import { getFocusAfterRemoval } from '../utils';
 import {
@@ -52,9 +54,10 @@ interface HistoryRowProps {
  * Renders a row of the history (`HistoryItem` guideline, mockup `HistRow`): the expression, the
  * time and the result, in a button that selects the row, then its note, then its actions, which
  * show while the row is selected and on a focus of the keyboard, not on hover (Q49):
- * « Réutiliser », « Copier », « Note », « Épingler » and, apart on the right, « Supprimer ». « Note »
- * opens the field of the note in place of the note and the actions, then takes the focus back once
- * the field closes. Must be rendered inside a react-redux `<Provider>`, in a list.
+ * « Réutiliser », « Copier », « Note », « Partager », which opens the Share dialog, « Épingler »
+ * and, apart on the right, « Supprimer ». « Note » opens the field of the note in place of the note
+ * and the actions, then takes the focus back once the field closes. Must be rendered inside a
+ * react-redux `<Provider>`, in a list.
  */
 export function HistoryRow({
   entry,
@@ -106,6 +109,10 @@ export function HistoryRow({
   const cancelNote = () => {
     shouldFocusNoteRef.current = true;
     dispatch(closeNoteEditor());
+  };
+
+  const share = () => {
+    dispatch(openShareDialog(entry.id));
   };
 
   const togglePin = () => {
@@ -173,6 +180,15 @@ export function HistoryRow({
             onClick={editNote}
           >
             <Icon path={NOTE_ICON_PATH} />
+          </button>
+          <button
+            type="button"
+            className={`e-iconbtn e-iconbtn--ghost ${SHARE_OPENER_CLASS}`}
+            aria-label={ROW_ACTION_LABELS.share.name}
+            title={ROW_ACTION_LABELS.share.title}
+            onClick={share}
+          >
+            <Icon path={SHARE_ICON_PATH} />
           </button>
           <button
             type="button"

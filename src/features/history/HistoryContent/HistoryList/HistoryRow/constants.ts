@@ -3,6 +3,7 @@ export const ROW_ACTION_LABELS = Object.freeze({
   reuse: { name: 'Réutiliser le résultat', title: 'Réutiliser' },
   copy: { name: 'Copier le résultat', title: 'Copier' },
   note: { name: 'Ajouter ou modifier la note', title: 'Note' },
+  share: { name: 'Partager le calcul', title: 'Partager' },
   pin: { name: 'Épingler', title: 'Épingler' },
   unpin: { name: 'Désépingler', title: 'Désépingler' },
   delete: { name: 'Supprimer le calcul', title: 'Supprimer' }

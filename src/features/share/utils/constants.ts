@@ -70,3 +70,76 @@ export const BIDI_CONTROL_PATTERN = /\p{Bidi_Control}/gu;
 
 /** A run of spaces, line breaks or control characters, which a note keeps as one space. */
 export const SPACE_RUN_PATTERN = /[\s\p{Cc}]+/gu;
+
+/** What separates the calculation from its note in the copied text, as in `= 150 · TVA` (M6). */
+export const SHARE_TEXT_NOTE_SEPARATOR = ' · ';
+
+/** Start of the name of the downloaded image, as in `calcul-150.png` (M6). */
+export const IMAGE_FILE_PREFIX = 'calcul';
+
+/** What joins the start of the name of the image to its result. */
+export const IMAGE_FILE_RESULT_SEPARATOR = '-';
+
+/** Extension of the downloaded image, a PNG (M6). */
+export const IMAGE_FILE_EXTENSION = '.png';
+
+/**
+ * Size of the downloaded image, in pixels, the size of a link preview (M6): the card of the dialog
+ * keeps its layout, anchored to its corners, at this size.
+ */
+export const SHARE_IMAGE_SIZE = Object.freeze({ width: 1200, height: 630 });
+
+/**
+ * Width of the card of the dialog in the Share mockup, in CSS pixels: the image draws the card at
+ * the scale that makes this width {@link SHARE_IMAGE_SIZE}'s.
+ */
+export const SHARE_CARD_DRAWN_WIDTH = 512;
+
+/** Type of the downloaded image. */
+export const SHARE_IMAGE_TYPE = 'image/png';
+
+/** Name of the app at the top left of the card, after its dot, as in the Share mockup. */
+export const SHARE_CARD_BRAND = 'Calculatrice';
+
+/**
+ * Sizes of the card that no token gives, in CSS pixels, from the Share mockup (journal J112): the
+ * name of the site in 14px, between fs-label and fs-logo, its dot of 8px with a glow of 10px, and
+ * the result in 56px on 60px, between result-md and result-xl, with an amber glow of 24px. A long
+ * result gets smaller, down to fs-history-result, which the card reads with the other tokens.
+ */
+export const SHARE_CARD_SIZES = Object.freeze({
+  brandFontSize: 14,
+  dotSize: 8,
+  dotGlow: 10,
+  resultFontSize: 56,
+  resultLineHeight: 60,
+  resultGlow: 24
+});
+
+/**
+ * Alpha of the amber glow of the result of the card, `55` of 255 in the Share mockup, as the two
+ * hexadecimal digits that end a color `#rrggbb`.
+ */
+export const SHARE_CARD_RESULT_GLOW_ALPHA = '55';
+
+/**
+ * A color of six hexadecimal digits, `#rrggbb`, to which {@link SHARE_CARD_RESULT_GLOW_ALPHA} adds
+ * its alpha.
+ */
+export const HEX_COLOR_PATTERN = /^#[\da-f]{6}$/i;
+
+/** Two hexadecimal digits of alpha. */
+export const HEX_ALPHA_PATTERN = /^[\da-f]{2}$/i;
+
+/** What replaces the cut part of a text too long for the card. */
+export const CUT_TEXT_MARK = '…';
+
+/** Side of the box of an icon path, from its `viewBox` (Lucide). */
+export const ICON_BOX_SIZE = 24;
+
+/**
+ * `link`: the label of the card of a shared calculation, as the Shared mockup draws it, and
+ * « Copier le lien » of the Share dialog, as the Share mockup draws it.
+ */
+export const LINK_ICON_PATH =
+  'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71';

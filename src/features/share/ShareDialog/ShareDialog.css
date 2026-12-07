@@ -1,0 +1,216 @@
+/* The Share dialog, as the Share mockup draws it, on the modal, the switch and the primary chip of
+   docs/design/refonte-neon/design-system/components.css, copied with their names and values
+   (journal J3) until another screen uses them. The modal is 560px wide, the width that tokens.json
+   gives a modal with the image card but no token holds (written from modal-width until the
+   designer answers, journal J112), on a native dialog whose look of the browser it drops. */
+.e-modal {
+  box-sizing: border-box;
+  width: min(100%, var(--modal-width));
+  background: var(--bg-100);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 var(--space-12) var(--space-16) calc(-1 * var(--space-5)) var(--shadow-ink);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.e-share {
+  width: min(100%, calc(var(--modal-width) * 7 / 6));
+  z-index: var(--z-modal);
+  max-width: calc(100% - 2 * var(--space-4));
+  max-height: calc(100% - 2 * var(--space-4));
+  margin: auto;
+  border: 0;
+  overflow-y: auto;
+}
+
+/* The scrim, e-scrim of the design system, as the backdrop of the dialog. */
+.e-share::backdrop {
+  background: var(--scrim);
+}
+
+/* Opened from the history sheet, the dialog shows its own toast above it, as a sheet does: the
+   toast of the sheet, under the scrim, hides, rather than show a second time. */
+body:has(.e-share[open]) dialog:not(.e-share) .toast-region {
+  display: none;
+}
+
+.e-share__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.e-share__title {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-title);
+}
+
+/* A setting row of the Switch guideline: a press anywhere on it toggles the switch. */
+.e-share__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--hit-min);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-label);
+  cursor: pointer;
+}
+
+/* The field and « Copier le lien » on one line, as in the Share mockup. On a phone narrower than
+   the field of 160px and the chip, the chip goes under the field, which takes the whole line
+   rather than showing its first characters alone (journal J112). */
+.e-share__link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.e-share__link-field {
+  flex: 1 1 calc(var(--space-5) * 8);
+  min-width: 0;
+}
+
+.e-share__link .e-input {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono-sm);
+}
+
+.e-share__link .e-chip {
+  flex: none;
+  min-height: var(--control-md);
+}
+
+.e-share__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.e-share__actions .e-chip {
+  min-height: var(--hit-min);
+}
+
+/* « Partager… » keeps to the right of the row, as in the Share mockup. */
+.e-share__system {
+  margin-left: auto;
+}
+
+/* The line under the actions. With a note, both of its texts sit in one cell, the one that does
+   not hold hidden: the dialog keeps the height of the longer, and « Inclure la note » never moves
+   it under the pointer (journal J121). */
+.e-share__privacy {
+  margin: 0;
+  display: grid;
+  font-size: var(--fs-mono-sm);
+  line-height: var(--lh-mono-sm);
+  color: var(--ink-faint);
+}
+
+.e-share__privacy-line {
+  grid-area: 1 / 1;
+}
+
+.e-share__privacy-line.is-hidden {
+  visibility: hidden;
+}
+
+.e-chip--primary {
+  background: var(--neon-amber);
+  color: var(--on-neon);
+  box-shadow: var(--glow-amber);
+  font-weight: var(--fw-title);
+}
+
+.e-chip--primary:hover {
+  background: var(--neon-amber);
+}
+
+.e-switch {
+  position: relative;
+  flex: none;
+  width: var(--hit-min);
+  height: var(--pill-height);
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  background: var(--bg-300);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.e-switch::after {
+  content: '';
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  width: calc(var(--pill-height) - 2 * var(--space-1));
+  height: calc(var(--pill-height) - 2 * var(--space-1));
+  border-radius: 50%;
+  background: var(--ink-muted);
+  transition: transform var(--dur-release) var(--ease-out);
+}
+
+.e-switch[aria-checked='true'] {
+  background: var(--cyan-soft);
+  box-shadow:
+    inset 0 0 0 1px var(--neon-cyan),
+    0 0 var(--space-3) var(--cyan-soft);
+}
+
+.e-switch[aria-checked='true']::after {
+  background: var(--neon-cyan);
+  transform: translateX(calc(var(--hit-min) - var(--pill-height)));
+}
+
+.e-switch:focus-visible {
+  box-shadow: var(--glow-cyan);
+}
+
+/* A lit switch already glows: its keyboard focus adds the ring of a lit button, neon-cyan, 2px
+   away, as Q46 decided for « Historique » (journal J122). */
+.e-switch[aria-checked='true']:focus-visible {
+  outline-color: var(--neon-cyan);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .e-switch::after {
+    transition: none;
+  }
+}
+
+/* Forced colors drop the shadows: outlines draw the modal and the switch, and Highlight shows its
+   state. */
+@media (forced-colors: active) {
+  .e-modal {
+    outline: 1px solid CanvasText;
+  }
+
+  .e-switch {
+    outline: 1px solid ButtonText;
+  }
+
+  /* The thumb of a switch off keeps its place in CanvasText, rather than the Canvas that forced
+     colors give its background (journal J122). */
+  .e-switch::after {
+    background: CanvasText;
+  }
+
+  .e-switch[aria-checked='true']::after {
+    background: Highlight;
+  }
+
+  .e-switch:focus-visible,
+  .e-switch[aria-checked='true']:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

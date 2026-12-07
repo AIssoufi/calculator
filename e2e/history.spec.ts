@@ -5,6 +5,7 @@ import {
   DESKTOP_VIEWPORT,
   HISTORY_CHUNK_PATTERN,
   HISTORY_STORAGE_KEY,
+  HIT_MIN,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
   LAPTOP_WINDOW_VIEWPORTS,
@@ -13,7 +14,7 @@ import {
   UNAVAILABLE_TOAST_TEXT,
   VIEWPORTS
 } from './constants';
-import { holdsChip, overlap, readTokenColor } from './utils';
+import { getBox, holdsChip, openRowActions, overlap, readTokenColor } from './utils';
 
 /** A version 4 UUID, which `crypto.randomUUID()` makes in the secure context of `localhost`. */
 const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -181,7 +182,7 @@ const CHIP_VIEWPORTS = [
 ];
 
 /** Presses of Tab from the search field to « Épingler » of the first row. */
-const TAB_STOPS_TO_PIN = 5;
+const TAB_STOPS_TO_PIN = 6;
 
 for (const viewport of CHIP_VIEWPORTS) {
   const shown = holdsChip(viewport) ? 'shows' : 'hides';
@@ -379,7 +380,7 @@ test.describe('on a desktop', () => {
     await page.keyboard.type('12+3=');
     await page.keyboard.type('4+4=');
     await panel.getByRole('searchbox').click();
-    // The row of 4 + 4, then its « Réutiliser », « Copier », « Note » and « Épingler ».
+    // The row of 4 + 4, then « Réutiliser », « Copier », « Note », « Partager » and « Épingler ».
     for (let stop = 0; stop < TAB_STOPS_TO_PIN; stop += 1) {
       await page.keyboard.press('Tab');
     }
@@ -691,3 +692,48 @@ test.describe('on a phone', () => {
     await expect(sheet).toHaveCount(0);
   });
 });
+
+// The six actions of a row, « Partager » included, keep hit-min at every size: in one line where
+// they fit, « Supprimer » apart on the right, and « Supprimer » on the next line, on the right,
+// on a phone narrower than the six (journal J119).
+for (const viewport of [
+  ...VIEWPORTS,
+  ...NARROW_VIEWPORTS,
+  SMALL_PHONE_VIEWPORT,
+  LANDSCAPE_VIEWPORT,
+  ...LAPTOP_WINDOW_VIEWPORTS
+]) {
+  test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('keeps every action of a row hit-min wide, « Supprimer » apart on the right', async ({
+      page
+    }) => {
+      await openRowActions(page);
+
+      const actions = page.locator('.e-hist-item__actions').first();
+      const buttons = await Promise.all(
+        (await actions.getByRole('button').all()).map(button => getBox(button))
+      );
+      const actionsBox = await getBox(actions);
+      const pin = buttons[buttons.length - 2];
+      const remove = buttons[buttons.length - 1];
+
+      expect(buttons, 'the six actions').toHaveLength(6);
+
+      for (const [index, box] of buttons.entries()) {
+        expect(box.width, `the width of action ${index + 1}`).toBeGreaterThanOrEqual(HIT_MIN);
+        expect(box.height, `the height of action ${index + 1}`).toBeGreaterThanOrEqual(HIT_MIN);
+      }
+
+      expect(remove.x + remove.width, 'the right of « Supprimer »').toBeCloseTo(
+        actionsBox.x + actionsBox.width,
+        0
+      );
+      const isOnNextLine = remove.y > pin.y;
+      const isRightOfPin = remove.x > pin.x + pin.width;
+
+      expect(isOnNextLine || isRightOfPin, '« Supprimer » after « Épingler »').toBe(true);
+    });
+  });
+}

@@ -118,7 +118,7 @@ describe('HistoryRow', () => {
     );
   });
 
-  it('offers its actions in the order of HistRow: « Réutiliser » first, « Supprimer » last', () => {
+  it('offers its actions in the order of HistoryItem: « Réutiliser » first, « Supprimer » last', () => {
     const { container } = renderRow({ canCopy: true });
     const actions = container.querySelector<HTMLElement>('.e-hist-item__actions');
     if (!actions) throw new Error('the actions are rendered');
@@ -127,7 +127,7 @@ describe('HistoryRow', () => {
       within(actions)
         .getAllByRole('button')
         .map(button => button.title)
-    ).toEqual(['Réutiliser', 'Copier', 'Note', 'Épingler', 'Supprimer']);
+    ).toEqual(['Réutiliser', 'Copier', 'Note', 'Partager', 'Épingler', 'Supprimer']);
   });
 
   it('puts the result back on the screen, with an empty expression (M4)', async () => {
@@ -157,6 +157,14 @@ describe('HistoryRow', () => {
       expect(writeText).toHaveBeenCalledWith(copied);
     }
   );
+
+  it('opens the Share dialog on its calculation', async () => {
+    const { user, store, entry } = renderRow();
+
+    await user.click(screen.getByRole('button', { name: 'Partager le calcul' }));
+
+    expect(store.getState().share.sharedEntryId).toBe(entry.id);
+  });
 
   it('pins the row, then unpins it, and tells the list to keep the focus', async () => {
     const { user, store, entry, onPin } = renderRow();

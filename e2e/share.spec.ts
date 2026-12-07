@@ -6,6 +6,7 @@ import {
   LANDSCAPE_VIEWPORT,
   LAPTOP_WINDOW_VIEWPORTS,
   NARROW_VIEWPORTS,
+  SHARE_CHUNK_PATTERN,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS,
   SMALL_PHONE_VIEWPORT,
@@ -16,9 +17,6 @@ import { getBox, overlap } from './utils';
 // This spec opens calculations received by link (`SharedCard` guideline, Shared mockup): the card
 // above the body, the calculation on the screen, ready to go on, « Garder dans mon historique »,
 // « Fermer », and the toast of a link that cannot be read. The share code loads on demand.
-
-/** The chunk of the card of a shared calculation, which the build names after its component. */
-const SHARED_CHUNK_PATTERN = /\/assets\/SharedCard-[^/]+\.js$/;
 
 /** Text of the calculation of the Share mockup in the card, its thin spaces read as spaces. */
 const VAT_CALCULATION_TEXT = '1 250 × 12 % = 150';
@@ -131,7 +129,7 @@ test.describe('on a phone', () => {
     const chunkRequests: string[] = [];
 
     page.on('request', request => {
-      if (SHARED_CHUNK_PATTERN.test(new URL(request.url()).pathname)) {
+      if (SHARE_CHUNK_PATTERN.test(new URL(request.url()).pathname)) {
         chunkRequests.push(request.url());
       }
     });
@@ -152,10 +150,10 @@ test.describe('on a phone', () => {
   }) => {
     const result = page.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status');
     const chunkFailure = page.waitForEvent('requestfailed', request =>
-      SHARED_CHUNK_PATTERN.test(new URL(request.url()).pathname)
+      SHARE_CHUNK_PATTERN.test(new URL(request.url()).pathname)
     );
 
-    await page.route(SHARED_CHUNK_PATTERN, route => route.abort());
+    await page.route(SHARE_CHUNK_PATTERN, route => route.abort());
     await page.goto(SHARED_VAT_ADDRESS);
     await chunkFailure;
 

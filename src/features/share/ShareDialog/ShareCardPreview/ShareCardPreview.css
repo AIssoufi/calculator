@@ -1,0 +1,34 @@
+/* The card of the Share dialog, as the Share mockup draws it: 200px high, which no token gives
+   (written from space-5 until the designer answers, journal J112), at the width of the dialog, its
+   corners rounded by 16px, read `radius-key` (journal J24), and its edge in `line`, over the canvas
+   that draws its content. It keeps its height in a dialog lower than its content, which scrolls
+   instead: `overflow: hidden` would let a column of flex shrink it. */
+.e-share-card {
+  position: relative;
+  flex: none;
+  height: calc(var(--space-5) * 10);
+  border-radius: var(--radius-key);
+  overflow: hidden;
+  background: var(--bg-000);
+}
+
+.e-share-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--line);
+  pointer-events: none;
+}
+
+.e-share-card__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (forced-colors: active) {
+  .e-share-card {
+    outline: 1px solid CanvasText;
+  }
+}
