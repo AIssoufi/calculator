@@ -168,6 +168,15 @@ export const HISTORY_SHEET_CLASS = 'history-sheet';
 /** The sheet of the history, found by {@link HISTORY_SHEET_CLASS}. */
 export const HISTORY_SHEET_SELECTOR = `.${HISTORY_SHEET_CLASS}`;
 
+/** Class of the panel of the history, beside the calculator wider than `bp-wide`. */
+export const HISTORY_PANEL_CLASS = 'history-panel';
+
+/**
+ * The panel of the history, which gives the focus back to « Historique » when H closes it while it
+ * holds the focus.
+ */
+export const HISTORY_PANEL_SELECTOR = `.${HISTORY_PANEL_CLASS}`;
+
 /** Class of the button « Historique » of the header. */
 export const HISTORY_BUTTON_CLASS = 'history-button';
 
