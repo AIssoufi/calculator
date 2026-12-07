@@ -10,7 +10,7 @@ import {
   SMALL_PHONE_VIEWPORT,
   VIEWPORTS
 } from './constants';
-import { holdsChip } from './utils';
+import { holdsChip, readTokenColor } from './utils';
 
 /** Key of the local storage under which the app keeps the history (`HISTORY_STORAGE_KEY`). */
 const HISTORY_STORAGE_KEY = 'calculator.history';
@@ -148,17 +148,17 @@ const HISTORY_CHUNK_PATTERN = /\/assets\/HistoryContent-[^/]+\.js$/;
 /** Requests of a chunk loaded on demand: the preload of the build, then the import. */
 const CHUNK_REQUESTS = 2;
 
-/** `bg-200`, the background of a row of the history at rest, as the browser computes it. */
-const BG_200 = 'rgb(17, 20, 42)';
+/** Token of the background of a row of the history at rest. */
+const ROW_BACKGROUND_TOKEN = '--bg-200';
 
-/** `bg-300`, the background of a row of the history under the pointer (answer to Q49). */
-const BG_300 = 'rgb(26, 30, 58)';
+/** Token of the background of a row of the history under the pointer (answer to Q49). */
+const HOVERED_ROW_BACKGROUND_TOKEN = '--bg-300';
 
-/** `ink-faint`, the color of the time of a row at rest. */
-const INK_FAINT = 'rgb(122, 128, 166)';
+/** Token of the color of the time of a row at rest. */
+const TIME_COLOR_TOKEN = '--ink-faint';
 
-/** `ink-muted`, the color of the time of a row under the pointer or selected (J75, J97). */
-const INK_MUTED = 'rgb(154, 160, 195)';
+/** Token of the color of the time of a row under the pointer or selected (J75, J97). */
+const HOVERED_TIME_COLOR_TOKEN = '--ink-muted';
 
 /** Longest wait for a toast with an action to go: `dur-undo` (5 s), and a margin. */
 const TOAST_WITH_ACTION_TIMEOUT_MS = 8000;
@@ -186,6 +186,12 @@ const overlap = ({ first, second }: OverlapParams) =>
   first.y < second.y + second.height &&
   second.y < first.y + first.height;
 
+/** The sizes that the acceptance criteria of #140 name: the chip shows at the first only (Q51). */
+const CHIP_CRITERIA_VIEWPORTS = [
+  { width: 1440, height: 900 },
+  { width: 390, height: 640 }
+];
+
 /** Every size of the layout tests, where the chip under the result must leave the keys still. */
 const CHIP_VIEWPORTS = [
   ...VIEWPORTS,
@@ -193,7 +199,8 @@ const CHIP_VIEWPORTS = [
   LANDSCAPE_VIEWPORT,
   ...NARROW_VIEWPORTS,
   SMALL_PHONE_VIEWPORT,
-  ...CHIP_EDGE_VIEWPORTS
+  ...CHIP_EDGE_VIEWPORTS,
+  ...CHIP_CRITERIA_VIEWPORTS
 ];
 
 /** Presses of Tab from the search field to « Épingler » of the first row. */
@@ -269,15 +276,24 @@ test.describe('on a desktop', () => {
     await page.keyboard.type('12+3=');
 
     await expect(copy).toBeHidden();
-    await expect(row).toHaveCSS('background-color', BG_200);
-    await expect(time).toHaveCSS('color', INK_FAINT);
+    await expect(row).toHaveCSS(
+      'background-color',
+      await readTokenColor({ page, token: ROW_BACKGROUND_TOKEN })
+    );
+    await expect(time).toHaveCSS('color', await readTokenColor({ page, token: TIME_COLOR_TOKEN }));
 
     await row.hover();
 
     await expect(copy).toBeHidden();
-    await expect(row).toHaveCSS('background-color', BG_300);
+    await expect(row).toHaveCSS(
+      'background-color',
+      await readTokenColor({ page, token: HOVERED_ROW_BACKGROUND_TOKEN })
+    );
     // ink-faint would read at 4.2:1 only on bg-300 (journal J97).
-    await expect(time).toHaveCSS('color', INK_MUTED);
+    await expect(time).toHaveCSS(
+      'color',
+      await readTokenColor({ page, token: HOVERED_TIME_COLOR_TOKEN })
+    );
 
     await row.getByRole('button', { expanded: false }).click();
 
