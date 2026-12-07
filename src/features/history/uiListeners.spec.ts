@@ -64,6 +64,11 @@ const setup = ({ storage = createMemoryStorage(), clipboard = null }: SetupParam
 };
 
 describe('addHistoryUiListeners', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.useRealTimers();
+  });
+
   it('shows « Calcul supprimé » with « Annuler » once a row is deleted (J8)', () => {
     const { store, entries } = setup();
 
@@ -210,8 +215,6 @@ describe('addHistoryUiListeners', () => {
     await vi.advanceTimersByTimeAsync(REUSE_FOCUS_DELAY_MS);
 
     expect(document.querySelector('[data-key-id="equals"]')).toHaveFocus();
-    document.body.innerHTML = '';
-    vi.useRealTimers();
   });
 
   it('gives the focus to nothing when the page has no keys', async () => {
@@ -225,8 +228,6 @@ describe('addHistoryUiListeners', () => {
     await vi.advanceTimersByTimeAsync(REUSE_FOCUS_DELAY_MS);
 
     expect(reuse).toHaveFocus();
-    document.body.innerHTML = '';
-    vi.useRealTimers();
   });
 
   it('leaves the screen as it is for a result that is not a number', () => {
