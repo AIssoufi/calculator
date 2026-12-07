@@ -59,6 +59,7 @@ L'échelle d'espacement tient en neuf pas, de `space-1` à `space-16` ; une vale
 | Sous `bp-compact` (600px) | Mobile : pas de corps, touches posées sur le fond, historique en feuille, en-tête avec Calculer à plusieurs, Réglages, Historique. |
 | De `bp-compact` à `bp-wide` (960px) | Tablette : corps desktop centré, historique en feuille, en-tête complet. |
 | Au-delà de `bp-wide` | Desktop : panneau d'historique à côté du corps. |
+| Au-delà de `bp-compact`, hauteur entre `bp-short` et `bp-tall` (836px) | Desktop resserré, pour une fenêtre de portable : marges de la page en `space-2`, `main` sans marge, corps en `space-4`, touches à `key-size-mobile`, écran sans hauteur minimale. Tout tient dans 620px de haut. |
 | Hauteur sous `bp-short` (500px) | Téléphone en paysage : écran à gauche, clavier à droite, sans corps. |
 
 Quand la hauteur manque (téléphone court en portrait, sous environ 610px, ou paysage sous 384px), la page défile : rien n'est coupé ni caché, les touches gardent `key-size-mobile`. En paysage, le clavier a la largeur de celui du corps (`calc-width` moins deux `space-6`, 376px), ou la moitié de la page si elle est plus étroite. L'écran a `display-min` de hauteur sur desktop et tablette, en `border-box` ; sur mobile et en paysage, il prend la hauteur de son contenu.
@@ -78,7 +79,7 @@ Les effets sont dessinés dans deux canvas plein écran, `z-ambient` sous la cal
 | Gerbe | Chiffre, virgule | `particle-digit` points cyan partant du point d'appui, cône vers le haut, vie `life-digit` |
 | Étincelle | AC, C, ±, % | `particle-function` points ink, petite explosion circulaire, vie `life-function` |
 | Anneau | ÷ × − + | `particle-operator` points magenta répartis sur un cercle qui s'élargit, vie `life-operator` |
-| Ligne effacée | = | Balayage horizontal ambre le long de la jonction entre l'écran et le clavier en `dur-sweep`, puis `particle-equals` particules sur toute la ligne, quatre couleurs, vie `life-equals` ; le résultat, juste au-dessus, rebondit avec `ease-spring` et reste lisible |
+| Ligne effacée | = | Balayage horizontal ambre le long de la jonction entre l'écran et le clavier en `dur-sweep`, puis `particle-equals` particules sur toute la ligne, quatre couleurs, vie `life-equals` ; le résultat, juste au-dessus, rebondit avec `ease-spring` et reste lisible. En paysage, le balayage descend le long de la jonction verticale entre l'écran et le clavier (`lineClear(rect, { vertical: true })`), et les particules partent vers le clavier. Un = qui ne lance aucun calcul fait seulement une gerbe ambre de `particle-function` points. |
 | Dissolution | AC avec un nombre affiché | Les pixels des chiffres sont échantillonnés tous les 3px et tombent en poussière, plafond `particle-clear-max` |
 | Éclats | Erreur | `particle-error` éclats rouges avec gravité, l'écran tremble 3 fois sur `shake-distance` en `dur-shake` |
 | Onde | Tout appui | Une onde circulaire repousse la poussière ambiante (`particle-ambient`, `particle-ambient-mobile` sous `bp-compact`) sur `wave-radius` en `dur-wave` |
@@ -86,7 +87,7 @@ Les effets sont dessinés dans deux canvas plein écran, `z-ambient` sous la cal
 
 Réglage Effets : **Plein** (×1), **Doux** (×0,4, pas de dissolution), **Désactivés** (aucune particule ni poussière, boucle d'animation arrêtée, seule la lueur des touches reste). Si `prefers-reduced-motion: reduce` est actif, la valeur par défaut est Désactivés, le tremblement d'erreur est remplacé par la lueur `glow-red`, et un changement de ce réglage système en cours de visite est pris en compte aussitôt.
 
-Performance : plafond `particle-max-live`, densité de pixels limitée à `particle-max-dpr`, boucle arrêtée quand l'onglet est caché. En Plein et Doux, la poussière tourne en continu ; si un téléphone ne tient pas 60 images par seconde avec la poussière, elle passe à 30 images par seconde. Une saisie au clavier déclenche l'effet depuis le centre de la touche correspondante. Le moteur s'arrête proprement (`destroy()`), sans écouteur laissé derrière lui.
+Performance : plafond `particle-max-live`, densité de pixels limitée à `particle-max-dpr`, boucle arrêtée quand l'onglet est caché. En Plein et Doux, la poussière tourne en continu ; si un téléphone ne tient pas 60 images par seconde avec la poussière, elle passe à 30 images par seconde. Une saisie au clavier déclenche l'effet depuis le centre de la touche correspondante. Le moteur s'arrête proprement (`destroy()`), sans écouteur laissé derrière lui. La poussière tourne à 30 images par seconde sur les mises en page téléphone (plus étroites que `bp-compact` ou moins hautes que `bp-short`) et sur tout appareil qui ne tient pas 60 images par seconde.
 
 ## Contenu et formats
 
