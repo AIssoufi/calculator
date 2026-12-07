@@ -4,6 +4,7 @@ import {
   BP_TALL,
   BP_TALL_PHONE,
   HISTORY_STORAGE_KEY,
+  SETTINGS_NAME,
   SHARE_DIALOG_NAME,
   VAT_ENTRY
 } from './constants';
@@ -162,3 +163,129 @@ export const openShareDialog = async (page: Page) => {
 
   return { dialog, shareButton };
 };
+
+/**
+ * Waits until the Settings panel shows and has risen, so that its boxes stay put: a sheet rises
+ * from the bottom of the window in dur-panel.
+ *
+ * @returns The panel.
+ */
+export const waitForSettingsPanel = async (page: Page) => {
+  const dialog = page.getByRole('dialog', { name: SETTINGS_NAME });
+
+  await expect(dialog).toBeVisible();
+  await dialog.evaluate(element =>
+    Promise.all(element.getAnimations().map(animation => animation.finished))
+  );
+
+  return dialog;
+};
+
+/**
+ * Opens the Settings panel from « Réglages » once the page has loaded, and waits until it has
+ * risen, so that its boxes stay put.
+ */
+export const openSettingsPanel = async (page: Page) => {
+  const settingsButton = page.getByRole('button', { name: SETTINGS_NAME });
+
+  await settingsButton.click();
+  const dialog = await waitForSettingsPanel(page);
+
+  return { dialog, settingsButton };
+};
+
+// Channels of a pixel in the data of a canvas (red, green, blue and alpha), and the alpha one.
+const RGBA_CHANNEL_COUNT = 4;
+const ALPHA_CHANNEL = 3;
+
+/** Parts of the page that a test watches on a canvas, each `null` when it is missing. */
+export interface WatchedAreas {
+  /** The area of the result: the width of the screen, from the top of the result to its bottom. */
+  result: Box | null;
+  /** The link of the footer. */
+  link: Box | null;
+  /**
+   * The gap between the screen and the keys, over the height of the page, when the keys stand
+   * right of the screen; `null` when they stand under it.
+   */
+  joint: Box | null;
+}
+
+/** Highest alpha that a canvas drew over each watched area and anywhere, out of 255. */
+export type DrawnAlphas = Record<keyof WatchedAreas | 'anywhere', number>;
+
+/**
+ * Watches a canvas frame after frame for a time, and gives the highest alpha it drew over each
+ * area and anywhere: -1 for an area missing from the page, or for a canvas missing.
+ */
+export const watchCanvas = ({
+  page,
+  selector,
+  durationMs,
+  areas = { result: null, link: null, joint: null }
+}: {
+  page: Page;
+  selector: string;
+  durationMs: number;
+  areas?: WatchedAreas;
+}) =>
+  page.evaluate(
+    ({ selector, durationMs, areas, channels }) =>
+      new Promise<DrawnAlphas>(resolve => {
+        const canvas = document.querySelector<HTMLCanvasElement>(selector);
+        const context = canvas?.getContext('2d');
+        const boxes = {
+          ...areas,
+          anywhere: { x: 0, y: 0, width: innerWidth, height: innerHeight }
+        };
+        const names = Object.keys(boxes) as (keyof typeof boxes)[];
+        const drawn = Object.fromEntries(names.map(name => [name, -1])) as DrawnAlphas;
+
+        if (!canvas || !context) {
+          resolve(drawn);
+
+          return;
+        }
+
+        const scale = canvas.width / canvas.getBoundingClientRect().width;
+        const maxAlpha = (box: Box) => {
+          const { data } = context.getImageData(
+            Math.round(box.x * scale),
+            Math.round(box.y * scale),
+            Math.max(1, Math.round(box.width * scale)),
+            Math.max(1, Math.round(box.height * scale))
+          );
+          let max = 0;
+
+          for (let index = channels.alpha; index < data.length; index += channels.count) {
+            max = Math.max(max, data[index]);
+          }
+
+          return max;
+        };
+        const start = performance.now();
+        const sample = (now: number) => {
+          for (const name of names) {
+            const box = boxes[name];
+
+            if (box) {
+              drawn[name] = Math.max(drawn[name], maxAlpha(box));
+            }
+          }
+
+          if (now - start < durationMs) {
+            requestAnimationFrame(sample);
+          } else {
+            resolve(drawn);
+          }
+        };
+
+        requestAnimationFrame(sample);
+      }),
+    {
+      selector,
+      durationMs,
+      areas,
+      channels: { count: RGBA_CHANNEL_COUNT, alpha: ALPHA_CHANNEL }
+    }
+  );

@@ -5,7 +5,14 @@ import {
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS
 } from './constants';
-import { getBox, openShareDialog, stubSystemShare, type Box, type Point } from './utils';
+import {
+  getBox,
+  openSettingsPanel,
+  openShareDialog,
+  stubSystemShare,
+  type Box,
+  type Point
+} from './utils';
 
 // The page compares the app with the captures of the designer, each at its own size (journal J11
 // of `docs/design/refonte-neon/ECARTS.md`), with the effects off and a fixed random seed, so that a
@@ -555,5 +562,201 @@ test.describe(`against the Share capture, at ${SHARE_CAPTURE.viewport.width}x${S
     expect(differing / compared, `${differing} of ${compared} pixels differ`).toBeLessThanOrEqual(
       SHARE_CAPTURE.maxDifferingRatio
     );
+  });
+});
+
+/** How a part of the Settings panel is compared with the capture. */
+type SettingsComparison = 'pixels' | 'ink';
+
+/** A part of the Settings panel, compared on its own with the same part of the capture. */
+interface SettingsPart {
+  /** Name of the part in the messages. */
+  name: string;
+  /** Selector of the part in the panel. */
+  selector: string;
+  /** Box of the part on the capture. */
+  captureBox: Box;
+  /**
+   * How the part is compared: pixel by pixel, or by the box of its ink for a text alone, whose
+   * glyphs Linux spaces its own way. @default 'pixels'
+   */
+  comparison?: SettingsComparison;
+  /** Share of its pixels that may differ, when it has a reason of its own. */
+  maxDifferingRatio?: number;
+}
+
+/** Top of the first row of the shortcuts on the Settings capture, and the pitch of the rows. */
+const CAPTURE_FIRST_ROW_TOP = 292;
+const CAPTURE_ROW_PITCH = 34;
+
+/** Number of rows of the shortcuts on the Settings capture. */
+const SHORTCUT_ROW_COUNT = 9;
+
+/** Place of the row « Copier le résultat » among the rows of the shortcuts. */
+const COPY_ROW_INDEX = 7;
+
+/** Distance from the left of the panel to its parts: its padding, space-6. */
+const SETTINGS_PANEL_PADDING = 24;
+
+/**
+ * Distance in pixels allowed between the width of the ink of a text and the same width on the
+ * capture: the heading of the shortcuts, in capitals spaced by `ls-caption`, is 1px wider than on
+ * the capture on macOS and 3px wider on Linux.
+ */
+const INK_WIDTH_TOLERANCE = 3;
+
+/**
+ * The Settings capture: the panel alone, 432px wide, 24px inside a frame of 480 × 680, before
+ * any choice with the effects on, Plein pressed. Its parts are compared one by one, each from its
+ * own top: the app rounds the gaps of the mockup to the spacing tokens and lets the panel end with
+ * its content (journal J127), which moves the parts under the first ones by a few pixels.
+ *
+ * The parts hold more edges of glyphs and of keys than the body, and less background: up to 2.3 %
+ * of their pixels differ on macOS (the title « Effets ») and 4.4 % on Linux (the row « Ouvrir
+ * l’historique »). The description and the heading of the shortcuts, texts alone, differ by 4.8 %
+ * and 1.3 % on macOS but by 15.4 % and 14 % on Linux, whose glyphs stand up to 3px from those of
+ * macOS at the end of a line: the box of their ink is compared instead, to the pixel (journal
+ * J127).
+ */
+const SETTINGS_CAPTURE = {
+  name: 'Settings',
+  viewport: { width: 1440, height: 900 },
+  panelWidth: 432,
+  maxDifferingRatio: 0.05,
+  parts: [
+    {
+      name: 'header',
+      selector: '.settings__header',
+      captureBox: { x: 48, y: 48, width: 384, height: 44 }
+    },
+    {
+      name: 'title « Effets »',
+      selector: '.effects-control__title',
+      captureBox: { x: 48, y: 112, width: 384, height: 19 }
+    },
+    {
+      name: 'description',
+      selector: '.effects-control__description',
+      captureBox: { x: 48, y: 131, width: 384, height: 36 },
+      comparison: 'ink'
+    },
+    {
+      name: 'segmented control',
+      selector: '.e-seg',
+      captureBox: { x: 48, y: 177, width: 384, height: 52 }
+    },
+    {
+      name: 'heading of the shortcuts',
+      selector: '#raccourcis',
+      captureBox: { x: 48, y: 270, width: 384, height: 14 },
+      comparison: 'ink'
+    },
+    ...Array.from({ length: SHORTCUT_ROW_COUNT }, (_, index) => ({
+      name: `row ${index + 1} of the shortcuts`,
+      selector: `.shortcut-list__row >> nth=${index}`,
+      captureBox: {
+        x: 48,
+        y: CAPTURE_FIRST_ROW_TOP + index * CAPTURE_ROW_PITCH,
+        width: 384,
+        height: 32
+      },
+      // The mockup writes Ctrl, + and C with spaces in this row alone, where the other rows and
+      // the app put space-1 between keys: Ctrl and + stand 1px to the left of the capture, and
+      // 5.8 % of the pixels differ on macOS, 5.6 % on Linux (journal J127).
+      maxDifferingRatio: index === COPY_ROW_INDEX ? 0.065 : undefined
+    }))
+  ] satisfies SettingsPart[]
+} as const;
+
+test.describe(`against the Settings capture, at ${SETTINGS_CAPTURE.viewport.width}x${SETTINGS_CAPTURE.viewport.height}`, () => {
+  test.use({ viewport: SETTINGS_CAPTURE.viewport, reducedMotion: 'no-preference' });
+
+  // Opens the panel as on the capture, with the copy of a platform other than a Mac, the mouse
+  // away from its buttons and the focus off « Fermer ».
+  const openAsCaptured = async (page: Page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'Win32' });
+    });
+    await page.goto('/');
+    await expect(page.getByRole('status').first()).toBeVisible();
+    const { dialog } = await openSettingsPanel(page);
+
+    await page.mouse.move(0, 0);
+    await dialog.getByRole('button', { name: 'Fermer' }).blur();
+    await page.evaluate(() => document.fonts.ready);
+
+    return dialog;
+  };
+
+  test('draws the panel 432px wide, each part inside its padding, as wide as on the capture', async ({
+    page
+  }) => {
+    const dialog = await openAsCaptured(page);
+    const panel = await getBox(dialog);
+
+    expect(panel.width, 'the width of the panel').toBeCloseTo(SETTINGS_CAPTURE.panelWidth, 0);
+
+    for (const part of SETTINGS_CAPTURE.parts) {
+      const box = await getBox(dialog.locator(part.selector));
+
+      expect
+        .soft(box.x - panel.x, `the left of the ${part.name}`)
+        .toBeCloseTo(SETTINGS_PANEL_PADDING, 0);
+      expect.soft(box.width, `the width of the ${part.name}`).toBeCloseTo(part.captureBox.width, 0);
+    }
+  });
+
+  test('draws each part as the capture does, its text included', async ({ page }) => {
+    const dialog = await openAsCaptured(page);
+    const screenshots: { part: SettingsPart; screenshotBase64: string }[] = [];
+
+    // Every screenshot first: the comparison page replaces the app.
+    for (const part of SETTINGS_CAPTURE.parts) {
+      const actual = roundBox(await getBox(dialog.locator(part.selector)));
+
+      screenshots.push({
+        part,
+        screenshotBase64: await takeScreenshot({
+          page,
+          box: { ...actual, width: part.captureBox.width, height: part.captureBox.height }
+        })
+      });
+    }
+
+    for (const { part, screenshotBase64 } of screenshots) {
+      const images = {
+        page,
+        screenshotBase64,
+        captureName: SETTINGS_CAPTURE.name
+      };
+
+      if (part.comparison === 'ink') {
+        const { ours, theirs } = await measureInkBoxes({ ...images, box: part.captureBox });
+        const ink = `the ink of the ${part.name}`;
+
+        expect
+          .soft(Math.abs(ours.x - theirs.x), `the left of ${ink}`)
+          .toBeLessThanOrEqual(POSITION_TOLERANCE);
+        expect
+          .soft(Math.abs(ours.y - theirs.y), `the top of ${ink}`)
+          .toBeLessThanOrEqual(POSITION_TOLERANCE);
+        expect
+          .soft(Math.abs(ours.width - theirs.width), `the width of ${ink}`)
+          .toBeLessThanOrEqual(INK_WIDTH_TOLERANCE);
+        expect
+          .soft(Math.abs(ours.height - theirs.height), `the height of ${ink}`)
+          .toBeLessThanOrEqual(POSITION_TOLERANCE);
+        continue;
+      }
+
+      const { compared, differing } = await countDifferingPixels({
+        ...images,
+        captureBox: part.captureBox
+      });
+
+      expect
+        .soft(differing / compared, `${differing} of ${compared} pixels of the ${part.name} differ`)
+        .toBeLessThanOrEqual(part.maxDifferingRatio ?? SETTINGS_CAPTURE.maxDifferingRatio);
+    }
   });
 });

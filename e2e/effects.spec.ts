@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LANDSCAPE_VIEWPORT, LAPTOP_VIEWPORT } from './constants';
+import { BURST_WATCH_MS, LANDSCAPE_VIEWPORT, LAPTOP_VIEWPORT } from './constants';
+import { watchCanvas, type Box, type WatchedAreas } from './utils';
 
 // The particles of the design system in the production build (« Particules et mouvement »): two
 // canvases over the page, which draw nothing when the system asks for less motion, and never draw
@@ -19,44 +20,9 @@ const SELECTORS = {
   link: '.footer a'
 };
 
-// Channels of a pixel in the data of a canvas (red, green, blue and alpha), and the alpha one.
-const RGBA_CHANNEL_COUNT = 4;
-const ALPHA_CHANNEL = 3;
-
 // How long the sweep of `=` and its particles may last: `dur-sweep` (320 ms) and the longest life
 // of its particles, `life-equals` × 1.1 (1,210 ms), with a margin.
 const SWEEP_WATCH_MS = 1700;
-
-// How long the test waits for a burst to show on its canvas.
-const BURST_WATCH_MS = 300;
-
-/** A box of the viewport, in CSS pixels. */
-interface Box {
-  /** Distance from the left edge. */
-  x: number;
-  /** Distance from the top edge. */
-  y: number;
-  /** Width. */
-  width: number;
-  /** Height. */
-  height: number;
-}
-
-/** Parts of the page that a test watches on a canvas, each `null` when it is missing. */
-interface WatchedAreas {
-  /** The area of the result: the width of the screen, from the top of the result to its bottom. */
-  result: Box | null;
-  /** The link of the footer. */
-  link: Box | null;
-  /**
-   * The gap between the screen and the keys, over the height of the page, when the keys stand
-   * right of the screen; `null` when they stand under it.
-   */
-  joint: Box | null;
-}
-
-/** Highest alpha that a canvas drew over each watched area and anywhere, out of 255. */
-type DrawnAlphas = Record<keyof WatchedAreas | 'anywhere', number>;
 
 /** Opens the calculator once its fonts are loaded. */
 const openCalculator = async (page: Page) => {
@@ -101,82 +67,6 @@ const readAreas = (page: Page) =>
         jointWidth > 0 ? { x: screenRight, y: 0, width: jointWidth, height: innerHeight } : null
     };
   }, SELECTORS);
-
-/**
- * Watches a canvas frame after frame for a time, and gives the highest alpha it drew over each
- * area and anywhere: -1 for an area missing from the page, or for a canvas missing.
- */
-const watchCanvas = ({
-  page,
-  selector,
-  durationMs,
-  areas = { result: null, link: null, joint: null }
-}: {
-  page: Page;
-  selector: string;
-  durationMs: number;
-  areas?: WatchedAreas;
-}) =>
-  page.evaluate(
-    ({ selector, durationMs, areas, channels }) =>
-      new Promise<DrawnAlphas>(resolve => {
-        const canvas = document.querySelector<HTMLCanvasElement>(selector);
-        const context = canvas?.getContext('2d');
-        const boxes = {
-          ...areas,
-          anywhere: { x: 0, y: 0, width: innerWidth, height: innerHeight }
-        };
-        const names = Object.keys(boxes) as (keyof typeof boxes)[];
-        const drawn = Object.fromEntries(names.map(name => [name, -1])) as DrawnAlphas;
-
-        if (!canvas || !context) {
-          resolve(drawn);
-
-          return;
-        }
-
-        const scale = canvas.width / canvas.getBoundingClientRect().width;
-        const maxAlpha = (box: Box) => {
-          const { data } = context.getImageData(
-            Math.round(box.x * scale),
-            Math.round(box.y * scale),
-            Math.max(1, Math.round(box.width * scale)),
-            Math.max(1, Math.round(box.height * scale))
-          );
-          let max = 0;
-
-          for (let index = channels.alpha; index < data.length; index += channels.count) {
-            max = Math.max(max, data[index]);
-          }
-
-          return max;
-        };
-        const start = performance.now();
-        const sample = (now: number) => {
-          for (const name of names) {
-            const box = boxes[name];
-
-            if (box) {
-              drawn[name] = Math.max(drawn[name], maxAlpha(box));
-            }
-          }
-
-          if (now - start < durationMs) {
-            requestAnimationFrame(sample);
-          } else {
-            resolve(drawn);
-          }
-        };
-
-        requestAnimationFrame(sample);
-      }),
-    {
-      selector,
-      durationMs,
-      areas,
-      channels: { count: RGBA_CHANNEL_COUNT, alpha: ALPHA_CHANNEL }
-    }
-  );
 
 test.use({ viewport: LAPTOP_VIEWPORT });
 
