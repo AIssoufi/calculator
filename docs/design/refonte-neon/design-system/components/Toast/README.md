@@ -1,9 +1,20 @@
 # Toast
 
-Confirmation brève en bas de l'écran (au-dessus de la calculatrice sur mobile), affichée `dur-toast`.
+Confirmation brève, affichée `dur-toast`, placée là où elle ne couvre jamais une touche.
 
 Icône `check` en `neon-lime` pour une réussite, `circle-alert` en `neon-red` pour un échec. Texte court qui tient sur une ligne, sans point final (« Copié », « Lien copié », « Copie impossible », « Calcul supprimé · Annuler », « Historique indisponible · Recharger »). Un toast avec une action reste `dur-undo`. Un seul toast à la fois : le nouveau remplace l'ancien. Région `aria-live="polite"`.
 
-Pendant qu'une feuille est ouverte, le toast s'affiche dans la feuille, et il se ferme avec elle : l'action faite reste faite. Dans une fenêtre plus basse que `bp-tall`, plus large que `bp-compact`, le toast de la page va en haut, au milieu de l'en-tête, pour ne pas couvrir les touches.
+Place du toast de la page :
+
+| Fenêtre | Place |
+| --- | --- |
+| Desktop et tablette d'au moins `bp-tall` de haut | En bas, au milieu, à `space-8` du bord, sous le corps. |
+| Desktop resserré, plus bas que `bp-tall` | En haut, au milieu de l'en-tête. |
+| Téléphone en portrait, sous `bp-compact` | En haut, au milieu de l'en-tête, par-dessus le logo et les boutons. |
+| Téléphone en paysage, sous `bp-short` de haut | En bas de la colonne de l'écran, à gauche du clavier, par-dessus le lien « Code source sur GitHub ». |
+
+Le toast ne dépasse jamais la fenêtre : au plus sa largeur moins deux `space-4`. Plus étroit que son contenu, il passe à la ligne entre son texte et son action.
+
+Pendant qu'une feuille est ouverte, le toast s'affiche dans la feuille, au-dessus de son contenu, et il se ferme avec elle : l'action faite reste faite.
 
 « Historique indisponible · Recharger » s'affiche quand le contenu de l'historique ne se charge pas (hors ligne, ou après une mise en ligne) ; « Recharger » recharge la page.
