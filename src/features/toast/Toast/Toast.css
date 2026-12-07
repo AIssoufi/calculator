@@ -1,37 +1,93 @@
-/* The toast of the page, centered at the bottom of the screen, above the calculator (`Toast`
-   guideline), in the place of the Main mockup. While a sheet is open, the toast of the page hides:
-   the sheet shows its own, above it (`Sheet` guideline), since nothing of the page can cover an
-   open dialog. */
+/* The toast, where it never covers a key (`Toast` guideline, answer to Q53): centered at the bottom
+   of the window, space-8 from its edge, under the body of a desktop or a tablet at least bp-tall
+   high, as in the Main mockup, and in an open sheet, above its content. While a sheet is open, the
+   toast of the page hides: the sheet shows its own (`Sheet` guideline), since nothing of the page
+   can cover an open dialog. The region spans its row and lets the presses through, to the buttons
+   of the header under it, while the toast takes them. */
 .toast-region {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: var(--space-8);
   z-index: var(--z-toast);
-  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast-region > .e-toast {
+  pointer-events: auto;
 }
 
 body:has(dialog[open]) .toast-region--page {
   display: none;
 }
 
-/* In a window lower than bp-tall, the body fills the height of the page (Q33), and a toast at the
-   bottom would cover « , » and « = » and take their presses: the toast of the page shows at the
-   top, in the middle of the header, which nothing fills (journal J84). */
+/* On the tightened desktop, lower than bp-tall, the body fills the height of the page (Q33), and a
+   toast at the bottom would cover « , » and « = » and take their presses: the toast of the page
+   shows at the top, in the middle of the header, which nothing fills (journal J84). The region
+   runs from the top of the window to the bottom of the header, the padding of the page included,
+   and centers the toast in it: a toast with an action, as high as that, stays above the body. A
+   higher toast starts at the top of the window rather than leaving it (`safe`, journal J102). */
 @media (width > 600px) and (height > 500px) and (height < 836px) {
   .toast-region--page {
     top: 0;
     bottom: auto;
+    height: calc(var(--space-2) + var(--hit-min));
+    /* The fallback of browsers without `safe`. */
+    align-items: center;
+    align-items: safe center;
+  }
+}
+
+/* On a phone in portrait, at the bottom it would cover « 0 », « , » and « = »: the toast of the
+   page shows at the top too, in the middle of the header, over the logo and its buttons (answer to
+   Q53), in a region as on the tightened desktop. */
+@media (width <= 600px) and (height > 500px) {
+  .toast-region--page {
+    top: 0;
+    bottom: auto;
+    height: calc(var(--space-2) + var(--hit-min) + var(--space-3));
+    /* The fallback of browsers without `safe`. */
+    align-items: center;
+    align-items: safe center;
+  }
+}
+
+/* On a phone in landscape, lower than bp-short, it would cover « 0 »: the toast of the page shows
+   at the bottom of the column of the screen, left of the keys, over the link « Code source sur
+   GitHub » (answer to Q53). The region spans that column, from the padding of the page to the gap
+   before the keys, the keys being as wide as those of the body, or half the content box of the
+   page (App.css), and the toast never goes past it. It starts where the link starts, at the left
+   of the column, so that it covers the link rather than leaving its start out. */
+@media (height <= 500px) {
+  .toast-region--page {
+    left: var(--space-6);
+    right: calc(
+      2 * var(--space-6) +
+        min(var(--calc-width) - 2 * var(--space-6), (100vw - 2 * var(--space-6)) / 2)
+    );
+    bottom: var(--space-2);
+    justify-content: flex-start;
+  }
+
+  .toast-region--page > .e-toast {
+    max-width: 100%;
   }
 }
 
 /* The toast, copied from docs/design/refonte-neon/design-system/components.css with its names and
-   values (journal J3), on one line, as its guideline asks. */
+   values (journal J3). Its text stays on one line, as its guideline asks: narrower than its content,
+   the toast takes its action to the next line, under its text, and never goes past the window
+   (answer to Q53). */
 .e-toast {
   position: relative;
   z-index: var(--z-toast);
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  max-width: calc(100vw - 2 * var(--space-4));
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--bg-100);

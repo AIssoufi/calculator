@@ -16,7 +16,7 @@ export interface ToastAction {
   dispatched: UnknownAction;
 }
 
-/** A short confirmation shown at the bottom of the screen. */
+/** A short confirmation, shown where the Toast guideline places it for each window (Toast.css). */
 export interface ShownToast {
   /** Number of the toast, which tells it from the one it replaces. */
   id: number;

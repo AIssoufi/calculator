@@ -17,11 +17,11 @@ interface ToastProps {
 }
 
 /**
- * Renders the toast of the page at the bottom of the screen, in a polite live region that screen
- * readers announce: its icon, `check` in `neon-lime` or `circle-alert` in `neon-red` for a failure,
- * its text and its action, if any: « Annuler » after a removal, which puts back what was removed and
- * gives the focus back to where it came from, or « Recharger » when the history does not load.
- * Must be rendered inside a react-redux `<Provider>`.
+ * Renders the toast of the page where the Toast guideline places it for each window (Toast.css),
+ * in a polite live region that screen readers announce: its icon, `check` in `neon-lime` or
+ * `circle-alert` in `neon-red` for a failure, its text and its action, if any: « Annuler » after a
+ * removal, which puts back what was removed and gives the focus back to where it came from, or
+ * « Recharger » when the history does not load. Must be rendered inside a react-redux `<Provider>`.
  */
 export function Toast({ inSheet = false }: ToastProps) {
   const toast = useAppSelector(selectShownToast);
