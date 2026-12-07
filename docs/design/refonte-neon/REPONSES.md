@@ -175,3 +175,15 @@ Réponses du designer, le 2026-12-07 au matin, aux questions Q33 à Q41 (journal
 | Q41 | Accepté : en paysage, le balayage descend le long de la jonction verticale, les particules partent vers le clavier, la zone du résultat reste découpée. `effets/sparks.js` a maintenant `lineClear(rect, { vertical: true })` comme référence ; le ticket qui suit T3 le porte. |
 
 Les fichiers modifiés sont dans la copie de travail de `master`, sans commit : `REPONSES.md`, le README, `tokens.json`, `tokens.css` et `components.css` du design system, les fiches Key et Display, les aperçus Key et Particles, `effets/sparks.js`, et les maquettes, dont l'expression est maintenant dans un `<bdi>` (Q34). Ajoute-les par une pull request de documentation, puis reporte `bp-tall`, les règles de `components.css` et le balayage vertical dans les tickets concernés. Les captures ne changent pas : aucune de ces règles ne touche leur taille.
+
+## Réponses aux questions du desktop resserré
+
+Réponses du designer, le 2026-12-07, aux questions Q42 et Q43 (journal J60 à J63). Les décisions de J62 et J63 sont confirmées.
+
+| Question | Réponse |
+| --- | --- |
+| Q42 | Accepté : la règle de J45 vaut aussi pour le desktop resserré. L'écran garde la hauteur de son plus grand contenu, 122px (`space-4`, `lh-expr`, `space-1`, `lh-result-xl`, `space-3`), et la page demande 642px. Que 1280 × 633 défile de 9px et que le lien du pied de page dépasse un peu à 1024 × 600 est acceptable : les touches restent visibles et ne bougent plus. `components.css` écrit les deux hauteurs minimales en `calc()` sur les jetons, et le README dit 642px. |
+| Q43 | Accepté : `space-2` en haut et en bas seulement, les marges de côté du desktop et de la tablette restent. Écrit dans le tableau « Largeurs d'écran ». |
+| J62 | Reporté dans `components.css` : la requête du desktop resserré est en syntaxe d'intervalle, `(width > 600px) and (height > 500px) and (height < 836px)`. |
+
+Fichiers modifiés dans la copie de travail de `master`, sans commit : `REPONSES.md`, le README, `tokens.json` et `components.css` du design system.
