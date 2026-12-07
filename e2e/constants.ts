@@ -7,7 +7,10 @@ export const LAPTOP_VIEWPORT = { width: 1280, height: 800 };
  */
 export const DESKTOP_VIEWPORT = { width: 1520, height: 972 };
 
-/** A small phone, lower than `bp-tall`, which shows no chip « Ajouter une note » (J93). */
+/**
+ * A small phone, lower than `bp-tall` but higher than `bp-tall-phone`, which shows the chip
+ * « Ajouter une note » (question Q51).
+ */
 export const SMALL_PHONE_VIEWPORT = { width: 375, height: 667 };
 
 /**
@@ -33,6 +36,18 @@ export const LAPTOP_WINDOW_VIEWPORTS = [
   { width: 1024, height: 600 }
 ];
 
+/**
+ * Windows on each side of the sizes where the chip « Ajouter une note » shows (question Q51): a
+ * phone in portrait just at and just under `bp-tall-phone` (650px) high, and windows just at and
+ * just over `bp-compact` (600px) wide, just under `bp-tall` high.
+ */
+export const CHIP_EDGE_VIEWPORTS = [
+  { width: 390, height: 650 },
+  { width: 390, height: 649 },
+  { width: 600, height: 835 },
+  { width: 601, height: 835 }
+];
+
 /** A phone in landscape, the size of the Landscape capture: below `bp-short` of height. */
 export const LANDSCAPE_VIEWPORT = { width: 844, height: 390 };
 
@@ -48,8 +63,17 @@ export const NARROW_VIEWPORTS = [
 /** Accessible name of the region of the calculator, its body. */
 export const CALCULATOR_NAME = 'Calculatrice';
 
+/** `bp-compact` of the tokens: from this width down, the page takes the layout of a phone. */
+export const BP_COMPACT = 600;
+
 /**
  * `bp-tall` of the tokens: below this height, the screen of a laptop window keeps the height of its
- * content (question Q42), and no window shows the chip « Ajouter une note » (journal J93).
+ * content (question Q42), and shows no chip « Ajouter une note » (question Q51).
  */
 export const BP_TALL = 836;
+
+/**
+ * `bp-tall-phone` of the tokens: below this height, a phone shows no chip « Ajouter une note »
+ * (question Q51).
+ */
+export const BP_TALL_PHONE = 650;

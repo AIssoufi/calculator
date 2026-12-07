@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   CALCULATOR_NAME,
+  CHIP_EDGE_VIEWPORTS,
   DESKTOP_VIEWPORT,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
@@ -179,7 +180,8 @@ const CHIP_VIEWPORTS = [
   ...LAPTOP_WINDOW_VIEWPORTS,
   LANDSCAPE_VIEWPORT,
   ...NARROW_VIEWPORTS,
-  SMALL_PHONE_VIEWPORT
+  SMALL_PHONE_VIEWPORT,
+  ...CHIP_EDGE_VIEWPORTS
 ];
 
 /** Presses of Tab from the search field to « Épingler » of the first row. */
@@ -408,7 +410,10 @@ test.describe('on a desktop', () => {
     const panel = page.getByRole('complementary', { name: 'Historique' });
 
     await page.keyboard.type('12+3=');
-    await calculator.getByRole('button', { name: 'Ajouter une note' }).click();
+    const chip = calculator.getByRole('button', { name: 'Ajouter une note' });
+    const chipBox = await chip.boundingBox();
+    const screenBox = await calculator.locator('.e-screen').boundingBox();
+    await chip.click();
 
     await expect(panel.getByRole('textbox', { name: 'Note du calcul' })).toBeFocused();
 
@@ -417,6 +422,11 @@ test.describe('on a desktop', () => {
 
     await expect(page.getByText('Note enregistrée')).toBeVisible();
     await expect(calculator.getByText('TVA facture 1')).toBeVisible();
+    // The note takes the place of the chip, at its height, so that nothing moves (J92).
+    const noteBox = await calculator.locator('.e-screen__note').boundingBox();
+    expect(noteBox?.y).toBe(chipBox?.y);
+    expect(noteBox?.height).toBe(chipBox?.height);
+    expect(await calculator.locator('.e-screen').boundingBox()).toEqual(screenBox);
     await expect(panel.getByText('TVA facture 1')).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Ajouter ou modifier la note' })).toBeFocused();
     await expect(result).toHaveText('15');

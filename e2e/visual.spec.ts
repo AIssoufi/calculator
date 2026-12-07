@@ -104,29 +104,32 @@ const CAPTURES: readonly Capture[] = [
     githubLogoCenterY: 853.5
   },
   {
-    // The screen holds the chip « Ajouter une note » of the history (T4): the keypad alone.
+    // The screen holds the chip « Ajouter une note » that T4 brings, as on the capture: the whole
+    // body, framed by its line, from 172 to 595 and from 194 to 829.
     name: 'Tablet',
     viewport: { width: 768, height: 1024 },
     typedKeys: '1250*12%=',
-    comparedPart: 'keypad',
-    comparedBox: { x: 196, y: 398, width: 376, height: 408 },
+    comparedPart: 'body',
+    comparedBox: { x: 172, y: 194, width: 424, height: 636 },
     checkedEdges: ['x', 'y', 'right', 'bottom'],
     logoDotCenter: { x: 36.5, y: 45.5 },
     githubLogoCenterY: 977.5
   },
   {
-    // The screen holds the chip « Ajouter une note » of the history (T4): the keypad alone.
+    // The screen holds the chip « Ajouter une note », space-1 under the result as on the capture
+    // redrawn with Q51: the whole body, from the screen down to the last key, at 792.
     name: 'Mobile',
     viewport: { width: 390, height: 844 },
     typedKeys: '1250*12%=',
-    comparedPart: 'keypad',
-    comparedBox: { x: 16, y: 424, width: 358, height: 368 },
+    comparedPart: 'body',
+    comparedBox: { x: 16, y: 64, width: 358, height: 728 },
     checkedEdges: ['x', 'y', 'right', 'bottom'],
     logoDotCenter: { x: 19.5, y: 35.5 },
     githubLogoCenterY: 813.5
   },
   {
-    // The screen holds the chip « Ajouter une note » of the history (T4): the keypad alone.
+    // The body of landscape holds the toolbar, where the capture shows « Inviter » and « Réglages »,
+    // which later tickets bring (T6, T10): the keypad alone. The screen shows no chip (Q51).
     name: 'Landscape',
     viewport: { width: 844, height: 390 },
     typedKeys: '1250*12%=',

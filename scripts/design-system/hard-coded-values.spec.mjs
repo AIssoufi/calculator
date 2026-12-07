@@ -111,14 +111,17 @@ describe('listCheckedFiles', () => {
 describe('readBreakpoints', () => {
   it('reads the value of each breakpoint token, in the order of the list', () => {
     const css =
-      ':root { --bp-tall: 836px; --bp-short: 500px; --bp-compact : 600px; --bp-wide: 960px ; }';
+      ':root { --bp-tall-phone: 650px; --bp-tall: 836px; --bp-short: 500px; --bp-compact : 600px; ' +
+      '--bp-wide: 960px ; }';
 
-    assert.deepEqual(readBreakpoints(css), ['600px', '960px', '500px', '836px']);
+    assert.deepEqual(readBreakpoints(css), ['600px', '960px', '500px', '836px', '650px']);
   });
 
   for (const css of [
     ':root { --bp-compact: 600px; --bp-wide: 960px; }',
     ':root { --bp-compact: 600px; --bp-wide: 960px; --bp-short: 500px; }',
+    ':root { --bp-compact: 600px; --bp-wide: 960px; --bp-short: 500px; --bp-tall: 836px; }',
+    ':root { --bp-compact: 600px; --bp-wide: 960px; --bp-short: 500px; --bp-tall-phone: 650px; }',
     '',
     null,
     undefined
