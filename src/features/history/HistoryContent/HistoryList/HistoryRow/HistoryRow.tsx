@@ -51,10 +51,10 @@ interface HistoryRowProps {
 /**
  * Renders a row of the history (`HistoryItem` guideline, mockup `HistRow`): the expression, the
  * time and the result, in a button that selects the row, then its note, then its actions, which
- * show on hover, on focus and while the row is selected (M5): « Réutiliser », « Copier », « Note »,
- * « Épingler » and, apart on the right, « Supprimer ». « Note » opens the field of the note in
- * place of the note and the actions, then takes the focus back once the field closes. Must be
- * rendered inside a react-redux `<Provider>`, in a list.
+ * show while the row is selected and on a focus of the keyboard, not on hover (Q49):
+ * « Réutiliser », « Copier », « Note », « Épingler » and, apart on the right, « Supprimer ». « Note »
+ * opens the field of the note in place of the note and the actions, then takes the focus back once
+ * the field closes. Must be rendered inside a react-redux `<Provider>`, in a list.
  */
 export function HistoryRow({
   entry,

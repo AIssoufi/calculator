@@ -148,6 +148,18 @@ const HISTORY_CHUNK_PATTERN = /\/assets\/HistoryContent-[^/]+\.js$/;
 /** Requests of a chunk loaded on demand: the preload of the build, then the import. */
 const CHUNK_REQUESTS = 2;
 
+/** `bg-200`, the background of a row of the history at rest, as the browser computes it. */
+const BG_200 = 'rgb(17, 20, 42)';
+
+/** `bg-300`, the background of a row of the history under the pointer (answer to Q49). */
+const BG_300 = 'rgb(26, 30, 58)';
+
+/** `ink-faint`, the color of the time of a row at rest. */
+const INK_FAINT = 'rgb(122, 128, 166)';
+
+/** `ink-muted`, the color of the time of a row under the pointer or selected (J75, J97). */
+const INK_MUTED = 'rgb(154, 160, 195)';
+
 /** Longest wait for a toast with an action to go: `dur-undo` (5 s), and a margin. */
 const TOAST_WITH_ACTION_TIMEOUT_MS = 8000;
 
@@ -248,18 +260,29 @@ test.describe('on a desktop', () => {
     await expect(panel.getByRole('listitem')).toContainText('= 15');
   });
 
-  test('shows the actions of a row on hover (M5)', async ({ page }) => {
+  test('lights a row on hover, and opens its actions on a press only (Q49)', async ({ page }) => {
     await openCalculator(page);
     const row = page.getByRole('complementary', { name: 'Historique' }).getByRole('listitem');
     const copy = row.getByRole('button', { name: 'Copier le résultat' });
+    const time = row.locator('.e-hist-item__time');
 
     await page.keyboard.type('12+3=');
 
     await expect(copy).toBeHidden();
+    await expect(row).toHaveCSS('background-color', BG_200);
+    await expect(time).toHaveCSS('color', INK_FAINT);
 
     await row.hover();
 
+    await expect(copy).toBeHidden();
+    await expect(row).toHaveCSS('background-color', BG_300);
+    // ink-faint would read at 4.2:1 only on bg-300 (journal J97).
+    await expect(time).toHaveCSS('color', INK_MUTED);
+
+    await row.getByRole('button', { expanded: false }).click();
+
     await expect(copy).toBeVisible();
+    await expect(row).toHaveClass(/is-selected/);
   });
 
   test('says when the history fails to load, keeps the calculator working, and reloads (J83, Q48)', async ({

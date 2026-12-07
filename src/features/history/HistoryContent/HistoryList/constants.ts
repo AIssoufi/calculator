@@ -6,7 +6,7 @@ export const ROW_SUMMARY_CLASS = 'history-row__summary';
 /** Rows of the history, whose buttons take the focus after a deletion. */
 export const ROW_SELECTOR = '.history-row';
 
-/** Actions of a row, which show while it is selected, on hover and on a focus of the keyboard. */
+/** Actions of a row, which show while it is selected and on a focus of the keyboard (Q49). */
 export const ROW_ACTIONS_SELECTOR = '.e-hist-item__actions';
 
 /** Button « Épingler » of a row, which keeps the focus once the row moves to its group. */
