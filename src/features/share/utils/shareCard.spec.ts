@@ -4,6 +4,7 @@ import {
   drawShareCard,
   fitText,
   getResultFontSize,
+  getResultLineHeight,
   getShareCardFonts,
   getLineBaseline,
   readShareCardTokens,
@@ -20,6 +21,8 @@ describe('readShareCardTokens', () => {
     style.setProperty('--icon-stroke', '1.75px');
     style.setProperty('--ls-logo', '0.04em');
     style.setProperty('--fs-history-result', '22px');
+    style.setProperty('--fs-result-xl', '64px');
+    style.setProperty('--lh-result-xl', '68px');
 
     expect(readShareCardTokens(style)).toMatchObject({
       background: '#05060d',
@@ -27,7 +30,9 @@ describe('readShareCardTokens', () => {
       exprSize: 15,
       iconStroke: 1.75,
       logoLetterSpacing: '0.04em',
-      historyResultSize: 22
+      historyResultSize: 22,
+      resultSize: 64,
+      resultLineHeight: 68
     });
   });
 
@@ -42,8 +47,8 @@ describe('readShareCardTokens', () => {
 describe('getShareCardFonts', () => {
   it('gives each face of the card, for the browser to load before drawing', () => {
     expect(getShareCardFonts(TEST_TOKENS)).toEqual([
-      `600 14px ${TEST_TOKENS.displayFont}`,
-      `500 56px ${TEST_TOKENS.displayFont}`,
+      `600 13px ${TEST_TOKENS.displayFont}`,
+      `500 64px ${TEST_TOKENS.displayFont}`,
       `15px ${TEST_TOKENS.monoFont}`,
       `500 13px ${TEST_TOKENS.sansFont}`
     ]);
@@ -83,11 +88,11 @@ describe('fitText', () => {
 });
 
 describe('getResultFontSize', () => {
-  it('keeps 56px for a result that fits', () => {
+  it('keeps fs-result-xl for a result that fits', () => {
     const { context } = createFakeContext();
 
     expect(getResultFontSize({ context, result: '150', maxWidth: 464, tokens: TEST_TOKENS })).toBe(
-      56
+      64
     );
   });
 
@@ -96,7 +101,7 @@ describe('getResultFontSize', () => {
 
     expect(
       getResultFontSize({ context, result: '−1,23456789e+11', maxWidth: 75, tokens: TEST_TOKENS })
-    ).toBe(28);
+    ).toBe(32);
   });
 
   it('never goes under fs-history-result, the size of a result of the history', () => {
@@ -105,6 +110,35 @@ describe('getResultFontSize', () => {
 
     expect(getResultFontSize({ context, result: '1'.repeat(40), maxWidth: 10, tokens })).toBe(20);
   });
+
+  it.each([0, -1])(
+    'takes fs-history-result when fs-result-xl is %d, missing from the styles',
+    resultSize => {
+      const { context } = createFakeContext();
+      const tokens = { ...TEST_TOKENS, resultSize };
+
+      expect(getResultFontSize({ context, result: '150', maxWidth: 464, tokens })).toBe(22);
+    }
+  );
+});
+
+describe('getResultLineHeight', () => {
+  it('keeps lh-result-xl for a result at fs-result-xl', () => {
+    expect(getResultLineHeight({ fontSize: 64, tokens: TEST_TOKENS })).toBe(68);
+  });
+
+  it('makes the line of a smaller result smaller, in proportion', () => {
+    expect(getResultLineHeight({ fontSize: 32, tokens: TEST_TOKENS })).toBe(34);
+  });
+
+  it.each([0, -1])(
+    'keeps lh-result-xl when fs-result-xl is %d, missing from the styles',
+    resultSize => {
+      const tokens = { ...TEST_TOKENS, resultSize };
+
+      expect(getResultLineHeight({ fontSize: 0, tokens })).toBe(68);
+    }
+  );
 });
 
 describe('withHexAlpha', () => {
@@ -188,8 +222,8 @@ describe('drawShareCard', () => {
       { text: 'Calculatrice', y: 34, textBaseline: 'alphabetic' },
       { text: 'calculator.issoufi.fr', y: 180, textBaseline: 'bottom' },
       { text: 'TVA facture Dupont', y: 176, textBaseline: 'alphabetic' },
-      { text: '150', y: 133, textBaseline: 'alphabetic' },
-      { text: '1 250 × 12 % =', y: 88, textBaseline: 'alphabetic' }
+      { text: '150', y: 129, textBaseline: 'alphabetic' },
+      { text: '1 250 × 12 % =', y: 80, textBaseline: 'alphabetic' }
     ]);
   });
 
@@ -224,15 +258,15 @@ describe('drawShareCard', () => {
       expect.objectContaining({
         text: '150',
         x: 488,
-        y: 128,
-        font: `500 56px ${TEST_TOKENS.displayFont}`,
+        y: 124,
+        font: `500 64px ${TEST_TOKENS.displayFont}`,
         fillStyle: TEST_TOKENS.ink,
         textAlign: 'right'
       }),
       expect.objectContaining({
         text: '1 250 × 12 % =',
         x: 488,
-        y: 83,
+        y: 75,
         fillStyle: TEST_TOKENS.inkMuted,
         textAlign: 'right'
       })
@@ -294,7 +328,7 @@ describe('drawShareCard', () => {
       '150',
       '1 250 × 12 % ='
     ]);
-    expect(texts.find(({ text }) => text === '150')).toMatchObject({ y: 150 });
+    expect(texts.find(({ text }) => text === '150')).toMatchObject({ y: 146 });
   });
 
   it('cuts a long note before the address, and the start of a long expression', () => {

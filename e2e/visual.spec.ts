@@ -501,9 +501,11 @@ const SHARE_CAPTURE = {
   // The card and the field of the link write the address of the site, `localhost` in the test and
   // `calculator.issoufi.fr` on the capture, and the capture writes the thousands of the expression
   // with a space, where the app writes the narrow space of Q27. The dialog holds more text than
-  // any other compared part, whose edges Linux smooths its own way: 2.2 % of the pixels differ with
-  // Chromium on macOS, 2.8 % on Linux in the CI, and 1.3 % and 1.9 % without the three parts
-  // (journal J118). The CI and a Linux container of Playwright count the same pixels.
+  // any other compared part, whose edges Linux smooths its own way: against the capture redrawn
+  // with the answer to Q61, 2.2 % of the pixels differ with Chromium on macOS and 2.9 % on Linux;
+  // against the first one, 2.2 % and 2.8 %, and 1.3 % and 1.9 % without the three parts (journal
+  // J118). The CI and a Linux container of Playwright count the same pixels. The Linux count, 8,652
+  // of 297,920, lies 285 pixels under the limit: a new Chromium may pass it, so measure again first.
   maxDifferingRatio: 0.03
 } as const;
 

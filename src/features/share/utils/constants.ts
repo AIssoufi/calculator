@@ -102,17 +102,13 @@ export const SHARE_IMAGE_TYPE = 'image/png';
 export const SHARE_CARD_BRAND = 'Calculatrice';
 
 /**
- * Sizes of the card that no token gives, in CSS pixels, from the Share mockup (journal J112): the
- * name of the site in 14px, between fs-label and fs-logo, its dot of 8px with a glow of 10px, and
- * the result in 56px on 60px, between result-md and result-xl, with an amber glow of 24px. A long
- * result gets smaller, down to fs-history-result, which the card reads with the other tokens.
+ * Sizes of the card that no token gives, in CSS pixels, from the Share mockup (journal J112): the dot
+ * of the name of the site, 8px with a glow of 10px, and the amber glow of the result, 24px. The name
+ * and the result take fs-label and result-xl (Q61), which the card reads with the other tokens.
  */
 export const SHARE_CARD_SIZES = Object.freeze({
-  brandFontSize: 14,
   dotSize: 8,
   dotGlow: 10,
-  resultFontSize: 56,
-  resultLineHeight: 60,
   resultGlow: 24
 });
 
