@@ -24,7 +24,7 @@
 
 /* Tightened desktop and tablet, between bp-short and bp-tall of height (question Q33): the main
    landmark without margin, the body in space-4, and the screen without display-min. As on a phone
-   (journal J45), the screen keeps the height of its tallest content, a line of expression above a
+   (question Q42), the screen keeps the height of its tallest content, a line of expression above a
    result in result-xl, so that the keys stay still while a calculation is typed (journal J60). */
 @media (width > 600px) and (height > 500px) and (height < 836px) {
   .calculator {
@@ -42,11 +42,18 @@
   }
 }
 
+/* Phone, in portrait or in landscape: display-min holds only on a desktop or a tablet at least
+   bp-tall high (question Q30). The screen keeps the height of its tallest content, a line of
+   expression above a result in result-xl, and its bottom padding (question Q42), so that the keys
+   fit on short phones (journal J39) and never move under the finger (journal J45). */
+@media (max-width: 600px), (max-height: 500px) {
+  .calculator .e-screen {
+    min-height: calc(var(--lh-expr) + var(--space-1) + var(--lh-result-xl) + var(--space-2));
+  }
+}
+
 /* Mobile: no body, the keys on the background, and the screen without its frame taking the
-   height left above them, unless it shows an error. display-min holds on desktop and tablet only
-   (question Q30): on a phone the screen keeps the height of its tallest content, a line of
-   expression above a result in result-xl, so that the keys fit on short phones (journal J39) and
-   stay still while a calculation is typed (journal J45). */
+   height left above them, unless it shows an error. */
 @media (max-width: 600px) {
   .calculator {
     align-items: stretch;
@@ -65,7 +72,6 @@
 
   .calculator .e-screen {
     flex: 1 0 auto;
-    min-height: calc(var(--lh-expr) + var(--space-1) + var(--lh-result-xl) + var(--space-2));
     margin: var(--space-2) 0 var(--space-4);
     padding: 0 var(--space-2) var(--space-2);
   }
@@ -76,10 +82,10 @@
   }
 }
 
-/* Phone in landscape: no body, the screen on the left between the header and the footer, without
-   minimum height (question Q30), the keys on the right over the whole height, as wide as those of
-   the body (question Q29). The main landmark and the body share the grid of the page (App.css),
-   its columns and rows, with subgrid. The keys keep their mobile height. */
+/* Phone in landscape: no body, the screen on the left between the header and the footer, the keys
+   on the right over the whole height, as wide as those of the body (question Q29). The main
+   landmark and the body share the grid of the page (App.css), its columns and rows, with subgrid.
+   The keys keep their mobile height. */
 @media (max-height: 500px) {
   .calculator {
     grid-area: 1 / 1 / -1 / -1;
@@ -104,7 +110,6 @@
 
   .calculator .e-screen {
     grid-area: 2 / 1;
-    min-height: 0;
     padding: 0 var(--space-2) var(--space-2);
   }
 
