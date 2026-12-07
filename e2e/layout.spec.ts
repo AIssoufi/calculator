@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CALCULATOR_NAME,
+  KEY_SELECTOR,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
   LAPTOP_WINDOW_VIEWPORTS,
@@ -194,7 +195,7 @@ for (const viewport of LAYOUT_VIEWPORTS) {
 
     test('shows every key whole, on top of the page', async ({ page }) => {
       const body = await openCalculator(page);
-      const keys = body.getByRole('button');
+      const keys = body.locator(KEY_SELECTOR);
 
       await expect(keys).toHaveCount(KEY_COUNT);
 
@@ -211,7 +212,10 @@ for (const viewport of LAYOUT_VIEWPORTS) {
       const link = page.getByRole('contentinfo').getByRole('link');
 
       await expect(body.getByRole('status')).toBeInViewport({ ratio: 1 });
-      expect(await isOnTop(body.getByRole('status')), 'the result is on top').toBe(true);
+      // The transparent button « Copier le résultat » lies over the result, inside its line.
+      expect(await isOnTop(body.locator('.e-screen__result-line')), 'the result is on top').toBe(
+        true
+      );
       await link.scrollIntoViewIfNeeded();
       await expect(link).toBeInViewport({ ratio: 1 });
       expect(await isOnTop(link), 'the link is on top').toBe(true);
@@ -229,7 +233,7 @@ for (const viewport of LAYOUT_VIEWPORTS) {
 
     test('keeps the keys still while a calculation is typed', async ({ page }) => {
       const body = await openCalculator(page);
-      const firstKey = body.getByRole('button').first();
+      const firstKey = body.locator(KEY_SELECTOR).first();
       const restingTop = await getTop(firstKey);
 
       for (const keys of TYPED_STEPS) {
@@ -300,7 +304,7 @@ test.describe('with forced colors', () => {
     await page.emulateMedia({ forcedColors: 'active' });
     const body = await openCalculator(page);
 
-    for (const key of await body.getByRole('button').all()) {
+    for (const key of await body.locator(KEY_SELECTOR).all()) {
       const label = await key.textContent();
 
       await expect(key, `the outline of the key ${label}`).toHaveCSS(
