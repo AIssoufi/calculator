@@ -31,8 +31,20 @@ const EXPRESSION_OVERFLOW = 'ellipsis';
 const LAYOUT_TOLERANCE = 0.5;
 
 // Height of the tightened page between bp-short and bp-tall, in pixels, with the screen at the
-// height of its tallest content (journal J60 of `docs/design/refonte-neon/ECARTS.md`).
+// height of its tallest content (question Q42 of `docs/design/refonte-neon/ECARTS.md`).
 const TIGHTENED_PAGE_HEIGHT = 642;
+
+// The breakpoints of the layouts, in pixels, as the media queries write them (journal J1):
+// `bp-compact` of width, `bp-short` and `bp-tall` of height.
+const COMPACT_WIDTH = 600;
+const SHORT_HEIGHT = 500;
+const TALL_HEIGHT = 836;
+
+// Minimum height of the screen on each layout, its padding included (question Q42): `display-min`
+// on desktop and tablet; elsewhere the height of its tallest content, a line of expression above a
+// result in result-xl (22, 4 and 68px), with the padding of the screen: `space-4` above and
+// `space-3` below on the tightened desktop, `space-2` below on a phone, in portrait or landscape.
+const SCREEN_MIN_HEIGHT = { desktop: '164px', tightened: '122px', phone: '102px' };
 
 // The token of the background of a key under the pointer, and the one that = keeps there
 // (question Q36).
@@ -100,6 +112,19 @@ const waitForTransitions = (locator: Locator) =>
     Promise.all(element.getAnimations().map(animation => animation.finished))
   );
 
+// Gives the minimum height of the screen at a viewport: a phone is at most `bp-compact` wide or
+// `bp-short` high, in portrait or in landscape; a desktop or a tablet tightens below `bp-tall`.
+const getScreenMinHeight = ({ width, height }: { width: number; height: number }) => {
+  const isPhone = width <= COMPACT_WIDTH || height <= SHORT_HEIGHT;
+  if (isPhone) {
+    return SCREEN_MIN_HEIGHT.phone;
+  }
+
+  const isTightened = height < TALL_HEIGHT;
+
+  return isTightened ? SCREEN_MIN_HEIGHT.tightened : SCREEN_MIN_HEIGHT.desktop;
+};
+
 // Returns the distance from the top of the viewport to the top of the locator.
 const getTop = (locator: Locator) => locator.evaluate(element => element.getBoundingClientRect().y);
 
@@ -127,11 +152,34 @@ const LAYOUT_VIEWPORTS = [
   ...NARROW_VIEWPORTS
 ];
 
+// Sizes on each side of the breakpoints of the layouts, where the minimum height of the screen
+// changes: `bp-compact` of width, `bp-short` and `bp-tall` of height.
+const BREAKPOINT_VIEWPORTS = [
+  { width: COMPACT_WIDTH, height: TALL_HEIGHT },
+  { width: COMPACT_WIDTH + 1, height: TALL_HEIGHT },
+  { width: LANDSCAPE_VIEWPORT.width, height: SHORT_HEIGHT },
+  { width: LANDSCAPE_VIEWPORT.width, height: SHORT_HEIGHT + 1 },
+  { width: LAPTOP_VIEWPORT.width, height: TALL_HEIGHT - 1 },
+  { width: LAPTOP_VIEWPORT.width, height: TALL_HEIGHT }
+];
+
 // Laptop windows at least as high as the tightened page, header and footer included (question
 // Q33): the whole page fits them, without scrolling.
 const UNSCROLLED_VIEWPORTS = [LAPTOP_VIEWPORT, ...LAPTOP_WINDOW_VIEWPORTS].filter(
   ({ height }) => height >= TIGHTENED_PAGE_HEIGHT
 );
+
+for (const viewport of [...LAYOUT_VIEWPORTS, ...BREAKPOINT_VIEWPORTS]) {
+  test.describe(`the screen at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('has the minimum height of its layout', async ({ page }) => {
+      const body = await openCalculator(page);
+
+      await expect(body.locator('.e-screen')).toHaveCSS('min-height', getScreenMinHeight(viewport));
+    });
+  });
+}
 
 for (const viewport of UNSCROLLED_VIEWPORTS) {
   test.describe(`in a laptop window of ${viewport.width}x${viewport.height}`, () => {
