@@ -1,0 +1,213 @@
+import calculatorReducer, {
+  pressDigit,
+  pressEquals,
+  pressOperator,
+  pressPercent
+} from '../../calculator/calculatorSlice';
+import { THOUSANDS_SEPARATOR } from '../../calculator/constants';
+import { formatTerms } from '../../calculator/expression';
+import type { ReplayedTerm } from '../../calculator/replay';
+import { MAX_NOTE_LENGTH } from '../../history/constants';
+import {
+  cleanSharedNote,
+  createSharedSearch,
+  parseSharedLink,
+  removeSharedLinkParams
+} from './link';
+
+/** The query of the Share mockup. */
+const VAT_SEARCH = '?c=1250x12%25&n=TVA+facture+Dupont';
+
+/** The terms of `1250 × 12 %`. */
+const VAT_TERMS: ReplayedTerm[] = [
+  { type: 'number', value: '1250' },
+  { type: 'operator', operator: '*' },
+  { type: 'percent', value: '12' }
+];
+
+/** The state of `1250 × 12 % =`, as the keys give it. */
+const VAT_STATE = [
+  ...['1', '2', '5', '0'].map(digit => pressDigit(digit)),
+  pressOperator('*'),
+  pressDigit('1'),
+  pressDigit('2'),
+  pressPercent(),
+  pressEquals()
+].reduce(calculatorReducer, calculatorReducer(undefined, { type: 'init' }));
+
+describe('parseSharedLink', () => {
+  it('replays the calculation of the Share mockup, with its note', () => {
+    const shared = parseSharedLink(VAT_SEARCH);
+
+    expect(shared?.calculator).toEqual(VAT_STATE);
+    expect(formatTerms(shared?.calculator.expression.terms)).toBe(
+      `1${THOUSANDS_SEPARATOR}250 × 12 % =`
+    );
+    expect(shared?.recorded).toEqual({
+      expression: VAT_TERMS,
+      result: '150',
+      note: 'TVA facture Dupont'
+    });
+  });
+
+  it('computes the result again, whatever other parameter the link holds', () => {
+    expect(parseSharedLink('?c=1250x12%25&r=999&result=999')?.recorded.result).toBe('150');
+  });
+
+  it('reads + as an operator, raw or escaped', () => {
+    expect(parseSharedLink('?c=200+10%25')?.recorded.result).toBe('220');
+    expect(parseSharedLink('?c=200%2B10%25')?.recorded.result).toBe('220');
+  });
+
+  it('reads a % left unescaped', () => {
+    expect(parseSharedLink('?c=1250x12%')?.recorded.result).toBe('150');
+  });
+
+  it('gives no note when the link has none, or an empty one', () => {
+    expect(parseSharedLink('?c=1x2')?.recorded.note).toBe('');
+    expect(parseSharedLink('?c=1x2&n=')?.recorded.note).toBe('');
+    expect(parseSharedLink('?c=1x2&n=+++')?.recorded.note).toBe('');
+  });
+
+  it('keeps a note in any script, escaped as a form does', () => {
+    const note = 'Café ☕ für 2 – 東京 🇯🇵';
+
+    expect(parseSharedLink(`?c=1x2&${new URLSearchParams({ n: note })}`)?.recorded.note).toBe(note);
+  });
+
+  it('cuts a note over 60 characters', () => {
+    const note = 'é'.repeat(MAX_NOTE_LENGTH + 5);
+
+    expect(parseSharedLink(`?c=1x2&n=${encodeURIComponent(note)}`)?.recorded.note).toBe(
+      'é'.repeat(MAX_NOTE_LENGTH)
+    );
+  });
+
+  it.each([
+    ['no query', ''],
+    ['no calculation', '?n=TVA'],
+    ['an empty calculation', '?c='],
+    ['a calculation without an operator', '?c=150'],
+    ['an unknown operator', '?c=1250*12'],
+    ['a division by zero', '?c=1/0'],
+    ['a result too large for the engine', '?c=1e300x1e300'],
+    ['a calculation too long', `?c=1${'+1'.repeat(500)}`],
+    ['an escaped space before an operator', '?c=50%20x2']
+  ])('refuses %s', (_case, search) => {
+    expect(parseSharedLink(search)).toBeNull();
+  });
+
+  it.each([
+    ['undefined', undefined],
+    ['null', null],
+    ['a number', 12]
+  ])('refuses %s', (_case, search) => {
+    expect(parseSharedLink(search)).toBeNull();
+  });
+});
+
+describe('createSharedSearch', () => {
+  it('writes the query of the Share mockup', () => {
+    expect(createSharedSearch({ terms: VAT_TERMS, note: 'TVA facture Dupont' })).toBe(VAT_SEARCH);
+  });
+
+  it('writes a query that reads back to the same calculation and note', () => {
+    const terms: ReplayedTerm[] = [
+      { type: 'number', value: '-5' },
+      { type: 'operator', operator: '+' },
+      { type: 'percent', value: '1e-7' }
+    ];
+    const note = 'Café & thé = 2 + 2 ?';
+    const shared = parseSharedLink(createSharedSearch({ terms, note }));
+
+    expect(shared?.recorded.expression).toEqual(terms);
+    expect(shared?.recorded.note).toBe(note);
+  });
+
+  it('leaves the note out when there is none', () => {
+    expect(createSharedSearch({ terms: VAT_TERMS })).toBe('?c=1250x12%25');
+    expect(createSharedSearch({ terms: VAT_TERMS, note: '  ' })).toBe('?c=1250x12%25');
+  });
+
+  it('writes the note cleaned, as the link would read it', () => {
+    expect(createSharedSearch({ terms: VAT_TERMS, note: ' TVA\n Dupont ' })).toBe(
+      '?c=1250x12%25&n=TVA+Dupont'
+    );
+  });
+
+  it('writes no link for a calculation a link cannot carry', () => {
+    const longTerms = Array.from({ length: 501 }, (_, index): ReplayedTerm[] =>
+      index === 0
+        ? [{ type: 'number', value: '1' }]
+        : [
+            { type: 'operator', operator: '+' },
+            { type: 'number', value: '1' }
+          ]
+    ).flat();
+
+    expect(createSharedSearch({ terms: longTerms })).toBeNull();
+    expect(createSharedSearch({ terms: [{ type: 'number', value: '150' }] })).toBeNull();
+    expect(createSharedSearch({ terms: [] })).toBeNull();
+    expect(createSharedSearch()).toBeNull();
+  });
+});
+
+describe('cleanSharedNote', () => {
+  it('keeps one space for each run of spaces, line breaks or control characters', () => {
+    expect(cleanSharedNote('TVA\n\tfacture   Dupont')).toBe('TVA facture Dupont');
+    expect(cleanSharedNote(`TVA${String.fromCharCode(0)}Dupont`)).toBe('TVA Dupont');
+  });
+
+  it('takes out the characters that change the direction of the text', () => {
+    const rightToLeftOverride = String.fromCodePoint(0x202e);
+    const popDirectionalFormatting = String.fromCodePoint(0x202c);
+
+    expect(cleanSharedNote(`TVA ${rightToLeftOverride}tnopuD${popDirectionalFormatting}`)).toBe(
+      'TVA tnopuD'
+    );
+  });
+
+  it('keeps the joiners of an emoji', () => {
+    const family = '👨‍👩‍👧';
+
+    expect(cleanSharedNote(`Famille ${family}`)).toBe(`Famille ${family}`);
+  });
+
+  it.each([
+    ['undefined', undefined],
+    ['null', null],
+    ['a number', 12]
+  ])('gives no note for %s', (_case, note) => {
+    expect(cleanSharedNote(note)).toBe('');
+  });
+});
+
+describe('removeSharedLinkParams', () => {
+  /** A location and a history whose `replaceState` records the address it gets. */
+  const createWindow = (href: string) => ({
+    location: { href },
+    history: { state: { from: 'test' }, replaceState: vi.fn() }
+  });
+
+  it('takes c and n out of the address, keeping the rest and the state', () => {
+    const { location, history } = createWindow(
+      'https://calculator.issoufi.fr/?c=1250x12%25&utm=x&n=TVA#top'
+    );
+
+    removeSharedLinkParams({ location, history });
+
+    expect(history.replaceState).toHaveBeenCalledWith(
+      { from: 'test' },
+      '',
+      new URL('https://calculator.issoufi.fr/?utm=x#top')
+    );
+  });
+
+  it('leaves an address without them as it is', () => {
+    const { location, history } = createWindow('https://calculator.issoufi.fr/?utm=x');
+
+    removeSharedLinkParams({ location, history });
+
+    expect(history.replaceState).not.toHaveBeenCalled();
+  });
+});

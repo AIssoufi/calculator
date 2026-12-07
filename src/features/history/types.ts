@@ -46,6 +46,11 @@ export interface RecordedCalculation {
   expression: HistoryTerm[];
   /** Result, as the engine writes it. */
   result: string;
+  /**
+   * Note of the calculation, such as the one a shared link carries, which the entry keeps cleaned
+   * as a typed note is; none when it is left out.
+   */
+  note?: string;
 }
 
 /** What the local storage holds under the key of the history. */

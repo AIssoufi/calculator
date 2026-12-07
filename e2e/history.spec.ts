@@ -4,6 +4,7 @@ import {
   CHIP_EDGE_VIEWPORTS,
   DESKTOP_VIEWPORT,
   HISTORY_CHUNK_PATTERN,
+  HISTORY_STORAGE_KEY,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
   LAPTOP_WINDOW_VIEWPORTS,
@@ -13,9 +14,6 @@ import {
   VIEWPORTS
 } from './constants';
 import { holdsChip, overlap, readTokenColor } from './utils';
-
-/** Key of the local storage under which the app keeps the history (`HISTORY_STORAGE_KEY`). */
-const HISTORY_STORAGE_KEY = 'calculator.history';
 
 /** A version 4 UUID, which `crypto.randomUUID()` makes in the secure context of `localhost`. */
 const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

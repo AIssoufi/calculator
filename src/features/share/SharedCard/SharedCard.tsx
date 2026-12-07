@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react';
+
+import { useAppDispatch } from '../../../app/hooks';
+import { Icon } from '../../../components/Icon';
+import { showCalculation } from '../../calculator/calculatorSlice';
+import { EQUALS_KEY_SELECTOR } from '../../calculator/constants';
+import { formatTerms } from '../../calculator/expression';
+import { formatFrenchNumber } from '../../calculator/format';
+import { NOTE_ICON_PATH } from '../../history/constants';
+import { addHistoryEntry } from '../../history/historySlice';
+import { showToast } from '../../toast/toastSlice';
+import { parseSharedLink, removeSharedLinkParams } from '../utils/link';
+import {
+  CLOSE_LABEL,
+  INCOMPLETE_LINK_TOAST,
+  KEEP_LABEL,
+  LINK_ICON_PATH,
+  SHARED_CARD_LABEL,
+  SHARED_CARD_NAME
+} from './constants';
+import './SharedCard.css';
+
+/** Gives the focus to `=`, so that Enter goes on from the shared result, as « Réutiliser » does. */
+const focusEquals = () => document.querySelector<HTMLElement>(EQUALS_KEY_SELECTOR)?.focus();
+
+/**
+ * Renders the card of a calculation received by link (`SharedCard` guideline, Shared mockup), above
+ * the calculator: its label, its expression and its result, its note in amber, « Garder dans mon
+ * historique », which adds it to the history, and « Fermer ». On opening, it reads the address
+ * once, takes the parameters of the link out of it, and shows the calculation on the screen,
+ * replayed by the engine, ready to go on; a link it cannot read shows the toast « Ce lien de calcul
+ * est incomplet » and leaves the calculator empty. Both buttons close the card and give the focus
+ * to `=`. Must be rendered inside a react-redux `<Provider>`, in the main landmark.
+ */
+export function SharedCard() {
+  const dispatch = useAppDispatch();
+  const [shared] = useState(() => parseSharedLink(window.location.search));
+  const [isOpen, setIsOpen] = useState(true);
+
+  useEffect(() => {
+    removeSharedLinkParams({ location: window.location, history: window.history });
+
+    if (shared) {
+      dispatch(showCalculation(shared.calculator));
+    } else {
+      dispatch(showToast({ message: INCOMPLETE_LINK_TOAST, tone: 'error' }));
+    }
+  }, [dispatch, shared]);
+
+  const isShown = shared !== null && isOpen;
+
+  if (!isShown) {
+    return null;
+  }
+
+  const close = () => {
+    focusEquals();
+    setIsOpen(false);
+  };
+
+  const keep = () => {
+    dispatch(addHistoryEntry(shared.recorded));
+    close();
+  };
+
+  const { expression } = shared.calculator;
+  const { result, note } = shared.recorded;
+
+  return (
+    <section className="e-shared-card" aria-label={SHARED_CARD_NAME}>
+      <p className="e-shared-card__label">
+        <Icon path={LINK_ICON_PATH} />
+        {SHARED_CARD_LABEL}
+      </p>
+      <p className="e-shared-card__calculation">
+        {formatTerms(expression.terms)}{' '}
+        <span className="e-shared-card__result">{formatFrenchNumber(result)}</span>
+      </p>
+      {note && (
+        <p className="e-shared-card__note">
+          <Icon path={NOTE_ICON_PATH} />
+          <bdi>{note}</bdi>
+        </p>
+      )}
+      <div className="e-shared-card__actions">
+        <button type="button" className="e-chip e-shared-card__keep" onClick={keep}>
+          {KEEP_LABEL}
+        </button>
+        <button type="button" className="e-chip" onClick={close}>
+          {CLOSE_LABEL}
+        </button>
+      </div>
+    </section>
+  );
+}

@@ -99,6 +99,20 @@ export const calculatorSlice = createSlice({
       }
 
       return { engine, expression: EMPTY_EXPRESSION };
+    },
+    /**
+     * Shows a calculation the engine replayed, such as the one a shared link carries: the screen
+     * shows its expression and its result as after `=`, and the next key continues from them. A
+     * payload without an engine or an expression changes nothing.
+     */
+    showCalculation: (state, action: PayloadAction<CalculatorSliceState>) => {
+      const { engine, expression }: Partial<CalculatorSliceState> = action.payload ?? {};
+
+      if (!engine || !expression) {
+        return state;
+      }
+
+      return { engine, expression };
     }
   }
 });
@@ -112,7 +126,8 @@ export const {
   pressOperator,
   pressPercent,
   pressToggleSign,
-  reuseResult
+  reuseResult,
+  showCalculation
 } = calculatorSlice.actions;
 
 /**
@@ -166,8 +181,8 @@ export const selectArmedOperator = (state: CalculatorRootState): Operator | null
 };
 
 /**
- * Tells whether an action belongs to this slice: a key pressed or a result reused, which changes
- * the screen.
+ * Tells whether an action belongs to this slice: a key pressed, a result reused or a calculation
+ * shown, which changes the screen.
  *
  * @param action - Action dispatched to the store.
  * @returns Whether the action is one of the calculator.

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { CALCULATOR_NAME } from './constants';
+import { CALCULATOR_NAME, SHARED_CARD_NAME, SHARED_VAT_ADDRESS } from './constants';
 import { getBox, type Box, type Point } from './utils';
 
 // The page compares the app with the captures of the designer, each at its own size (journal J11
@@ -59,13 +59,21 @@ interface Capture {
   name: string;
   /** Size of the capture, at which the page opens. */
   viewport: { width: number; height: number };
+  /** Address the page opens at, which may carry a shared calculation; `/` by default. */
+  address?: string;
+  /**
+   * Accessible name of a region of the capture that the page loads on demand, such as the card of a
+   * shared calculation, which the test waits for; none by default.
+   */
+  loadedRegion?: string;
   /** Keys typed to reach the state of the capture. */
   typedKeys: string;
   /**
-   * The part of the calculator compared pixel by pixel: the whole body, or the keypad alone when
-   * the screen of the capture holds a feature of a later ticket.
+   * The part of the calculator compared pixel by pixel: the whole body, the keypad alone when the
+   * screen of the capture holds a feature of a later ticket, or the main landmark, with the card of
+   * a shared calculation above the body.
    */
-  comparedPart: 'body' | 'keypad';
+  comparedPart: 'body' | 'keypad' | 'main';
   /** Box of that part on the capture: the body, or the keys from the first to the last one. */
   comparedBox: Box;
   /** Edges of that part that the app must place as the capture does. */
@@ -74,6 +82,8 @@ interface Capture {
   logoDotCenter: Point;
   /** Vertical center of the GitHub logo of the footer, on the capture. */
   githubLogoCenterY: number;
+  /** Share of the compared pixels that may differ, when it has a reason of its own. */
+  maxDifferingRatio?: number;
 }
 
 const CAPTURES: readonly Capture[] = [
@@ -123,11 +133,32 @@ const CAPTURES: readonly Capture[] = [
     checkedEdges: ['x', 'y', 'right', 'bottom'],
     logoDotCenter: { x: 27.5, y: 29.5 },
     githubLogoCenterY: 359.5
+  },
+  {
+    // The card of a calculation received by link, above the body (T5): the main landmark, from
+    // the header to the last key, as on Mobile. The screen shows no chip, since no `=` was typed.
+    name: 'Shared',
+    viewport: { width: 390, height: 844 },
+    address: SHARED_VAT_ADDRESS,
+    loadedRegion: SHARED_CARD_NAME,
+    typedKeys: '',
+    comparedPart: 'main',
+    comparedBox: { x: 16, y: 64, width: 358, height: 728 },
+    checkedEdges: ['x', 'y', 'right', 'bottom'],
+    logoDotCenter: { x: 19.5, y: 35.5 },
+    githubLogoCenterY: 813.5,
+    // The card holds more text than any other compared part, and the capture writes the thousands
+    // of its two expressions with a space, where the app writes the narrow space of Q27, which
+    // moves the rest of each line: 1.8 % of the pixels differ with Chromium on macOS, 1.3 % without
+    // the two lines (journal J108).
+    maxDifferingRatio: 0.025
   }
 ];
 
-// Opens the app at the state of the capture, the mouse away from the keys.
-const openAtState = async ({ page, typedKeys }: { page: Page; typedKeys: string }) => {
+// Opens the app at the address and the state of the capture, the mouse away from the keys.
+const openAtState = async ({ page, capture }: { page: Page; capture: Capture }) => {
+  const { address = '/', loadedRegion, typedKeys } = capture;
+
   await page.addInitScript(seed => {
     let state = seed;
 
@@ -142,11 +173,16 @@ const openAtState = async ({ page, typedKeys }: { page: Page; typedKeys: string 
       return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
     };
   }, RANDOM_SEED);
-  await page.goto('/');
+  await page.goto(address);
 
   const body = page.getByRole('region', { name: CALCULATOR_NAME });
 
   await expect(body.getByRole('status')).toBeVisible();
+
+  if (loadedRegion) {
+    await expect(page.getByRole('region', { name: loadedRegion })).toBeVisible();
+  }
+
   await page.keyboard.type(typedKeys);
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
@@ -169,8 +205,13 @@ const getKeypadBox = async (body: Locator): Promise<Box> => {
 };
 
 // Returns the box of the compared part of the calculator in the app.
-const getComparedBox = ({ body, part }: { body: Locator; part: Capture['comparedPart'] }) =>
-  part === 'body' ? getBox(body) : getKeypadBox(body);
+const getComparedBox = ({ body, part }: { body: Locator; part: Capture['comparedPart'] }) => {
+  if (part === 'main') {
+    return getBox(body.page().getByRole('main'));
+  }
+
+  return part === 'body' ? getBox(body) : getKeypadBox(body);
+};
 
 // Rounds a box to whole pixels, as a screenshot clip and the pixels of a capture are.
 const roundBox = ({ x, y, width, height }: Box): Box => ({
@@ -351,7 +392,7 @@ for (const capture of CAPTURES) {
     test(`draws the ${capture.comparedPart} at the size of the capture, at its place`, async ({
       page
     }) => {
-      const body = await openAtState({ page, typedKeys: capture.typedKeys });
+      const body = await openAtState({ page, capture });
       const actual = await getComparedBox({ body, part: capture.comparedPart });
       const actualEdges = getEdges(actual);
       const expectedEdges = getEdges(capture.comparedBox);
@@ -374,7 +415,7 @@ for (const capture of CAPTURES) {
     });
 
     test('places the logo dot and the GitHub logo as the capture does', async ({ page }) => {
-      await openAtState({ page, typedKeys: capture.typedKeys });
+      await openAtState({ page, capture });
 
       const dot = await getBox(page.locator('.header__dot'));
       const githubLogo = await getBox(page.getByRole('contentinfo').locator('svg'));
@@ -394,7 +435,7 @@ for (const capture of CAPTURES) {
     });
 
     test('writes the logo as the capture does, in its font, size and spacing', async ({ page }) => {
-      await openAtState({ page, typedKeys: capture.typedKeys });
+      await openAtState({ page, capture });
 
       const logo = await getBox(page.getByRole('heading', { level: 1 }));
       const box = roundBox({
@@ -424,7 +465,7 @@ for (const capture of CAPTURES) {
     test(`draws the ${capture.comparedPart} as the capture does, its text included`, async ({
       page
     }) => {
-      const body = await openAtState({ page, typedKeys: capture.typedKeys });
+      const body = await openAtState({ page, capture });
       const actual = roundBox(await getComparedBox({ body, part: capture.comparedPart }));
       const screenshotBase64 = await takeScreenshot({
         page,
@@ -438,7 +479,7 @@ for (const capture of CAPTURES) {
       });
 
       expect(differing / compared, `${differing} of ${compared} pixels differ`).toBeLessThanOrEqual(
-        MAX_DIFFERING_RATIO
+        capture.maxDifferingRatio ?? MAX_DIFFERING_RATIO
       );
     });
   });

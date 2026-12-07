@@ -95,3 +95,12 @@ export const HISTORY_CHUNK_PATTERN = /\/assets\/HistoryContent-[^/]+\.js$/;
  * as `toHaveText` reads it.
  */
 export const UNAVAILABLE_TOAST_TEXT = 'Historique indisponibleRecharger';
+
+/** Key of the local storage under which the app keeps the history (`HISTORY_STORAGE_KEY`). */
+export const HISTORY_STORAGE_KEY = 'calculator.history';
+
+/** Address of the calculation of the Share mockup, `1250 × 12 %` with its note, as a link. */
+export const SHARED_VAT_ADDRESS = '/?c=1250x12%25&n=TVA+facture+Dupont';
+
+/** Accessible name of the card of a shared calculation, a `section`. */
+export const SHARED_CARD_NAME = 'Calcul partagé';
