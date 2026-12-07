@@ -134,3 +134,49 @@ export const CLEARED_TOAST = 'Historique effacé';
 
 /** Toast once the browser refused to copy a result. */
 export const COPY_FAILED_TOAST = 'Copie impossible';
+
+/** Toast once a note is saved, unless it was emptied (`HistRow`). */
+export const NOTE_SAVED_TOAST = 'Note enregistrée';
+
+/**
+ * Rows of the history, found by the identifier of their calculation in `data-entry-id`: the list
+ * gives one the focus, and the Envol effect flies to and from one.
+ */
+export const ENTRY_ROW_SELECTOR = '[data-entry-id]';
+
+/** Class of the field of the note of a row. */
+export const NOTE_FIELD_CLASS = 'note-editor__field';
+
+/** Field of the note of a row, which takes the focus when the sheet opens on it. */
+export const NOTE_FIELD_SELECTOR = `.${NOTE_FIELD_CLASS}`;
+
+/** Class of the list of the history, which scrolls its rows. */
+export const HISTORY_LIST_CLASS = 'history__list';
+
+/** The list of the history, found by {@link HISTORY_LIST_CLASS}. */
+export const HISTORY_LIST_SELECTOR = `.${HISTORY_LIST_CLASS}`;
+
+/** Class of the sheet of the history, on a tablet or a phone. */
+export const HISTORY_SHEET_CLASS = 'history-sheet';
+
+/** The sheet of the history, found by {@link HISTORY_SHEET_CLASS}. */
+export const HISTORY_SHEET_SELECTOR = `.${HISTORY_SHEET_CLASS}`;
+
+/** Class of the button « Historique » of the header. */
+export const HISTORY_BUTTON_CLASS = 'history-button';
+
+/**
+ * The button « Historique », which takes the focus back when the sheet closes and the element that
+ * opened it is gone, such as the chip « Ajouter une note » once the note is saved.
+ */
+export const HISTORY_BUTTON_SELECTOR = `.${HISTORY_BUTTON_CLASS}`;
+
+/** `sticky-note`: the note of a calculation, in its row and in the chip under the result. */
+export const NOTE_ICON_PATH =
+  'M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8ZM15 3v4a2 2 0 0 0 2 2h4';
+
+/**
+ * Wait before `=` takes the focus after « Réutiliser »: the next task, once the page shows the
+ * reused number and the sheet, closed, has given its focus back (journal J94).
+ */
+export const REUSE_FOCUS_DELAY_MS = 0;

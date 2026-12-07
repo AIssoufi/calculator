@@ -71,3 +71,9 @@ export interface EffectsRuntime {
   /** Values of the effect tokens. */
   tokens: EffectTokens;
 }
+
+/**
+ * Way of the Envol trail: from the screen to the new row of the history after `=`, or from a row
+ * back to the result after « Réutiliser ».
+ */
+export type TrailDirection = 'toHistory' | 'fromHistory';

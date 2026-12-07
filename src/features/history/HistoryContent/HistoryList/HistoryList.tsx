@@ -1,16 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { useAppSelector } from '../../../../app/hooks';
+import { ENTRY_ROW_SELECTOR, HISTORY_LIST_CLASS } from '../../constants';
 import type { HistoryEntry } from '../../types';
 import { groupEntries } from '../../utils/days';
+import { selectEditingNoteId } from '../../viewSlice';
 import { useCurrentTime } from './hooks/useCurrentTime';
 import { useHeldRow } from './hooks/useHeldRow';
-import {
-  EMPTY_HISTORY_TEXT,
-  ENTRY_ROW_SELECTOR,
-  NO_ENTRIES,
-  NO_MATCH_TEXT,
-  PIN_BUTTON_SELECTOR
-} from './constants';
+import { EMPTY_HISTORY_TEXT, NO_ENTRIES, NO_MATCH_TEXT, PIN_BUTTON_SELECTOR } from './constants';
 import { HistoryRow } from './HistoryRow';
 import { canCopyText } from './utils';
 import './HistoryList.css';
@@ -42,8 +39,21 @@ export function HistoryList({
   const pinnedIdRef = useRef<string | null>(null);
   const now = useCurrentTime();
   const { heldId, holdFocusedRow } = useHeldRow();
+  const editingNoteId = useAppSelector(selectEditingNoteId);
+  // `null` at first, so that a list that opens on the field of a note selects its row too.
+  const [lastEditingNoteId, setLastEditingNoteId] = useState<string | null>(null);
   const groups = useMemo(() => groupEntries({ entries, now }), [entries, now]);
   const canCopy = canCopyText(globalThis.navigator?.clipboard);
+
+  // The row whose note the field opens on is selected, so that « Note » shows and takes the focus
+  // back once the field closes.
+  if (editingNoteId !== lastEditingNoteId) {
+    setLastEditingNoteId(editingNoteId);
+
+    if (editingNoteId !== null) {
+      setSelectedId(editingNoteId);
+    }
+  }
 
   useEffect(() => {
     const pinnedId = pinnedIdRef.current;
@@ -70,7 +80,7 @@ export function HistoryList({
   };
 
   return (
-    <div ref={listRef} className="history__list" onPointerDown={holdFocusedRow}>
+    <div ref={listRef} className={HISTORY_LIST_CLASS} onPointerDown={holdFocusedRow}>
       {groups.map(group => (
         <div key={group.id} className="history__group">
           <h3 className="e-caption">{group.label}</h3>
@@ -81,6 +91,7 @@ export function HistoryList({
                 entry={entry}
                 isSelected={entry.id === selectedId}
                 isHeld={entry.id === heldId}
+                isEditing={entry.id === editingNoteId}
                 canCopy={canCopy}
                 onSelect={select}
                 onPin={keepPinFocus}

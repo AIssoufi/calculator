@@ -1,9 +1,11 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 
+import { useAppSelector } from '../../../app/hooks';
 import { renderWithStore } from '../../../app/testUtils';
 import { showToast } from '../../toast/toastSlice';
+import { HISTORY_BUTTON_CLASS } from '../constants';
 import { createTestEntry } from '../testUtils';
-import { openHistorySheet } from '../viewSlice';
+import { editHistoryNote, openHistorySheet, selectIsSheetOpen } from '../viewSlice';
 import { HistorySheet } from './HistorySheet';
 
 /** Height of the sheet in the tests, which jsdom does not lay out. */
@@ -30,6 +32,13 @@ const renderSheet = async () => {
   return { ...rendered, sheet, opener };
 };
 
+/** Renders the sheet once it is open, as `History` does. */
+function OpenSheet() {
+  const isOpen = useAppSelector(selectIsSheetOpen);
+
+  return isOpen ? <HistorySheet /> : null;
+}
+
 describe('HistorySheet', () => {
   afterEach(() => {
     document.body.innerHTML = '';
@@ -49,6 +58,18 @@ describe('HistorySheet', () => {
     expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
   });
 
+  it('gives the focus to the field of a note, once opened on it by « Ajouter une note »', async () => {
+    const entry = createTestEntry();
+    const { store } = renderWithStore({ ui: <OpenSheet />, entries: [entry] });
+
+    act(() => {
+      store.dispatch(editHistoryNote(entry.id));
+      store.dispatch(openHistorySheet());
+    });
+
+    expect(await screen.findByRole('textbox', { name: 'Note du calcul' })).toHaveFocus();
+  });
+
   it('closes with « Fermer », then gives the focus back to the button that opened it', async () => {
     const { store, user, opener, unmount } = await renderSheet();
 
@@ -59,6 +80,20 @@ describe('HistorySheet', () => {
     unmount();
 
     expect(opener).toHaveFocus();
+  });
+
+  it('gives the focus to « Historique » when the button that opened it is gone', async () => {
+    const historyButton = document.createElement('button');
+    historyButton.className = HISTORY_BUTTON_CLASS;
+    document.body.append(historyButton);
+    const { user, opener, unmount } = await renderSheet();
+
+    // The chip « Ajouter une note » leaves the page once its note is saved.
+    opener.remove();
+    await user.click(screen.getByRole('button', { name: 'Fermer' }));
+    unmount();
+
+    expect(historyButton).toHaveFocus();
   });
 
   it('closes with Escape, which the browser sends as a cancel', async () => {

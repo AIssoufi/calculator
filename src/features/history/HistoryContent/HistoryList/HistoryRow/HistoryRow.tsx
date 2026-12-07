@@ -1,23 +1,26 @@
-import type { MouseEvent } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 
 import { useAppDispatch } from '../../../../../app/hooks';
 import { Icon } from '../../../../../components/Icon';
 import { formatTerms } from '../../../../calculator/expression';
 import { formatFrenchNumber } from '../../../../calculator/format';
-import { copyHistoryResult } from '../../../actions';
-import { deleteHistoryEntry, pinHistoryEntry } from '../../../historySlice';
+import { copyHistoryResult, reuseHistoryEntry } from '../../../actions';
+import { NOTE_ICON_PATH } from '../../../constants';
+import { deleteHistoryEntry, pinHistoryEntry, saveHistoryNote } from '../../../historySlice';
 import type { HistoryEntry } from '../../../types';
 import { formatTime } from '../../../utils/days';
+import { closeNoteEditor, editHistoryNote } from '../../../viewSlice';
 import { ROW_SUMMARY_CLASS } from '../constants';
 import { getFocusAfterRemoval } from '../utils';
 import {
   COPY_ICON_PATH,
-  NOTE_ICON_PATH,
   PIN_ICON_PATH,
   RESULT_PREFIX,
+  REUSE_ICON_PATH,
   ROW_ACTION_LABELS,
   TRASH_ICON_PATH
 } from './constants';
+import { NoteEditor } from './NoteEditor';
 import { getPinButtonClassName, getRowClassName } from './utils';
 import './HistoryRow.css';
 
@@ -32,6 +35,11 @@ interface HistoryRowProps {
    * @default false
    */
   isHeld?: boolean;
+  /**
+   * Whether the note of the row is typed in its field, which hides its note and actions.
+   * @default false
+   */
+  isEditing?: boolean;
   /** Whether the browser can copy a text, which shows « Copier ». @default false */
   canCopy?: boolean;
   /** Called with the identifier of the row when it is pressed, to select it or not. */
@@ -43,28 +51,60 @@ interface HistoryRowProps {
 /**
  * Renders a row of the history (`HistoryItem` guideline, mockup `HistRow`): the expression, the
  * time and the result, in a button that selects the row, then its note, then its actions, which
- * show on hover, on focus and while the row is selected (M5): « Copier », « Épingler » and, apart
- * on the right, « Supprimer ». Must be rendered inside a react-redux `<Provider>`, in a list.
+ * show on hover, on focus and while the row is selected (M5): « Réutiliser », « Copier », « Note »,
+ * « Épingler » and, apart on the right, « Supprimer ». « Note » opens the field of the note in
+ * place of the note and the actions, then takes the focus back once the field closes. Must be
+ * rendered inside a react-redux `<Provider>`, in a list.
  */
 export function HistoryRow({
   entry,
   isSelected = false,
   isHeld = false,
+  isEditing = false,
   canCopy = false,
   onSelect,
   onPin
 }: HistoryRowProps) {
   const dispatch = useAppDispatch();
+  const noteButtonRef = useRef<HTMLButtonElement>(null);
+  const shouldFocusNoteRef = useRef(false);
+
+  // Once the field closes, « Note » takes the focus back, the row being selected (`HistRow`).
+  useEffect(() => {
+    if (!isEditing && shouldFocusNoteRef.current) {
+      shouldFocusNoteRef.current = false;
+      noteButtonRef.current?.focus();
+    }
+  }, [isEditing]);
 
   if (!entry) {
     return null;
   }
 
   const result = formatFrenchNumber(entry.result);
+  const isOpen = isSelected && !isEditing;
   const pinLabels = entry.pinned ? ROW_ACTION_LABELS.unpin : ROW_ACTION_LABELS.pin;
+
+  const reuse = () => {
+    dispatch(reuseHistoryEntry({ id: entry.id, result: entry.result }));
+  };
 
   const copy = () => {
     dispatch(copyHistoryResult(result));
+  };
+
+  const editNote = () => {
+    dispatch(editHistoryNote(entry.id));
+  };
+
+  const saveNote = (note: string) => {
+    shouldFocusNoteRef.current = true;
+    dispatch(saveHistoryNote({ id: entry.id, note }));
+  };
+
+  const cancelNote = () => {
+    shouldFocusNoteRef.current = true;
+    dispatch(closeNoteEditor());
   };
 
   const togglePin = () => {
@@ -80,11 +120,11 @@ export function HistoryRow({
   };
 
   return (
-    <li className={getRowClassName({ isSelected, isHeld })} data-entry-id={entry.id}>
+    <li className={getRowClassName({ isSelected: isOpen, isHeld })} data-entry-id={entry.id}>
       <button
         type="button"
         className={ROW_SUMMARY_CLASS}
-        aria-expanded={isSelected}
+        aria-expanded={isOpen}
         onClick={() => onSelect?.(entry.id)}
       >
         <span className="e-hist-item__expr">{formatTerms(entry.expression)}</span>
@@ -94,43 +134,65 @@ export function HistoryRow({
           {result}
         </span>
       </button>
-      {entry.note && (
+      {entry.note && !isEditing && (
         <div className="e-hist-item__note">
           <Icon path={NOTE_ICON_PATH} />
           {entry.note}
         </div>
       )}
-      <div className="e-hist-item__actions">
-        {canCopy && (
+      {isEditing && <NoteEditor note={entry.note} onSave={saveNote} onCancel={cancelNote} />}
+      {!isEditing && (
+        <div className="e-hist-item__actions">
           <button
             type="button"
             className="e-iconbtn e-iconbtn--ghost"
-            aria-label={ROW_ACTION_LABELS.copy.name}
-            title={ROW_ACTION_LABELS.copy.title}
-            onClick={copy}
+            aria-label={ROW_ACTION_LABELS.reuse.name}
+            title={ROW_ACTION_LABELS.reuse.title}
+            onClick={reuse}
           >
-            <Icon path={COPY_ICON_PATH} />
+            <Icon path={REUSE_ICON_PATH} />
           </button>
-        )}
-        <button
-          type="button"
-          className={getPinButtonClassName(entry.pinned)}
-          aria-label={pinLabels.name}
-          title={pinLabels.title}
-          onClick={togglePin}
-        >
-          <Icon path={PIN_ICON_PATH} />
-        </button>
-        <button
-          type="button"
-          className="e-iconbtn e-iconbtn--ghost history-row__delete"
-          aria-label={ROW_ACTION_LABELS.delete.name}
-          title={ROW_ACTION_LABELS.delete.title}
-          onClick={remove}
-        >
-          <Icon path={TRASH_ICON_PATH} />
-        </button>
-      </div>
+          {canCopy && (
+            <button
+              type="button"
+              className="e-iconbtn e-iconbtn--ghost"
+              aria-label={ROW_ACTION_LABELS.copy.name}
+              title={ROW_ACTION_LABELS.copy.title}
+              onClick={copy}
+            >
+              <Icon path={COPY_ICON_PATH} />
+            </button>
+          )}
+          <button
+            ref={noteButtonRef}
+            type="button"
+            className="e-iconbtn e-iconbtn--ghost"
+            aria-label={ROW_ACTION_LABELS.note.name}
+            title={ROW_ACTION_LABELS.note.title}
+            onClick={editNote}
+          >
+            <Icon path={NOTE_ICON_PATH} />
+          </button>
+          <button
+            type="button"
+            className={getPinButtonClassName(entry.pinned)}
+            aria-label={pinLabels.name}
+            title={pinLabels.title}
+            onClick={togglePin}
+          >
+            <Icon path={PIN_ICON_PATH} />
+          </button>
+          <button
+            type="button"
+            className="e-iconbtn e-iconbtn--ghost history-row__delete"
+            aria-label={ROW_ACTION_LABELS.delete.name}
+            title={ROW_ACTION_LABELS.delete.title}
+            onClick={remove}
+          >
+            <Icon path={TRASH_ICON_PATH} />
+          </button>
+        </div>
+      )}
     </li>
   );
 }

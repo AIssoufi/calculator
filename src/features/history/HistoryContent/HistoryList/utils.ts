@@ -1,5 +1,5 @@
+import { ENTRY_ROW_SELECTOR } from '../../constants';
 import {
-  ENTRY_ROW_SELECTOR,
   HISTORY_SELECTOR,
   ROW_ACTIONS_SELECTOR,
   ROW_SELECTOR,

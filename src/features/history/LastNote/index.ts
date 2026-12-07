@@ -1,0 +1,1 @@
+export { LastNote } from './LastNote';

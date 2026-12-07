@@ -2,6 +2,7 @@ import type { AnyAction } from '@reduxjs/toolkit';
 
 import calculatorReducer, {
   calculatorSlice,
+  isCalculatorAction,
   pressAllClear,
   pressClearEntry,
   pressDecimalPoint,
@@ -10,6 +11,7 @@ import calculatorReducer, {
   pressOperator,
   pressPercent,
   pressToggleSign,
+  reuseResult,
   selectArmedOperator,
   selectCanClearEntry,
   selectDisplayValue,
@@ -155,5 +157,51 @@ describe('calculatorSlice', () => {
 
     expect(calculatorReducer(state, pressOperator(OPERATORS.ADD))).toBe(state);
     expect(calculatorReducer(state, pressToggleSign())).toBe(state);
+  });
+
+  it('puts a result of the history back on the screen, with an empty expression (M4)', () => {
+    const state = reduce([pressDigit('5'), pressOperator(OPERATORS.ADD), reuseResult('-7.25')]);
+
+    expect(selectDisplayValue(state)).toBe('-7.25');
+    expect(selectExpression(state)).toEqual(EMPTY_EXPRESSION);
+    expect(selectArmedOperator(state)).toBeNull();
+  });
+
+  it('continues the calculation from a reused result', () => {
+    const state = reduce([
+      reuseResult('150'),
+      pressOperator(OPERATORS.MULTIPLY),
+      pressDigit('2'),
+      pressEquals()
+    ]);
+
+    expect(selectDisplayValue(state)).toBe('300');
+    expect(formatTerms(selectExpression(state).terms)).toBe('150 × 2 =');
+  });
+
+  it('leaves the whole state as it is for a value that is not a number', () => {
+    const { calculator: state } = reduce([pressDigit('7')]);
+
+    expect(calculatorReducer(state, reuseResult('Erreur'))).toBe(state);
+  });
+});
+
+describe('isCalculatorAction', () => {
+  it.each([
+    ['a digit', pressDigit('7')],
+    ['an operator', pressOperator(OPERATORS.ADD)],
+    ['=', pressEquals()],
+    ['a reused result', reuseResult('15')]
+  ])('accepts %s', (_name, action) => {
+    expect(isCalculatorAction(action)).toBe(true);
+  });
+
+  it.each([
+    ['an action of another slice', { type: 'history/addHistoryEntry' }],
+    ['a type that only starts with the name of the slice', { type: 'calculatorTheme/set' }],
+    ['the name of the slice without an action', { type: 'calculator' }],
+    ['an empty type', { type: '' }]
+  ])('refuses %s', (_name, action) => {
+    expect(isCalculatorAction(action)).toBe(false);
   });
 });

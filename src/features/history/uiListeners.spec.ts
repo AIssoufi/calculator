@@ -1,12 +1,21 @@
 import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 
+import calculatorReducer, {
+  pressDigit,
+  pressOperator,
+  selectDisplayValue,
+  selectExpression
+} from '../calculator/calculatorSlice';
+import { EMPTY_EXPRESSION } from '../calculator/constants';
 import toastReducer from '../toast/toastSlice';
-import { copyHistoryResult } from './actions';
-import { HISTORY_PANEL_STORAGE_KEY } from './constants';
+import { copyHistoryResult, reuseHistoryEntry } from './actions';
+import { HISTORY_PANEL_STORAGE_KEY, REUSE_FOCUS_DELAY_MS } from './constants';
 import historyReducer, {
+  addHistoryEntry,
   clearHistory,
   createHistoryState,
   deleteHistoryEntry,
+  saveHistoryNote,
   undoHistoryRemoval
 } from './historySlice';
 import { createMemoryStorage, createTestEntries } from './testUtils';
@@ -17,6 +26,7 @@ import {
   type HistoryUiListenerState
 } from './uiListeners';
 import historyViewReducer, {
+  addLastEntryNote,
   closeHistorySheet,
   openHistorySheet,
   toggleHistoryPanel
@@ -40,7 +50,12 @@ const setup = ({ storage = createMemoryStorage(), clipboard = null }: SetupParam
   });
   const entries = createTestEntries(2);
   const store = configureStore({
-    reducer: { history: historyReducer, historyView: historyViewReducer, toast: toastReducer },
+    reducer: {
+      calculator: calculatorReducer,
+      history: historyReducer,
+      historyView: historyViewReducer,
+      toast: toastReducer
+    },
     preloadedState: { history: createHistoryState(entries) },
     middleware: getDefault => getDefault().prepend(listenerMiddleware.middleware)
   });
@@ -49,6 +64,11 @@ const setup = ({ storage = createMemoryStorage(), clipboard = null }: SetupParam
 };
 
 describe('addHistoryUiListeners', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.useRealTimers();
+  });
+
   it('shows « Calcul supprimé » with « Annuler » once a row is deleted (J8)', () => {
     const { store, entries } = setup();
 
@@ -153,6 +173,94 @@ describe('addHistoryUiListeners', () => {
 
     expect(store.getState().historyView.isSheetOpen).toBe(false);
     expect(store.getState().toast.shown).toBeNull();
+  });
+
+  it('puts a reused result back on the screen, with an empty expression (M4)', () => {
+    const { store, entries } = setup();
+
+    store.dispatch(pressDigit('5'));
+    store.dispatch(pressOperator('+'));
+    store.dispatch(reuseHistoryEntry({ id: entries[0].id, result: '-7.25' }));
+
+    expect(selectDisplayValue(store.getState())).toBe('-7.25');
+    expect(selectExpression(store.getState())).toEqual(EMPTY_EXPRESSION);
+  });
+
+  it('closes the sheet once a result is reused, so that the screen shows', () => {
+    const { store, entries } = setup();
+
+    store.dispatch(openHistorySheet());
+    store.dispatch(reuseHistoryEntry({ id: entries[0].id, result: '150' }));
+
+    expect(store.getState().historyView.isSheetOpen).toBe(false);
+    expect(store.getState().historyView.isPanelOpen).toBe(true);
+  });
+
+  it('gives the focus to = once the reused number shows, for Enter (J94)', async () => {
+    vi.useFakeTimers();
+    const { store, entries } = setup();
+    document.body.innerHTML = `
+      <button type="button" data-key-id="equals">=</button>
+      <button type="button" class="reuse">Réutiliser</button>
+    `;
+    const reuse = document.querySelector<HTMLElement>('.reuse');
+    reuse?.focus();
+
+    store.dispatch(reuseHistoryEntry({ id: entries[0].id, result: '150' }));
+    // The sheet that closes gives its focus back meanwhile.
+    reuse?.focus();
+
+    expect(reuse).toHaveFocus();
+
+    await vi.advanceTimersByTimeAsync(REUSE_FOCUS_DELAY_MS);
+
+    expect(document.querySelector('[data-key-id="equals"]')).toHaveFocus();
+  });
+
+  it('gives the focus to nothing when the page has no keys', async () => {
+    vi.useFakeTimers();
+    const { store, entries } = setup();
+    document.body.innerHTML = '<button type="button" class="reuse">Réutiliser</button>';
+    const reuse = document.querySelector<HTMLElement>('.reuse');
+    reuse?.focus();
+
+    store.dispatch(reuseHistoryEntry({ id: entries[0].id, result: '150' }));
+    await vi.advanceTimersByTimeAsync(REUSE_FOCUS_DELAY_MS);
+
+    expect(reuse).toHaveFocus();
+  });
+
+  it('leaves the screen as it is for a result that is not a number', () => {
+    const { store, entries } = setup();
+
+    store.dispatch(pressDigit('7'));
+    store.dispatch(reuseHistoryEntry({ id: entries[0].id, result: '' }));
+
+    expect(selectDisplayValue(store.getState())).toBe('7');
+  });
+
+  it('shows « Note enregistrée » once a note is saved, but not once it is emptied', () => {
+    const { store, entries } = setup();
+
+    store.dispatch(saveHistoryNote({ id: entries[0].id, note: '  ' }));
+
+    expect(store.getState().toast.shown).toBeNull();
+
+    store.dispatch(saveHistoryNote({ id: entries[0].id, note: ' TVA facture ' }));
+
+    expect(store.getState().toast.shown).toMatchObject({ message: 'Note enregistrée', undo: null });
+  });
+
+  it('keeps the panel open once the chip « Ajouter une note » opens it (J14)', () => {
+    const storage = createMemoryStorage();
+    const { store } = setup({ storage });
+
+    store.dispatch(toggleHistoryPanel());
+    store.dispatch(addHistoryEntry({ expression: [], result: '12' }));
+    store.dispatch(addLastEntryNote({ inPanel: true }));
+
+    expect(store.getState().historyView.isPanelOpen).toBe(true);
+    expect(storage.items.get(HISTORY_PANEL_STORAGE_KEY)).toBe('open');
   });
 
   it('shows no toast once the listeners are removed', () => {

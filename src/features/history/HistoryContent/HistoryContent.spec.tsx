@@ -3,6 +3,7 @@ import { act, screen, within } from '@testing-library/react';
 import { renderWithStore } from '../../../app/testUtils';
 import { undoHistoryRemoval } from '../historySlice';
 import { createTestEntries, createTestEntry, TEST_NOW } from '../testUtils';
+import { editHistoryNote } from '../viewSlice';
 import HistoryContent from './HistoryContent';
 
 describe('HistoryContent', () => {
@@ -81,6 +82,88 @@ describe('HistoryContent', () => {
 
     expect(screen.getByText('Aucun calcul ne correspond à « loyer »')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tout effacer' })).toBeInTheDocument();
+  });
+
+  it('clears a search that hides the row whose note opens, and only then (J92)', async () => {
+    vi.useRealTimers();
+    const tva = createTestEntry({ note: 'TVA facture Dupont' });
+    const courses = createTestEntry({ result: '58.65', note: 'Courses' });
+    const { store, user } = renderWithStore({ ui: <HistoryContent />, entries: [tva, courses] });
+    const search = screen.getByRole('searchbox', { name: "Rechercher dans l'historique" });
+
+    await user.type(search, 'tva');
+    act(() => {
+      store.dispatch(editHistoryNote(courses.id));
+    });
+
+    expect(search).toHaveValue('');
+    expect(screen.getByRole('textbox', { name: 'Note du calcul' })).toBeInTheDocument();
+
+    await user.type(search, 'tva');
+
+    expect(search).toHaveValue('tva');
+    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('keeps a search that shows the row whose note opens', async () => {
+    vi.useRealTimers();
+    const tva = createTestEntry({ note: 'TVA facture Dupont' });
+    const { store, user } = renderWithStore({
+      ui: <HistoryContent />,
+      entries: [tva, createTestEntry({ note: 'Courses' })]
+    });
+    const search = screen.getByRole('searchbox', { name: "Rechercher dans l'historique" });
+
+    await user.type(search, 'tva');
+    act(() => {
+      store.dispatch(editHistoryNote(tva.id));
+    });
+
+    expect(search).toHaveValue('tva');
+  });
+
+  it('closes a note field that a later search hides, so it never takes the focus', async () => {
+    vi.useRealTimers();
+    const tva = createTestEntry({ note: 'TVA facture Dupont' });
+    const { store, user } = renderWithStore({
+      ui: <HistoryContent />,
+      entries: [tva, createTestEntry({ note: 'Courses' })]
+    });
+    const search = screen.getByRole('searchbox', { name: "Rechercher dans l'historique" });
+
+    act(() => {
+      store.dispatch(editHistoryNote(tva.id));
+    });
+    await user.click(search);
+    await user.type(search, 'tvb');
+
+    expect(store.getState().historyView.editingNoteId).toBeNull();
+
+    await user.type(search, '{Backspace}');
+
+    expect(screen.getByText('TVA facture Dupont')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Note du calcul' })).toBeNull();
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('tv');
+  });
+
+  it('keeps the field of a note open while the search still shows its row', async () => {
+    vi.useRealTimers();
+    const tva = createTestEntry({ note: 'TVA facture Dupont' });
+    const { store, user } = renderWithStore({
+      ui: <HistoryContent />,
+      entries: [tva, createTestEntry({ note: 'Courses' })]
+    });
+    const search = screen.getByRole('searchbox', { name: "Rechercher dans l'historique" });
+
+    act(() => {
+      store.dispatch(editHistoryNote(tva.id));
+    });
+    await user.click(search);
+    await user.type(search, 'tva');
+
+    expect(store.getState().historyView.editingNoteId).toBe(tva.id);
+    expect(search).toHaveFocus();
   });
 
   it('shows « Fermer » only in the sheet, which it closes', async () => {

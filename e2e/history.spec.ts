@@ -1,5 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CALCULATOR_NAME, LAPTOP_VIEWPORT, LAPTOP_WINDOW_VIEWPORTS, VIEWPORTS } from './constants';
+import {
+  CALCULATOR_NAME,
+  DESKTOP_VIEWPORT,
+  LANDSCAPE_VIEWPORT,
+  LAPTOP_VIEWPORT,
+  LAPTOP_WINDOW_VIEWPORTS,
+  NARROW_VIEWPORTS,
+  SMALL_PHONE_VIEWPORT,
+  VIEWPORTS
+} from './constants';
+import { holdsChip } from './utils';
 
 /** Key of the local storage under which the app keeps the history (`HISTORY_STORAGE_KEY`). */
 const HISTORY_STORAGE_KEY = 'calculator.history';
@@ -160,6 +170,50 @@ const overlap = ({ first, second }: OverlapParams) =>
   first.y < second.y + second.height &&
   second.y < first.y + first.height;
 
+/** Every size of the layout tests, where the chip under the result must leave the keys still. */
+const CHIP_VIEWPORTS = [
+  ...VIEWPORTS,
+  ...LAPTOP_WINDOW_VIEWPORTS,
+  LANDSCAPE_VIEWPORT,
+  ...NARROW_VIEWPORTS,
+  SMALL_PHONE_VIEWPORT
+];
+
+/** Presses of Tab from the search field to « Épingler » of the first row. */
+const TAB_STOPS_TO_PIN = 5;
+
+for (const viewport of CHIP_VIEWPORTS) {
+  const shown = holdsChip(viewport) ? 'shows' : 'hides';
+
+  test(`${shown} « Ajouter une note » after =, keys still, at ${viewport.width} × ${viewport.height}`, async ({
+    page
+  }) => {
+    await page.setViewportSize(viewport);
+    await openCalculator(page);
+    const calculator = page.getByRole('region', { name: CALCULATOR_NAME });
+    const keys = calculator.locator('.e-keys');
+    const chip = calculator.getByRole('button', { name: 'Ajouter une note' });
+
+    await page.keyboard.type('12+3');
+    const before = await keys.boundingBox();
+    await page.keyboard.press('=');
+
+    await expect(calculator.getByRole('status')).toHaveText('15');
+    expect(await keys.boundingBox()).toEqual(before);
+
+    if (!holdsChip(viewport)) {
+      await expect(chip).toBeHidden();
+      return;
+    }
+
+    await expect(chip).toBeVisible();
+    const screenBox = await calculator.locator('.e-screen').boundingBox();
+    const chipBox = await chip.boundingBox();
+    if (!screenBox || !chipBox) throw new Error('the screen and the chip are shown');
+    expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(screenBox.y + screenBox.height);
+  });
+}
+
 test.describe('on a desktop', () => {
   test.use({ viewport: LAPTOP_VIEWPORT });
 
@@ -282,14 +336,78 @@ test.describe('on a desktop', () => {
     await page.keyboard.type('12+3=');
     await page.keyboard.type('4+4=');
     await panel.getByRole('searchbox').click();
-    // The row of 4 + 4, then its « Copier », then its « Épingler ».
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
+    // The row of 4 + 4, then its « Réutiliser », « Copier », « Note » and « Épingler ».
+    for (let stop = 0; stop < TAB_STOPS_TO_PIN; stop += 1) {
+      await page.keyboard.press('Tab');
+    }
+
+    await expect(panel.getByRole('button', { name: 'Épingler' }).first()).toBeFocused();
+
     await page.keyboard.press('Enter');
 
     await expect(panel.getByRole('heading', { level: 3 }).first()).toHaveText('Épinglés');
     await expect(panel.getByRole('button', { name: 'Désépingler' })).toBeFocused();
+  });
+
+  test('reuses a result, which the next calculation continues (M4)', async ({ page }) => {
+    const result = await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+    const expression = page
+      .getByRole('region', { name: CALCULATOR_NAME })
+      .locator('.e-screen__expr');
+
+    await page.keyboard.type('12+3=');
+    await page.keyboard.type('2*4=');
+    await panel
+      .getByRole('listitem')
+      .filter({ hasText: '= 15' })
+      .getByRole('button', { expanded: false })
+      .click();
+    await panel.getByRole('button', { name: 'Réutiliser le résultat' }).click();
+
+    await expect(result).toHaveText('15');
+    await expect(expression).toHaveText('');
+    // `=` takes the focus, so that Enter computes rather than pressing « Réutiliser » again (J94).
+    await expect(page.getByRole('button', { name: 'Égal' })).toBeFocused();
+
+    await page.keyboard.type('*2');
+    await page.keyboard.press('Enter');
+
+    await expect(result).toHaveText('30');
+  });
+
+  test('adds a note from the chip under the result, which then shows it', async ({ page }) => {
+    await page.setViewportSize(DESKTOP_VIEWPORT);
+    const result = await openCalculator(page);
+    const calculator = page.getByRole('region', { name: CALCULATOR_NAME });
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+
+    await page.keyboard.type('12+3=');
+    await calculator.getByRole('button', { name: 'Ajouter une note' }).click();
+
+    await expect(panel.getByRole('textbox', { name: 'Note du calcul' })).toBeFocused();
+
+    await page.keyboard.type('TVA facture 1');
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByText('Note enregistrée')).toBeVisible();
+    await expect(calculator.getByText('TVA facture 1')).toBeVisible();
+    await expect(panel.getByText('TVA facture 1')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Ajouter ou modifier la note' })).toBeFocused();
+    await expect(result).toHaveText('15');
+    expect((await readStoredHistory(page)).entries[0].note).toBe('TVA facture 1');
+  });
+
+  test('opens the closed panel on the field of the note', async ({ page }) => {
+    await page.setViewportSize(DESKTOP_VIEWPORT);
+    await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+
+    await page.getByRole('button', { name: 'Historique' }).click();
+    await page.keyboard.type('12+3=');
+    await page.getByRole('button', { name: 'Ajouter une note' }).click();
+
+    await expect(panel.getByRole('textbox', { name: 'Note du calcul' })).toBeFocused();
   });
 
   test('lets the pointer press a row lower down after a deletion (J82)', async ({ page }) => {
@@ -394,6 +512,60 @@ test.describe('on a phone', () => {
 
     await expect(sheet).toHaveCount(0);
     await expect(page.getByText('Calcul supprimé')).toHaveCount(0);
+  });
+
+  test('closes the sheet once a result is reused, so that the screen shows it', async ({
+    page
+  }) => {
+    const result = await openCalculator(page);
+    const historyButton = page.getByRole('button', { name: 'Historique' });
+    const sheet = page.getByRole('dialog', { name: 'Historique' });
+
+    await page.keyboard.type('12+3=');
+    await page.keyboard.type('2*4=');
+    await historyButton.click();
+    await sheet
+      .getByRole('listitem')
+      .filter({ hasText: '= 15' })
+      .getByRole('button', { expanded: false })
+      .click();
+    await sheet.getByRole('button', { name: 'Réutiliser le résultat' }).click();
+
+    await expect(sheet).toHaveCount(0);
+    await expect(result).toHaveText('15');
+    // `=` takes the focus, rather than « Historique », which Enter would open again (J94).
+    await expect(page.getByRole('button', { name: 'Égal' })).toBeFocused();
+
+    await page.keyboard.type('*2');
+    await page.keyboard.press('Enter');
+
+    await expect(sheet).toHaveCount(0);
+    await expect(result).toHaveText('30');
+  });
+
+  test('opens the sheet on the field of the note, which Escape closes alone', async ({ page }) => {
+    await openCalculator(page);
+    const sheet = page.getByRole('dialog', { name: 'Historique' });
+    const field = sheet.getByRole('textbox', { name: 'Note du calcul' });
+    const chip = page.getByRole('button', { name: 'Ajouter une note' });
+
+    await page.keyboard.type('12+3=');
+    await chip.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(field).toBeFocused();
+
+    await page.keyboard.press('Escape');
+
+    await expect(field).toHaveCount(0);
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Ajouter ou modifier la note' })).toBeFocused();
+
+    // The chip still shows, without a note: it takes the focus back.
+    await page.keyboard.press('Escape');
+
+    await expect(sheet).toHaveCount(0);
+    await expect(chip).toBeFocused();
   });
 
   test('closes the sheet with « Fermer » or a drag downwards', async ({ page }) => {

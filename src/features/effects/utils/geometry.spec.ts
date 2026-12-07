@@ -6,7 +6,10 @@ import {
   getRect,
   getResultArea,
   getShardsOrigin,
-  getSweepLine
+  getSweepLine,
+  getTrailRowPoint,
+  getTrailScreenPoint,
+  overlapsVertically
 } from './geometry';
 
 const TOKENS = createTestTokens();
@@ -120,5 +123,54 @@ describe('getFont', () => {
     expect(getFont(element)).not.toMatch(/^\s|\s\s|\s$/);
 
     element.remove();
+  });
+});
+
+describe('getTrailScreenPoint', () => {
+  it('meets the screen `space-8` from its right end, at mid-height (J51)', () => {
+    expect(TOKENS.sizes.largeGap).toBe(32);
+    expect(getTrailScreenPoint({ rect: BOX, tokens: TOKENS })).toEqual({ x: 328, y: 180 });
+  });
+
+  it('stays a gap from the right end, even for a box narrower than the gap', () => {
+    const narrow = { x: 40, y: 100, width: 0, height: 0 };
+
+    expect(getTrailScreenPoint({ rect: narrow, tokens: TOKENS })).toEqual({ x: 8, y: 100 });
+  });
+});
+
+describe('getTrailRowPoint', () => {
+  it('meets a row `space-8` from its top left corner, on its expression (J51)', () => {
+    expect(getTrailRowPoint({ rect: BOX, tokens: TOKENS })).toEqual({ x: 72, y: 132 });
+  });
+});
+
+describe('overlapsVertically', () => {
+  const FRAME = { x: 0, y: 100, width: 300, height: 400 };
+
+  it.each([
+    ['inside the frame', { x: 0, y: 200, width: 300, height: 80 }],
+    ['across its top edge', { x: 0, y: 60, width: 300, height: 80 }],
+    ['across its bottom edge', { x: 0, y: 460, width: 300, height: 80 }],
+    ['taller than the frame', { x: 0, y: 0, width: 300, height: 800 }],
+    ['beside it, at a height it shows', { x: 600, y: 200, width: 300, height: 80 }]
+  ])('accepts a box %s', (_name, rect) => {
+    expect(overlapsVertically({ rect, frame: FRAME })).toBe(true);
+  });
+
+  it.each([
+    ['above the frame', { x: 0, y: 0, width: 300, height: 80 }],
+    ['below the frame', { x: 0, y: 600, width: 300, height: 80 }],
+    ['ending on its top edge', { x: 0, y: 20, width: 300, height: 80 }],
+    ['starting on its bottom edge', { x: 0, y: 500, width: 300, height: 80 }],
+    ['without height', { x: 0, y: 200, width: 300, height: 0 }]
+  ])('refuses a box %s', (_name, rect) => {
+    expect(overlapsVertically({ rect, frame: FRAME })).toBe(false);
+  });
+
+  it('refuses any box in a frame without height', () => {
+    const flat = { x: 0, y: 100, width: 300, height: 0 };
+
+    expect(overlapsVertically({ rect: { ...FRAME }, frame: flat })).toBe(false);
   });
 });

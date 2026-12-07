@@ -3,6 +3,7 @@ import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 import calculatorReducer from '../features/calculator/calculatorSlice';
 import effectsReducer from '../features/effects/effectsSlice';
 import { addEffectsListeners, type EffectsListenerState } from '../features/effects/listeners';
+import { addTrailListeners } from '../features/effects/trailListeners';
 import historyReducer, { createHistoryState } from '../features/history/historySlice';
 import { addHistoryListeners, type HistoryListenerState } from '../features/history/listeners';
 import { followOtherTabs } from '../features/history/otherTabs';
@@ -67,6 +68,7 @@ export const setupStore = ({
 
   addEffectsListeners(listenerMiddleware.startListening);
   addHistoryListeners({ startListening: listenerMiddleware.startListening, storage });
+  addTrailListeners(listenerMiddleware.startListening);
   addHistoryUiListeners({ startListening: listenerMiddleware.startListening, storage, clipboard });
   addToastListeners({
     startListening: listenerMiddleware.startListening,

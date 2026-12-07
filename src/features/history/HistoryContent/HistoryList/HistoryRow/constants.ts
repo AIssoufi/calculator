@@ -1,6 +1,8 @@
 /** Name and tooltip of each action of a row, in the order of the row (`HistRow`). */
 export const ROW_ACTION_LABELS = Object.freeze({
+  reuse: { name: 'Réutiliser le résultat', title: 'Réutiliser' },
   copy: { name: 'Copier le résultat', title: 'Copier' },
+  note: { name: 'Ajouter ou modifier la note', title: 'Note' },
   pin: { name: 'Épingler', title: 'Épingler' },
   unpin: { name: 'Désépingler', title: 'Désépingler' },
   delete: { name: 'Supprimer le calcul', title: 'Supprimer' }
@@ -9,13 +11,12 @@ export const ROW_ACTION_LABELS = Object.freeze({
 /** Sign written before the result of a row, as in « = 150 ». */
 export const RESULT_PREFIX = '= ';
 
+/** `corner-down-left`: reusing the result of a row. */
+export const REUSE_ICON_PATH = 'M9 10 4 15 9 20M20 4v7a4 4 0 0 1-4 4H4';
+
 /** `copy`: copying the result of a row. */
 export const COPY_ICON_PATH =
   'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2';
-
-/** `sticky-note`: the note of a row. */
-export const NOTE_ICON_PATH =
-  'M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8ZM15 3v4a2 2 0 0 0 2 2h4';
 
 /** `pin`: pinning a row. */
 export const PIN_ICON_PATH =

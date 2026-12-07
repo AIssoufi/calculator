@@ -1,17 +1,34 @@
 import { isAnyOf, type TypedStartListening } from '@reduxjs/toolkit';
 
+import { reuseResult } from '../calculator/calculatorSlice';
+import { EQUALS_KEY_SELECTOR } from '../calculator/constants';
 import { hideToast, selectShownToast, showToast, type ToastSliceState } from '../toast/toastSlice';
-import { copyHistoryResult } from './actions';
-import { CLEARED_TOAST, COPIED_TOAST, COPY_FAILED_TOAST, DELETED_TOAST } from './constants';
+import { copyHistoryResult, reuseHistoryEntry } from './actions';
+import {
+  CLEARED_TOAST,
+  COPIED_TOAST,
+  COPY_FAILED_TOAST,
+  DELETED_TOAST,
+  NOTE_SAVED_TOAST,
+  REUSE_FOCUS_DELAY_MS
+} from './constants';
 import {
   clearHistory,
   deleteHistoryEntry,
   type HistorySliceState,
+  saveHistoryNote,
   undoHistoryRemoval
 } from './historySlice';
 import type { HistoryStorage } from './types';
+import { cleanNote } from './utils/entries';
 import { writePanelOpen } from './utils/storage';
-import { closeHistorySheet, toggleHistoryPanel, type HistoryViewSliceState } from './viewSlice';
+import {
+  addLastEntryNote,
+  closeHistorySheet,
+  type HistoryViewSliceState,
+  selectIsSheetOpen,
+  toggleHistoryPanel
+} from './viewSlice';
 
 /** Part of the root state that the listeners of the interface of the history read. */
 export interface HistoryUiListenerState {
@@ -39,7 +56,8 @@ interface AddHistoryUiListenersParams {
 /**
  * Adds the listeners of the interface of the history to the store (decision 0019): the toast of a
  * deletion and of « Tout effacer », with « Annuler » (J8), the copy of a result and its toast, the
- * toast hidden with the sheet (J87), and the memory of the panel of the desktop (J14).
+ * toast hidden with the sheet (J87), the reuse of a result, the toast of a saved note, and the
+ * memory of the panel of the desktop (J14).
  *
  * @returns A function that removes the listeners.
  */
@@ -91,8 +109,35 @@ export const addHistoryUiListeners = ({
       }
     }
   });
+  const removeReuse = startListening({
+    actionCreator: reuseHistoryEntry,
+    effect: async (action, listenerApi) => {
+      listenerApi.dispatch(reuseResult(action.payload.result));
+
+      // On a phone, the sheet covers the screen that shows the reused number (journal J94).
+      if (selectIsSheetOpen(listenerApi.getState())) {
+        listenerApi.dispatch(closeHistorySheet());
+      }
+
+      // `=` then takes the focus, so that Enter computes what follows the reused number rather than
+      // pressing « Réutiliser » again or opening the sheet (journal J94).
+      await listenerApi.delay(REUSE_FOCUS_DELAY_MS);
+      document.querySelector<HTMLElement>(EQUALS_KEY_SELECTOR)?.focus();
+    }
+  });
+  const removeNoteToast = startListening({
+    actionCreator: saveHistoryNote,
+    effect: (action, listenerApi) => {
+      const isNoteKept = cleanNote(action.payload.note) !== '';
+
+      if (isNoteKept) {
+        listenerApi.dispatch(showToast({ message: NOTE_SAVED_TOAST }));
+      }
+    }
+  });
+  // The chip « Ajouter une note » opens the panel too, which the storage keeps open (J14).
   const removePanelMemory = startListening({
-    actionCreator: toggleHistoryPanel,
+    matcher: isAnyOf(toggleHistoryPanel, addLastEntryNote),
     effect: (_action, listenerApi) => {
       writePanelOpen({ storage, isOpen: listenerApi.getState().historyView.isPanelOpen });
     }
@@ -102,6 +147,8 @@ export const addHistoryUiListeners = ({
     removeRemovalToast();
     removeCopy();
     removeSheetToast();
+    removeReuse();
+    removeNoteToast();
     removePanelMemory();
   };
 };

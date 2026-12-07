@@ -1,6 +1,6 @@
 import type { EffectTokens, Point, Rect } from '../types';
 
-/** What {@link getLineUnderScreen} and {@link getShardsOrigin} need. */
+/** What the places of the effects need: the box they start from, and the tokens. */
 interface PlaceParams {
   /** Box of the element they start from. */
   rect: Rect;
@@ -141,3 +141,46 @@ export const getResultArea = ({ screen, result }: GetResultAreaParams): Rect => 
   width: screen.width,
   height: Math.max(0, screen.y + screen.height - result.y)
 });
+
+/**
+ * Gives where the Envol trail meets the screen or its result: toward the right end, at mid-height.
+ * The mockup puts it 30px from the right edge, rounded to `space-8`, as the line of `=` (J51).
+ *
+ * @returns The point on the screen side of the trail.
+ */
+export const getTrailScreenPoint = ({ rect, tokens }: PlaceParams): Point => ({
+  x: rect.x + rect.width - tokens.sizes.largeGap,
+  y: rect.y + rect.height / 2
+});
+
+/**
+ * Gives where the Envol trail meets a row of the history: near its top left corner, on its
+ * expression. The mockup puts it 30px from both edges, rounded to `space-8` (J51).
+ *
+ * @returns The point on the history side of the trail.
+ */
+export const getTrailRowPoint = ({ rect, tokens }: PlaceParams): Point => ({
+  x: rect.x + tokens.sizes.largeGap,
+  y: rect.y + tokens.sizes.largeGap
+});
+
+/** What {@link overlapsVertically} needs. */
+interface OverlapsVerticallyParams {
+  /** Box of the element. */
+  rect: Rect;
+  /** Box of the frame that shows part of the page, such as a list that scrolls. */
+  frame: Rect;
+}
+
+/**
+ * Tells whether an element shows at some height of a frame: a box that only touches its top or
+ * bottom edge, or has no height, does not.
+ *
+ * @returns Whether the box and the frame share a band of height.
+ */
+export const overlapsVertically = ({ rect, frame }: OverlapsVerticallyParams): boolean => {
+  const startsAboveFrameBottom = rect.y < frame.y + frame.height;
+  const endsBelowFrameTop = rect.y + rect.height > frame.y;
+
+  return rect.height > 0 && startsAboveFrameBottom && endsBelowFrameTop;
+};
