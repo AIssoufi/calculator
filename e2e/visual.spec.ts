@@ -1,6 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { CALCULATOR_NAME, SHARED_CARD_NAME, SHARED_VAT_ADDRESS } from './constants';
-import { getBox, type Box, type Point } from './utils';
+import {
+  CALCULATOR_NAME,
+  SHARE_CAPTURE_VIEWPORT,
+  SHARED_CARD_NAME,
+  SHARED_VAT_ADDRESS
+} from './constants';
+import { getBox, openShareDialog, stubSystemShare, type Box, type Point } from './utils';
 
 // The page compares the app with the captures of the designer, each at its own size (journal J11
 // of `docs/design/refonte-neon/ECARTS.md`), with the effects off and a fixed random seed, so that a
@@ -484,3 +489,69 @@ for (const capture of CAPTURES) {
     });
   });
 }
+
+/**
+ * The Share capture: the dialog alone, 560 × 532, in the middle of a window of 720 × 640, opened
+ * on the calculation of the Share mockup, with « Partager… » as a phone shows it.
+ */
+const SHARE_CAPTURE = {
+  name: 'Share',
+  viewport: SHARE_CAPTURE_VIEWPORT,
+  dialogBox: { x: 80, y: 54, width: 560, height: 532 },
+  // The card and the field of the link write the address of the site, `localhost` in the test and
+  // `calculator.issoufi.fr` on the capture, and the capture writes the thousands of the expression
+  // with a space, where the app writes the narrow space of Q27. The dialog holds more text than
+  // any other compared part, whose edges Linux smooths its own way: 2.2 % of the pixels differ with
+  // Chromium on macOS, 2.8 % on Linux in the CI, and 1.3 % and 1.9 % without the three parts
+  // (journal J118). The CI and a Linux container of Playwright count the same pixels.
+  maxDifferingRatio: 0.03
+} as const;
+
+test.describe(`against the Share capture, at ${SHARE_CAPTURE.viewport.width}x${SHARE_CAPTURE.viewport.height}`, () => {
+  test.use({ viewport: SHARE_CAPTURE.viewport });
+
+  // Opens the dialog as on the capture, the mouse away from its buttons.
+  const openAsCaptured = async (page: Page) => {
+    await stubSystemShare(page);
+    const { dialog } = await openShareDialog(page);
+
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => document.fonts.ready);
+
+    return dialog;
+  };
+
+  test('draws the dialog at the size of the capture, at its place', async ({ page }) => {
+    const actualEdges = getEdges(await getBox(await openAsCaptured(page)));
+    const expectedEdges = getEdges(SHARE_CAPTURE.dialogBox);
+
+    for (const edge of Object.keys(expectedEdges) as Edge[]) {
+      expect(
+        Math.abs(actualEdges[edge] - expectedEdges[edge]),
+        `the ${edge} of the dialog`
+      ).toBeLessThanOrEqual(POSITION_TOLERANCE);
+    }
+  });
+
+  test('draws the dialog as the capture does, its card and its text included', async ({ page }) => {
+    const actual = roundBox(await getBox(await openAsCaptured(page)));
+    const screenshotBase64 = await takeScreenshot({
+      page,
+      box: {
+        ...actual,
+        width: SHARE_CAPTURE.dialogBox.width,
+        height: SHARE_CAPTURE.dialogBox.height
+      }
+    });
+    const { compared, differing } = await countDifferingPixels({
+      page,
+      screenshotBase64,
+      captureName: SHARE_CAPTURE.name,
+      captureBox: SHARE_CAPTURE.dialogBox
+    });
+
+    expect(differing / compared, `${differing} of ${compared} pixels differ`).toBeLessThanOrEqual(
+      SHARE_CAPTURE.maxDifferingRatio
+    );
+  });
+});

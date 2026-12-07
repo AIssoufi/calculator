@@ -87,6 +87,12 @@ export const BP_SHORT = 500;
 /** `bp-wide` of the tokens: wider than this, the history is a panel beside the body. */
 export const BP_WIDE = 960;
 
+/** `hit-min` of the tokens: the smallest side of a button that a finger presses. */
+export const HIT_MIN = 44;
+
+/** The window of the Share capture, the dialog alone in its middle. */
+export const SHARE_CAPTURE_VIEWPORT = { width: 720, height: 640 };
+
 /** The chunk of the content of the history, which the build names after its component. */
 export const HISTORY_CHUNK_PATTERN = /\/assets\/HistoryContent-[^/]+\.js$/;
 
@@ -104,3 +110,30 @@ export const SHARED_VAT_ADDRESS = '/?c=1250x12%25&n=TVA+facture+Dupont';
 
 /** Accessible name of the card of a shared calculation, a `section`. */
 export const SHARED_CARD_NAME = 'Calcul partagé';
+
+/**
+ * The chunk of the share code, the card of a shared calculation and the Share dialog, which the
+ * build names after `shareCode.ts`.
+ */
+export const SHARE_CHUNK_PATTERN = /\/assets\/shareCode-[^/]+\.js$/;
+
+/** Accessible name of the Share dialog. */
+export const SHARE_DIALOG_NAME = 'Partager ce calcul';
+
+/**
+ * The calculation of the Share mockup, `1250 × 12 % = 150` with its note, as the history keeps it.
+ */
+export const VAT_ENTRY = {
+  id: '0b6f7c1e-2a1f-4c4e-9d3b-1f7a1c2b3d4e',
+  expression: [
+    { type: 'number', value: '1250' },
+    { type: 'operator', operator: '*' },
+    { type: 'percent', value: '12' }
+  ],
+  result: '150',
+  note: 'TVA facture Dupont',
+  pinned: false,
+  createdAt: Date.UTC(2026, 11, 7, 10),
+  updatedAt: Date.UTC(2026, 11, 7, 10),
+  deletedAt: null
+};

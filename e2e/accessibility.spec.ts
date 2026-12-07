@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { LANDSCAPE_VIEWPORT, SHARED_CARD_NAME, SHARED_VAT_ADDRESS, VIEWPORTS } from './constants';
-import { holdsChip } from './utils';
+import { holdsChip, openShareDialog, stubSystemShare } from './utils';
 
 // The rules of WCAG 2.0, 2.1 and 2.2 at levels A and AA, with the best practices of axe. axe 4.14
 // has no `wcag22a` tag, and `wcag21a` holds the 2.1 level A rule `label-content-name-mismatch`.
@@ -59,6 +59,21 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
       await expect(page.getByRole('region', { name: SHARED_CARD_NAME })).toBeVisible();
 
       expect(await readViolations(page), 'the axe violations of the card').toEqual([]);
+    });
+  });
+}
+
+// The Share dialog of a calculation with its note, all its actions shown, « Partager… » included.
+for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the Share dialog has no axe violation', async ({ page }) => {
+      await stubSystemShare(page);
+      const { dialog } = await openShareDialog(page);
+
+      await expect(dialog.getByRole('button', { name: 'Partager…' })).toBeVisible();
+      expect(await readViolations(page), 'the axe violations of the dialog').toEqual([]);
     });
   });
 }
