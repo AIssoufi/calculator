@@ -28,6 +28,13 @@
   }
 }
 
+/* Tightened desktop and tablet, between bp-short and bp-tall of height (question Q33). */
+@media (width > 600px) and (height > 500px) and (height < 836px) {
+  .e-key {
+    height: var(--key-size-mobile);
+  }
+}
+
 .e-key--wide {
   grid-column: span 2;
   text-align: left;

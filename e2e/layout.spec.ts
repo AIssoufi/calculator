@@ -3,6 +3,7 @@ import {
   CALCULATOR_NAME,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
+  LAPTOP_WINDOW_VIEWPORTS,
   NARROW_VIEWPORTS,
   VIEWPORTS
 } from './constants';
@@ -28,6 +29,10 @@ const EXPRESSION_OVERFLOW = 'ellipsis';
 
 // Distance in pixels by which a box may pass the one that holds it: the half pixel of the layout.
 const LAYOUT_TOLERANCE = 0.5;
+
+// Height of the tightened page between bp-short and bp-tall, in pixels, with the screen at the
+// height of its tallest content (journal J60 of `docs/design/refonte-neon/ECARTS.md`).
+const TIGHTENED_PAGE_HEIGHT = 642;
 
 // The outline that forced colors give every key, whose border they remove, and the one of an
 // armed operator, so that it never passes for the focused key.
@@ -84,7 +89,35 @@ const holds = async ({ outer, inner }: { outer: Locator; inner: Locator }) => {
   );
 };
 
-for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT, ...NARROW_VIEWPORTS]) {
+// Every screen size the layout is checked at.
+const LAYOUT_VIEWPORTS = [
+  ...VIEWPORTS,
+  ...LAPTOP_WINDOW_VIEWPORTS,
+  LANDSCAPE_VIEWPORT,
+  ...NARROW_VIEWPORTS
+];
+
+// Laptop windows at least as high as the tightened page, header and footer included (question
+// Q33): the whole page fits them, without scrolling.
+const UNSCROLLED_VIEWPORTS = [LAPTOP_VIEWPORT, ...LAPTOP_WINDOW_VIEWPORTS].filter(
+  ({ height }) => height >= TIGHTENED_PAGE_HEIGHT
+);
+
+for (const viewport of UNSCROLLED_VIEWPORTS) {
+  test.describe(`in a laptop window of ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('fits the whole page in the window, without scrolling', async ({ page }) => {
+      await openCalculator(page);
+
+      const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+
+      expect(scrollHeight, 'the page height').toBeLessThanOrEqual(viewport.height);
+    });
+  });
+}
+
+for (const viewport of LAYOUT_VIEWPORTS) {
   test.describe(`at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
 
