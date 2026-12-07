@@ -16,7 +16,11 @@ import {
   type HistoryClipboard,
   type HistoryUiListenerState
 } from './uiListeners';
-import historyViewReducer, { toggleHistoryPanel } from './viewSlice';
+import historyViewReducer, {
+  closeHistorySheet,
+  openHistorySheet,
+  toggleHistoryPanel
+} from './viewSlice';
 
 /** Parameters of {@link setup}. */
 interface SetupParams {
@@ -126,6 +130,29 @@ describe('addHistoryUiListeners', () => {
     store.dispatch(toggleHistoryPanel());
 
     expect(store.getState().historyView.isPanelOpen).toBe(false);
+  });
+
+  it('hides the toast of the sheet once the sheet closes (J87)', () => {
+    const { store, entries } = setup();
+
+    store.dispatch(openHistorySheet());
+    store.dispatch(deleteHistoryEntry(entries[0].id));
+    store.dispatch(closeHistorySheet());
+
+    expect(store.getState().toast.shown).toBeNull();
+    expect(store.getState().history.entries.filter(entry => entry.deletedAt === null)).toHaveLength(
+      1
+    );
+  });
+
+  it('closes the sheet as usual without a toast', () => {
+    const { store } = setup();
+
+    store.dispatch(openHistorySheet());
+    store.dispatch(closeHistorySheet());
+
+    expect(store.getState().historyView.isSheetOpen).toBe(false);
+    expect(store.getState().toast.shown).toBeNull();
   });
 
   it('shows no toast once the listeners are removed', () => {

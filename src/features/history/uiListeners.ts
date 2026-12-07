@@ -1,6 +1,6 @@
 import { isAnyOf, type TypedStartListening } from '@reduxjs/toolkit';
 
-import { showToast, type ToastSliceState } from '../toast/toastSlice';
+import { hideToast, selectShownToast, showToast, type ToastSliceState } from '../toast/toastSlice';
 import { copyHistoryResult } from './actions';
 import { CLEARED_TOAST, COPIED_TOAST, COPY_FAILED_TOAST, DELETED_TOAST } from './constants';
 import {
@@ -11,7 +11,7 @@ import {
 } from './historySlice';
 import type { HistoryStorage } from './types';
 import { writePanelOpen } from './utils/storage';
-import { toggleHistoryPanel, type HistoryViewSliceState } from './viewSlice';
+import { closeHistorySheet, toggleHistoryPanel, type HistoryViewSliceState } from './viewSlice';
 
 /** Part of the root state that the listeners of the interface of the history read. */
 export interface HistoryUiListenerState {
@@ -38,8 +38,8 @@ interface AddHistoryUiListenersParams {
 
 /**
  * Adds the listeners of the interface of the history to the store (decision 0019): the toast of a
- * deletion and of « Tout effacer », with « Annuler » (J8), the copy of a result and its toast, and
- * the memory of the panel of the desktop (J14).
+ * deletion and of « Tout effacer », with « Annuler » (J8), the copy of a result and its toast, the
+ * toast hidden with the sheet (J87), and the memory of the panel of the desktop (J14).
  *
  * @returns A function that removes the listeners.
  */
@@ -79,6 +79,18 @@ export const addHistoryUiListeners = ({
       }
     }
   });
+  // The toast of the sheet goes with it: on a phone, the toast of the page would cover « 0 » and
+  // « , » (journal J87).
+  const removeSheetToast = startListening({
+    actionCreator: closeHistorySheet,
+    effect: (_action, listenerApi) => {
+      const toast = selectShownToast(listenerApi.getState());
+
+      if (toast) {
+        listenerApi.dispatch(hideToast(toast.id));
+      }
+    }
+  });
   const removePanelMemory = startListening({
     actionCreator: toggleHistoryPanel,
     effect: (_action, listenerApi) => {
@@ -89,6 +101,7 @@ export const addHistoryUiListeners = ({
   return () => {
     removeRemovalToast();
     removeCopy();
+    removeSheetToast();
     removePanelMemory();
   };
 };

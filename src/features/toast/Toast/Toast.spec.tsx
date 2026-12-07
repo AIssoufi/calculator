@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
 
 import { renderWithStore } from '../../../app/testUtils';
@@ -73,6 +73,41 @@ describe('Toast', () => {
 
     expect(store.getState().toast.shown).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Rechercher' })).toHaveFocus();
+  });
+
+  it('forgets where the focus came from, once used or once the focus leaves the toast', async () => {
+    const [first, second] = [createTestEntry(), createTestEntry()];
+    const { store, user } = renderWithStore({
+      ui: (
+        <>
+          <button type="button">Ailleurs</button>
+          <input aria-label="Rechercher" />
+          <Toast />
+        </>
+      ),
+      entries: [first, second]
+    });
+    const search = screen.getByRole('textbox', { name: 'Rechercher' });
+    const elsewhere = screen.getByRole('button', { name: 'Ailleurs' });
+
+    act(() => {
+      store.dispatch(deleteHistoryEntry(first.id));
+    });
+    await user.click(search);
+    await user.tab();
+    await user.keyboard('{Enter}');
+
+    expect(search).toHaveFocus();
+
+    act(() => {
+      store.dispatch(deleteHistoryEntry(second.id));
+    });
+    elsewhere.focus();
+    // As in Safari, where a click does not focus the button it presses.
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(store.getState().toast.shown).toBeNull();
+    expect(elsewhere).toHaveFocus();
   });
 
   it('marks the toast of the page, which an open sheet hides, apart from that of the sheet', () => {

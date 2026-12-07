@@ -1,4 +1,4 @@
-import { getFocusOrigin, getRegionClassName, getToastClassName, restoreFocus } from './utils';
+import { getFocusOrigin, getRegionClassName, getToastClassName, isInsideRegion } from './utils';
 
 describe('getRegionClassName', () => {
   it('keeps the region of a sheet apart from the region of the page', () => {
@@ -57,28 +57,28 @@ describe('getFocusOrigin', () => {
   });
 });
 
-describe('restoreFocus', () => {
+describe('isInsideRegion', () => {
   afterEach(() => {
     document.body.replaceChildren();
   });
 
-  it('gives the focus back to an element still on the page', () => {
-    const field = document.createElement('input');
-    document.body.append(field);
+  it('tells a move inside the region from a move to or from outside it', () => {
+    const region = document.createElement('div');
+    const button = document.createElement('button');
+    const outside = document.createElement('input');
+    region.append(button);
+    document.body.append(region, outside);
 
-    restoreFocus(field);
-
-    expect(field).toHaveFocus();
+    expect(isInsideRegion({ target: button, region })).toBe(true);
+    expect(isInsideRegion({ target: outside, region })).toBe(false);
   });
 
-  it('leaves the focus where it is for an element removed from the page, or for none', () => {
-    const removed = document.createElement('input');
-    const focusSpy = vi.spyOn(removed, 'focus');
+  it('reads a move from nowhere, or without a region, as outside', () => {
+    const region = document.createElement('div');
 
-    restoreFocus(removed);
-    restoreFocus(null);
-    restoreFocus();
-
-    expect(focusSpy).not.toHaveBeenCalled();
+    expect(isInsideRegion({ target: null, region })).toBe(false);
+    expect(isInsideRegion({ target: window, region })).toBe(false);
+    expect(isInsideRegion({ target: region })).toBe(false);
+    expect(isInsideRegion()).toBe(false);
   });
 });

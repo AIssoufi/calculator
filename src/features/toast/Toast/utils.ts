@@ -42,13 +42,18 @@ export const getFocusOrigin = ({
   return isOutsideElement ? previous : null;
 };
 
+/** Parameters of {@link isInsideRegion}. */
+interface IsInsideRegionParams {
+  /** Element the focus moves to or comes from: a `relatedTarget`, `null` for none. */
+  target?: EventTarget | null;
+  /** Region of the toast. */
+  region?: Element | null;
+}
+
 /**
- * Gives the focus back to an element, when it is still on the page.
+ * Tells whether a focus moves inside the region of a toast, from one of its elements to another.
  *
- * @param element - Element that held the focus, or `null`.
+ * @returns Whether the other end of the move is inside the region.
  */
-export const restoreFocus = (element: HTMLElement | null = null): void => {
-  if (element?.isConnected) {
-    element.focus();
-  }
-};
+export const isInsideRegion = ({ target = null, region = null }: IsInsideRegionParams = {}) =>
+  target instanceof Node && region !== null && region.contains(target);

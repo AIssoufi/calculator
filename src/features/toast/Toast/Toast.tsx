@@ -4,7 +4,7 @@ import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { ALERT_ICON_PATH, CHECK_ICON_PATH, UNDO_LABEL } from '../constants';
 import { hideToast, selectShownToast } from '../toastSlice';
-import { getFocusOrigin, getRegionClassName, getToastClassName, restoreFocus } from './utils';
+import { getFocusOrigin, getRegionClassName, getToastClassName, isInsideRegion } from './utils';
 import './Toast.css';
 
 /** Props of {@link Toast}. */
@@ -33,10 +33,19 @@ export function Toast({ inSheet = false }: ToastProps) {
 
   const rememberFocusOrigin = (event: FocusEvent<HTMLDivElement>) => {
     const { relatedTarget, currentTarget } = event;
-    const isMoveInside = relatedTarget instanceof Node && currentTarget.contains(relatedTarget);
 
-    if (!isMoveInside) {
+    if (!isInsideRegion({ target: relatedTarget, region: currentTarget })) {
       focusOriginRef.current = getFocusOrigin({ previous: relatedTarget, region: currentTarget });
+    }
+  };
+
+  // A focus that leaves the toast forgets where it came from, as does a press that gives none, as
+  // in Safari, where a click does not focus a button.
+  const forgetFocusOrigin = (event: FocusEvent<HTMLDivElement>) => {
+    const { relatedTarget, currentTarget } = event;
+
+    if (!isInsideRegion({ target: relatedTarget, region: currentTarget })) {
+      focusOriginRef.current = null;
     }
   };
 
@@ -47,7 +56,13 @@ export function Toast({ inSheet = false }: ToastProps) {
 
     dispatch(toast.undo);
     dispatch(hideToast(toast.id));
-    restoreFocus(focusOriginRef.current);
+
+    const origin = focusOriginRef.current;
+    focusOriginRef.current = null;
+
+    if (origin?.isConnected) {
+      origin.focus();
+    }
   };
 
   return (
@@ -56,6 +71,7 @@ export function Toast({ inSheet = false }: ToastProps) {
       aria-live="polite"
       aria-atomic="true"
       onFocus={rememberFocusOrigin}
+      onBlur={forgetFocusOrigin}
     >
       {toast && (
         <div className={getToastClassName(isFailure)}>
