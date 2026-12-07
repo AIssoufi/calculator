@@ -149,6 +149,7 @@ Le compte est facultatif : sans compte, l'historique reste sur l'appareil. La co
 | Lien de calcul partagé illisible | toast d'erreur, calculatrice vide | Ce lien de calcul est incomplet |
 | Partage système absent | bouton masqué | aucun |
 | Fenêtre Partager qui ne se charge pas | `e-toast--error` avec action | Partage indisponible · Recharger |
+| Panneau Réglages qui ne se charge pas (il se ferme) | `e-toast--error` avec action | Réglages indisponibles · Recharger |
 | Image que le navigateur ne dessine pas | `e-toast--error` | Image impossible à enregistrer |
 | Menu de partage du système qui échoue (refus du navigateur, données refusées) | `e-toast--error` | Partage impossible |
 | Menu de partage du système fermé sans partager | rien | aucun |
