@@ -1,24 +1,48 @@
+import { pressDigit, pressEquals } from '../calculator/calculatorSlice';
+import {
+  addHistoryEntry,
+  clearHistory,
+  createHistoryState,
+  deleteHistoryEntry,
+  saveHistoryNote
+} from './historySlice';
+import { createTestEntry } from './testUtils';
 import viewReducer, {
+  addLastEntryNote,
   closeHistorySheet,
+  closeNoteEditor,
   createHistoryViewState,
+  editHistoryNote,
   openHistorySheet,
+  selectEditingNoteId,
   selectIsPanelOpen,
   selectIsSheetOpen,
+  selectLastEntry,
   toggleHistoryPanel
 } from './viewSlice';
+
+/** A calculation of the history, as the recording listener adds it. */
+const CALCULATION = Object.freeze({
+  expression: [{ type: 'number' as const, value: '12' }],
+  result: '12'
+});
 
 describe('historyViewSlice', () => {
   it('starts with the panel open and the sheet closed (J14)', () => {
     expect(viewReducer(undefined, { type: '@@init' })).toEqual({
       isPanelOpen: true,
-      isSheetOpen: false
+      isSheetOpen: false,
+      editingNoteId: null,
+      lastEntryId: null
     });
   });
 
   it('starts with the panel the storage keeps closed', () => {
     expect(createHistoryViewState({ isPanelOpen: false })).toEqual({
       isPanelOpen: false,
-      isSheetOpen: false
+      isSheetOpen: false,
+      editingNoteId: null,
+      lastEntryId: null
     });
   });
 
@@ -45,5 +69,89 @@ describe('historyViewSlice', () => {
     const opened = viewReducer(createHistoryViewState(), openHistorySheet());
 
     expect(viewReducer(opened, openHistorySheet())).toEqual(opened);
+  });
+});
+
+describe('the note of a row', () => {
+  it('opens the field of a row, then closes it without saving', () => {
+    const editing = viewReducer(createHistoryViewState(), editHistoryNote('entry-1'));
+
+    expect(editing.editingNoteId).toBe('entry-1');
+    expect(viewReducer(editing, closeNoteEditor()).editingNoteId).toBeNull();
+  });
+
+  it('closes the field once the note is saved, the history cleared or a calculation added', () => {
+    const editing = viewReducer(createHistoryViewState(), editHistoryNote('entry-1'));
+
+    expect(
+      viewReducer(editing, saveHistoryNote({ id: 'entry-1', note: 'TVA' })).editingNoteId
+    ).toBeNull();
+    expect(viewReducer(editing, clearHistory()).editingNoteId).toBeNull();
+    expect(viewReducer(editing, addHistoryEntry(CALCULATION)).editingNoteId).toBeNull();
+  });
+
+  it('keeps the field open while another row is deleted', () => {
+    const editing = viewReducer(createHistoryViewState(), editHistoryNote('entry-1'));
+
+    expect(viewReducer(editing, deleteHistoryEntry('entry-2')).editingNoteId).toBe('entry-1');
+  });
+});
+
+describe('the last calculation', () => {
+  it('remembers the calculation that = adds, until the next key', () => {
+    const added = addHistoryEntry(CALCULATION);
+    const afterEquals = viewReducer(viewReducer(createHistoryViewState(), pressEquals()), added);
+
+    expect(afterEquals.lastEntryId).toBe(added.payload.id);
+    expect(viewReducer(afterEquals, pressDigit('7')).lastEntryId).toBeNull();
+  });
+
+  it('opens the panel on the field of its note, from the chip under the result', () => {
+    const added = addHistoryEntry(CALCULATION);
+    const closed = viewReducer(createHistoryViewState({ isPanelOpen: false }), added);
+    const opened = viewReducer(closed, addLastEntryNote({ inPanel: true }));
+
+    expect(opened).toMatchObject({ isPanelOpen: true, isSheetOpen: false });
+    expect(opened.editingNoteId).toBe(added.payload.id);
+  });
+
+  it('opens the sheet on the field of its note, below bp-wide', () => {
+    const added = addHistoryEntry(CALCULATION);
+    const opened = viewReducer(
+      viewReducer(createHistoryViewState(), added),
+      addLastEntryNote({ inPanel: false })
+    );
+
+    expect(opened).toMatchObject({ isSheetOpen: true, editingNoteId: added.payload.id });
+  });
+
+  it('opens nothing once the screen left the last calculation', () => {
+    const state = createHistoryViewState({ isPanelOpen: false });
+
+    expect(viewReducer(state, addLastEntryNote({ inPanel: true }))).toEqual(state);
+  });
+});
+
+describe('selectors', () => {
+  const entry = createTestEntry({ id: 'last' });
+  const createRootState = (lastEntryId: string | null, entries = [entry]) => ({
+    history: createHistoryState(entries),
+    historyView: { ...createHistoryViewState(), lastEntryId, editingNoteId: 'last' }
+  });
+
+  it('selects the row whose note is typed', () => {
+    expect(selectEditingNoteId(createRootState(null))).toBe('last');
+  });
+
+  it('selects the last calculation while the history holds it', () => {
+    expect(selectLastEntry(createRootState('last'))).toEqual(entry);
+  });
+
+  it('selects no calculation once the screen left it, or once it is deleted', () => {
+    const deleted = createTestEntry({ id: 'last', deletedAt: 1 });
+
+    expect(selectLastEntry(createRootState(null))).toBeUndefined();
+    expect(selectLastEntry(createRootState('last', [deleted]))).toBeUndefined();
+    expect(selectLastEntry(createRootState('missing'))).toBeUndefined();
   });
 });

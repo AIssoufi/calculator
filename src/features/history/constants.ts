@@ -135,8 +135,18 @@ export const CLEARED_TOAST = 'Historique effacé';
 /** Toast once the browser refused to copy a result. */
 export const COPY_FAILED_TOAST = 'Copie impossible';
 
+/** Toast once a note is saved, unless it was emptied (`HistRow`). */
+export const NOTE_SAVED_TOAST = 'Note enregistrée';
+
 /**
  * Rows of the history, found by the identifier of their calculation in `data-entry-id`: the list
  * gives one the focus, and the Envol effect flies to and from one.
  */
 export const ENTRY_ROW_SELECTOR = '[data-entry-id]';
+
+/** Field of the note of a row, which takes the focus when the sheet opens on it. */
+export const NOTE_FIELD_SELECTOR = '.note-editor__field';
+
+/** `sticky-note`: the note of a calculation, in its row and in the chip under the result. */
+export const NOTE_ICON_PATH =
+  'M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8ZM15 3v4a2 2 0 0 0 2 2h4';

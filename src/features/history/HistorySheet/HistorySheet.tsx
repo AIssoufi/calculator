@@ -2,7 +2,7 @@ import { useEffect, useRef, type MouseEvent, type SyntheticEvent } from 'react';
 
 import { useAppDispatch } from '../../../app/hooks';
 import { Toast } from '../../toast/Toast';
-import { HISTORY_LABEL } from '../constants';
+import { HISTORY_LABEL, NOTE_FIELD_SELECTOR } from '../constants';
 import HistoryContent from '../HistoryContent/HistoryContent';
 import { closeHistorySheet } from '../viewSlice';
 import { useSheetDrag } from './hooks/useSheetDrag';
@@ -34,7 +34,11 @@ export function HistorySheet() {
 
     if (sheet && !sheet.open) {
       sheet.showModal();
-      sheet.querySelector<HTMLElement>(SHEET_INITIAL_FOCUS_SELECTOR)?.focus();
+      const initialFocus =
+        sheet.querySelector<HTMLElement>(NOTE_FIELD_SELECTOR) ??
+        sheet.querySelector<HTMLElement>(SHEET_INITIAL_FOCUS_SELECTOR);
+
+      initialFocus?.focus();
     }
 
     return () => {

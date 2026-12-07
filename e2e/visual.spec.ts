@@ -176,9 +176,9 @@ const getBox = async (locator: Locator): Promise<Box> => {
 };
 
 // Returns the box of the keypad, from the top-left corner of its first key to the bottom-right
-// corner of its last one.
+// corner of its last one: the keys alone, not the chip of the screen.
 const getKeypadBox = async (body: Locator): Promise<Box> => {
-  const keys = body.getByRole('button');
+  const keys = body.locator('.e-keys').getByRole('button');
   const [first, last] = await Promise.all([getBox(keys.first()), getBox(keys.last())]);
 
   return {

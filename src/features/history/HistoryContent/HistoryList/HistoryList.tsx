@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { useAppSelector } from '../../../../app/hooks';
+
 import { ENTRY_ROW_SELECTOR } from '../../constants';
 import type { HistoryEntry } from '../../types';
 import { groupEntries } from '../../utils/days';
+import { selectEditingNoteId } from '../../viewSlice';
 import { useCurrentTime } from './hooks/useCurrentTime';
 import { useHeldRow } from './hooks/useHeldRow';
 import { EMPTY_HISTORY_TEXT, NO_ENTRIES, NO_MATCH_TEXT, PIN_BUTTON_SELECTOR } from './constants';
@@ -37,8 +40,21 @@ export function HistoryList({
   const pinnedIdRef = useRef<string | null>(null);
   const now = useCurrentTime();
   const { heldId, holdFocusedRow } = useHeldRow();
+  const editingNoteId = useAppSelector(selectEditingNoteId);
+  // `null` at first, so that a list that opens on the field of a note selects its row too.
+  const [lastEditingNoteId, setLastEditingNoteId] = useState<string | null>(null);
   const groups = useMemo(() => groupEntries({ entries, now }), [entries, now]);
   const canCopy = canCopyText(globalThis.navigator?.clipboard);
+
+  // The row whose note the field opens on is selected, so that « Note » shows and takes the focus
+  // back once the field closes.
+  if (editingNoteId !== lastEditingNoteId) {
+    setLastEditingNoteId(editingNoteId);
+
+    if (editingNoteId !== null) {
+      setSelectedId(editingNoteId);
+    }
+  }
 
   useEffect(() => {
     const pinnedId = pinnedIdRef.current;
@@ -76,6 +92,7 @@ export function HistoryList({
                 entry={entry}
                 isSelected={entry.id === selectedId}
                 isHeld={entry.id === heldId}
+                isEditing={entry.id === editingNoteId}
                 canCopy={canCopy}
                 onSelect={select}
                 onPin={keepPinFocus}

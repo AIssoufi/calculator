@@ -1,6 +1,9 @@
 import { screen, within } from '@testing-library/react';
 
+import { useAppSelector } from '../../../../../app/hooks';
 import { renderWithStore } from '../../../../../app/testUtils';
+import { selectShownEntries } from '../../../historySlice';
+import { selectEditingNoteId } from '../../../viewSlice';
 import { createTestEntry } from '../../../testUtils';
 import { HistoryRow } from './HistoryRow';
 
@@ -36,6 +39,24 @@ const renderRow = ({
 
   return { ...rendered, entry, onSelect, onPin, writeText };
 };
+
+/** A selected row of the first calculation of the store, whose field opens as the list opens it. */
+function EditableRow() {
+  const [entry] = useAppSelector(selectShownEntries);
+  const editingNoteId = useAppSelector(selectEditingNoteId);
+
+  return (
+    <ul>
+      <HistoryRow entry={entry} isSelected isEditing={editingNoteId === entry?.id} />
+    </ul>
+  );
+}
+
+/** Renders a selected row whose note can be typed. */
+const renderEditableRow = (entry = createTestEntry({ note: 'Loyer' })) => ({
+  ...renderWithStore({ ui: <EditableRow />, entries: [entry] }),
+  entry
+});
 
 describe('HistoryRow', () => {
   it('renders nothing without a calculation', () => {
@@ -103,7 +124,7 @@ describe('HistoryRow', () => {
       within(actions)
         .getAllByRole('button')
         .map(button => button.title)
-    ).toEqual(['Réutiliser', 'Copier', 'Épingler', 'Supprimer']);
+    ).toEqual(['Réutiliser', 'Copier', 'Note', 'Épingler', 'Supprimer']);
   });
 
   it('puts the result back on the screen, with an empty expression (M4)', async () => {
@@ -150,5 +171,60 @@ describe('HistoryRow', () => {
 
     expect(store.getState().history.entries[0].deletedAt).not.toBeNull();
     expect(container.querySelector('input')).toHaveFocus();
+  });
+});
+
+describe('the note of a row', () => {
+  const getNoteButton = () => screen.getByRole('button', { name: 'Ajouter ou modifier la note' });
+  const getStoredNote = (store: ReturnType<typeof renderEditableRow>['store']) =>
+    store.getState().history.entries[0].note;
+
+  it('opens the field in place of the note and the actions, from « Note »', async () => {
+    const { user } = renderEditableRow();
+
+    await user.click(getNoteButton());
+
+    expect(screen.getByRole('textbox', { name: 'Note du calcul' })).toHaveValue('Loyer');
+    expect(screen.queryByText('Loyer')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Réutiliser le résultat' })).toBeNull();
+    expect(screen.getByRole('button', { expanded: false })).toBeInTheDocument();
+  });
+
+  it('saves the note typed, then gives the focus back to « Note »', async () => {
+    const { user, store } = renderEditableRow();
+
+    await user.click(getNoteButton());
+    await user.clear(screen.getByRole('textbox', { name: 'Note du calcul' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Note du calcul' }),
+      'Loyer partagé{Enter}'
+    );
+
+    expect(getStoredNote(store)).toBe('Loyer partagé');
+    expect(screen.queryByRole('textbox', { name: 'Note du calcul' })).toBeNull();
+    expect(screen.getByText('Loyer partagé')).toBeInTheDocument();
+    expect(getNoteButton()).toHaveFocus();
+  });
+
+  it('closes the field on Escape without saving, then gives the focus back to « Note »', async () => {
+    const { user, store } = renderEditableRow();
+
+    await user.click(getNoteButton());
+    await user.type(screen.getByRole('textbox', { name: 'Note du calcul' }), ' commun{Escape}');
+
+    expect(getStoredNote(store)).toBe('Loyer');
+    expect(screen.getByText('Loyer')).toBeInTheDocument();
+    expect(getNoteButton()).toHaveFocus();
+  });
+
+  it('removes the note once the field is emptied, with « OK »', async () => {
+    const { user, store } = renderEditableRow();
+
+    await user.click(getNoteButton());
+    await user.clear(screen.getByRole('textbox', { name: 'Note du calcul' }));
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+
+    expect(getStoredNote(store)).toBe('');
+    expect(getNoteButton()).toHaveFocus();
   });
 });

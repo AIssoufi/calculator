@@ -1,10 +1,11 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 
 import { useAppSelector } from '../../../../app/hooks';
 import { renderWithStore } from '../../../../app/testUtils';
 import { selectShownEntries } from '../../historySlice';
 import { createTestEntry, TEST_NOW } from '../../testUtils';
 import type { HistoryEntry } from '../../types';
+import { editHistoryNote, selectIsPanelOpen, toggleHistoryPanel } from '../../viewSlice';
 import { HistoryList } from './HistoryList';
 
 /** A day in milliseconds, between the entries of yesterday and of today. */
@@ -19,6 +20,13 @@ function ListOfStore() {
       <HistoryList entries={entries} hasHistory={entries.length > 0} />
     </div>
   );
+}
+
+/** Renders the list of the store while the panel is open, as the panel mounts it. */
+function ListOfOpenPanel() {
+  const isOpen = useAppSelector(selectIsPanelOpen);
+
+  return isOpen ? <ListOfStore /> : null;
 }
 
 /** Renders the list of the entries given. */
@@ -123,5 +131,38 @@ describe('HistoryList', () => {
 
     expect(screen.queryByText('Premier')).toBeNull();
     expect(screen.getByRole('button', { expanded: false })).toHaveFocus();
+  });
+
+  it('selects the row whose note is typed, so that « Note » takes the focus back', async () => {
+    const entry = createTestEntry();
+    const { store, user } = renderList([entry]);
+
+    act(() => {
+      store.dispatch(editHistoryNote(entry.id));
+    });
+    await user.keyboard('{Escape}');
+
+    expect(screen.getByRole('button', { name: 'Ajouter ou modifier la note' })).toHaveFocus();
+    expect(screen.getByRole('button', { expanded: true })).toBeInTheDocument();
+  });
+
+  it('selects the row of a note when the list opens on its field, as from the chip', async () => {
+    const entry = createTestEntry();
+    const { store, user } = renderWithStore({ ui: <ListOfOpenPanel />, entries: [entry] });
+
+    act(() => {
+      store.dispatch(toggleHistoryPanel());
+    });
+    act(() => {
+      store.dispatch(editHistoryNote(entry.id));
+      store.dispatch(toggleHistoryPanel());
+    });
+
+    expect(screen.getByRole('textbox', { name: 'Note du calcul' })).toHaveFocus();
+
+    await user.keyboard('Courses{Enter}');
+
+    expect(screen.getByRole('button', { name: 'Ajouter ou modifier la note' })).toHaveFocus();
+    expect(screen.getByRole('button', { expanded: true })).toBeInTheDocument();
   });
 });

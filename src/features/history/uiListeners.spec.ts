@@ -11,9 +11,11 @@ import toastReducer from '../toast/toastSlice';
 import { copyHistoryResult, reuseHistoryEntry } from './actions';
 import { HISTORY_PANEL_STORAGE_KEY } from './constants';
 import historyReducer, {
+  addHistoryEntry,
   clearHistory,
   createHistoryState,
   deleteHistoryEntry,
+  saveHistoryNote,
   undoHistoryRemoval
 } from './historySlice';
 import { createMemoryStorage, createTestEntries } from './testUtils';
@@ -24,6 +26,7 @@ import {
   type HistoryUiListenerState
 } from './uiListeners';
 import historyViewReducer, {
+  addLastEntryNote,
   closeHistorySheet,
   openHistorySheet,
   toggleHistoryPanel
@@ -195,6 +198,30 @@ describe('addHistoryUiListeners', () => {
     store.dispatch(reuseHistoryEntry({ id: entries[0].id, result: '' }));
 
     expect(selectDisplayValue(store.getState())).toBe('7');
+  });
+
+  it('shows « Note enregistrée » once a note is saved, but not once it is emptied', () => {
+    const { store, entries } = setup();
+
+    store.dispatch(saveHistoryNote({ id: entries[0].id, note: '  ' }));
+
+    expect(store.getState().toast.shown).toBeNull();
+
+    store.dispatch(saveHistoryNote({ id: entries[0].id, note: ' TVA facture ' }));
+
+    expect(store.getState().toast.shown).toMatchObject({ message: 'Note enregistrée', undo: null });
+  });
+
+  it('keeps the panel open once the chip « Ajouter une note » opens it (J14)', () => {
+    const storage = createMemoryStorage();
+    const { store } = setup({ storage });
+
+    store.dispatch(toggleHistoryPanel());
+    store.dispatch(addHistoryEntry({ expression: [], result: '12' }));
+    store.dispatch(addLastEntryNote({ inPanel: true }));
+
+    expect(store.getState().historyView.isPanelOpen).toBe(true);
+    expect(storage.items.get(HISTORY_PANEL_STORAGE_KEY)).toBe('open');
   });
 
   it('shows no toast once the listeners are removed', () => {

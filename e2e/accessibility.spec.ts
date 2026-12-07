@@ -1,10 +1,25 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { LANDSCAPE_VIEWPORT, VIEWPORTS } from './constants';
+import { holdsChip } from './utils';
 
 // The rules of WCAG 2.0, 2.1 and 2.2 at levels A and AA, with the best practices of axe. axe 4.14
 // has no `wcag22a` tag, and `wcag21a` holds the 2.1 level A rule `label-content-name-mismatch`.
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+/**
+ * Runs axe on the page.
+ *
+ * @returns Each rule broken, with its impact and the selectors of its elements.
+ */
+const readViolations = async (page: Page) => {
+  const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+
+  return violations.map(
+    ({ id, impact, nodes }) =>
+      `${id} (${impact ?? 'unknown impact'}): ${nodes.map(node => node.target.join(' ')).join(', ')}`
+  );
+};
 
 // The calculator, and the not found page as `vite preview` serves it (see `not-found.spec.ts`).
 // The calculator has a layout of its own for a phone in landscape.
@@ -27,14 +42,7 @@ for (const { name, route, readyRole, viewports } of PAGES) {
         await page.goto(route);
         await expect(page.getByRole(readyRole).first()).toBeVisible();
 
-        const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-        // Each rule with its impact and the selectors of the elements that break it.
-        const violationSummaries = violations.map(
-          ({ id, impact, nodes }) =>
-            `${id} (${impact ?? 'unknown impact'}): ${nodes.map(node => node.target.join(' ')).join(', ')}`
-        );
-
-        expect(violationSummaries, `the axe violations of ${route}`).toEqual([]);
+        expect(await readViolations(page), `the axe violations of ${route}`).toEqual([]);
       });
     });
   }
@@ -64,14 +72,41 @@ for (const viewport of VIEWPORTS) {
       await history.getByRole('button', { name: 'Épingler' }).click();
       await expect(history.getByRole('heading', { level: 3 }).first()).toHaveText('Épinglés');
 
-      const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-      // Each rule with its impact and the selectors of the elements that break it.
-      const violationSummaries = violations.map(
-        ({ id, impact, nodes }) =>
-          `${id} (${impact ?? 'unknown impact'}): ${nodes.map(node => node.target.join(' ')).join(', ')}`
-      );
+      expect(await readViolations(page), 'the axe violations of the history').toEqual([]);
+    });
 
-      expect(violationSummaries, 'the axe violations of the history').toEqual([]);
+    // The chip under the result, the field of the note, then the note under the result: where the
+    // screen holds the chip (journal J93).
+    test('the note of a calculation has no axe violation', async ({ page }) => {
+      test.skip(!holdsChip(viewport), 'the screen holds no chip at this size');
+      await page.goto('/');
+      await expect(page.getByRole('status').first()).toBeVisible();
+      await page.keyboard.type('12+3=');
+      const chip = page.getByRole('button', { name: 'Ajouter une note' });
+      await expect(chip).toBeVisible();
+      const withChip = await readViolations(page);
+
+      await chip.click();
+      await expect(page.getByRole('textbox', { name: 'Note du calcul' })).toBeFocused();
+      const withField = await readViolations(page);
+
+      await page.keyboard.type('TVA facture');
+      await page.keyboard.press('Enter');
+      // The sheet of a phone covers the screen; Escape on the panel would clear the calculator.
+      const sheet = page.getByRole('dialog', { name: 'Historique' });
+      if (await sheet.isVisible()) {
+        await page.keyboard.press('Escape');
+      }
+      await expect(
+        page.getByRole('region', { name: 'Calculatrice' }).getByText('TVA facture')
+      ).toBeVisible();
+      const withNote = await readViolations(page);
+
+      expect({ withChip, withField, withNote }).toEqual({
+        withChip: [],
+        withField: [],
+        withNote: []
+      });
     });
   });
 }

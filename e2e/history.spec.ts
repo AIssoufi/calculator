@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CALCULATOR_NAME, LAPTOP_VIEWPORT, LAPTOP_WINDOW_VIEWPORTS, VIEWPORTS } from './constants';
+import {
+  CALCULATOR_NAME,
+  LANDSCAPE_VIEWPORT,
+  LAPTOP_VIEWPORT,
+  LAPTOP_WINDOW_VIEWPORTS,
+  NARROW_VIEWPORTS,
+  VIEWPORTS
+} from './constants';
+import { holdsChip } from './utils';
 
 /** Key of the local storage under which the app keeps the history (`HISTORY_STORAGE_KEY`). */
 const HISTORY_STORAGE_KEY = 'calculator.history';
@@ -160,6 +168,54 @@ const overlap = ({ first, second }: OverlapParams) =>
   first.y < second.y + second.height &&
   second.y < first.y + first.height;
 
+/** Every size of the layout tests, where the chip under the result must leave the keys still. */
+const CHIP_VIEWPORTS = [
+  ...VIEWPORTS,
+  ...LAPTOP_WINDOW_VIEWPORTS,
+  LANDSCAPE_VIEWPORT,
+  ...NARROW_VIEWPORTS,
+  // A small phone, lower than `bp-tall`, which holds no chip (journal J93).
+  { width: 375, height: 667 }
+];
+
+/** Presses of Tab from the search field to « Épingler » of the first row. */
+const TAB_STOPS_TO_PIN = 5;
+
+/** The desktop of the captures, higher than `bp-tall`, whose screen holds the chip. */
+const TALL_DESKTOP_VIEWPORT = VIEWPORTS[3];
+
+for (const viewport of CHIP_VIEWPORTS) {
+  const shown = holdsChip(viewport) ? 'shows' : 'hides';
+
+  test(`${shown} « Ajouter une note » after =, keys still, at ${viewport.width} × ${viewport.height}`, async ({
+    page
+  }) => {
+    await page.setViewportSize(viewport);
+    await openCalculator(page);
+    const calculator = page.getByRole('region', { name: CALCULATOR_NAME });
+    const keys = calculator.locator('.e-keys');
+    const chip = calculator.getByRole('button', { name: 'Ajouter une note' });
+
+    await page.keyboard.type('12+3');
+    const before = await keys.boundingBox();
+    await page.keyboard.press('=');
+
+    await expect(calculator.getByRole('status')).toHaveText('15');
+    expect(await keys.boundingBox()).toEqual(before);
+
+    if (!holdsChip(viewport)) {
+      await expect(chip).toBeHidden();
+      return;
+    }
+
+    await expect(chip).toBeVisible();
+    const screenBox = await calculator.locator('.e-screen').boundingBox();
+    const chipBox = await chip.boundingBox();
+    if (!screenBox || !chipBox) throw new Error('the screen and the chip are shown');
+    expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(screenBox.y + screenBox.height);
+  });
+}
+
 test.describe('on a desktop', () => {
   test.use({ viewport: LAPTOP_VIEWPORT });
 
@@ -282,10 +338,13 @@ test.describe('on a desktop', () => {
     await page.keyboard.type('12+3=');
     await page.keyboard.type('4+4=');
     await panel.getByRole('searchbox').click();
-    // The row of 4 + 4, then its « Copier », then its « Épingler ».
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
+    // The row of 4 + 4, then its « Réutiliser », « Copier », « Note » and « Épingler ».
+    for (let stop = 0; stop < TAB_STOPS_TO_PIN; stop += 1) {
+      await page.keyboard.press('Tab');
+    }
+
+    await expect(panel.getByRole('button', { name: 'Épingler' }).first()).toBeFocused();
+
     await page.keyboard.press('Enter');
 
     await expect(panel.getByRole('heading', { level: 3 }).first()).toHaveText('Épinglés');
@@ -314,6 +373,40 @@ test.describe('on a desktop', () => {
     await page.keyboard.type('*2=');
 
     await expect(result).toHaveText('30');
+  });
+
+  test('adds a note from the chip under the result, which then shows it', async ({ page }) => {
+    await page.setViewportSize(TALL_DESKTOP_VIEWPORT);
+    const result = await openCalculator(page);
+    const calculator = page.getByRole('region', { name: CALCULATOR_NAME });
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+
+    await page.keyboard.type('12+3=');
+    await calculator.getByRole('button', { name: 'Ajouter une note' }).click();
+
+    await expect(panel.getByRole('textbox', { name: 'Note du calcul' })).toBeFocused();
+
+    await page.keyboard.type('TVA facture 1');
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByText('Note enregistrée')).toBeVisible();
+    await expect(calculator.getByText('TVA facture 1')).toBeVisible();
+    await expect(panel.getByText('TVA facture 1')).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Ajouter ou modifier la note' })).toBeFocused();
+    await expect(result).toHaveText('15');
+    expect((await readStoredHistory(page)).entries[0].note).toBe('TVA facture 1');
+  });
+
+  test('opens the closed panel on the field of the note', async ({ page }) => {
+    await page.setViewportSize(TALL_DESKTOP_VIEWPORT);
+    await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+
+    await page.getByRole('button', { name: 'Historique' }).click();
+    await page.keyboard.type('12+3=');
+    await page.getByRole('button', { name: 'Ajouter une note' }).click();
+
+    await expect(panel.getByRole('textbox', { name: 'Note du calcul' })).toBeFocused();
   });
 
   test('lets the pointer press a row lower down after a deletion (J82)', async ({ page }) => {
@@ -440,6 +533,23 @@ test.describe('on a phone', () => {
     await expect(sheet).toHaveCount(0);
     await expect(result).toHaveText('15');
     await expect(historyButton).toBeFocused();
+  });
+
+  test('opens the sheet on the field of the note, which Escape closes alone', async ({ page }) => {
+    await openCalculator(page);
+    const sheet = page.getByRole('dialog', { name: 'Historique' });
+    const field = sheet.getByRole('textbox', { name: 'Note du calcul' });
+
+    await page.keyboard.type('12+3=');
+    await page.getByRole('button', { name: 'Ajouter une note' }).click();
+
+    await expect(field).toBeFocused();
+
+    await page.keyboard.press('Escape');
+
+    await expect(field).toHaveCount(0);
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Ajouter ou modifier la note' })).toBeFocused();
   });
 
   test('closes the sheet with « Fermer » or a drag downwards', async ({ page }) => {

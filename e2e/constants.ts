@@ -38,3 +38,9 @@ export const NARROW_VIEWPORTS = [
 
 /** Accessible name of the region of the calculator, its body. */
 export const CALCULATOR_NAME = 'Calculatrice';
+
+/**
+ * `bp-tall` of the tokens: below this height, the screen of a laptop window keeps the height of its
+ * content (question Q42), and no window shows the chip « Ajouter une note » (journal J93).
+ */
+export const BP_TALL = 836;

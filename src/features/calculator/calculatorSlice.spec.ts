@@ -2,6 +2,7 @@ import type { AnyAction } from '@reduxjs/toolkit';
 
 import calculatorReducer, {
   calculatorSlice,
+  isCalculatorAction,
   pressAllClear,
   pressClearEntry,
   pressDecimalPoint,
@@ -182,5 +183,25 @@ describe('calculatorSlice', () => {
     const { calculator: state } = reduce([pressDigit('7')]);
 
     expect(calculatorReducer(state, reuseResult('Erreur'))).toBe(state);
+  });
+});
+
+describe('isCalculatorAction', () => {
+  it.each([
+    ['a digit', pressDigit('7')],
+    ['an operator', pressOperator(OPERATORS.ADD)],
+    ['=', pressEquals()],
+    ['a reused result', reuseResult('15')]
+  ])('accepts %s', (_name, action) => {
+    expect(isCalculatorAction(action)).toBe(true);
+  });
+
+  it.each([
+    ['an action of another slice', { type: 'history/addHistoryEntry' }],
+    ['a type that only starts with the name of the slice', { type: 'calculatorTheme/set' }],
+    ['the name of the slice without an action', { type: 'calculator' }],
+    ['an empty type', { type: '' }]
+  ])('refuses %s', (_name, action) => {
+    expect(isCalculatorAction(action)).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction, type UnknownAction } from '@reduxjs/toolkit';
 
 import { EMPTY_ENTRY, EMPTY_EXPRESSION, INITIAL_STATE } from './constants';
 import {
@@ -164,6 +164,16 @@ export const selectArmedOperator = (state: CalculatorRootState): Operator | null
 
   return isWaitingForOperand ? pendingOperator : null;
 };
+
+/**
+ * Tells whether an action belongs to this slice: a key pressed or a result reused, which changes
+ * the screen.
+ *
+ * @param action - Action dispatched to the store.
+ * @returns Whether the action is one of the calculator.
+ */
+export const isCalculatorAction = (action: UnknownAction): boolean =>
+  action.type.startsWith(`${calculatorSlice.name}/`);
 
 /** Reducer of the calculator slice, which the store holds under the `calculator` key. */
 export default calculatorSlice.reducer;

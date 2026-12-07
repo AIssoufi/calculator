@@ -1,0 +1,28 @@
+/* Under the result, 4px below the gap of the screen, as in Main: the chip, or the note in amber,
+   on one line. */
+.last-note {
+  max-width: 100%;
+  margin: var(--space-1) 0 0;
+}
+
+.last-note__text {
+  overflow: hidden;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-label);
+  color: var(--neon-amber);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The chip or the note shows only in a window at least bp-tall high, as in Main, Tablet and Mobile,
+   where it leaves the keys still (journal J93, question Q51). Laptop windows lower than bp-tall keep
+   the screen at the height of its content (question Q42), so the chip would push the keys down under
+   the pointer; in landscape, it would lift the result into the line of `=`; a phone lower than
+   650px has no room for it either, and no token holds that height. Elsewhere, « Note » in the row
+   of the history stays. */
+@media (height < 836px) {
+  .last-note {
+    display: none;
+  }
+}

@@ -5,6 +5,7 @@ import { Icon } from '../../../components/Icon';
 import { HISTORY_LABEL } from '../constants';
 import { clearHistory, selectShownEntries } from '../historySlice';
 import { filterEntries } from '../utils/search';
+import { selectEditingNoteId } from '../viewSlice';
 import {
   CLEAR_ALL_LABEL,
   CLOSE_ICON_PATH,
@@ -35,6 +36,15 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
   const searchFieldRef = useRef<HTMLInputElement>(null);
   const foundEntries = filterEntries({ entries, query });
   const hasHistory = entries.length > 0;
+  const editingNoteId = useAppSelector(selectEditingNoteId);
+  const isEditedRowHidden =
+    editingNoteId !== null && !foundEntries.some(entry => entry.id === editingNoteId);
+
+  // A search that hides the row whose note the chip « Ajouter une note » opens gives way to it
+  // (journal J92).
+  if (isEditedRowHidden && query !== '') {
+    setQuery('');
+  }
 
   // « Tout effacer » hides with the rows (J78): the focus moves to the search field.
   const clearAll = () => {

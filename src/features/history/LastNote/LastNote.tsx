@@ -1,0 +1,39 @@
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import { Icon } from '../../../components/Icon';
+import { NOTE_ICON_PATH, PANEL_LAYOUT_QUERY } from '../constants';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { addLastEntryNote, selectLastEntry } from '../viewSlice';
+import { ADD_NOTE_TEXT } from './constants';
+import './LastNote.css';
+
+/**
+ * Renders, under the result of a `=`, the chip « Ajouter une note », which opens the history on the
+ * field of the note of that calculation, in the panel or in the sheet; once the note is saved, the
+ * note itself, in amber (Main). Nothing shows once the next key leaves that result. It sits apart
+ * from the result, which alone is announced (I18). Must be rendered inside a react-redux
+ * `<Provider>`, in the screen.
+ */
+export function LastNote() {
+  const dispatch = useAppDispatch();
+  const lastEntry = useAppSelector(selectLastEntry);
+  const showsPanel = useMediaQuery(PANEL_LAYOUT_QUERY);
+
+  if (!lastEntry) {
+    return null;
+  }
+
+  if (lastEntry.note) {
+    return <p className="last-note last-note__text">{lastEntry.note}</p>;
+  }
+
+  return (
+    <button
+      type="button"
+      className="e-chip e-chip--amber last-note"
+      onClick={() => dispatch(addLastEntryNote({ inPanel: showsPanel }))}
+    >
+      <Icon path={NOTE_ICON_PATH} />
+      {ADD_NOTE_TEXT}
+    </button>
+  );
+}

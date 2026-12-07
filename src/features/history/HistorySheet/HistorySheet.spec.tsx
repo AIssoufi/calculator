@@ -1,9 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 
+import { useAppSelector } from '../../../app/hooks';
 import { renderWithStore } from '../../../app/testUtils';
 import { showToast } from '../../toast/toastSlice';
 import { createTestEntry } from '../testUtils';
-import { openHistorySheet } from '../viewSlice';
+import { editHistoryNote, openHistorySheet, selectIsSheetOpen } from '../viewSlice';
 import { HistorySheet } from './HistorySheet';
 
 /** Height of the sheet in the tests, which jsdom does not lay out. */
@@ -30,6 +31,13 @@ const renderSheet = async () => {
   return { ...rendered, sheet, opener };
 };
 
+/** Renders the sheet once it is open, as `History` does. */
+function OpenSheet() {
+  const isOpen = useAppSelector(selectIsSheetOpen);
+
+  return isOpen ? <HistorySheet /> : null;
+}
+
 describe('HistorySheet', () => {
   afterEach(() => {
     document.body.innerHTML = '';
@@ -47,6 +55,18 @@ describe('HistorySheet', () => {
     await renderSheet();
 
     expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
+  });
+
+  it('gives the focus to the field of a note, once opened on it by « Ajouter une note »', async () => {
+    const entry = createTestEntry();
+    const { store } = renderWithStore({ ui: <OpenSheet />, entries: [entry] });
+
+    act(() => {
+      store.dispatch(editHistoryNote(entry.id));
+      store.dispatch(openHistorySheet());
+    });
+
+    expect(await screen.findByRole('textbox', { name: 'Note du calcul' })).toHaveFocus();
   });
 
   it('closes with « Fermer », then gives the focus back to the button that opened it', async () => {

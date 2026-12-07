@@ -37,7 +37,7 @@ describe('HistoryButton', () => {
 
     await user.click(button);
 
-    expect(store.getState().historyView).toEqual({ isPanelOpen: true, isSheetOpen: true });
+    expect(store.getState().historyView).toMatchObject({ isPanelOpen: true, isSheetOpen: true });
     expect(button).toHaveAttribute('aria-pressed', 'true');
   });
 
