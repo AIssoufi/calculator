@@ -6,7 +6,9 @@ import {
   getRect,
   getResultArea,
   getShardsOrigin,
-  getSweepLine
+  getSweepLine,
+  getTrailRowPoint,
+  getTrailScreenPoint
 } from './geometry';
 
 const TOKENS = createTestTokens();
@@ -120,5 +122,24 @@ describe('getFont', () => {
     expect(getFont(element)).not.toMatch(/^\s|\s\s|\s$/);
 
     element.remove();
+  });
+});
+
+describe('getTrailScreenPoint', () => {
+  it('meets the screen `space-8` from its right end, at mid-height (J51)', () => {
+    expect(TOKENS.sizes.largeGap).toBe(32);
+    expect(getTrailScreenPoint({ rect: BOX, tokens: TOKENS })).toEqual({ x: 328, y: 180 });
+  });
+
+  it('stays a gap from the right end, even for a box narrower than the gap', () => {
+    const narrow = { x: 40, y: 100, width: 0, height: 0 };
+
+    expect(getTrailScreenPoint({ rect: narrow, tokens: TOKENS })).toEqual({ x: 8, y: 100 });
+  });
+});
+
+describe('getTrailRowPoint', () => {
+  it('meets a row `space-8` from its top left corner, on its expression (J51)', () => {
+    expect(getTrailRowPoint({ rect: BOX, tokens: TOKENS })).toEqual({ x: 72, y: 132 });
   });
 });

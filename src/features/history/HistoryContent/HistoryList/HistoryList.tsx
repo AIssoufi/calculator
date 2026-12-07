@@ -1,16 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { ENTRY_ROW_SELECTOR } from '../../constants';
 import type { HistoryEntry } from '../../types';
 import { groupEntries } from '../../utils/days';
 import { useCurrentTime } from './hooks/useCurrentTime';
 import { useHeldRow } from './hooks/useHeldRow';
-import {
-  EMPTY_HISTORY_TEXT,
-  ENTRY_ROW_SELECTOR,
-  NO_ENTRIES,
-  NO_MATCH_TEXT,
-  PIN_BUTTON_SELECTOR
-} from './constants';
+import { EMPTY_HISTORY_TEXT, NO_ENTRIES, NO_MATCH_TEXT, PIN_BUTTON_SELECTOR } from './constants';
 import { HistoryRow } from './HistoryRow';
 import { canCopyText } from './utils';
 import './HistoryList.css';

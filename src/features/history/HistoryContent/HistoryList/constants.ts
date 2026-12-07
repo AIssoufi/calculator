@@ -6,9 +6,6 @@ export const ROW_SUMMARY_CLASS = 'history-row__summary';
 /** Rows of the history, whose buttons take the focus after a deletion. */
 export const ROW_SELECTOR = '.history-row';
 
-/** Rows of the history, found by the identifier of their calculation in `data-entry-id`. */
-export const ENTRY_ROW_SELECTOR = '[data-entry-id]';
-
 /** Actions of a row, which show while it is selected, on hover and on a focus of the keyboard. */
 export const ROW_ACTIONS_SELECTOR = '.e-hist-item__actions';
 

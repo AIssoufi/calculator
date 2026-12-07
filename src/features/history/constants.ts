@@ -134,3 +134,9 @@ export const CLEARED_TOAST = 'Historique effacé';
 
 /** Toast once the browser refused to copy a result. */
 export const COPY_FAILED_TOAST = 'Copie impossible';
+
+/**
+ * Rows of the history, found by the identifier of their calculation in `data-entry-id`: the list
+ * gives one the focus, and the Envol effect flies to and from one.
+ */
+export const ENTRY_ROW_SELECTOR = '[data-entry-id]';
