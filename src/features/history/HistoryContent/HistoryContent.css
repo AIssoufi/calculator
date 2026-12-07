@@ -32,9 +32,10 @@
   color: var(--ink-faint);
 }
 
+/* « Tout effacer » stretches to the height of « Fermer » in the sheet, as in the MobileHistory
+   mockup; alone in the panel, it keeps control-sm, as in Main. */
 .history__tools {
   display: flex;
-  align-items: center;
   gap: var(--space-2);
 }
 

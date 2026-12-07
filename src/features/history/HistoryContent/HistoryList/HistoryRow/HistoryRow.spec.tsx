@@ -38,6 +38,12 @@ const renderRow = ({
 };
 
 describe('HistoryRow', () => {
+  it('renders nothing without a calculation', () => {
+    const { container } = renderWithStore({ ui: <HistoryRow /> });
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('shows the expression, the time and the result, in French, in the button of the row', () => {
     renderRow();
     const summary = screen.getByRole('button', { expanded: false });

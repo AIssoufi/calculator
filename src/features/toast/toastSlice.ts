@@ -28,8 +28,8 @@ interface ShowToastParams {
 let lastToastId = 0;
 
 /**
- * Redux slice of the toast of the page (fiche Toast): one at a time, which a listener of the store
- * hides after `dur-toast`, or `dur-undo` when it offers « Annuler ».
+ * Redux slice of the toast of the page (`Toast` guideline): one at a time, which a listener of the
+ * store hides after `dur-toast`, or `dur-undo` when it offers « Annuler ».
  */
 export const toastSlice = createSlice({
   name: 'toast',

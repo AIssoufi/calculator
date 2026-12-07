@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CALCULATOR_NAME, LAPTOP_VIEWPORT, VIEWPORTS } from './constants';
+import { CALCULATOR_NAME, LAPTOP_VIEWPORT, LAPTOP_WINDOW_VIEWPORTS, VIEWPORTS } from './constants';
 
 /** Key of the local storage under which the app keeps the history (`HISTORY_STORAGE_KEY`). */
 const HISTORY_STORAGE_KEY = 'calculator.history';
@@ -128,6 +128,19 @@ const CLOSING_DRAG_PX = 300;
 /** Steps of the drag, so that the sheet follows the pointer as under a finger. */
 const DRAG_STEPS = 10;
 
+/** Accessible name of the key `=`. */
+const EQUALS_NAME = 'Égal';
+
+/** Tells whether two boxes of the page overlap. */
+const overlap = (
+  first: { x: number; y: number; width: number; height: number },
+  second: { x: number; y: number; width: number; height: number }
+) =>
+  first.x < second.x + second.width &&
+  second.x < first.x + first.width &&
+  first.y < second.y + second.height &&
+  second.y < first.y + first.height;
+
 test.describe('on a desktop', () => {
   test.use({ viewport: LAPTOP_VIEWPORT });
 
@@ -201,6 +214,62 @@ test.describe('on a desktop', () => {
     await expect(panel.getByRole('listitem')).toHaveCount(1);
     await expect(panel.getByRole('listitem')).toContainText('= 156');
   });
+
+  test('pins a row from the keyboard, which moves to « Épinglés » with the focus', async ({
+    page
+  }) => {
+    await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+
+    await page.keyboard.type('12+3=');
+    await page.keyboard.type('4+4=');
+    await panel.getByRole('searchbox').click();
+    // The row of 4 + 4, then its « Copier », then its « Épingler ».
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+
+    await expect(panel.getByRole('heading', { level: 3 }).first()).toHaveText('Épinglés');
+    await expect(panel.getByRole('button', { name: 'Désépingler' })).toBeFocused();
+  });
+
+  test('lets the pointer press a row lower down after a deletion (J82)', async ({ page }) => {
+    await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+    const rows = panel.getByRole('listitem');
+
+    await page.keyboard.type('1+1=');
+    await page.keyboard.type('2+2=');
+    await page.keyboard.type('3+3=');
+    await rows.first().getByRole('button', { expanded: false }).click();
+    await panel.getByRole('button', { name: 'Supprimer le calcul' }).click();
+    await rows.last().getByRole('button', { expanded: false }).click();
+
+    await expect(rows).toHaveCount(2);
+    await expect(rows.last().getByRole('button', { expanded: true })).toContainText('= 2');
+  });
+
+  for (const viewport of LAPTOP_WINDOW_VIEWPORTS) {
+    test(`shows the toast clear of the keys at ${viewport.width} × ${viewport.height} (J84)`, async ({
+      page
+    }) => {
+      await page.setViewportSize(viewport);
+      await openCalculator(page);
+      const panel = page.getByRole('complementary', { name: 'Historique' });
+
+      await page.keyboard.type('12+3=');
+      await panel.getByRole('button', { expanded: false }).click();
+      await panel.getByRole('button', { name: 'Supprimer le calcul' }).click();
+
+      const toast = await page.locator('.e-toast').boundingBox();
+      const calculator = await page.getByRole('region', { name: CALCULATOR_NAME }).boundingBox();
+      if (!toast || !calculator) throw new Error('the toast and the calculator are shown');
+
+      expect(overlap(toast, calculator)).toBe(false);
+      await expect(page.getByRole('button', { name: EQUALS_NAME })).toBeVisible();
+    });
+  }
 });
 
 test.describe('on a phone', () => {
@@ -220,6 +289,7 @@ test.describe('on a phone', () => {
     await historyButton.click();
 
     await expect(sheet.getByRole('listitem')).toContainText('= 15');
+    await expect(sheet.getByRole('button', { name: 'Fermer' })).toBeFocused();
 
     await page.keyboard.press('7');
 

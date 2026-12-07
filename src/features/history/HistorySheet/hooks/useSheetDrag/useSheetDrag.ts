@@ -1,6 +1,7 @@
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
-import { getDragOffset, isDragStart, shouldCloseSheet } from '../../utils';
+import { SHEET_DRAGGING_CLASS } from '../../constants';
+import { getDragOffset, isBackdropPress, isDragStart, shouldCloseSheet } from '../../utils';
 
 /** Parameters of {@link useSheetDrag}. */
 interface UseSheetDragParams {
@@ -10,13 +11,10 @@ interface UseSheetDragParams {
   onClose: () => void;
 }
 
-/** Class of the sheet while it follows a drag, without its transition. */
-const DRAGGING_CLASS = 'is-dragging';
-
 /**
- * Lets the user drag the sheet down to close it (fiche Sheet): the sheet follows the pointer, then
- * closes from a quarter of its height, or slides back, as after a drag the browser cancels. The
- * drag moves the sheet without rendering again.
+ * Lets the user drag the sheet down to close it (`Sheet` guideline): the sheet follows the pointer,
+ * then closes from a quarter of its height, or slides back, as after a drag the browser cancels.
+ * The drag moves the sheet without rendering again.
  *
  * @returns The `pointerdown` handler of the sheet.
  * @example const startDrag = useSheetDrag({ sheetRef, onClose });
@@ -30,7 +28,13 @@ export const useSheetDrag = ({ sheetRef, onClose }: UseSheetDragParams) => {
     }
 
     const startY = event.clientY;
-    const { height } = sheet.getBoundingClientRect();
+    const { top, height } = sheet.getBoundingClientRect();
+
+    // The scrim belongs to the dialog: a press on it closes the sheet, and never drags it.
+    if (isBackdropPress({ clientY: startY, sheetTop: top })) {
+      return;
+    }
+
     let offset = 0;
 
     const follow = (moveEvent: PointerEvent) => {
@@ -43,7 +47,7 @@ export const useSheetDrag = ({ sheetRef, onClose }: UseSheetDragParams) => {
       sheet.removeEventListener('pointermove', follow);
       sheet.removeEventListener('pointerup', release);
       sheet.removeEventListener('pointercancel', release);
-      sheet.classList.remove(DRAGGING_CLASS);
+      sheet.classList.remove(SHEET_DRAGGING_CLASS);
       sheet.style.transform = '';
 
       if (isDropped && shouldCloseSheet({ offset, height })) {
@@ -52,7 +56,7 @@ export const useSheetDrag = ({ sheetRef, onClose }: UseSheetDragParams) => {
     };
 
     sheet.setPointerCapture?.(event.pointerId);
-    sheet.classList.add(DRAGGING_CLASS);
+    sheet.classList.add(SHEET_DRAGGING_CLASS);
     sheet.addEventListener('pointermove', follow);
     sheet.addEventListener('pointerup', release);
     sheet.addEventListener('pointercancel', release);

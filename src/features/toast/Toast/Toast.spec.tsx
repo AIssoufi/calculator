@@ -52,6 +52,29 @@ describe('Toast', () => {
     expect(screen.queryByText('Calcul supprimé')).toBeNull();
   });
 
+  it('gives the focus back to where it came from once « Annuler » is pressed from the keyboard', async () => {
+    const entry = createTestEntry();
+    const { store, user } = renderWithStore({
+      ui: (
+        <>
+          <input aria-label="Rechercher" />
+          <Toast />
+        </>
+      ),
+      entries: [entry]
+    });
+
+    act(() => {
+      store.dispatch(deleteHistoryEntry(entry.id));
+    });
+    await user.click(screen.getByRole('textbox', { name: 'Rechercher' }));
+    await user.tab();
+    await user.keyboard('{Enter}');
+
+    expect(store.getState().toast.shown).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Rechercher' })).toHaveFocus();
+  });
+
   it('marks the toast of the page, which an open sheet hides, apart from that of the sheet', () => {
     const { container } = renderWithStore({
       ui: (

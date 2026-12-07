@@ -6,14 +6,16 @@ import { HISTORY_LABEL } from '../constants';
 import HistoryContent from '../HistoryContent/HistoryContent';
 import { closeHistorySheet } from '../viewSlice';
 import { useSheetDrag } from './hooks/useSheetDrag';
+import { SHEET_INITIAL_FOCUS_SELECTOR } from './constants';
 import { isBackdropPress } from './utils';
 import './HistorySheet.css';
 
 /**
- * Renders the history in a sheet that rises from the bottom, on a tablet or a phone (fiche Sheet,
- * MobileHistory mockup): a modal dialog above the scrim, which traps the focus. « Fermer », Escape,
- * a press on the scrim or a drag downwards close it, and the focus goes back to the button that
- * opened it. A toast shows above it. Must be rendered inside a react-redux `<Provider>`.
+ * Renders the history in a sheet that rises from the bottom, on a tablet or a phone (`Sheet`
+ * guideline, MobileHistory mockup): a modal dialog above the scrim, which traps the focus.
+ * « Fermer », Escape, a press on the scrim or a drag downwards close it, and the focus goes back to
+ * the button that opened it. A toast shows above it. Must be rendered inside a react-redux
+ * `<Provider>`.
  */
 export function HistorySheet() {
   const sheetRef = useRef<HTMLDialogElement>(null);
@@ -32,6 +34,7 @@ export function HistorySheet() {
 
     if (sheet && !sheet.open) {
       sheet.showModal();
+      sheet.querySelector<HTMLElement>(SHEET_INITIAL_FOCUS_SELECTOR)?.focus();
     }
 
     return () => {

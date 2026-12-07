@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
@@ -32,8 +32,15 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
   const entries = useAppSelector(selectShownEntries);
   const dispatch = useAppDispatch();
   const [query, setQuery] = useState('');
+  const searchFieldRef = useRef<HTMLInputElement>(null);
   const foundEntries = filterEntries({ entries, query });
   const hasHistory = entries.length > 0;
+
+  // « Tout effacer » hides with the rows (J78): the focus moves to the search field.
+  const clearAll = () => {
+    dispatch(clearHistory());
+    searchFieldRef.current?.focus();
+  };
 
   return (
     <div className="history">
@@ -43,14 +50,14 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
         </h2>
         <div className="history__tools">
           {hasHistory && (
-            <button type="button" className="e-chip" onClick={() => dispatch(clearHistory())}>
+            <button type="button" className="e-chip" onClick={clearAll}>
               {CLEAR_ALL_LABEL}
             </button>
           )}
           {onClose && (
             <button
               type="button"
-              className="e-iconbtn"
+              className="e-iconbtn history__close"
               aria-label={CLOSE_LABEL}
               title={CLOSE_LABEL}
               onClick={onClose}
@@ -63,6 +70,7 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
       <label className="history__search">
         <span className="visually-hidden">{SEARCH_LABEL}</span>
         <input
+          ref={searchFieldRef}
           type="search"
           className="e-input"
           placeholder={SEARCH_PLACEHOLDER}

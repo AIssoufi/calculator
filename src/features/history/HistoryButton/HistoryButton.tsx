@@ -3,6 +3,7 @@ import { Icon } from '../../../components/Icon';
 import { HISTORY_LABEL, PANEL_LAYOUT_QUERY } from '../constants';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { HISTORY_ICON_PATH } from './constants';
+import { getHistoryButtonClassName } from './utils';
 import {
   openHistorySheet,
   selectIsPanelOpen,
@@ -29,7 +30,7 @@ export function HistoryButton() {
   return (
     <button
       type="button"
-      className={isOpen ? 'e-iconbtn is-active' : 'e-iconbtn'}
+      className={getHistoryButtonClassName(isOpen)}
       aria-label={HISTORY_LABEL}
       aria-pressed={isOpen}
       title={HISTORY_LABEL}

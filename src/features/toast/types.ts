@@ -1,6 +1,8 @@
 import type { UnknownAction } from '@reduxjs/toolkit';
 
-/** Tone of a toast: its icon, `check` in `neon-lime` or `alert` in `neon-red` (fiche Toast). */
+/**
+ * Tone of a toast: its icon, `check` in `neon-lime` or `alert` in `neon-red` (`Toast` guideline).
+ */
 export type ToastTone = 'success' | 'error';
 
 /** A short confirmation shown at the bottom of the screen. */

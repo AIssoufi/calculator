@@ -3,7 +3,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HistoryEntry } from '../../types';
 import { groupEntries } from '../../utils/days';
 import { useCurrentTime } from './hooks/useCurrentTime';
-import { EMPTY_HISTORY_TEXT, NO_MATCH_TEXT } from './constants';
+import {
+  EMPTY_HISTORY_TEXT,
+  ENTRY_ROW_SELECTOR,
+  NO_ENTRIES,
+  NO_MATCH_TEXT,
+  PIN_BUTTON_SELECTOR
+} from './constants';
 import { HistoryRow } from './HistoryRow';
 import { canCopyText } from './utils';
 import './HistoryList.css';
@@ -18,16 +24,17 @@ interface HistoryListProps {
   hasHistory?: boolean;
 }
 
-/** Selector of the button « Épingler » of a row, which keeps the focus once the row moves. */
-const PIN_BUTTON_SELECTOR = '.history-row__pin';
-
 /**
  * Renders the list of the history, which scrolls: « Épinglés » first, then a group per day, each
  * under its heading, or the text of an empty history or of a search that finds nothing. A single
- * row is selected at a time; a row pinned or unpinned moves to its group and keeps the focus. Must
- * be rendered inside a react-redux `<Provider>`, in the history.
+ * row is selected at a time; a row pinned or unpinned moves to its group, selected, and keeps the
+ * focus on « Épingler ». Must be rendered inside a react-redux `<Provider>`, in the history.
  */
-export function HistoryList({ entries = [], query = '', hasHistory = false }: HistoryListProps) {
+export function HistoryList({
+  entries = NO_ENTRIES,
+  query = '',
+  hasHistory = false
+}: HistoryListProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const pinnedIdRef = useRef<string | null>(null);
@@ -43,7 +50,7 @@ export function HistoryList({ entries = [], query = '', hasHistory = false }: Hi
     }
 
     pinnedIdRef.current = null;
-    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-entry-id]') ?? [])];
+    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>(ENTRY_ROW_SELECTOR) ?? [])];
     const pinnedRow = rows.find(row => row.dataset.entryId === pinnedId);
 
     pinnedRow?.querySelector<HTMLElement>(PIN_BUTTON_SELECTOR)?.focus();
@@ -53,8 +60,10 @@ export function HistoryList({ entries = [], query = '', hasHistory = false }: Hi
     setSelectedId(currentId => (currentId === id ? null : id));
   };
 
+  // The moved row is selected, so that its actions, « Épingler » included, show and take the focus.
   const keepPinFocus = (id: string) => {
     pinnedIdRef.current = id;
+    setSelectedId(id);
   };
 
   return (

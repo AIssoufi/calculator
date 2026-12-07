@@ -18,12 +18,13 @@ import {
   ROW_ACTION_LABELS,
   TRASH_ICON_PATH
 } from './constants';
+import { getPinButtonClassName, getRowClassName } from './utils';
 import './HistoryRow.css';
 
 /** Props of {@link HistoryRow}. */
 interface HistoryRowProps {
-  /** Calculation of the row. */
-  entry: HistoryEntry;
+  /** Calculation of the row; without one, the row renders nothing. */
+  entry?: HistoryEntry;
   /** Whether the row is selected, which shows its actions. @default false */
   isSelected?: boolean;
   /** Whether the browser can copy a text, which shows « Copier ». @default false */
@@ -35,10 +36,10 @@ interface HistoryRowProps {
 }
 
 /**
- * Renders a row of the history (fiche HistoryItem, mockup `HistRow`): the expression, the time and
- * the result, in a button that selects the row, then its note, then its actions, which show on
- * hover, on focus and while the row is selected (M5): « Copier », « Épingler » and, apart on the
- * right, « Supprimer ». Must be rendered inside a react-redux `<Provider>`, in a list.
+ * Renders a row of the history (`HistoryItem` guideline, mockup `HistRow`): the expression, the
+ * time and the result, in a button that selects the row, then its note, then its actions, which
+ * show on hover, on focus and while the row is selected (M5): « Copier », « Épingler » and, apart
+ * on the right, « Supprimer ». Must be rendered inside a react-redux `<Provider>`, in a list.
  */
 export function HistoryRow({
   entry,
@@ -48,6 +49,11 @@ export function HistoryRow({
   onPin
 }: HistoryRowProps) {
   const dispatch = useAppDispatch();
+
+  if (!entry) {
+    return null;
+  }
+
   const result = formatFrenchNumber(entry.result);
   const pinLabels = entry.pinned ? ROW_ACTION_LABELS.unpin : ROW_ACTION_LABELS.pin;
 
@@ -68,10 +74,7 @@ export function HistoryRow({
   };
 
   return (
-    <li
-      className={isSelected ? 'e-hist-item history-row is-selected' : 'e-hist-item history-row'}
-      data-entry-id={entry.id}
-    >
+    <li className={getRowClassName(isSelected)} data-entry-id={entry.id}>
       <button
         type="button"
         className={ROW_SUMMARY_CLASS}
@@ -105,11 +108,7 @@ export function HistoryRow({
         )}
         <button
           type="button"
-          className={
-            entry.pinned
-              ? 'e-iconbtn e-iconbtn--ghost history-row__pin is-pinned'
-              : 'e-iconbtn e-iconbtn--ghost history-row__pin'
-          }
+          className={getPinButtonClassName(entry.pinned)}
           aria-label={pinLabels.name}
           title={pinLabels.title}
           onClick={togglePin}

@@ -44,6 +44,7 @@ describe('HistoryContent', () => {
 
     expect(screen.getByText("Aucun calcul pour l'instant")).toBeInTheDocument();
     expect(store.getState().toast.shown?.message).toBe('Historique effacé');
+    expect(screen.getByRole('searchbox', { name: "Rechercher dans l'historique" })).toHaveFocus();
 
     act(() => {
       store.dispatch(undoHistoryRemoval());

@@ -98,6 +98,22 @@ describe('HistoryList', () => {
     expect(within(pinnedRow).getByRole('button', { name: 'Désépingler' })).toHaveFocus();
   });
 
+  it('selects a row pinned from the keyboard without being selected, so that it keeps the focus', async () => {
+    vi.useRealTimers();
+    const { user } = renderList([createTestEntry({ note: 'Loyer' }), createTestEntry()]);
+    const row = screen.getByText('Loyer').closest('li');
+    if (!row) throw new Error('the row is rendered');
+
+    within(row).getByRole('button', { name: 'Épingler' }).focus();
+    await user.keyboard('{Enter}');
+
+    const pinnedRow = screen.getByText('Loyer').closest('li');
+    if (!pinnedRow) throw new Error('the pinned row is rendered');
+
+    expect(pinnedRow).toHaveClass('is-selected');
+    expect(within(pinnedRow).getByRole('button', { name: 'Désépingler' })).toHaveFocus();
+  });
+
   it('gives the focus to the next row once a row is deleted', async () => {
     vi.useRealTimers();
     const { user } = renderList([createTestEntry({ note: 'Premier' }), createTestEntry()]);

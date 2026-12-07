@@ -43,6 +43,12 @@ describe('HistorySheet', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Historique 1' })).toBeInTheDocument();
   });
 
+  it('gives the focus to « Fermer », the least destructive button, rather than « Tout effacer »', async () => {
+    await renderSheet();
+
+    expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
+  });
+
   it('closes with « Fermer », then gives the focus back to the button that opened it', async () => {
     const { store, user, opener, unmount } = await renderSheet();
 
