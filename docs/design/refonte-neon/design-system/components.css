@@ -166,7 +166,9 @@
 .e-hist-item__time { font-family: var(--font-mono); font-size: var(--fs-mono-sm); line-height: var(--lh-mono-sm); color: var(--ink-faint); text-align: right; }
 .e-hist-item__result { font-family: var(--font-display); font-size: var(--fs-history-result); line-height: var(--lh-history-result); font-weight: var(--fw-history-result); color: var(--ink); font-variant-numeric: tabular-nums; }
 .e-hist-item__note { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--fs-label); font-weight: var(--fw-label); color: var(--neon-amber); }
-.e-hist-item__actions { grid-column: 1 / -1; display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+.e-hist-item__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
+/* Supprimer reste à part, à droite, et passe à la ligne quand les six actions ne tiennent pas (moins de 352px de large). */
+.e-hist-item__actions > :last-child { margin-left: auto; }
 .e-caption { font-family: var(--font-sans); font-size: var(--fs-caption); line-height: var(--lh-caption); font-weight: var(--fw-caption); letter-spacing: var(--ls-caption); text-transform: uppercase; color: var(--ink-faint); }
 
 /* Contrôle segmenté */
