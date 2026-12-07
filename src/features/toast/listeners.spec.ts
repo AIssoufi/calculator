@@ -47,7 +47,7 @@ describe('addToastListeners', () => {
     store.dispatch(
       showToast({
         message: 'Calcul supprimé',
-        action: { label: 'Annuler', action: { type: 'undo' } }
+        action: { label: 'Annuler', dispatched: { type: 'undo' } }
       })
     );
     await vi.advanceTimersByTimeAsync(4999);

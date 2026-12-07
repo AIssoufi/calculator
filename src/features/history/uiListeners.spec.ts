@@ -88,7 +88,7 @@ describe('addHistoryUiListeners', () => {
 
     expect(store.getState().toast.shown).toMatchObject({
       message: 'Calcul supprimé',
-      action: { label: 'Annuler', action: { type: undoHistoryRemoval.type } }
+      action: { label: 'Annuler', dispatched: { type: undoHistoryRemoval.type } }
     });
   });
 
@@ -99,7 +99,7 @@ describe('addHistoryUiListeners', () => {
 
     expect(store.getState().toast.shown).toMatchObject({
       message: 'Historique effacé',
-      action: { label: 'Annuler', action: { type: undoHistoryRemoval.type } }
+      action: { label: 'Annuler', dispatched: { type: undoHistoryRemoval.type } }
     });
   });
 
@@ -286,7 +286,7 @@ describe('addHistoryUiListeners', () => {
     expect(store.getState().toast.shown).toMatchObject({
       message: 'Historique indisponible',
       tone: 'error',
-      action: { label: 'Recharger', action: { type: reloadPage.type } }
+      action: { label: 'Recharger', dispatched: { type: reloadPage.type } }
     });
     expect(reload).not.toHaveBeenCalled();
   });

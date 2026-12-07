@@ -55,7 +55,7 @@ export function Toast({ inSheet = false }: ToastProps) {
       return;
     }
 
-    dispatch(toast.action.action);
+    dispatch(toast.action.dispatched);
     dispatch(hideToast(toast.id));
 
     const origin = focusOriginRef.current;

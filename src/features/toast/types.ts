@@ -12,8 +12,8 @@ export type ToastTone = 'success' | 'error';
 export interface ToastAction {
   /** Text of the button, such as « Annuler ». */
   label: string;
-  /** Action of the store that the button dispatches, such as the undo of a deletion. */
-  action: UnknownAction;
+  /** Action of the store that a press of the button dispatches, such as the undo of a deletion. */
+  dispatched: UnknownAction;
 }
 
 /** A short confirmation shown at the bottom of the screen. */

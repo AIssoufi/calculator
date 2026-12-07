@@ -16,7 +16,7 @@ describe('toastSlice', () => {
   });
 
   it('keeps the action and the tone given', () => {
-    const action = { label: 'Recharger', action: { type: 'history/reloadPage' } };
+    const action = { label: 'Recharger', dispatched: { type: 'history/reloadPage' } };
     const state = toastReducer(
       undefined,
       showToast({ message: 'Historique indisponible', tone: 'error', action })

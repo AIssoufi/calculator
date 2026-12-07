@@ -19,8 +19,8 @@ describe('getToastDuration', () => {
   it.each([
     ['Annuler', { type: 'undo' }],
     ['Recharger', { type: 'reload' }]
-  ])('reads dur-undo for a toast with an action, such as « %s »', (label, action) => {
-    const toast = createToast({ action: { label, action } });
+  ])('reads dur-undo for a toast with an action, such as « %s »', (label, dispatched) => {
+    const toast = createToast({ action: { label, dispatched } });
 
     expect(getToastDuration({ toast, readProperty: readTokenProperty })).toBe(5000);
   });

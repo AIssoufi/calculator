@@ -39,6 +39,7 @@ export function History() {
   }
 
   const reportFailure = () => {
+    // The sheet closes first: closing it hides the toast it showed (J87), which would be this one.
     dispatch(closeHistorySheet());
     dispatch(reportHistoryUnavailable());
   };

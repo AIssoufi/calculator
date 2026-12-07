@@ -132,6 +132,9 @@ export const DELETED_TOAST = 'Calcul supprimé';
 /** Toast once the whole history is deleted, with « Annuler ». */
 export const CLEARED_TOAST = 'Historique effacé';
 
+/** Action of the toasts {@link DELETED_TOAST} and {@link CLEARED_TOAST}, which puts back the rows. */
+export const UNDO_LABEL = 'Annuler';
+
 /** Toast once the browser refused to copy a result. */
 export const COPY_FAILED_TOAST = 'Copie impossible';
 

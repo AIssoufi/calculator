@@ -2,7 +2,6 @@ import { isAnyOf, type TypedStartListening } from '@reduxjs/toolkit';
 
 import { reuseResult } from '../calculator/calculatorSlice';
 import { EQUALS_KEY_SELECTOR } from '../calculator/constants';
-import { UNDO_LABEL } from '../toast/constants';
 import { hideToast, selectShownToast, showToast, type ToastSliceState } from '../toast/toastSlice';
 import {
   copyHistoryResult,
@@ -18,7 +17,8 @@ import {
   NOTE_SAVED_TOAST,
   RELOAD_LABEL,
   REUSE_FOCUS_DELAY_MS,
-  UNAVAILABLE_TOAST
+  UNAVAILABLE_TOAST,
+  UNDO_LABEL
 } from './constants';
 import {
   clearHistory,
@@ -92,7 +92,7 @@ export const addHistoryUiListeners = ({
       const message = clearHistory.match(action) ? CLEARED_TOAST : DELETED_TOAST;
 
       listenerApi.dispatch(
-        showToast({ message, action: { label: UNDO_LABEL, action: undoHistoryRemoval() } })
+        showToast({ message, action: { label: UNDO_LABEL, dispatched: undoHistoryRemoval() } })
       );
     }
   });
@@ -165,7 +165,7 @@ export const addHistoryUiListeners = ({
         showToast({
           message: UNAVAILABLE_TOAST,
           tone: 'error',
-          action: { label: RELOAD_LABEL, action: reloadPage() }
+          action: { label: RELOAD_LABEL, dispatched: reloadPage() }
         })
       );
     }

@@ -1,6 +1,3 @@
-/** Label of the button of a toast that puts back what an action removed. */
-export const UNDO_LABEL = 'Annuler';
-
 /**
  * CSS variables of the times a toast stays, without and with an action such as « Annuler » (`Toast`
  * guideline).
