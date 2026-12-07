@@ -15,6 +15,8 @@ import {
 } from '../features/history/uiListeners';
 import { getLocalStorage, readHistory, readPanelOpen } from '../features/history/utils/storage';
 import historyViewReducer, { createHistoryViewState } from '../features/history/viewSlice';
+import { addShareListeners, type ShareListenerState } from '../features/share/listeners';
+import shareReducer from '../features/share/shareSlice';
 import { addToastListeners, type ToastListenerState } from '../features/toast/listeners';
 import toastReducer from '../features/toast/toastSlice';
 import { getToastDuration } from '../features/toast/utils';
@@ -74,7 +76,11 @@ export const setupStore = ({
   reload = reloadDocument
 }: SetupStoreParams = {}) => {
   const listenerMiddleware = createListenerMiddleware<
-    EffectsListenerState & HistoryListenerState & HistoryUiListenerState & ToastListenerState
+    EffectsListenerState &
+      HistoryListenerState &
+      HistoryUiListenerState &
+      ShareListenerState &
+      ToastListenerState
   >();
 
   addEffectsListeners(listenerMiddleware.startListening);
@@ -86,6 +92,7 @@ export const setupStore = ({
     clipboard,
     reload
   });
+  addShareListeners({ startListening: listenerMiddleware.startListening, clipboard });
   addToastListeners({
     startListening: listenerMiddleware.startListening,
     readDuration: toast => getToastDuration({ toast, readProperty })
@@ -97,6 +104,7 @@ export const setupStore = ({
       effects: effectsReducer,
       history: historyReducer,
       historyView: historyViewReducer,
+      share: shareReducer,
       toast: toastReducer
     },
     preloadedState: {

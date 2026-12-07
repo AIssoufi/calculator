@@ -67,10 +67,15 @@
   color: var(--neon-amber);
 }
 
+/* The actions of the row. The MobileHistory mockup, the only one with « Partager », spaces its six
+   buttons by 2px, read space-1 (journal J24, J119): they fit in the panel of a desktop, and on a
+   phone from 352px wide. On a narrower one, « Supprimer » goes to the next line, on the right,
+   rather than a button shrinking under hit-min (Q64). */
 .e-hist-item__actions {
   grid-column: 1 / -1;
   display: flex;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: var(--space-1);
   margin-top: var(--space-2);
 }
 

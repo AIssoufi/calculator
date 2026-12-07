@@ -11,6 +11,7 @@ import { createFakeRuntime } from '../features/effects/testUtils';
 import { HISTORY_STORAGE_KEY } from '../features/history/constants';
 import { historySlice } from '../features/history/historySlice';
 import { historyViewSlice } from '../features/history/viewSlice';
+import { shareSlice } from '../features/share/shareSlice';
 import { createMemoryStorage, createTestEntry } from '../features/history/testUtils';
 import { toastSlice } from '../features/toast/toastSlice';
 import { setupStore } from './store';
@@ -22,6 +23,7 @@ describe('setupStore', () => {
       effects: effectsSlice.getInitialState(),
       history: historySlice.getInitialState(),
       historyView: historyViewSlice.getInitialState(),
+      share: shareSlice.getInitialState(),
       toast: toastSlice.getInitialState()
     });
   });

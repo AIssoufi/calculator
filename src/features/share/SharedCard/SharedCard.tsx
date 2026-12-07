@@ -9,12 +9,12 @@ import { formatFrenchNumber } from '../../calculator/format';
 import { NOTE_ICON_PATH } from '../../history/constants';
 import { addHistoryEntry } from '../../history/historySlice';
 import { showToast } from '../../toast/toastSlice';
+import { LINK_ICON_PATH } from '../utils/constants';
 import { parseSharedLink, removeSharedLinkParams } from '../utils/link';
 import {
   CLOSE_LABEL,
   INCOMPLETE_LINK_TOAST,
   KEEP_LABEL,
-  LINK_ICON_PATH,
   SHARED_CARD_LABEL,
   SHARED_CARD_NAME
 } from './constants';
