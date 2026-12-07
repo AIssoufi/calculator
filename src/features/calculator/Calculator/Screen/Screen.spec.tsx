@@ -81,7 +81,7 @@ describe('Screen', () => {
 
   it('holds the whole expression in one text, which a long expression cuts at its start', () => {
     const { expression } = renderScreen('48 * 3 +');
-    const text = expression?.querySelector('.e-screen__expr-text');
+    const text = expression?.querySelector('bdi');
 
     expect(expression?.children).toHaveLength(1);
     expect(text).toHaveTextContent('48 × 3 +');

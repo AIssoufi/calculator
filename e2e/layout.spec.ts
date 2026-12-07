@@ -3,6 +3,7 @@ import {
   CALCULATOR_NAME,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
+  LAPTOP_WINDOW_VIEWPORTS,
   NARROW_VIEWPORTS,
   VIEWPORTS
 } from './constants';
@@ -29,6 +30,15 @@ const EXPRESSION_OVERFLOW = 'ellipsis';
 // Distance in pixels by which a box may pass the one that holds it: the half pixel of the layout.
 const LAYOUT_TOLERANCE = 0.5;
 
+// Height of the tightened page between bp-short and bp-tall, in pixels, with the screen at the
+// height of its tallest content (journal J60 of `docs/design/refonte-neon/ECARTS.md`).
+const TIGHTENED_PAGE_HEIGHT = 642;
+
+// The token of the background of a key under the pointer, and the one that = keeps there
+// (question Q36).
+const HOVER_BACKGROUND_TOKEN = '--bg-300';
+const EQUALS_BACKGROUND_TOKEN = '--amber-soft';
+
 // The outline that forced colors give every key, whose border they remove, and the one of an
 // armed operator, so that it never passes for the focused key.
 const FORCED_OUTLINE_STYLE = 'solid';
@@ -40,6 +50,9 @@ const FIRST_OPERAND = '2';
 const ARMED_OPERATOR_NAME = 'Multiplier';
 const OTHER_OPERATOR_NAME = 'Plus';
 const OTHER_DIGIT_NAME = '7';
+
+// The key =, which keeps its amber background under the pointer (question Q36).
+const EQUALS_NAME = 'Égal';
 
 // Opens the app, waits until React has rendered the screen (see `smoke.spec.ts`) and returns the
 // body of the calculator. It loads every font face of the page first: a text shows in its fallback
@@ -65,6 +78,28 @@ const isOnTop = (locator: Locator) =>
     return topElement !== null && element.contains(topElement);
   });
 
+// Gives the computed color of a color token, as the browser writes the background of an element,
+// such as `rgb(26, 30, 58)`.
+const readTokenColor = ({ page, token }: { page: Page; token: string }) =>
+  page.evaluate(name => {
+    const probe = document.createElement('div');
+
+    probe.style.backgroundColor = `var(${name})`;
+    document.body.append(probe);
+
+    const color = getComputedStyle(probe).backgroundColor;
+
+    probe.remove();
+
+    return color;
+  }, token);
+
+// Waits until the transitions of the locator, such as the change of its background, are over.
+const waitForTransitions = (locator: Locator) =>
+  locator.evaluate(element =>
+    Promise.all(element.getAnimations().map(animation => animation.finished))
+  );
+
 // Returns the distance from the top of the viewport to the top of the locator.
 const getTop = (locator: Locator) => locator.evaluate(element => element.getBoundingClientRect().y);
 
@@ -84,7 +119,35 @@ const holds = async ({ outer, inner }: { outer: Locator; inner: Locator }) => {
   );
 };
 
-for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT, ...NARROW_VIEWPORTS]) {
+// Every screen size the layout is checked at.
+const LAYOUT_VIEWPORTS = [
+  ...VIEWPORTS,
+  ...LAPTOP_WINDOW_VIEWPORTS,
+  LANDSCAPE_VIEWPORT,
+  ...NARROW_VIEWPORTS
+];
+
+// Laptop windows at least as high as the tightened page, header and footer included (question
+// Q33): the whole page fits them, without scrolling.
+const UNSCROLLED_VIEWPORTS = [LAPTOP_VIEWPORT, ...LAPTOP_WINDOW_VIEWPORTS].filter(
+  ({ height }) => height >= TIGHTENED_PAGE_HEIGHT
+);
+
+for (const viewport of UNSCROLLED_VIEWPORTS) {
+  test.describe(`in a laptop window of ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('fits the whole page in the window, without scrolling', async ({ page }) => {
+      await openCalculator(page);
+
+      const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+
+      expect(scrollHeight, 'the page height').toBeLessThanOrEqual(viewport.height);
+    });
+  });
+}
+
+for (const viewport of LAYOUT_VIEWPORTS) {
   test.describe(`at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
 
@@ -174,6 +237,26 @@ test.describe('with the keyboard focus on an armed operator', () => {
 
     await expect(times).toHaveClass(/is-armed/);
     await expect(times).toHaveCSS('box-shadow', focusRing);
+  });
+});
+
+test.describe('under the pointer', () => {
+  test.use({ viewport: LAPTOP_VIEWPORT });
+
+  test('lights the other keys, and keeps the amber background of =', async ({ page }) => {
+    const body = await openCalculator(page);
+    const digit = body.getByRole('button', { name: OTHER_DIGIT_NAME });
+    const equals = body.getByRole('button', { name: EQUALS_NAME });
+    const hoverBackground = await readTokenColor({ page, token: HOVER_BACKGROUND_TOKEN });
+    const equalsBackground = await readTokenColor({ page, token: EQUALS_BACKGROUND_TOKEN });
+
+    await digit.hover();
+    await waitForTransitions(digit);
+    await expect(digit).toHaveCSS('background-color', hoverBackground);
+    await equals.hover();
+    await waitForTransitions(equals);
+
+    await expect(equals).toHaveCSS('background-color', equalsBackground);
   });
 });
 

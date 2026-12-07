@@ -26,7 +26,7 @@ const FIXTURE_LEGACY_FILES = [
   { path: 'src/Gone/Gone.css', ticket: 'T8' }
 ];
 
-const BREAKPOINTS = ['600px', '960px', '500px'];
+const BREAKPOINTS = ['600px', '960px', '500px', '836px'];
 
 describe('the styles of the app', () => {
   const result = checkHardCodedValues({ rootDirectory: REPOSITORY_ROOT });
@@ -110,12 +110,19 @@ describe('listCheckedFiles', () => {
 
 describe('readBreakpoints', () => {
   it('reads the value of each breakpoint token, in the order of the list', () => {
-    const css = ':root { --bp-short: 500px; --bp-compact : 600px; --bp-wide: 960px ; }';
+    const css =
+      ':root { --bp-tall: 836px; --bp-short: 500px; --bp-compact : 600px; --bp-wide: 960px ; }';
 
-    assert.deepEqual(readBreakpoints(css), ['600px', '960px', '500px']);
+    assert.deepEqual(readBreakpoints(css), ['600px', '960px', '500px', '836px']);
   });
 
-  for (const css of [':root { --bp-compact: 600px; --bp-wide: 960px; }', '', null, undefined]) {
+  for (const css of [
+    ':root { --bp-compact: 600px; --bp-wide: 960px; }',
+    ':root { --bp-compact: 600px; --bp-wide: 960px; --bp-short: 500px; }',
+    '',
+    null,
+    undefined
+  ]) {
     it(`refuses tokens without every breakpoint: ${JSON.stringify(css)}`, () => {
       assert.throws(() => readBreakpoints(css), /The tokens declare no --bp-/);
     });

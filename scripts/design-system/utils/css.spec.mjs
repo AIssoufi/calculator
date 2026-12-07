@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { REASONS } from '../rules.mjs';
 import { findHardCodedValuesInCss, lineOf, splitStatements } from './css.mjs';
 
-const BREAKPOINTS = ['600px', '960px', '500px'];
+const BREAKPOINTS = ['600px', '960px', '500px', '836px'];
 
 const textsOf = values => values.map(({ text }) => text);
 
@@ -70,6 +70,15 @@ describe('findHardCodedValuesInCss', () => {
     ].join('\n');
 
     assert.deepEqual(findTexts(css), ['768px', '300px']);
+  });
+
+  it('allows the breakpoints in a range query, and refuses a value one pixel off', () => {
+    const css = [
+      '@media (width > 600px) and (height > 500px) and (height < 836px) { .a { top: 0; } }',
+      '@media (min-width: 601px) and (min-height: 501px) and (max-height: 835px) { .b { top: 0; } }'
+    ].join('\n');
+
+    assert.deepEqual(findTexts(css), ['601px', '501px', '835px']);
   });
 
   it('refuses a breakpoint value outside a media query', () => {

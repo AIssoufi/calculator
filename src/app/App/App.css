@@ -18,6 +18,14 @@
   }
 }
 
+/* Tightened desktop and tablet, for a laptop window: wider than bp-compact, between bp-short and
+   bp-tall of height (question Q33). Calculator.css and Key.css tighten the body and the keys. */
+@media (width > 600px) and (height > 500px) and (height < 836px) {
+  .app {
+    padding-block: var(--space-2);
+  }
+}
+
 /* Mobile, below bp-compact. */
 @media (max-width: 600px) {
   .app {

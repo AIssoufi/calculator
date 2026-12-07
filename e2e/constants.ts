@@ -13,6 +13,17 @@ export const VIEWPORTS = [
   { width: 1520, height: 972 }
 ];
 
+/**
+ * Laptop windows lower than `bp-tall` (836px), where desktop and tablet tighten (question Q33 of
+ * `docs/design/refonte-neon/ECARTS.md`): a browser on screens of 1366 × 768 and 1280 × 720, and
+ * a small laptop.
+ */
+export const LAPTOP_WINDOW_VIEWPORTS = [
+  { width: 1366, height: 657 },
+  { width: 1280, height: 633 },
+  { width: 1024, height: 600 }
+];
+
 /** A phone in landscape, the size of the Landscape capture: below `bp-short` of height. */
 export const LANDSCAPE_VIEWPORT = { width: 844, height: 390 };
 

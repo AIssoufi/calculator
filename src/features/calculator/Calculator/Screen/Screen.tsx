@@ -4,7 +4,7 @@ import { useAppSelector } from '../../../../app/hooks';
 import { selectDisplayValue, selectExpression, selectHasError } from '../../calculatorSlice';
 import { getExpressionText } from '../../expression';
 import { formatFrenchNumber } from '../../format';
-import { EXPRESSION_TEXT_CLASS, RESULT_WIDTH_PROPERTY } from './constants';
+import { RESULT_WIDTH_PROPERTY } from './constants';
 import { estimateResultWidth, getResultClassName, getScreenClassName } from './utils';
 import './Screen.css';
 
@@ -29,7 +29,7 @@ export function Screen() {
     <div className={getScreenClassName(hasError)}>
       <div className="e-screen__expr">
         {hasExpression && (
-          <span className={EXPRESSION_TEXT_CLASS}>
+          <bdi>
             {settled}
             {hasPendingOperator && (
               <>
@@ -37,7 +37,7 @@ export function Screen() {
                 <span className="op">{pendingOperator}</span>
               </>
             )}
-          </span>
+          </bdi>
         )}
       </div>
       <div className={getResultClassName(result)} role="status" style={resultStyle}>

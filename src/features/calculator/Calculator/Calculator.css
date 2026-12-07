@@ -22,6 +22,26 @@
   padding: var(--space-8) 0;
 }
 
+/* Tightened desktop and tablet, between bp-short and bp-tall of height (question Q33): the main
+   landmark without margin, the body in space-4, and the screen without display-min. As on a phone
+   (journal J45), the screen keeps the height of its tallest content, a line of expression above a
+   result in result-xl, so that the keys stay still while a calculation is typed (journal J60). */
+@media (width > 600px) and (height > 500px) and (height < 836px) {
+  .calculator {
+    padding: 0;
+  }
+
+  .calculator .e-calc {
+    padding: var(--space-4);
+  }
+
+  .calculator .e-screen {
+    min-height: calc(
+      var(--space-4) + var(--lh-expr) + var(--space-1) + var(--lh-result-xl) + var(--space-3)
+    );
+  }
+}
+
 /* Mobile: no body, the keys on the background, and the screen without its frame taking the
    height left above them, unless it shows an error. display-min holds on desktop and tablet only
    (question Q30): on a phone the screen keeps the height of its tallest content, a line of

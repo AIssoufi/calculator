@@ -4,12 +4,6 @@ export const LARGE_RESULT_MAX_LENGTH = 9;
 /** Class of the screen that shows an error. */
 export const SCREEN_ERROR_CLASS = 'is-error';
 
-/**
- * Class of the text of the expression, inside its line: the line keeps the end of a long
- * expression and puts an ellipsis before it (question Q34).
- */
-export const EXPRESSION_TEXT_CLASS = 'e-screen__expr-text';
-
 /** Class of a result beyond {@link LARGE_RESULT_MAX_LENGTH} characters, in `result-md`. */
 export const MEDIUM_RESULT_CLASS = 'e-screen__result--md';
 

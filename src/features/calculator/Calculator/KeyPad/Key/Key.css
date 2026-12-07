@@ -28,6 +28,13 @@
   }
 }
 
+/* Tightened desktop and tablet, between bp-short and bp-tall of height (question Q33). */
+@media (width > 600px) and (height > 500px) and (height < 836px) {
+  .e-key {
+    height: var(--key-size-mobile);
+  }
+}
+
 .e-key--wide {
   grid-column: span 2;
   text-align: left;
@@ -60,6 +67,12 @@
 
 .e-key:hover {
   background: var(--bg-300);
+}
+
+/* = keeps its amber background under the pointer: a family never takes the color of another
+   (question Q36). */
+.e-key--eq:hover {
+  background: var(--amber-soft);
 }
 
 .e-key:focus-visible {
@@ -99,8 +112,8 @@
   box-shadow: var(--glow-magenta);
 }
 
-/* The keyboard focus stays visible on an armed operator, in glow-cyan (design system README,
-   accessibility): the copy of components.css lets the magenta glow hide it (journal J47). */
+/* The keyboard focus stays visible on an armed operator: glow-cyan wins over the magenta glow, on
+   the same background (question Q35, journal J47). */
 .e-key--op.is-armed:focus-visible {
   box-shadow: var(--glow-cyan);
 }
