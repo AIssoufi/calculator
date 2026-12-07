@@ -3,7 +3,7 @@ import { useEffect, useRef, type MouseEvent } from 'react';
 import { useAppDispatch } from '../../../../../app/hooks';
 import { Icon } from '../../../../../components/Icon';
 import { formatTerms } from '../../../../calculator/expression';
-import { formatFrenchNumber } from '../../../../calculator/format';
+import { formatCopiedNumber, formatFrenchNumber } from '../../../../calculator/format';
 import { copyHistoryResult, reuseHistoryEntry } from '../../../actions';
 import { NOTE_ICON_PATH } from '../../../constants';
 import { deleteHistoryEntry, pinHistoryEntry, saveHistoryNote } from '../../../historySlice';
@@ -89,8 +89,9 @@ export function HistoryRow({
     dispatch(reuseHistoryEntry({ id: entry.id, result: entry.result }));
   };
 
+  // The row shows the result in French, and copies it as a spreadsheet reads it back (Q45).
   const copy = () => {
-    dispatch(copyHistoryResult(result));
+    dispatch(copyHistoryResult(formatCopiedNumber(entry.result)));
   };
 
   const editNote = () => {

@@ -7,6 +7,9 @@ import { selectEditingNoteId } from '../../../viewSlice';
 import { createTestEntry } from '../../../testUtils';
 import { HistoryRow } from './HistoryRow';
 
+/** The narrow no-break space U+202F of the screen, between the thousands. */
+const NNBSP = '\u202F';
+
 /** The minus sign U+2212 of the screen. */
 const MINUS = '\u2212';
 
@@ -136,16 +139,24 @@ describe('HistoryRow', () => {
     expect(store.getState().calculator.expression.terms).toEqual([]);
   });
 
-  it('copies the result as the row shows it', async () => {
-    const { user, writeText } = renderRow({
-      canCopy: true,
-      entry: createTestEntry({ result: '-7.25' })
-    });
+  it.each([
+    ['-7.25', `= ${MINUS}7,25`, '-7,25'],
+    ['1250.75', `= 1${NNBSP}250,75`, '1250,75'],
+    ['1.23456789013e+11', '= 1,23456789013e+11', '1,23456789013e+11']
+  ])(
+    'shows %j as %j, and copies it as a spreadsheet reads it back, %j (Q45)',
+    async (result, shown, copied) => {
+      const { user, writeText, container } = renderRow({
+        canCopy: true,
+        entry: createTestEntry({ result })
+      });
 
-    await user.click(screen.getByRole('button', { name: 'Copier le résultat' }));
+      await user.click(screen.getByRole('button', { name: 'Copier le résultat' }));
 
-    expect(writeText).toHaveBeenCalledWith(`${MINUS}7,25`);
-  });
+      expect(container.querySelector('.e-hist-item__result')?.textContent).toBe(shown);
+      expect(writeText).toHaveBeenCalledWith(copied);
+    }
+  );
 
   it('pins the row, then unpins it, and tells the list to keep the focus', async () => {
     const { user, store, entry, onPin } = renderRow();

@@ -299,17 +299,22 @@ test.describe('on a desktop', () => {
     await expect(page.getByText('Calcul supprimé')).toHaveCount(0);
   });
 
-  test('copies the result of a calculation, and says so', async ({ page, context }) => {
+  test('copies the result of a calculation as a spreadsheet reads it back, and says so (Q45)', async ({
+    page,
+    context
+  }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openCalculator(page);
     const panel = page.getByRole('complementary', { name: 'Historique' });
 
-    await page.keyboard.type('1250*2=');
+    // 0 − 1 250,25 × 2, left to right: −2 500,5, which the row shows in French.
+    await page.keyboard.type('0-1250.25*2=');
     await panel.getByRole('button', { expanded: false }).click();
     await panel.getByRole('button', { name: 'Copier le résultat' }).click();
 
     await expect(page.getByText('Copié')).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('2\u202F500');
+    await expect(panel.locator('.e-hist-item__result')).toHaveText('= \u22122\u202F500,5');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('-2500,5');
   });
 
   test('types nothing in the calculator from the search field (R9)', async ({ page }) => {

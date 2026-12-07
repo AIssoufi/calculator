@@ -1,5 +1,5 @@
 import { ERROR_MESSAGE } from './constants';
-import { formatFrenchNumber, formatOperator } from './format';
+import { formatCopiedNumber, formatFrenchNumber, formatOperator } from './format';
 import { formatNumber } from './utils';
 
 /** Narrow no-break space U+202F, between the thousands. */
@@ -58,6 +58,54 @@ describe('formatFrenchNumber', () => {
 
   it.each([12, null, undefined, {}])('gives an empty text for %j, which is not a string', value => {
     expect(formatFrenchNumber(value)).toBe('');
+  });
+});
+
+describe('formatCopiedNumber', () => {
+  it.each([
+    ['0', '0'],
+    ['7', '7'],
+    ['1250', '1250'],
+    ['9007199254740991', '9007199254740991'],
+    ['1250.75', '1250,75'],
+    ['0.123456789', '0,123456789'],
+    ['0.0', '0,0'],
+    ['0.', '0'],
+    ['12.', '12'],
+    ['-0', '-0'],
+    ['-7.25', '-7,25'],
+    ['-1250.5', '-1250,5'],
+    ['1.23456789013e+11', '1,23456789013e+11'],
+    ['1e+21', '1e+21'],
+    ['-1.23456789013e+11', '-1,23456789013e+11'],
+    ['1e-7', '1e-7'],
+    ['-2.5e-8', '-2,5e-8']
+  ])('copies %j as %j, without the thousands separator or the sign U+2212', (text, expected) => {
+    expect(formatCopiedNumber(text)).toBe(expected);
+  });
+
+  it('keeps every digit of a rounded result of the engine', () => {
+    expect(formatCopiedNumber(formatNumber(123456789 * 123456789))).toBe('1,52415787502e+16');
+    expect(formatCopiedNumber(formatNumber(-2 / 3))).toBe('-0,666666666667');
+  });
+
+  it('copies neither the narrow no-break space nor the minus sign of the screen', () => {
+    const copied = formatCopiedNumber('-1234567.5');
+
+    expect(copied).toBe('-1234567,5');
+    expect(copied).not.toContain(NNBSP);
+    expect(copied).not.toContain(MINUS);
+  });
+
+  it.each([ERROR_MESSAGE, '', '-', '.', '1,5', '1.2.3', ' 12', '1e', 'Infinity', 'NaN'])(
+    'leaves %j, which is not a number of the engine, unchanged',
+    text => {
+      expect(formatCopiedNumber(text)).toBe(text);
+    }
+  );
+
+  it.each([12, null, undefined, {}])('gives an empty text for %j, which is not a string', value => {
+    expect(formatCopiedNumber(value)).toBe('');
   });
 });
 
