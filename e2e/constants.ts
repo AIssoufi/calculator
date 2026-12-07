@@ -137,3 +137,9 @@ export const VAT_ENTRY = {
   updatedAt: Date.UTC(2026, 11, 7, 10),
   deletedAt: null
 };
+
+/**
+ * The keys of the keypad, among the buttons of the body, which also holds « Copier le résultat »
+ * over the result.
+ */
+export const KEY_SELECTOR = '.e-key';

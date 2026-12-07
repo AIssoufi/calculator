@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 
 import App from './App';
 import { setupStore } from '../store';
+import { renderWithStore } from '../testUtils';
 
 const NNBSP = '\u202F';
 const MINUS = '\u2212';
@@ -97,12 +98,16 @@ describe('App', () => {
     expect(getKey(label).textContent).toBe(label);
   });
 
-  it('reaches the history button, then each key in order, then the footer link', async () => {
+  it('reaches the history button, the copy of the result, each key in order, then the footer link', async () => {
     const { user } = renderApp();
 
     await user.tab();
 
     expect(screen.getByRole('button', { name: 'Historique' })).toHaveFocus();
+
+    await user.tab();
+
+    expect(screen.getByRole('button', { name: 'Copier le résultat' })).toHaveFocus();
 
     for (const label of KEY_LABELS) {
       await user.tab();
@@ -224,6 +229,7 @@ describe('App', () => {
     await user.tab();
     await user.tab();
     await user.tab();
+    await user.tab();
     await user.keyboard('{Enter}');
 
     expect(getKey('±')).toHaveFocus();
@@ -238,5 +244,26 @@ describe('App', () => {
     await user.keyboard('{Enter}');
 
     expect(getResult()).toHaveTextContent(/^5$/);
+  });
+
+  it('copies the result with Ctrl C as a spreadsheet reads it, and says so', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    const { user } = renderWithStore({ ui: <App />, clipboard: { writeText } });
+
+    await user.keyboard('1250,75*2=');
+    await user.keyboard('{Control>}c{/Control}');
+
+    expect(getResult().textContent).toBe(`2${NNBSP}501,5`);
+    expect(writeText).toHaveBeenCalledExactlyOnceWith('2501,5');
+    expect(await screen.findByText('Copié')).toBeInTheDocument();
+  });
+
+  it('opens the history with H, the screen unchanged', async () => {
+    const { store, user } = renderWithStore({ ui: <App /> });
+
+    await user.keyboard('7h');
+
+    expect(store.getState().historyView.isSheetOpen).toBe(true);
+    expect(getResult().textContent).toBe('7');
   });
 });

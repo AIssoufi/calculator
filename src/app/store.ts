@@ -1,6 +1,12 @@
 import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 
 import calculatorReducer from '../features/calculator/calculatorSlice';
+import { addScreenListeners, type ScreenListenerState } from '../features/calculator/listeners';
+import {
+  addClipboardListeners,
+  type ClipboardListenerState
+} from '../features/clipboard/listeners';
+import type { ClipboardWriter } from '../features/clipboard/types';
 import effectsReducer from '../features/effects/effectsSlice';
 import { addEffectsListeners, type EffectsListenerState } from '../features/effects/listeners';
 import { addTrailListeners } from '../features/effects/trailListeners';
@@ -10,7 +16,6 @@ import { followOtherTabs } from '../features/history/otherTabs';
 import type { HistoryStorage } from '../features/history/types';
 import {
   addHistoryUiListeners,
-  type HistoryClipboard,
   type HistoryUiListenerState
 } from '../features/history/uiListeners';
 import { getLocalStorage, readHistory, readPanelOpen } from '../features/history/utils/storage';
@@ -44,10 +49,10 @@ interface SetupStoreParams {
    */
   storage?: HistoryStorage | null;
   /**
-   * Clipboard the results of the history are copied to; without one, a copy shows « Copie
+   * Clipboard the results and the links are copied to; without one, a copy shows « Copie
    * impossible ». @default null
    */
-  clipboard?: HistoryClipboard | null;
+  clipboard?: ClipboardWriter | null;
   /**
    * Gives the value of a CSS variable of the design system, by its name with its leading `--`, from
    * which the toasts read how long they stay. @default the computed style of the document
@@ -76,9 +81,11 @@ export const setupStore = ({
   reload = reloadDocument
 }: SetupStoreParams = {}) => {
   const listenerMiddleware = createListenerMiddleware<
-    EffectsListenerState &
+    ClipboardListenerState &
+      EffectsListenerState &
       HistoryListenerState &
       HistoryUiListenerState &
+      ScreenListenerState &
       ShareListenerState &
       ToastListenerState
   >();
@@ -89,10 +96,11 @@ export const setupStore = ({
   addHistoryUiListeners({
     startListening: listenerMiddleware.startListening,
     storage,
-    clipboard,
     reload
   });
-  addShareListeners({ startListening: listenerMiddleware.startListening, clipboard });
+  addShareListeners({ startListening: listenerMiddleware.startListening });
+  addScreenListeners(listenerMiddleware.startListening);
+  addClipboardListeners({ startListening: listenerMiddleware.startListening, clipboard });
   addToastListeners({
     startListening: listenerMiddleware.startListening,
     readDuration: toast => getToastDuration({ toast, readProperty })

@@ -1,3 +1,5 @@
+import { COPIED_TOAST } from '../../clipboard/constants';
+
 /** Title of the Share dialog, which names it, as in the Share mockup. */
 export const SHARE_DIALOG_TITLE = 'Partager ce calcul';
 
@@ -16,7 +18,7 @@ export const LINK_FIELD_LABEL = 'Lien du calcul';
  */
 export const SHARE_ACTIONS = Object.freeze({
   copyLink: { label: 'Copier le lien', toast: 'Lien copié' },
-  copyText: { label: 'Copier en texte', toast: 'Copié' },
+  copyText: { label: 'Copier en texte', toast: COPIED_TOAST },
   download: { label: 'Télécharger l’image', toast: 'Image enregistrée' },
   share: { label: 'Partager…', failedToast: 'Partage impossible' }
 });

@@ -52,6 +52,15 @@ Every key is a button: Tab reaches it and outlines it, and Enter or Space presse
 
 A key held down on the keyboard shows pressed. A key combined with Ctrl, Cmd or Alt is left to the browser, such as Ctrl and `-` to zoom out. Screen readers announce each change of the result, but not the expression above it, and read the symbol keys by their names, such as "Multiplier".
 
+The page has shortcuts of its own, listened to by [`PageShortcuts`](src/features/shortcuts/PageShortcuts/PageShortcuts.tsx) and matched by `matchPageShortcut` in [`utils.ts`](src/features/shortcuts/utils.ts), also ignored in a field and for a key held down:
+
+| Keyboard                  | Action                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `H`                       | opens or closes the history, in its panel or its sheet, as the button « Historique » does |
+| Ctrl C, or Cmd C on a Mac | copies the result, unless text is selected or a dialog is open: the browser copies then   |
+
+The result is also a button, « Copier le résultat », right after « Historique » in the order of Tab: a click or Enter on it copies the result. The copied text is the number as a spreadsheet reads it back, `2501,5` for « 2 501,5 », and the toast « Copié » confirms it, with a small cyan burst when the effects play. One listener writes every copy of the app, from the screen, the history or the Share dialog, to the clipboard.
+
 ## Styles and fonts
 
 The app follows the design system of [`docs/design/refonte-neon/`](docs/design/refonte-neon/). Every color, length, duration and breakpoint comes from one of its tokens.

@@ -1,7 +1,7 @@
 import { KEYS_CLASS, RESULT_CLASS, SCREEN_CLASS } from '../calculator/constants';
 import { EQUALS_BURST_SPEED, SPARK_SPEED, SPRAY } from './constants';
 import { prefersReducedMotion } from './engine/environment';
-import type { EffectsPlan, EffectsRuntime, PlannedEffect } from './types';
+import type { EffectsPlan, EffectsRuntime, PlannedEffect, Point } from './types';
 import {
   getCenter,
   getFont,
@@ -182,4 +182,38 @@ export const playEffects = ({ plan, runtime, root = document }: PlayEffectsParam
   for (const effect of plan.effects) {
     playEffect({ effect, elements, runtime });
   }
+};
+
+/** What {@link playCopyBurst} needs. */
+interface PlayCopyBurstParams {
+  /** Engines of the page, and the tokens they read. */
+  runtime: EffectsRuntime;
+  /** Where the click landed on the result; from the keyboard, none. */
+  origin?: Point;
+  /** Where to look for the result. @default document */
+  root?: ParentNode;
+}
+
+/**
+ * Plays the small cyan burst of a copy of the result (`Display` guideline): from the point of the
+ * click, or from the center of the result for a copy from the keyboard, with as few points as the
+ * smallest burst of the keys, `particle-function`, and their life, `life-function` (journal J124).
+ * Without a point nor a result in the page, nothing plays.
+ */
+export const playCopyBurst = ({ runtime, origin, root = document }: PlayCopyBurstParams): void => {
+  const result = root.querySelector(`.${RESULT_CLASS}`);
+  const center = origin ?? (result ? getCenter(getRect(result)) : null);
+
+  if (!center) {
+    return;
+  }
+
+  const { colors, counts, lives } = runtime.tokens;
+
+  runtime.fx.burst({
+    ...center,
+    count: counts.function,
+    colors: [colors.cyan],
+    life: lives.function
+  });
 };

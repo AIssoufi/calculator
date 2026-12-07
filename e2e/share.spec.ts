@@ -3,6 +3,7 @@ import {
   CALCULATOR_NAME,
   DESKTOP_VIEWPORT,
   HISTORY_STORAGE_KEY,
+  KEY_SELECTOR,
   LANDSCAPE_VIEWPORT,
   LAPTOP_WINDOW_VIEWPORTS,
   NARROW_VIEWPORTS,
@@ -194,7 +195,7 @@ for (const viewport of [LANDSCAPE_VIEWPORT, ...NARROW_VIEWPORTS.filter(isLandsca
     test.use({ viewport });
 
     test('keeps the keys where they are without a card', async ({ page }) => {
-      const keys = page.locator('.e-key');
+      const keys = page.locator(KEY_SELECTOR);
 
       await page.goto('/');
       const withoutCard = [await getBox(keys.first()), await getBox(keys.last())];

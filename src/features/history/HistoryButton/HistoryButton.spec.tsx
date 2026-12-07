@@ -41,11 +41,12 @@ describe('HistoryButton', () => {
     expect(button).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('names its icon by its label and its tooltip, the icon hidden', () => {
+  it('names its icon by its label, and its shortcut H in its tooltip, the icon hidden', () => {
     renderWithStore({ ui: <HistoryButton /> });
     const button = screen.getByRole('button', { name: 'Historique' });
 
-    expect(button).toHaveAttribute('title', 'Historique');
+    expect(button).toHaveAttribute('title', 'Historique  H');
+    expect(button).toHaveAttribute('aria-keyshortcuts', 'H');
     expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 });

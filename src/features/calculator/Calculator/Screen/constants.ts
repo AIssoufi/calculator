@@ -49,3 +49,6 @@ export const MIN_RESULT_WIDTH = 1;
 
 /** Decimals kept in the width given to the stylesheet. */
 export const RESULT_WIDTH_DECIMALS = 3;
+
+/** Name of the button over the result, which copies it (`Display` guideline). */
+export const COPY_RESULT_LABEL = 'Copier le résultat';

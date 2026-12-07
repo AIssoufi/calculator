@@ -8,12 +8,7 @@ import calculatorReducer, {
 } from '../calculator/calculatorSlice';
 import { EMPTY_EXPRESSION } from '../calculator/constants';
 import toastReducer from '../toast/toastSlice';
-import {
-  copyHistoryResult,
-  reloadPage,
-  reportHistoryUnavailable,
-  reuseHistoryEntry
-} from './actions';
+import { reloadPage, reportHistoryUnavailable, reuseHistoryEntry } from './actions';
 import { HISTORY_PANEL_STORAGE_KEY, REUSE_FOCUS_DELAY_MS } from './constants';
 import historyReducer, {
   addHistoryEntry,
@@ -25,11 +20,7 @@ import historyReducer, {
 } from './historySlice';
 import { createMemoryStorage, createTestEntries } from './testUtils';
 import type { HistoryStorage } from './types';
-import {
-  addHistoryUiListeners,
-  type HistoryClipboard,
-  type HistoryUiListenerState
-} from './uiListeners';
+import { addHistoryUiListeners, type HistoryUiListenerState } from './uiListeners';
 import historyViewReducer, {
   addLastEntryNote,
   closeHistorySheet,
@@ -41,23 +32,16 @@ import historyViewReducer, {
 interface SetupParams {
   /** Storage that keeps the state of the panel. */
   storage?: HistoryStorage | null;
-  /** Clipboard the results are copied to. */
-  clipboard?: HistoryClipboard | null;
   /** Reloads the page. */
   reload?: () => void;
 }
 
-/** Creates a store with two entries, whose listeners show the toasts and copy the results. */
-const setup = ({
-  storage = createMemoryStorage(),
-  clipboard = null,
-  reload = vi.fn()
-}: SetupParams = {}) => {
+/** Creates a store with two entries, whose listeners show the toasts. */
+const setup = ({ storage = createMemoryStorage(), reload = vi.fn() }: SetupParams = {}) => {
   const listenerMiddleware = createListenerMiddleware<HistoryUiListenerState>();
   const removeListeners = addHistoryUiListeners({
     startListening: listenerMiddleware.startListening,
     storage,
-    clipboard,
     reload
   });
   const entries = createTestEntries(2);
@@ -109,38 +93,6 @@ describe('addHistoryUiListeners', () => {
     store.dispatch(deleteHistoryEntry('missing'));
 
     expect(store.getState().toast.shown).toBeNull();
-  });
-
-  it('copies the result given, then shows « Copié »', async () => {
-    const writeText = vi.fn(() => Promise.resolve());
-    const { store } = setup({ clipboard: { writeText } });
-
-    store.dispatch(copyHistoryResult('58,65'));
-
-    expect(writeText).toHaveBeenCalledWith('58,65');
-    await vi.waitFor(() => expect(store.getState().toast.shown?.message).toBe('Copié'));
-  });
-
-  it('shows « Copie impossible » when the browser refuses the copy', async () => {
-    const writeText = vi.fn(() => Promise.reject(new DOMException('Denied', 'NotAllowedError')));
-    const { store } = setup({ clipboard: { writeText } });
-
-    store.dispatch(copyHistoryResult('150'));
-
-    await vi.waitFor(() =>
-      expect(store.getState().toast.shown).toMatchObject({
-        message: 'Copie impossible',
-        tone: 'error'
-      })
-    );
-  });
-
-  it('shows « Copie impossible » without clipboard', async () => {
-    const { store } = setup({ clipboard: null });
-
-    store.dispatch(copyHistoryResult('150'));
-
-    await vi.waitFor(() => expect(store.getState().toast.shown?.message).toBe('Copie impossible'));
   });
 
   it('keeps the state of the panel in the storage once the user closes or opens it (J14)', () => {

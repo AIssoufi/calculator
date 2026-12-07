@@ -123,9 +123,6 @@ export const PANEL_LAYOUT_QUERY = '(width > 960px) and (height > 500px)';
 /** Name of the history: heading of the panel and of the sheet, and name of their button. */
 export const HISTORY_LABEL = 'Historique';
 
-/** Toast once the result of a row is copied. */
-export const COPIED_TOAST = 'Copié';
-
 /** Toast once a row is deleted, with « Annuler » (J8). */
 export const DELETED_TOAST = 'Calcul supprimé';
 
@@ -134,9 +131,6 @@ export const CLEARED_TOAST = 'Historique effacé';
 
 /** Action of the toasts {@link DELETED_TOAST} and {@link CLEARED_TOAST}, which puts back the rows. */
 export const UNDO_LABEL = 'Annuler';
-
-/** Toast once the browser refused to copy a result. */
-export const COPY_FAILED_TOAST = 'Copie impossible';
 
 /** Toast once a note is saved, unless it was emptied (`HistRow`). */
 export const NOTE_SAVED_TOAST = 'Note enregistrée';
@@ -173,6 +167,15 @@ export const HISTORY_SHEET_CLASS = 'history-sheet';
 
 /** The sheet of the history, found by {@link HISTORY_SHEET_CLASS}. */
 export const HISTORY_SHEET_SELECTOR = `.${HISTORY_SHEET_CLASS}`;
+
+/** Class of the panel of the history, beside the calculator wider than `bp-wide`. */
+export const HISTORY_PANEL_CLASS = 'history-panel';
+
+/**
+ * The panel of the history, which gives the focus back to « Historique » when H closes it while it
+ * holds the focus.
+ */
+export const HISTORY_PANEL_SELECTOR = `.${HISTORY_PANEL_CLASS}`;
 
 /** Class of the button « Historique » of the header. */
 export const HISTORY_BUTTON_CLASS = 'history-button';

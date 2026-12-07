@@ -6,6 +6,7 @@ import calculatorReducer, {
   pressEquals,
   pressOperator
 } from '../calculator/calculatorSlice';
+import { copyResult } from '../calculator/actions';
 import { OPERATORS } from '../calculator/constants';
 import { addEffectsListeners, type EffectsListenerState } from './listeners';
 import { clearEffectsRuntime, setEffectsRuntime } from './runtime';
@@ -107,6 +108,35 @@ describe('addEffectsListeners', () => {
     expect(() => store.dispatch(pressDigit('7'))).not.toThrow();
   });
 
+  it('plays a small cyan burst from the point of a copy of the result', () => {
+    const { store, runtime } = start();
+
+    store.dispatch(copyResult({ x: 60, y: 40 }));
+
+    expect(runtime?.fx.burst).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ x: 60, y: 40, colors: [runtime?.tokens.colors.cyan] })
+    );
+  });
+
+  it('plays no burst for a copy during an error, which copies nothing', () => {
+    const { store, runtime } = start();
+
+    store.dispatch(pressDigit('7'));
+    store.dispatch(pressOperator(OPERATORS.DIVIDE));
+    store.dispatch(pressDigit('0'));
+    store.dispatch(pressEquals());
+    vi.mocked(runtime!.fx.burst).mockClear();
+    store.dispatch(copyResult());
+
+    expect(runtime?.fx.burst).not.toHaveBeenCalled();
+  });
+
+  it('plays no burst, without throwing, while no canvas is mounted', () => {
+    const { store } = start(null);
+
+    expect(() => store.dispatch(copyResult())).not.toThrow();
+  });
+
   it('stops listening once removed', () => {
     const { store, runtime, removeListener } = start();
 
@@ -114,5 +144,9 @@ describe('addEffectsListeners', () => {
     store.dispatch(pressDigit('7'));
 
     expect(runtime?.ambient.wave).not.toHaveBeenCalled();
+
+    store.dispatch(copyResult());
+
+    expect(runtime?.fx.burst).not.toHaveBeenCalled();
   });
 });

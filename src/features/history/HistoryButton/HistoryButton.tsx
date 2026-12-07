@@ -2,19 +2,16 @@ import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { HISTORY_LABEL, PANEL_LAYOUT_QUERY } from '../constants';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { HISTORY_ICON_PATH } from './constants';
+import { HISTORY_BUTTON_TITLE, HISTORY_ICON_PATH, HISTORY_KEY_SHORTCUT } from './constants';
 import { getHistoryButtonClassName } from './utils';
-import {
-  openHistorySheet,
-  selectIsPanelOpen,
-  selectIsSheetOpen,
-  toggleHistoryPanel
-} from '../viewSlice';
+import { getHistoryToggleAction } from '../utils/toggle';
+import { selectIsPanelOpen, selectIsSheetOpen } from '../viewSlice';
 
 /**
  * Renders the button « Historique » of the header, a toggle lit with `glow-cyan` while the history
  * shows. Where the history is a panel beside the body, it opens or closes the panel; elsewhere it
- * opens the sheet, which closes itself. Must be rendered inside a react-redux `<Provider>`.
+ * opens the sheet, which closes itself. Its tooltip names its shortcut, H. Must be rendered inside a
+ * react-redux `<Provider>`.
  */
 export function HistoryButton() {
   const showsPanel = useMediaQuery(PANEL_LAYOUT_QUERY);
@@ -24,7 +21,7 @@ export function HistoryButton() {
   const isOpen = showsPanel ? isPanelOpen : isSheetOpen;
 
   const toggle = () => {
-    dispatch(showsPanel ? toggleHistoryPanel() : openHistorySheet());
+    dispatch(getHistoryToggleAction({ showsPanel, isSheetOpen }));
   };
 
   return (
@@ -33,7 +30,8 @@ export function HistoryButton() {
       className={getHistoryButtonClassName(isOpen)}
       aria-label={HISTORY_LABEL}
       aria-pressed={isOpen}
-      title={HISTORY_LABEL}
+      aria-keyshortcuts={HISTORY_KEY_SHORTCUT}
+      title={HISTORY_BUTTON_TITLE}
       onClick={toggle}
     >
       <Icon path={HISTORY_ICON_PATH} />

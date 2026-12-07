@@ -13,11 +13,12 @@ import { Icon } from '../../../components/Icon';
 import { DISPLAY_EQUALS_SIGN } from '../../calculator/constants';
 import { formatTerms } from '../../calculator/expression';
 import { formatFrenchNumber } from '../../calculator/format';
+import { copyText } from '../../clipboard/actions';
 import { selectShownEntries } from '../../history/historySlice';
 import { Toast } from '../../toast/Toast';
 import { showToast } from '../../toast/toastSlice';
 import { SHARE_ICON_PATH } from '../constants';
-import { closeShareDialog, copyShareContent, selectSharedEntryId } from '../shareSlice';
+import { closeShareDialog, selectSharedEntryId } from '../shareSlice';
 import { LINK_ICON_PATH } from '../utils/constants';
 import { cleanSharedNote, createSharedLink } from '../utils/link';
 import { readShareCardTokens } from '../utils/shareCard';
@@ -154,11 +155,11 @@ export function ShareDialog() {
   };
 
   const copyLink = () => {
-    dispatch(copyShareContent({ text: link, message: SHARE_ACTIONS.copyLink.toast }));
+    dispatch(copyText({ text: link, message: SHARE_ACTIONS.copyLink.toast }));
   };
 
-  const copyText = () => {
-    dispatch(copyShareContent({ text, message: SHARE_ACTIONS.copyText.toast }));
+  const copyAsText = () => {
+    dispatch(copyText({ text, message: SHARE_ACTIONS.copyText.toast }));
   };
 
   const download = async () => {
@@ -242,7 +243,7 @@ export function ShareDialog() {
       )}
       <div className="e-share__actions">
         {canCopy && (
-          <button type="button" className="e-chip" onClick={copyText}>
+          <button type="button" className="e-chip" onClick={copyAsText}>
             <Icon path={TEXT_ICON_PATH} />
             {SHARE_ACTIONS.copyText.label}
           </button>

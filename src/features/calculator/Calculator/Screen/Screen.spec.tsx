@@ -1,5 +1,6 @@
 import type { UnknownAction } from '@reduxjs/toolkit';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 
 import { setupStore } from '../../../../app/store';
@@ -10,9 +11,23 @@ import {
   pressOperator,
   pressToggleSign
 } from '../../calculatorSlice';
+import { KEY_IDS } from '../../constants';
 import { isOperator } from '../../utils';
 import { RESULT_WIDTH_PROPERTY } from './constants';
 import { Screen } from './Screen';
+
+/** Adds the key `=` of the keypad to the page, which takes the focus after an error, and gives it. */
+const addEqualsKey = (): HTMLButtonElement => {
+  const equalsKey = document.createElement('button');
+
+  equalsKey.dataset.keyId = KEY_IDS.equals;
+
+  return document.body.appendChild(equalsKey);
+};
+
+afterEach(() => {
+  document.body.innerHTML = '';
+});
 
 const NNBSP = '\u202F';
 const MINUS = '\u2212';
@@ -38,7 +53,8 @@ const toWordActions = (word: string): UnknownAction[] => {
 const toActions = (sequence: string) => sequence.split(' ').flatMap(toWordActions);
 
 const renderScreen = (sequence = '') => {
-  const store = setupStore();
+  const writeText = vi.fn(() => Promise.resolve());
+  const store = setupStore({ clipboard: { writeText } });
   const { container } = render(
     <Provider store={store}>
       <Screen />
@@ -52,7 +68,10 @@ const renderScreen = (sequence = '') => {
   return {
     screenElement: container.querySelector('.e-screen'),
     expression: container.querySelector('.e-screen__expr'),
-    result: screen.getByRole('status')
+    result: screen.getByRole('status'),
+    copyButton: screen.queryByRole('button', { name: 'Copier le résultat' }),
+    store,
+    writeText
   };
 };
 
@@ -140,5 +159,109 @@ describe('Screen', () => {
     const { screenElement } = renderScreen('6 / 2 =');
 
     expect(screenElement).toHaveClass('e-screen', { exact: true });
+  });
+});
+
+describe('Screen, copy of the result', () => {
+  it('copies the result as a spreadsheet reads it back, on a click (Q45)', async () => {
+    const { copyButton, writeText } = renderScreen('1000.5 + 250.25 =');
+
+    await userEvent.click(copyButton!);
+
+    expect(writeText).toHaveBeenCalledWith('1250,75');
+  });
+
+  it('keeps the live region out of the button, which bears its own name', () => {
+    const { copyButton, result } = renderScreen('6 * 25 =');
+
+    expect(copyButton).toHaveAttribute('title', 'Copier le résultat');
+    expect(copyButton).toBeEmptyDOMElement();
+    expect(copyButton?.contains(result)).toBe(false);
+    expect(result.parentElement).toBe(copyButton?.parentElement);
+  });
+
+  it('gives the focus back to the page after a click with a pointer', async () => {
+    const { copyButton } = renderScreen('150');
+
+    await userEvent.click(copyButton!);
+
+    expect(copyButton).not.toHaveFocus();
+  });
+
+  it('keeps the focus after a press from the keyboard, and copies again on Enter', async () => {
+    const user = userEvent.setup();
+    const { copyButton, writeText } = renderScreen('150');
+
+    copyButton?.focus();
+    await user.keyboard('{Enter}');
+
+    expect(copyButton).toHaveFocus();
+    expect(writeText).toHaveBeenCalledWith('150');
+  });
+
+  it('copies from the point of the click, and from the keyboard without one', () => {
+    const store = setupStore();
+    const dispatch = vi.spyOn(store, 'dispatch');
+
+    render(
+      <Provider store={store}>
+        <Screen />
+      </Provider>
+    );
+    const copyButton = screen.getByRole('button', { name: 'Copier le résultat' });
+
+    fireEvent.click(copyButton, { detail: 1, clientX: 300, clientY: 120 });
+    fireEvent.click(copyButton, { detail: 0 });
+
+    expect(dispatch).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ payload: { x: 300, y: 120 } })
+    );
+    expect(dispatch).toHaveBeenNthCalledWith(2, expect.objectContaining({ payload: undefined }));
+  });
+
+  it('offers no copy during an error', () => {
+    const { copyButton } = renderScreen('6 / 0 =');
+
+    expect(copyButton).toBeNull();
+  });
+
+  it('gives the focus to = when an error takes the button away while it holds it', () => {
+    const equalsKey = addEqualsKey();
+    const { copyButton, store } = renderScreen('6 / 0');
+
+    copyButton?.focus();
+    act(() => {
+      store.dispatch(pressEquals());
+    });
+
+    expect(screen.queryByRole('button', { name: 'Copier le résultat' })).toBeNull();
+    expect(equalsKey).toHaveFocus();
+  });
+
+  it('leaves the focus where it is when an error takes the button away without it', () => {
+    const equalsKey = addEqualsKey();
+    const { store } = renderScreen('6 / 0');
+    const otherKey = document.body.appendChild(document.createElement('button'));
+
+    otherKey.focus();
+    act(() => {
+      store.dispatch(pressEquals());
+    });
+
+    expect(otherKey).toHaveFocus();
+    expect(equalsKey).not.toHaveFocus();
+  });
+
+  it('keeps the focus on the button while the result changes', () => {
+    addEqualsKey();
+    const { copyButton, store } = renderScreen('6 * 2');
+
+    copyButton?.focus();
+    act(() => {
+      store.dispatch(pressEquals());
+    });
+
+    expect(copyButton).toHaveFocus();
   });
 });

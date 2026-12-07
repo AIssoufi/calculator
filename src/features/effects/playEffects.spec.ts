@@ -1,6 +1,6 @@
 import { createFakeRuntime, stubMatchMedia } from './testUtils';
 import type { EffectsPlan, PlannedEffect, Rect } from './types';
-import { playEffects } from './playEffects';
+import { playCopyBurst, playEffects } from './playEffects';
 
 const KEY_BOX = { x: 100, y: 500, width: 80, height: 60 };
 const SCREEN_BOX = { x: 20, y: 100, width: 350, height: 164 };
@@ -225,5 +225,60 @@ describe('playEffects', () => {
     playEffects({ plan: { keyId: 'say-"hi"', effects: [{ recipe: 'ring' }] }, runtime });
 
     expect(runtime.fx.ring).toHaveBeenCalledOnce();
+  });
+});
+
+describe('playCopyBurst', () => {
+  it('plays a small cyan burst from the point of the click', () => {
+    renderPage();
+    const runtime = createFakeRuntime();
+    const { colors, counts, lives } = runtime.tokens;
+
+    playCopyBurst({ runtime, origin: { x: 300, y: 200 } });
+
+    expect(runtime.fx.burst).toHaveBeenCalledExactlyOnceWith({
+      x: 300,
+      y: 200,
+      count: counts.function,
+      colors: [colors.cyan],
+      life: lives.function
+    });
+    expect(runtime.ambient.burst).not.toHaveBeenCalled();
+  });
+
+  it('plays it from the center of the result for a copy from the keyboard', () => {
+    renderPage();
+    const runtime = createFakeRuntime();
+
+    playCopyBurst({ runtime });
+
+    expect(runtime.fx.burst).toHaveBeenCalledWith(expect.objectContaining({ x: 195, y: 212 }));
+  });
+
+  it('plays it from the point given even without a result in the page', () => {
+    renderPage({ hasScreen: false });
+    const runtime = createFakeRuntime();
+
+    playCopyBurst({ runtime, origin: { x: 0, y: 0 } });
+
+    expect(runtime.fx.burst).toHaveBeenCalledWith(expect.objectContaining({ x: 0, y: 0 }));
+  });
+
+  it('plays nothing without a point nor a result', () => {
+    renderPage({ hasScreen: false });
+    const runtime = createFakeRuntime();
+
+    expect(() => playCopyBurst({ runtime })).not.toThrow();
+    expect(runtime.fx.burst).not.toHaveBeenCalled();
+  });
+
+  it('leaves the intensity to the engine, which draws nothing when the effects are off', () => {
+    renderPage();
+    const runtime = createFakeRuntime(0);
+
+    playCopyBurst({ runtime });
+
+    expect(runtime.fx.burst).toHaveBeenCalledOnce();
+    expect(runtime.fx.intensity).toBe(0);
   });
 });

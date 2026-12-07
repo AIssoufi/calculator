@@ -19,6 +19,7 @@ import calculatorReducer, {
   selectHasError,
   showCalculation
 } from './calculatorSlice';
+import { copyResult } from './actions';
 import {
   EMPTY_EXPRESSION,
   ERROR_MESSAGE,
@@ -259,7 +260,8 @@ describe('isCalculatorAction', () => {
     ['an action of another slice', { type: 'history/addHistoryEntry' }],
     ['a type that only starts with the name of the slice', { type: 'calculatorTheme/set' }],
     ['the name of the slice without an action', { type: 'calculator' }],
-    ['an empty type', { type: '' }]
+    ['an empty type', { type: '' }],
+    ['the copy of the result, which is not a key press', copyResult()]
   ])('refuses %s', (_name, action) => {
     expect(isCalculatorAction(action)).toBe(false);
   });

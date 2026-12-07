@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 
-import { KEYBOARD_CLICK_DETAIL } from './constants';
+import { KEYBOARD_CLICK_DETAIL } from '../../../constants';
 import { useKeyboardShortcut } from './hooks';
 import type { KeyFamily } from './types';
 import { getKeyClassName } from './utils';

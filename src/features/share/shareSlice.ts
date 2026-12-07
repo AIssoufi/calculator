@@ -11,14 +11,6 @@ interface ShareRootState {
   share: ShareSliceState;
 }
 
-/** Content that a button of the Share dialog copies, and the toast that confirms the copy. */
-export interface CopiedShareContent {
-  /** Text to write to the clipboard: the link or the calculation as text. */
-  text: string;
-  /** Toast once the text is copied: « Lien copié » or « Copié ». */
-  message: string;
-}
-
 /** State of a page that just opened: no dialog. */
 const INITIAL_STATE: ShareSliceState = { sharedEntryId: null };
 
@@ -46,13 +38,6 @@ export const shareSlice = createSlice({
 });
 
 export const { openShareDialog, closeShareDialog } = shareSlice.actions;
-
-/**
- * Copies a text of the Share dialog: a listener of the store writes it to the clipboard, during
- * the press that asked for it, and shows its toast, or « Copie impossible » when the browser
- * refuses.
- */
-export const copyShareContent = createAction<CopiedShareContent>('share/copyContent');
 
 /**
  * Tells that the Share dialog failed to load, offline or after a deploy: a listener of the store

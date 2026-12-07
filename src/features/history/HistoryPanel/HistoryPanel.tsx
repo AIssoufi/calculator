@@ -1,7 +1,7 @@
 import { useAppDispatch } from '../../../app/hooks';
 import { LazyChunk } from '../../../components/LazyChunk';
 import { reportHistoryUnavailable } from '../actions';
-import { HISTORY_LABEL } from '../constants';
+import { HISTORY_LABEL, HISTORY_PANEL_CLASS } from '../constants';
 import { LazyHistoryContent } from '../HistoryContent';
 import './HistoryPanel.css';
 
@@ -17,7 +17,7 @@ export function HistoryPanel() {
   const dispatch = useAppDispatch();
 
   return (
-    <aside className="history-panel" aria-label={HISTORY_LABEL}>
+    <aside className={HISTORY_PANEL_CLASS} aria-label={HISTORY_LABEL}>
       <LazyChunk chunk={LazyHistoryContent} onError={() => dispatch(reportHistoryUnavailable())} />
     </aside>
   );

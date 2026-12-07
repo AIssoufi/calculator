@@ -1,0 +1,1 @@
+export { usePageShortcuts } from './usePageShortcuts';
