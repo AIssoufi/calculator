@@ -1,0 +1,158 @@
+/* The card of a shared calculation, copied from
+   docs/design/refonte-neon/design-system/components.css with its names and values (journal J3), its
+   text and its buttons as the Shared mockup draws them:
+   the expression in the type of a row of the history, the result inline in history-result, the
+   note in amber as in a row, and the two chips at hit-min. */
+.e-shared-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-100);
+  box-shadow:
+    inset 0 0 0 1px var(--cyan-line),
+    0 0 var(--space-6) var(--cyan-soft);
+}
+
+.e-shared-card__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--neon-cyan);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-title);
+}
+
+.e-shared-card__label svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+.e-shared-card__calculation {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-expr);
+  line-height: var(--lh-expr);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.e-shared-card__result {
+  font-family: var(--font-display);
+  font-size: var(--fs-history-result);
+  font-weight: var(--fw-history-result);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.e-shared-card__note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-label);
+  color: var(--neon-amber);
+  overflow-wrap: anywhere;
+}
+
+/* The icon of the note takes icon-sm, as in a row of the history (journal J24). */
+.e-shared-card__note svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+.e-shared-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.e-shared-card__actions .e-chip {
+  min-height: var(--hit-min);
+}
+
+.e-shared-card__actions .e-shared-card__keep {
+  color: var(--neon-cyan);
+  box-shadow: inset 0 0 0 1px var(--cyan-line);
+}
+
+.e-shared-card__actions .e-shared-card__keep:focus-visible {
+  box-shadow: var(--glow-cyan);
+}
+
+/* The card sits in the main landmark, above the body of the calculator: the landmark sets them in
+   a column while the card shows, without its margins, so that the body of a desktop at least
+   bp-tall high stays whole in the window (journal J104). Not in landscape, where the landmark is a
+   subgrid of the page, whose gaps a gap of its own would replace. */
+@media (height > 500px) {
+  .calculator:has(> .e-shared-card) {
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-block: 0;
+  }
+}
+
+/* Tablet and desktop: the card as wide as the body, above it. */
+.calculator > .e-shared-card {
+  box-sizing: border-box;
+  width: var(--calc-width);
+}
+
+/* Phone in portrait, as in the Shared mockup: the card across the page, space-2 under the header,
+   and the screen space-2 under it. */
+@media (max-width: 600px) and (height > 500px) {
+  .calculator:has(> .e-shared-card) {
+    gap: 0;
+  }
+
+  .calculator > .e-shared-card {
+    width: auto;
+    margin-top: var(--space-2);
+  }
+}
+
+/* Phone in landscape: the card in the column of the screen, between the header and the screen, on
+   a row that these rules add to the grid of the page (App.css), which the landmark and the body
+   share as subgrids (Calculator.css). */
+@media (max-height: 500px) {
+  .app:has(.e-shared-card) {
+    grid-template-rows: auto auto 1fr auto;
+  }
+
+  .app:has(.e-shared-card) > .footer {
+    grid-area: 4 / 1;
+  }
+
+  .calculator > .e-shared-card {
+    grid-area: 2 / 1;
+    width: auto;
+    margin-top: var(--space-2);
+  }
+
+  .calculator:has(> .e-shared-card) .e-screen {
+    grid-area: 3 / 1;
+  }
+
+  /* The keys keep their place in the window, as if the card did not make the grid taller: their
+     box starts at the top of the grid, at least as high as the window inside the margins of the
+     page, and higher only when the keys need it, as without the card. */
+  .calculator:has(> .e-shared-card) .e-keys {
+    align-self: start;
+    min-height: calc(100vh - 2 * var(--space-2));
+    min-height: calc(100dvh - 2 * var(--space-2));
+  }
+}
+
+@media (forced-colors: active) {
+  .e-shared-card {
+    outline: 1px solid CanvasText;
+  }
+}
