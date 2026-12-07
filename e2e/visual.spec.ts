@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CALCULATOR_NAME } from './constants';
+import { getBox, type Box, type Point } from './utils';
 
 // The page compares the app with the captures of the designer, each at its own size (journal J11
 // of `docs/design/refonte-neon/ECARTS.md`), with the effects off and a fixed random seed, so that a
@@ -43,22 +44,6 @@ const RGBA_CHANNEL_COUNT = 4;
 
 // Seed of the random numbers that the page draws, `Math.random` being replaced by mulberry32.
 const RANDOM_SEED = 109;
-
-/** A point of the page, in CSS pixels from its top-left corner. */
-interface Point {
-  /** Distance from the left edge. */
-  x: number;
-  /** Distance from the top edge. */
-  y: number;
-}
-
-/** A box of the page, from its top-left corner. */
-interface Box extends Point {
-  /** Width in CSS pixels. */
-  width: number;
-  /** Height in CSS pixels. */
-  height: number;
-}
 
 /** An edge of a box that the app must place as the capture does. */
 type Edge = 'x' | 'y' | 'right' | 'bottom';
@@ -167,15 +152,6 @@ const openAtState = async ({ page, typedKeys }: { page: Page; typedKeys: string 
   await page.evaluate(() => document.fonts.ready);
 
   return body;
-};
-
-// Returns the box of the locator, which must be rendered.
-const getBox = async (locator: Locator): Promise<Box> => {
-  const box = await locator.boundingBox();
-
-  expect(box, 'the box of the element').not.toBeNull();
-
-  return box as Box;
 };
 
 // Returns the box of the keypad, from the top-left corner of its first key to the bottom-right

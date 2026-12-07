@@ -1,5 +1,55 @@
-import type { Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { BP_COMPACT, BP_TALL, BP_TALL_PHONE } from './constants';
+
+/** A point of the page, in CSS pixels from its top-left corner. */
+export interface Point {
+  /** Distance from the left edge. */
+  x: number;
+  /** Distance from the top edge. */
+  y: number;
+}
+
+/** A box of the page, from its top-left corner, as `boundingBox` gives it. */
+export interface Box extends Point {
+  /** Width in CSS pixels. */
+  width: number;
+  /** Height in CSS pixels. */
+  height: number;
+}
+
+/** Parameters of {@link overlap}. */
+interface OverlapParams {
+  /** One box. */
+  first: Box;
+  /** The other box. */
+  second: Box;
+}
+
+/**
+ * Tells whether two boxes of the page overlap: boxes that only touch do not.
+ *
+ * @param params - The two boxes.
+ * @returns Whether they share an area.
+ */
+export const overlap = ({ first, second }: OverlapParams): boolean =>
+  first.x < second.x + second.width &&
+  second.x < first.x + first.width &&
+  first.y < second.y + second.height &&
+  second.y < first.y + first.height;
+
+/**
+ * Gives the box of a locator, which must be rendered: the test fails when it is not.
+ *
+ * @param locator - The element to measure.
+ * @returns Its box on the page.
+ */
+export const getBox = async (locator: Locator): Promise<Box> => {
+  const box = await locator.boundingBox();
+
+  expect(box, 'the box of the element').not.toBeNull();
+
+  return box as Box;
+};
 
 /** Parameters of {@link readTokenColor}. */
 interface ReadTokenColorParams {

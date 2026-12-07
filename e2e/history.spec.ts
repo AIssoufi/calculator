@@ -3,14 +3,16 @@ import {
   CALCULATOR_NAME,
   CHIP_EDGE_VIEWPORTS,
   DESKTOP_VIEWPORT,
+  HISTORY_CHUNK_PATTERN,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
   LAPTOP_WINDOW_VIEWPORTS,
   NARROW_VIEWPORTS,
   SMALL_PHONE_VIEWPORT,
+  UNAVAILABLE_TOAST_TEXT,
   VIEWPORTS
 } from './constants';
-import { holdsChip, readTokenColor } from './utils';
+import { holdsChip, overlap, readTokenColor } from './utils';
 
 /** Key of the local storage under which the app keeps the history (`HISTORY_STORAGE_KEY`). */
 const HISTORY_STORAGE_KEY = 'calculator.history';
@@ -142,9 +144,6 @@ const DRAG_STEPS = 10;
 /** Accessible name of the key `=`. */
 const EQUALS_NAME = 'Égal';
 
-/** The chunk of the content of the history, which the build names after its component. */
-const HISTORY_CHUNK_PATTERN = /\/assets\/HistoryContent-[^/]+\.js$/;
-
 /** Requests of a chunk loaded on demand: the preload of the build, then the import. */
 const CHUNK_REQUESTS = 2;
 
@@ -165,29 +164,6 @@ const LONGEST_NOTE = 'Factures du plombier pour la salle de bains du premier ét
 
 /** Longest wait for a toast with an action to go: `dur-undo` (5 s), and a margin. */
 const TOAST_WITH_ACTION_TIMEOUT_MS = 8000;
-
-/** A box of the page, as `boundingBox` gives it. */
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** Parameters of {@link overlap}. */
-interface OverlapParams {
-  /** One box. */
-  first: Box;
-  /** The other box. */
-  second: Box;
-}
-
-/** Tells whether two boxes of the page overlap. */
-const overlap = ({ first, second }: OverlapParams) =>
-  first.x < second.x + second.width &&
-  second.x < first.x + first.width &&
-  first.y < second.y + second.height &&
-  second.y < first.y + first.height;
 
 /** The sizes that the acceptance criteria of #140 name: the chip shows at the first only (Q51). */
 const CHIP_CRITERIA_VIEWPORTS = [
@@ -319,7 +295,7 @@ test.describe('on a desktop', () => {
 
     // The build preloads the chunk, then imports it: the import fails with the second request.
     await expect.poll(() => failures).toBe(CHUNK_REQUESTS);
-    await expect(toast).toHaveText('Historique indisponibleRecharger');
+    await expect(toast).toHaveText(UNAVAILABLE_TOAST_TEXT);
     await expect(toast).toHaveClass(/e-toast--error/);
     await page.keyboard.type('12+3=');
 
@@ -334,7 +310,7 @@ test.describe('on a desktop', () => {
 
     await expect(result).toHaveText('30');
     await expect(panel.getByRole('heading')).toHaveCount(0);
-    await expect(toast).toHaveText('Historique indisponibleRecharger');
+    await expect(toast).toHaveText(UNAVAILABLE_TOAST_TEXT);
 
     await page.unroute(HISTORY_CHUNK_PATTERN);
     await Promise.all([
@@ -584,7 +560,7 @@ test.describe('on a phone', () => {
     await page.keyboard.type('12+3=');
     await page.getByRole('button', { name: 'Historique' }).click();
 
-    await expect(toast).toHaveText('Historique indisponibleRecharger');
+    await expect(toast).toHaveText(UNAVAILABLE_TOAST_TEXT);
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await page.keyboard.type('*2=');
