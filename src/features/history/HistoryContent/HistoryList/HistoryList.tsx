@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAppSelector } from '../../../../app/hooks';
-
 import { ENTRY_ROW_SELECTOR } from '../../constants';
 import type { HistoryEntry } from '../../types';
 import { groupEntries } from '../../utils/days';

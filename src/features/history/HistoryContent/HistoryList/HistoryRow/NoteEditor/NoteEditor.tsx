@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
-import { MAX_NOTE_LENGTH } from '../../../../constants';
+import { MAX_NOTE_LENGTH, NOTE_FIELD_CLASS } from '../../../../constants';
 import { NOTE_EDITOR_TEXT } from './constants';
 import './NoteEditor.css';
 
@@ -49,7 +49,7 @@ export function NoteEditor({ note = '', onSave, onCancel }: NoteEditorProps) {
         <span className="visually-hidden">{NOTE_EDITOR_TEXT.label}</span>
         <input
           ref={fieldRef}
-          className="e-input note-editor__field"
+          className={`e-input ${NOTE_FIELD_CLASS}`}
           maxLength={MAX_NOTE_LENGTH}
           placeholder={NOTE_EDITOR_TEXT.placeholder}
           value={draft}

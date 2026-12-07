@@ -2,7 +2,7 @@ import { useEffect, useRef, type MouseEvent, type SyntheticEvent } from 'react';
 
 import { useAppDispatch } from '../../../app/hooks';
 import { Toast } from '../../toast/Toast';
-import { HISTORY_LABEL, NOTE_FIELD_SELECTOR } from '../constants';
+import { HISTORY_BUTTON_SELECTOR, HISTORY_LABEL, NOTE_FIELD_SELECTOR } from '../constants';
 import HistoryContent from '../HistoryContent/HistoryContent';
 import { closeHistorySheet } from '../viewSlice';
 import { useSheetDrag } from './hooks/useSheetDrag';
@@ -14,8 +14,8 @@ import './HistorySheet.css';
  * Renders the history in a sheet that rises from the bottom, on a tablet or a phone (`Sheet`
  * guideline, MobileHistory mockup): a modal dialog above the scrim, which traps the focus.
  * « Fermer », Escape, a press on the scrim or a drag downwards close it, and the focus goes back to
- * the button that opened it. A toast shows above it. Must be rendered inside a react-redux
- * `<Provider>`.
+ * the button that opened it, or to « Historique » once that button is gone. A toast shows above it.
+ * Must be rendered inside a react-redux `<Provider>`.
  */
 export function HistorySheet() {
   const sheetRef = useRef<HTMLDialogElement>(null);
@@ -43,10 +43,14 @@ export function HistorySheet() {
 
     return () => {
       const opener = openerRef.current;
+      const isOpenerShown = opener instanceof HTMLElement && opener.isConnected;
+      // The chip « Ajouter une note » leaves the page once its note is saved: « Historique » then
+      // takes the focus back.
+      const focusTarget = isOpenerShown
+        ? opener
+        : document.querySelector<HTMLElement>(HISTORY_BUTTON_SELECTOR);
 
-      if (opener instanceof HTMLElement && opener.isConnected) {
-        opener.focus();
-      }
+      focusTarget?.focus();
     };
   }, []);
 

@@ -144,8 +144,26 @@ export const NOTE_SAVED_TOAST = 'Note enregistrée';
  */
 export const ENTRY_ROW_SELECTOR = '[data-entry-id]';
 
+/** Class of the field of the note of a row. */
+export const NOTE_FIELD_CLASS = 'note-editor__field';
+
 /** Field of the note of a row, which takes the focus when the sheet opens on it. */
-export const NOTE_FIELD_SELECTOR = '.note-editor__field';
+export const NOTE_FIELD_SELECTOR = `.${NOTE_FIELD_CLASS}`;
+
+/** The list of the history, which scrolls its rows. */
+export const HISTORY_LIST_SELECTOR = '.history__list';
+
+/** The sheet of the history, on a tablet or a phone. */
+export const HISTORY_SHEET_SELECTOR = '.history-sheet';
+
+/** Class of the button « Historique » of the header. */
+export const HISTORY_BUTTON_CLASS = 'history-button';
+
+/**
+ * The button « Historique », which takes the focus back when the sheet closes and the element that
+ * opened it is gone, such as the chip « Ajouter une note » once the note is saved.
+ */
+export const HISTORY_BUTTON_SELECTOR = `.${HISTORY_BUTTON_CLASS}`;
 
 /** `sticky-note`: the note of a calculation, in its row and in the chip under the result. */
 export const NOTE_ICON_PATH =

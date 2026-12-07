@@ -2,6 +2,15 @@
 export const LAPTOP_VIEWPORT = { width: 1280, height: 800 };
 
 /**
+ * The desktop of the captures, higher than `bp-tall`, where the screen shows the chip
+ * « Ajouter une note ».
+ */
+export const DESKTOP_VIEWPORT = { width: 1520, height: 972 };
+
+/** A small phone, lower than `bp-tall`, which shows no chip « Ajouter une note » (J93). */
+export const SMALL_PHONE_VIEWPORT = { width: 375, height: 667 };
+
+/**
  * The four widths of the visual tests (journal J11 of `docs/design/refonte-neon/ECARTS.md`): a
  * phone, a tablet, a laptop and the desktop of the captures. The specs of `e2e/` check the pages
  * at these screen sizes.
@@ -10,7 +19,7 @@ export const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 768, height: 1024 },
   LAPTOP_VIEWPORT,
-  { width: 1520, height: 972 }
+  DESKTOP_VIEWPORT
 ];
 
 /**

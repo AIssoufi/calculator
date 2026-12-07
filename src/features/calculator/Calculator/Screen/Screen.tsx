@@ -13,9 +13,9 @@ import './Screen.css';
  * Renders the screen of the calculator (`Display` guideline of the design system): the expression
  * above, its pending operator in magenta until `=`, and the result in French below it, which steps
  * its size down rather than being cut. Only the result is a polite live region, so screen readers
- * announce each new result but not the expression. Under the result of a `=`, the chip « Ajouter une
- * note », or the note of the calculation. During an error, the screen turns red. Must be rendered
- * inside a react-redux `<Provider>`.
+ * announce each new result but not the expression. Under the result of a `=`, the chip
+ * « Ajouter une note », or the note of the calculation. During an error, the screen turns red.
+ * Must be rendered inside a react-redux `<Provider>`.
  */
 export function Screen() {
   const displayValue = useAppSelector(selectDisplayValue);

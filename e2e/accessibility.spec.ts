@@ -10,6 +10,7 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-
 /**
  * Runs axe on the page.
  *
+ * @param page - Page of the test, as it shows now.
  * @returns Each rule broken, with its impact and the selectors of its elements.
  */
 const readViolations = async (page: Page) => {

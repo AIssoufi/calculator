@@ -4,9 +4,10 @@ import {
   clearHistory,
   createHistoryState,
   deleteHistoryEntry,
+  replaceHistoryEntries,
   saveHistoryNote
 } from './historySlice';
-import { createTestEntry } from './testUtils';
+import { createTestEntry, TEST_NOW } from './testUtils';
 import viewReducer, {
   addLastEntryNote,
   closeHistorySheet,
@@ -94,6 +95,42 @@ describe('the note of a row', () => {
     const editing = viewReducer(createHistoryViewState(), editHistoryNote('entry-1'));
 
     expect(viewReducer(editing, deleteHistoryEntry('entry-2')).editingNoteId).toBe('entry-1');
+  });
+
+  it('closes the field when its row is deleted', () => {
+    const editing = viewReducer(createHistoryViewState(), editHistoryNote('entry-1'));
+
+    expect(viewReducer(editing, deleteHistoryEntry('entry-1')).editingNoteId).toBeNull();
+  });
+
+  it('closes the field with the sheet, and with the panel once it closes', () => {
+    const inSheet = viewReducer(
+      viewReducer(createHistoryViewState(), openHistorySheet()),
+      editHistoryNote('entry-1')
+    );
+    const inPanel = viewReducer(createHistoryViewState(), editHistoryNote('entry-1'));
+    const inClosedPanel = viewReducer(
+      createHistoryViewState({ isPanelOpen: false }),
+      editHistoryNote('entry-1')
+    );
+
+    expect(viewReducer(inSheet, closeHistorySheet()).editingNoteId).toBeNull();
+    expect(viewReducer(inPanel, toggleHistoryPanel()).editingNoteId).toBeNull();
+    expect(viewReducer(inClosedPanel, toggleHistoryPanel()).editingNoteId).toBe('entry-1');
+  });
+
+  it('closes the field when another tab deleted its row, and only then', () => {
+    const editing = viewReducer(createHistoryViewState(), editHistoryNote('entry-1'));
+    const kept = createTestEntry({ id: 'entry-1' });
+    const deleted = createTestEntry({ id: 'entry-1', deletedAt: TEST_NOW });
+    const other = createTestEntry({ id: 'entry-2' });
+
+    expect(viewReducer(editing, replaceHistoryEntries([kept, other])).editingNoteId).toBe(
+      'entry-1'
+    );
+    expect(viewReducer(editing, replaceHistoryEntries([deleted, other])).editingNoteId).toBeNull();
+    expect(viewReducer(editing, replaceHistoryEntries([other])).editingNoteId).toBeNull();
+    expect(viewReducer(editing, replaceHistoryEntries([])).editingNoteId).toBeNull();
   });
 });
 

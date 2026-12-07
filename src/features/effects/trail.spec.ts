@@ -41,6 +41,28 @@ const createPage = ({ withRow = true, withScreen = true } = {}) => {
   return root;
 };
 
+/** Creates an element of the history, such as the sheet or the list, to put the row in. */
+const createWrapper = ({ className }: { className: string }) => {
+  const wrapper = document.createElement('div');
+  wrapper.className = className;
+
+  return wrapper;
+};
+
+/** Moves the row of the page into a wrapper, at its place. */
+const wrapRow = ({ page, wrapper }: { page: HTMLElement; wrapper: HTMLElement }) => {
+  const row = [...page.querySelectorAll<HTMLElement>('li')].find(
+    item => item.dataset.entryId === ENTRY_ID
+  );
+
+  if (!row) {
+    throw new Error('the page holds the row');
+  }
+
+  row.replaceWith(wrapper);
+  wrapper.append(row);
+};
+
 describe('playTrail', () => {
   it('flies in amber from the screen to the new row after = (Envol)', () => {
     const runtime = createFakeRuntime();
@@ -104,5 +126,39 @@ describe('playTrail', () => {
 
     expect(runtime.fx.trail).toHaveBeenCalledOnce();
     page.remove();
+  });
+
+  it('flies from no row of the sheet, which « Réutiliser » closes (J89)', () => {
+    const runtime = createFakeRuntime();
+    const page = createPage();
+    wrapRow({ page, wrapper: createWrapper({ className: 'history-sheet' }) });
+
+    playTrail({ entryId: ENTRY_ID, direction: 'fromHistory', runtime, root: page });
+
+    expect(runtime.fx.trail).not.toHaveBeenCalled();
+
+    playTrail({ entryId: ENTRY_ID, direction: 'toHistory', runtime, root: page });
+
+    expect(runtime.fx.trail).toHaveBeenCalledOnce();
+  });
+
+  it('flies to or from a row only while its list shows it', () => {
+    const runtime = createFakeRuntime();
+    const page = createPage();
+    const list = createWrapper({ className: 'history__list' });
+    const frame = vi.spyOn(list, 'getBoundingClientRect');
+    wrapRow({ page, wrapper: list });
+
+    // The row, from y 200 to 284, scrolled above a list that starts at y 300.
+    frame.mockReturnValue(DOMRect.fromRect({ x: 580, y: 300, width: 380, height: 400 }));
+    playTrail({ entryId: ENTRY_ID, direction: 'toHistory', runtime, root: page });
+    playTrail({ entryId: ENTRY_ID, direction: 'fromHistory', runtime, root: page });
+
+    expect(runtime.fx.trail).not.toHaveBeenCalled();
+
+    frame.mockReturnValue(DOMRect.fromRect({ x: 580, y: 120, width: 380, height: 400 }));
+    playTrail({ entryId: ENTRY_ID, direction: 'toHistory', runtime, root: page });
+
+    expect(runtime.fx.trail).toHaveBeenCalledOnce();
   });
 });

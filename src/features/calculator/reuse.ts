@@ -17,7 +17,8 @@ interface ReuseValueParams {
  *
  * @returns The state holding the number, or the same state for a value that is not a finite
  * number.
- * @example reuseValue({ value: '150' }) // { ...INITIAL_STATE, entry: '150', result: 150, justEvaluated: true }
+ * @example
+ * reuseValue({ value: '150' }); // INITIAL_STATE with entry '150', result 150, justEvaluated
  */
 export const reuseValue = ({
   state = INITIAL_STATE,

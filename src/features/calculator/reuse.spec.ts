@@ -41,9 +41,9 @@ describe('reuseValue', () => {
     expect(reuseValue({ value: '1.52415787502e+16' }).result).toBe(1.52415787502e16);
   });
 
-  it('reuses zero and a negative zero as zero', () => {
+  it('reuses zero, and shows a negative zero as zero', () => {
     expect(getDisplayValue(reuseValue({ value: '0' }))).toBe('0');
-    expect(reuseValue({ value: '-0' }).result).toBe(-0);
+    expect(getDisplayValue(reuseValue({ value: '-0' }))).toBe('0');
   });
 
   it.each(['', ' ', 'abc', '1,5', '1 250', 'NaN', 'Infinity', '--1', '1e400x', '1e+400'])(

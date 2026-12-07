@@ -4,11 +4,14 @@ import { isCalculatorAction } from '../calculator/calculatorSlice';
 import {
   addHistoryEntry,
   clearHistory,
+  deleteHistoryEntry,
+  replaceHistoryEntries,
   saveHistoryNote,
   selectShownEntries,
   type HistorySliceState
 } from './historySlice';
 import type { HistoryEntry } from './types';
+import { isShownEntry } from './utils/entries';
 
 /** State of the view slice of the history: where it shows, and the note being typed. */
 export interface HistoryViewSliceState {
@@ -75,17 +78,22 @@ export const historyViewSlice = createSlice({
   name: 'historyView',
   initialState: createHistoryViewState(),
   reducers: {
-    /** Opens the panel of the desktop, or closes it. */
+    /** Opens the panel of the desktop, or closes it with the field of a note it showed. */
     toggleHistoryPanel: state => {
       state.isPanelOpen = !state.isPanelOpen;
+
+      if (!state.isPanelOpen) {
+        state.editingNoteId = null;
+      }
     },
     /** Opens the sheet of a tablet or a phone. */
     openHistorySheet: state => {
       state.isSheetOpen = true;
     },
-    /** Closes the sheet. */
+    /** Closes the sheet, with the field of a note it showed. */
     closeHistorySheet: state => {
       state.isSheetOpen = false;
+      state.editingNoteId = null;
     },
     /** Opens the field of the note in the row of a calculation, as « Note » does (`HistRow`). */
     editHistoryNote: (state, action: PayloadAction<string>) => {
@@ -124,6 +132,21 @@ export const historyViewSlice = createSlice({
       })
       .addCase(clearHistory, state => {
         state.editingNoteId = null;
+      })
+      .addCase(deleteHistoryEntry, (state, action) => {
+        if (action.payload.id === state.editingNoteId) {
+          state.editingNoteId = null;
+        }
+      })
+      // Another tab may have deleted the calculation whose note is being typed.
+      .addCase(replaceHistoryEntries, (state, action) => {
+        const isEditedEntryShown = action.payload.some(
+          entry => entry.id === state.editingNoteId && isShownEntry(entry)
+        );
+
+        if (!isEditedEntryShown) {
+          state.editingNoteId = null;
+        }
       })
       // Any key, `=` included before it adds its calculation, leaves the result of the last one.
       .addMatcher(isCalculatorAction, state => {

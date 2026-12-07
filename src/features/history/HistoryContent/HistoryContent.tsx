@@ -37,13 +37,18 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
   const foundEntries = filterEntries({ entries, query });
   const hasHistory = entries.length > 0;
   const editingNoteId = useAppSelector(selectEditingNoteId);
+  const [lastEditingNoteId, setLastEditingNoteId] = useState(editingNoteId);
   const isEditedRowHidden =
     editingNoteId !== null && !foundEntries.some(entry => entry.id === editingNoteId);
 
-  // A search that hides the row whose note the chip « Ajouter une note » opens gives way to it
-  // (journal J92).
-  if (isEditedRowHidden && query !== '') {
-    setQuery('');
+  // When the field of a note opens, from the chip « Ajouter une note », a search that hides its
+  // row gives way to it (journal J92); what is typed in the search afterwards stays.
+  if (editingNoteId !== lastEditingNoteId) {
+    setLastEditingNoteId(editingNoteId);
+
+    if (isEditedRowHidden) {
+      setQuery('');
+    }
   }
 
   // « Tout effacer » hides with the rows (J78): the focus moves to the search field.

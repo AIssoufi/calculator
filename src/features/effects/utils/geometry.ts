@@ -163,3 +163,24 @@ export const getTrailRowPoint = ({ rect, tokens }: PlaceParams): Point => ({
   x: rect.x + tokens.sizes.largeGap,
   y: rect.y + tokens.sizes.largeGap
 });
+
+/** What {@link overlapsVertically} needs. */
+interface OverlapsVerticallyParams {
+  /** Box of the element. */
+  rect: Rect;
+  /** Box of the frame that shows part of the page, such as a list that scrolls. */
+  frame: Rect;
+}
+
+/**
+ * Tells whether an element shows at some height of a frame: a box that only touches its top or
+ * bottom edge, or has no height, does not.
+ *
+ * @returns Whether the box and the frame share a band of height.
+ */
+export const overlapsVertically = ({ rect, frame }: OverlapsVerticallyParams): boolean => {
+  const startsAboveFrameBottom = rect.y < frame.y + frame.height;
+  const endsBelowFrameTop = rect.y + rect.height > frame.y;
+
+  return rect.height > 0 && startsAboveFrameBottom && endsBelowFrameTop;
+};

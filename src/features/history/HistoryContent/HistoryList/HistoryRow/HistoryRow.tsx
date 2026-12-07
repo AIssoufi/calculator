@@ -35,7 +35,10 @@ interface HistoryRowProps {
    * @default false
    */
   isHeld?: boolean;
-  /** Whether the note of the row is typed in its field, which hides its note and actions. @default false */
+  /**
+   * Whether the note of the row is typed in its field, which hides its note and actions.
+   * @default false
+   */
   isEditing?: boolean;
   /** Whether the browser can copy a text, which shows « Copier ». @default false */
   canCopy?: boolean;
@@ -49,9 +52,9 @@ interface HistoryRowProps {
  * Renders a row of the history (`HistoryItem` guideline, mockup `HistRow`): the expression, the
  * time and the result, in a button that selects the row, then its note, then its actions, which
  * show on hover, on focus and while the row is selected (M5): « Réutiliser », « Copier », « Note »,
- * « Épingler » and, apart on the right, « Supprimer ». « Note » opens the field of the note in place
- * of the note and the actions, then takes the focus back once the field closes. Must be rendered
- * inside a react-redux `<Provider>`, in a list.
+ * « Épingler » and, apart on the right, « Supprimer ». « Note » opens the field of the note in
+ * place of the note and the actions, then takes the focus back once the field closes. Must be
+ * rendered inside a react-redux `<Provider>`, in a list.
  */
 export function HistoryRow({
   entry,

@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   CALCULATOR_NAME,
+  DESKTOP_VIEWPORT,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
   LAPTOP_WINDOW_VIEWPORTS,
   NARROW_VIEWPORTS,
+  SMALL_PHONE_VIEWPORT,
   VIEWPORTS
 } from './constants';
 import { holdsChip } from './utils';
@@ -174,15 +176,11 @@ const CHIP_VIEWPORTS = [
   ...LAPTOP_WINDOW_VIEWPORTS,
   LANDSCAPE_VIEWPORT,
   ...NARROW_VIEWPORTS,
-  // A small phone, lower than `bp-tall`, which holds no chip (journal J93).
-  { width: 375, height: 667 }
+  SMALL_PHONE_VIEWPORT
 ];
 
 /** Presses of Tab from the search field to « Épingler » of the first row. */
 const TAB_STOPS_TO_PIN = 5;
-
-/** The desktop of the captures, higher than `bp-tall`, whose screen holds the chip. */
-const TALL_DESKTOP_VIEWPORT = VIEWPORTS[3];
 
 for (const viewport of CHIP_VIEWPORTS) {
   const shown = holdsChip(viewport) ? 'shows' : 'hides';
@@ -376,7 +374,7 @@ test.describe('on a desktop', () => {
   });
 
   test('adds a note from the chip under the result, which then shows it', async ({ page }) => {
-    await page.setViewportSize(TALL_DESKTOP_VIEWPORT);
+    await page.setViewportSize(DESKTOP_VIEWPORT);
     const result = await openCalculator(page);
     const calculator = page.getByRole('region', { name: CALCULATOR_NAME });
     const panel = page.getByRole('complementary', { name: 'Historique' });
@@ -398,7 +396,7 @@ test.describe('on a desktop', () => {
   });
 
   test('opens the closed panel on the field of the note', async ({ page }) => {
-    await page.setViewportSize(TALL_DESKTOP_VIEWPORT);
+    await page.setViewportSize(DESKTOP_VIEWPORT);
     await openCalculator(page);
     const panel = page.getByRole('complementary', { name: 'Historique' });
 
