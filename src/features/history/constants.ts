@@ -174,3 +174,9 @@ export const HISTORY_BUTTON_SELECTOR = `.${HISTORY_BUTTON_CLASS}`;
 /** `sticky-note`: the note of a calculation, in its row and in the chip under the result. */
 export const NOTE_ICON_PATH =
   'M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8ZM15 3v4a2 2 0 0 0 2 2h4';
+
+/**
+ * Wait before `=` takes the focus after « Réutiliser »: the next task, once the page shows the
+ * reused number and the sheet, closed, has given its focus back (journal J94).
+ */
+export const REUSE_FOCUS_DELAY_MS = 0;

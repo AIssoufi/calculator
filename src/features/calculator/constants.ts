@@ -148,6 +148,9 @@ export const KEY_IDS = Object.freeze({
   clear: 'clear'
 });
 
+/** The key `=`, found by its identifier in the page. */
+export const EQUALS_KEY_SELECTOR = `[data-key-id="${KEY_IDS.equals}"]`;
+
 /** Class of the screen of the design system, where the effects of the screen start. */
 export const SCREEN_CLASS = 'e-screen';
 

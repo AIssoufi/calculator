@@ -122,7 +122,7 @@ describe('HistoryContent', () => {
     expect(search).toHaveValue('tva');
   });
 
-  it('closes the field of a note that a search typed afterwards hides, so it never takes the focus back', async () => {
+  it('closes a note field that a later search hides, so it never takes the focus', async () => {
     vi.useRealTimers();
     const tva = createTestEntry({ note: 'TVA facture Dupont' });
     const { store, user } = renderWithStore({

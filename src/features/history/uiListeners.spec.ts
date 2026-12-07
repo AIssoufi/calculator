@@ -9,7 +9,7 @@ import calculatorReducer, {
 import { EMPTY_EXPRESSION } from '../calculator/constants';
 import toastReducer from '../toast/toastSlice';
 import { copyHistoryResult, reuseHistoryEntry } from './actions';
-import { HISTORY_PANEL_STORAGE_KEY } from './constants';
+import { HISTORY_PANEL_STORAGE_KEY, REUSE_FOCUS_DELAY_MS } from './constants';
 import historyReducer, {
   addHistoryEntry,
   clearHistory,
@@ -189,6 +189,44 @@ describe('addHistoryUiListeners', () => {
 
     expect(store.getState().historyView.isSheetOpen).toBe(false);
     expect(store.getState().historyView.isPanelOpen).toBe(true);
+  });
+
+  it('gives the focus to = once the reused number shows, for Enter (J94)', async () => {
+    vi.useFakeTimers();
+    const { store, entries } = setup();
+    document.body.innerHTML = `
+      <button type="button" data-key-id="equals">=</button>
+      <button type="button" class="reuse">Réutiliser</button>
+    `;
+    const reuse = document.querySelector<HTMLElement>('.reuse');
+    reuse?.focus();
+
+    store.dispatch(reuseHistoryEntry({ id: entries[0].id, result: '150' }));
+    // The sheet that closes gives its focus back meanwhile.
+    reuse?.focus();
+
+    expect(reuse).toHaveFocus();
+
+    await vi.advanceTimersByTimeAsync(REUSE_FOCUS_DELAY_MS);
+
+    expect(document.querySelector('[data-key-id="equals"]')).toHaveFocus();
+    document.body.innerHTML = '';
+    vi.useRealTimers();
+  });
+
+  it('gives the focus to nothing when the page has no keys', async () => {
+    vi.useFakeTimers();
+    const { store, entries } = setup();
+    document.body.innerHTML = '<button type="button" class="reuse">Réutiliser</button>';
+    const reuse = document.querySelector<HTMLElement>('.reuse');
+    reuse?.focus();
+
+    store.dispatch(reuseHistoryEntry({ id: entries[0].id, result: '150' }));
+    await vi.advanceTimersByTimeAsync(REUSE_FOCUS_DELAY_MS);
+
+    expect(reuse).toHaveFocus();
+    document.body.innerHTML = '';
+    vi.useRealTimers();
   });
 
   it('leaves the screen as it is for a result that is not a number', () => {

@@ -367,8 +367,11 @@ test.describe('on a desktop', () => {
 
     await expect(result).toHaveText('15');
     await expect(expression).toHaveText('');
+    // `=` takes the focus, so that Enter computes rather than pressing « Réutiliser » again (J94).
+    await expect(page.getByRole('button', { name: 'Égal' })).toBeFocused();
 
-    await page.keyboard.type('*2=');
+    await page.keyboard.type('*2');
+    await page.keyboard.press('Enter');
 
     await expect(result).toHaveText('30');
   });
@@ -530,16 +533,25 @@ test.describe('on a phone', () => {
 
     await expect(sheet).toHaveCount(0);
     await expect(result).toHaveText('15');
-    await expect(historyButton).toBeFocused();
+    // `=` takes the focus, rather than « Historique », which Enter would open again (J94).
+    await expect(page.getByRole('button', { name: 'Égal' })).toBeFocused();
+
+    await page.keyboard.type('*2');
+    await page.keyboard.press('Enter');
+
+    await expect(sheet).toHaveCount(0);
+    await expect(result).toHaveText('30');
   });
 
   test('opens the sheet on the field of the note, which Escape closes alone', async ({ page }) => {
     await openCalculator(page);
     const sheet = page.getByRole('dialog', { name: 'Historique' });
     const field = sheet.getByRole('textbox', { name: 'Note du calcul' });
+    const chip = page.getByRole('button', { name: 'Ajouter une note' });
 
     await page.keyboard.type('12+3=');
-    await page.getByRole('button', { name: 'Ajouter une note' }).click();
+    await chip.focus();
+    await page.keyboard.press('Enter');
 
     await expect(field).toBeFocused();
 
@@ -548,6 +560,12 @@ test.describe('on a phone', () => {
     await expect(field).toHaveCount(0);
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Ajouter ou modifier la note' })).toBeFocused();
+
+    // The chip still shows, without a note: it takes the focus back.
+    await page.keyboard.press('Escape');
+
+    await expect(sheet).toHaveCount(0);
+    await expect(chip).toBeFocused();
   });
 
   test('closes the sheet with « Fermer » or a drag downwards', async ({ page }) => {

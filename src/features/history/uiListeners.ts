@@ -1,6 +1,7 @@
 import { isAnyOf, type TypedStartListening } from '@reduxjs/toolkit';
 
 import { reuseResult } from '../calculator/calculatorSlice';
+import { EQUALS_KEY_SELECTOR } from '../calculator/constants';
 import { hideToast, selectShownToast, showToast, type ToastSliceState } from '../toast/toastSlice';
 import { copyHistoryResult, reuseHistoryEntry } from './actions';
 import {
@@ -8,7 +9,8 @@ import {
   COPIED_TOAST,
   COPY_FAILED_TOAST,
   DELETED_TOAST,
-  NOTE_SAVED_TOAST
+  NOTE_SAVED_TOAST,
+  REUSE_FOCUS_DELAY_MS
 } from './constants';
 import {
   clearHistory,
@@ -109,13 +111,18 @@ export const addHistoryUiListeners = ({
   });
   const removeReuse = startListening({
     actionCreator: reuseHistoryEntry,
-    effect: (action, listenerApi) => {
+    effect: async (action, listenerApi) => {
       listenerApi.dispatch(reuseResult(action.payload.result));
 
       // On a phone, the sheet covers the screen that shows the reused number (journal J94).
       if (selectIsSheetOpen(listenerApi.getState())) {
         listenerApi.dispatch(closeHistorySheet());
       }
+
+      // `=` then takes the focus, so that Enter computes what follows the reused number rather than
+      // pressing « Réutiliser » again or opening the sheet (journal J94).
+      await listenerApi.delay(REUSE_FOCUS_DELAY_MS);
+      document.querySelector<HTMLElement>(EQUALS_KEY_SELECTOR)?.focus();
     }
   });
   const removeNoteToast = startListening({

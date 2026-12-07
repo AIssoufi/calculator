@@ -87,3 +87,9 @@ export const EQUALS_BURST_SPEED = 2;
 
 /** Times the screen shakes, left then right, on an error (design system README, « Éclats »). */
 export const SHAKE_CYCLES = 3;
+
+/**
+ * Wait before the Envol of « Réutiliser » measures the result: the next task, once React shows the
+ * reused number and takes away the chip « Ajouter une note », which lifted it (journal J89).
+ */
+export const REUSE_TRAIL_DELAY_MS = 0;

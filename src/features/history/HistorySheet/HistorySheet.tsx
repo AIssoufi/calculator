@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type SyntheticEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type MouseEvent, type SyntheticEvent } from 'react';
 
 import { useAppDispatch } from '../../../app/hooks';
 import { Toast } from '../../toast/Toast';
@@ -33,9 +33,14 @@ export function HistorySheet() {
 
   const startDrag = useSheetDrag({ sheetRef, onClose: close });
 
+  // Before any effect of the content: the field of a note, opened by the chip « Ajouter une note »,
+  // takes the focus in its own effect, which runs before the one below.
+  useLayoutEffect(() => {
+    openerRef.current ??= document.activeElement;
+  }, []);
+
   useEffect(() => {
     const sheet = sheetRef.current;
-    openerRef.current ??= document.activeElement;
 
     if (sheet && !sheet.open) {
       sheet.showModal();

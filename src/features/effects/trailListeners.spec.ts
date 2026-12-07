@@ -3,6 +3,7 @@ import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 import calculatorReducer from '../calculator/calculatorSlice';
 import { reuseHistoryEntry } from '../history/actions';
 import historyReducer, { addHistoryEntry } from '../history/historySlice';
+import { REUSE_TRAIL_DELAY_MS } from './constants';
 import type { EffectsListenerState } from './listeners';
 import { clearEffectsRuntime, setEffectsRuntime } from './runtime';
 import { createFakeRuntime } from './testUtils';
@@ -82,14 +83,29 @@ describe('addTrailListeners', () => {
     );
   });
 
-  it('flies at once from a reused row back to the result', () => {
+  it('flies from a reused row to the result where the screen then shows it (J89)', async () => {
+    vi.useFakeTimers();
     const { store, runtime } = start();
     showRow('reused');
+    const result = document.querySelector('.e-screen__result');
+    const box = vi.spyOn(result ?? document.body, 'getBoundingClientRect');
+    // The result under which the chip « Ajouter une note » showed, then lower once it is gone.
+    box.mockReturnValue(DOMRect.fromRect({ x: 100, y: 230, width: 400, height: 68 }));
 
     store.dispatch(reuseHistoryEntry({ id: 'reused', result: '15' }));
+    box.mockReturnValue(DOMRect.fromRect({ x: 100, y: 270, width: 400, height: 68 }));
 
+    expect(runtime?.fx.trail).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(REUSE_TRAIL_DELAY_MS);
+    const largeGap = runtime?.tokens.sizes.largeGap ?? 0;
+
+    expect(runtime?.fx.trail).toHaveBeenCalledOnce();
     expect(runtime?.fx.trail).toHaveBeenCalledWith(
-      expect.objectContaining({ color: runtime?.tokens.colors.cyan })
+      expect.objectContaining({
+        to: { x: 100 + 400 - largeGap, y: 270 + 68 / 2 },
+        color: runtime?.tokens.colors.cyan
+      })
     );
   });
 
