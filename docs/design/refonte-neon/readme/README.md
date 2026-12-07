@@ -185,6 +185,7 @@ pnpm build      # production build
 
 | Page | What it covers |
 | --- | --- |
+| [Features](docs/features.md) | How the particles, the history, the shared calculations and the settings work |
 | [How it computes](docs/engine.md) | The rules of the engine, the keyboard and the screen readers |
 | [Development](docs/development.md) | Tests, linting, formatting, commit messages, dependency updates |
 | [Deployment](docs/deployment.md) | The Worker, its previews, the security headers and the live check |

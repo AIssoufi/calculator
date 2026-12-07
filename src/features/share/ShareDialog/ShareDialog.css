@@ -172,10 +172,11 @@ body:has(.e-share[open]) dialog:not(.e-share) .toast-region {
   }
 }
 
-/* Forced colors drop the shadows: an outline draws the switch, and Highlight shows its state. */
+/* Forced colors drop the shadows: an outline in CanvasText draws the track, as the Switch guideline
+   and components.css write it (journal J136), and Highlight shows its state. */
 @media (forced-colors: active) {
   .e-switch {
-    outline: 1px solid ButtonText;
+    outline: 1px solid CanvasText;
   }
 
   /* The thumb of a switch off keeps its place in CanvasText, rather than the Canvas that forced

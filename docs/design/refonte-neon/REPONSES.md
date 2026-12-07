@@ -250,3 +250,23 @@ Réponses du designer, le 2026-12-07, aux questions Q55 à Q66 (journal J101 à 
 Le README du design system a une nouvelle section, « Partager un calcul », qui décrit la fenêtre : largeur, carte, image, place du lien, toasts et phrase du bas.
 
 Fichiers modifiés dans la copie de travail de `master`, sans commit : `REPONSES.md` ; dans le design system, le README, `tokens.json`, `tokens.css`, `components.css`, les fiches Toast, SharedCard et HistoryItem ; les maquettes de `maquettes-source/` ; les captures `ecrans/Share.png`, `ecrans/HistRow.png` et `ecrans/MobileHistory.png`.
+
+## Réponses aux questions de #118 et #112
+
+Réponses du designer, le 2026-12-07, aux questions Q67 à Q69 (journal J123 à J134). Les trois recommandations sont acceptées, et les décisions prises sans question sont confirmées.
+
+| Question | Réponse |
+| --- | --- |
+| Q67 | Accepté : `docs/features.md`, en tête du tableau « Documentation ». Reporté dans `readme/README.md`, avec la même ligne que le README racine. |
+| Q68 | Accepté : le panneau Réglages fait 432px, `modal-width` moins deux `space-6`, comme la capture. Pas de jeton à part ; l'usage de `modal-width` dans `tokens.json` le dit. |
+| Q69 | Accepté : le panneau se ferme et le toast « Réglages indisponibles · Recharger » s'affiche (`e-toast--error` avec action). Ajouté au tableau des états du README et à la fiche Toast. |
+
+Reportés dans le design system, comme le journal le demandait :
+
+1. J122 et J130 : dans `components.css` et les fiches Switch et SegmentedControl, l'anneau `neon-cyan` au focus du clavier d'un switch allumé et d'un segment pressé, la lueur au focus d'un segment, et le contraste forcé (pastille `CanvasText` ou `Highlight`, pilule en `CanvasText`, segment pressé en `SelectedItem` et `SelectedItemText`). La fiche SegmentedControl décrit aussi la gerbe d'aperçu de J129.
+2. J131 : la fiche Kbd ne met plus d'`aria-label` sur la `kbd` ; le nom de la touche est un texte caché à l'écran.
+3. J124 : la fiche Display décrit le bouton « Copier le résultat ».
+
+Les captures ne changent pas.
+
+Fichiers modifiés dans la copie de travail de `master`, sans commit : `REPONSES.md`, `readme/README.md` ; dans le design system, le README, `tokens.json`, `components.css`, les fiches Switch, SegmentedControl, Kbd, Display et Toast ; la maquette Settings (`maquettes-source/Settings.dc.html`), dont la touche Retour arrière suit la nouvelle fiche Kbd.

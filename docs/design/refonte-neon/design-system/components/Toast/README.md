@@ -2,7 +2,7 @@
 
 Confirmation brève, affichée `dur-toast`, placée là où elle ne couvre jamais une touche.
 
-Icône `check` en `neon-lime` pour une réussite, `circle-alert` en `neon-red` pour un échec. Texte court qui tient sur une ligne, sans point final (« Copié », « Lien copié », « Copie impossible », « Calcul supprimé · Annuler », « Historique indisponible · Recharger », « Partage indisponible · Recharger », « Image impossible à enregistrer », « Partage impossible »). Un toast avec une action reste `dur-undo`. Un seul toast à la fois : le nouveau remplace l'ancien. Région `aria-live="polite"`.
+Icône `check` en `neon-lime` pour une réussite, `circle-alert` en `neon-red` pour un échec. Texte court qui tient sur une ligne, sans point final (« Copié », « Lien copié », « Copie impossible », « Calcul supprimé · Annuler », « Historique indisponible · Recharger », « Partage indisponible · Recharger », « Réglages indisponibles · Recharger », « Image impossible à enregistrer », « Partage impossible »). Un toast avec une action reste `dur-undo`. Un seul toast à la fois : le nouveau remplace l'ancien. Région `aria-live="polite"`.
 
 Place du toast de la page :
 
@@ -17,4 +17,4 @@ Le toast ne dépasse jamais la fenêtre : au plus sa largeur moins deux `space-4
 
 Pendant qu'une feuille est ouverte, le toast s'affiche dans la feuille, au-dessus de son contenu, et il se ferme avec elle : l'action faite reste faite.
 
-« Historique indisponible · Recharger » et « Partage indisponible · Recharger » s'affichent quand l'historique ou la fenêtre Partager ne se chargent pas (hors ligne, ou après une mise en ligne) ; « Recharger » recharge la page. Aucun toast quand la personne ferme le menu de partage du système sans partager, ni quand ce menu s'ouvre : le menu est lui-même la réponse.
+« Historique indisponible · Recharger », « Partage indisponible · Recharger » et « Réglages indisponibles · Recharger » s'affichent quand l'historique, la fenêtre Partager ou le panneau Réglages ne se chargent pas (le panneau se ferme alors) (hors ligne, ou après une mise en ligne) ; « Recharger » recharge la page. Aucun toast quand la personne ferme le menu de partage du système sans partager, ni quand ce menu s'ouvre : le menu est lui-même la réponse.
