@@ -55,20 +55,25 @@ body:has(dialog[open]) .toast-region--page {
 }
 
 /* On a phone in landscape, lower than bp-short, it would cover « 0 »: the toast of the page shows
-   at the bottom of the column of the screen, left of the keys, over the link « Code source sur
-   GitHub » (answer to Q53). The region spans that column, from the padding of the page to the gap
-   before the keys, the keys being as wide as those of the body, or half the content box of the
-   page (App.css), and the toast never goes past it. It starts where the link starts, at the left
-   of the column, so that it covers the link rather than leaving its start out. */
+   at the top of the column of the screen, in the middle of the header, as on a phone in portrait
+   (answer to Q55). The region spans that column, from the padding of the page to the gap before
+   the keys, the keys being as wide as those of the body, or half the content box of the page
+   (App.css), and the toast never goes past it. It runs from the top of the window to the bottom of
+   the header, as on the tightened desktop: a toast on two lines, in a narrow column, starts at the
+   top of the window and covers the top of the screen, which shows its calculation at its bottom. */
 @media (height <= 500px) {
   .toast-region--page {
+    top: 0;
+    bottom: auto;
     left: var(--space-6);
     right: calc(
       2 * var(--space-6) +
         min(var(--calc-width) - 2 * var(--space-6), (100vw - 2 * var(--space-6)) / 2)
     );
-    bottom: var(--space-2);
-    justify-content: flex-start;
+    height: calc(var(--space-2) + var(--hit-min));
+    /* The fallback of browsers without `safe`. */
+    align-items: center;
+    align-items: safe center;
   }
 
   .toast-region--page > .e-toast {
