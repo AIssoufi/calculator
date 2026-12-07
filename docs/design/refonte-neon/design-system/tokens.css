@@ -85,6 +85,7 @@
   --bp-wide: 960px;
   --bp-short: 500px;
   --bp-tall: 836px;
+  --bp-tall-phone: 650px;
   --opacity-disabled: 0.45;
   --opacity-pending: 0.6;
   --z-ambient: 0;

@@ -62,6 +62,8 @@ L'échelle d'espacement tient en neuf pas, de `space-1` à `space-16` ; une vale
 | Au-delà de `bp-compact`, hauteur entre `bp-short` et `bp-tall` (836px) | Desktop resserré, pour une fenêtre de portable : `space-2` en haut et en bas de la page (les marges de côté restent celles du desktop et de la tablette), `main` sans marge, corps en `space-4`, touches à `key-size-mobile`. L'écran garde la hauteur de son plus grand contenu, une expression au-dessus d'un résultat en `result-xl` (122px), pour que les touches ne bougent pas au premier opérateur. La page demande 642px. |
 | Hauteur sous `bp-short` (500px) | Téléphone en paysage : écran à gauche, clavier à droite, sans corps. |
 
+La puce « Ajouter une note » et la note sous le résultat ne s'affichent que là où l'écran les tient sans pousser les touches : téléphone en portrait d'au moins `bp-tall-phone` (650px) de haut, fenêtre plus large d'au moins `bp-tall` de haut. Ailleurs, « Note » dans la ligne de l'historique reste le chemin (fiche Display).
+
 Quand la hauteur manque (téléphone court en portrait, sous environ 610px, ou paysage sous 384px), la page défile : rien n'est coupé ni caché, les touches gardent `key-size-mobile`. En paysage, le clavier a la largeur de celui du corps (`calc-width` moins deux `space-6`, 376px), ou la moitié de la page si elle est plus étroite. L'écran a `display-min` de hauteur sur desktop et tablette, en `border-box` ; sur mobile et en paysage, il garde la hauteur de son plus grand contenu (une expression au-dessus d'un résultat en `result-xl`), pour que le clavier ne bouge jamais sous le doigt.
 
 Le logo « Calculatrice » est le titre `h1` de la page, au style `logo` (Chakra Petch 600, 20px, espacé de `ls-logo`), 18px sous `bp-compact` et en paysage, précédé d'un point cyan de `space-2` avec `glow-cyan`.
@@ -142,6 +144,7 @@ Le compte est facultatif : sans compte, l'historique reste sur l'appareil. La co
 | Retiré par l'hôte | page ErrorSession | Adam vous a retiré de la session. |
 | Recherche sans résultat | texte dans la liste | Aucun calcul ne correspond à « 1250 » |
 | Historique du compte illisible | `e-banner--lost` dans le panneau | Impossible de charger l'historique. Réessayer |
+| Historique qui ne se charge pas (hors ligne, ou après une mise en ligne) | `e-toast--error` avec action | Historique indisponible · Recharger |
 | Connexion refusée ou annulée chez Google, Facebook ou GitHub | `e-banner--lost` dans Se connecter | La connexion avec GitHub n'a pas abouti. Réessayez ou choisissez un autre compte. |
 | Lien de calcul partagé illisible | toast d'erreur, calculatrice vide | Ce lien de calcul est incomplet |
 | Partage système absent | bouton masqué | aucun |
@@ -165,7 +168,7 @@ Une page d'erreur garde la calculatrice dans le décor, garde le ton calme et do
 
 ## Iconographie
 
-Icônes Lucide, contour `icon-stroke`, 20px dans un bouton de 44px, couleur `ink-muted` au repos et `ink` au survol. Jeu utilisé : `history` (historique), `share-2` (partager), `copy` (copier), `sticky-note` (note), `pin` (épingler), `corner-down-left` (réutiliser), `trash-2` (supprimer), `settings-2` (réglages), `user-plus` (inviter), `users` (participants), `log-in` (connexion), `mail` (lien par e-mail), `wifi-off` (connexion perdue), `signal-low` (connexion lente), `refresh-cw` (réessayer), `keyboard` (raccourcis), `x` (fermer), `search` (rechercher), et les logos officiels de GitHub, Google et Facebook, dans leurs couleurs d'origine, jamais redessinés ni recolorés en néon. Pas d'émoji dans l'interface.
+Icônes Lucide, contour `icon-stroke`, 20px dans un bouton de 44px, couleur `ink-muted` au repos et `ink` au survol. Jeu utilisé : `history` (historique), `share-2` (partager), `copy` (copier), `sticky-note` (note), `pin` (épingler), `corner-down-left` (réutiliser), `trash-2` (supprimer), `settings-2` (réglages), `user-plus` (inviter), `users` (participants), `log-in` (connexion), `mail` (lien par e-mail), `wifi-off` (connexion perdue), `signal-low` (connexion lente), `refresh-cw` (réessayer), `circle-alert` (échec dans un toast), `keyboard` (raccourcis), `x` (fermer), `search` (rechercher), et les logos officiels de GitHub, Google et Facebook, dans leurs couleurs d'origine, jamais redessinés ni recolorés en néon. Pas d'émoji dans l'interface.
 
 ## Accessibilité
 

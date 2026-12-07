@@ -53,6 +53,9 @@
 .e-screen__expr .op { color: var(--neon-magenta); text-shadow: 0 0 var(--space-3) var(--magenta-glow); }
 .e-screen__result { font-family: var(--font-display); font-size: var(--fs-result-xl); line-height: var(--lh-result-xl); font-weight: var(--fw-result-xl); font-variant-numeric: tabular-nums; color: var(--ink); text-shadow: 0 0 var(--space-6) var(--ink-glow); white-space: nowrap; }
 .e-screen__result--md { font-size: var(--fs-result-md); line-height: var(--lh-result-md); }
+/* Sous le résultat, juste après un calcul : la puce « Ajouter une note », puis la note qui la remplace, à la même hauteur pour que rien ne bouge. */
+.e-screen .e-chip { margin-top: var(--space-1); }
+.e-screen__note { display: block; margin-top: var(--space-1); line-height: var(--control-sm); font-family: var(--font-sans); font-size: var(--fs-label); font-weight: var(--fw-label); color: var(--neon-amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .e-screen.is-error { box-shadow: var(--glow-red); background: var(--red-soft); }
 .e-screen.is-error .e-screen__result { color: var(--neon-red); text-shadow: 0 0 var(--space-4) var(--red-glow); }
 
@@ -75,6 +78,8 @@
 @media (max-width: 600px), (max-height: 500px) { .e-screen { min-height: calc(var(--lh-expr) + var(--space-1) + var(--lh-result-xl) + var(--space-2)); } }
 /* Desktop resserré : fenêtre de portable peu haute (entre bp-short et bp-tall). */
 @media (width > 600px) and (height > 500px) and (height < 836px) { .e-calc { padding: var(--space-4); } .e-screen { min-height: calc(var(--space-4) + var(--lh-expr) + var(--space-1) + var(--lh-result-xl) + var(--space-3)); } .e-key { height: var(--key-size-mobile); } }
+/* Puce « Ajouter une note » et note sous le résultat : cachées là où l'écran ne peut pas les tenir sans pousser les touches (téléphone de moins de 650px de haut, paysage, desktop resserré). */
+@media (height < 650px), (width > 600px) and (height < 836px) { .e-screen .e-chip, .e-screen__note { display: none; } }
 @media (max-width: 600px) { .e-key { height: var(--key-size-mobile); } }
 .e-logo { margin: 0; font-family: var(--font-display); font-size: var(--fs-logo); line-height: var(--lh-logo); font-weight: var(--fw-logo); letter-spacing: var(--ls-logo); color: var(--ink); }
 @media (max-width: 600px), (max-height: 500px) { .e-logo { font-size: var(--fs-title); } }
@@ -106,6 +111,8 @@
 .e-iconbtn:hover { color: var(--ink); background: var(--bg-300); }
 .e-iconbtn:focus-visible { box-shadow: var(--glow-cyan); }
 .e-iconbtn.is-active { color: var(--neon-cyan); box-shadow: var(--glow-cyan); }
+/* Bouton allumé qui a le focus du clavier : la lueur ne change pas, l'anneau le montre. */
+.e-iconbtn.is-active:focus-visible { outline-color: var(--neon-cyan); }
 .e-iconbtn--ghost { box-shadow: none; }
 .e-iconbtn svg { width: var(--icon-md); height: var(--icon-md); stroke-width: var(--icon-stroke); }
 
@@ -150,7 +157,10 @@
   background: var(--bg-200);
   box-shadow: inset 0 0 0 1px var(--line);
 }
+/* Le survol éclaire la ligne sans ouvrir ses actions : elles s'ouvrent à l'appui, qui sélectionne la ligne, et au focus du clavier. */
+.e-hist-item:hover:not(.is-selected) { background: var(--bg-300); }
 .e-hist-item.is-selected { background: var(--cyan-soft); box-shadow: inset 0 0 0 1px var(--cyan-line); }
+.e-hist-item.is-selected .e-hist-item__time { color: var(--ink-muted); }
 .e-hist-item.is-pending { opacity: var(--opacity-pending); }
 .e-hist-item__expr { font-family: var(--font-mono); font-size: var(--fs-expr); line-height: var(--lh-expr); color: var(--ink-muted); }
 .e-hist-item__time { font-family: var(--font-mono); font-size: var(--fs-mono-sm); line-height: var(--lh-mono-sm); color: var(--ink-faint); text-align: right; }

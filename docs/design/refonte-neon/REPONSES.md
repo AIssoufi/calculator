@@ -187,3 +187,29 @@ Réponses du designer, le 2026-12-07, aux questions Q42 et Q43 (journal J60 à J
 | J62 | Reporté dans `components.css` : la requête du desktop resserré est en syntaxe d'intervalle, `(width > 600px) and (height > 500px) and (height < 836px)`. |
 
 Fichiers modifiés dans la copie de travail de `master`, sans commit : `REPONSES.md`, le README, `tokens.json` et `components.css` du design system.
+
+## Réponses aux questions de T4
+
+Réponses du designer, le 2026-12-07, aux questions Q44 à Q51 (journal J64 à J95). Les décisions prises par T4 sans question, de J64 à J95, sont confirmées.
+
+| Question | Réponse |
+| --- | --- |
+| Q44 | Accepté : « 30 déc. 2025 » pour un jour d'une autre année, « 3 déc. » pour l'année en cours, avec les abréviations usuelles des mois. Écrit dans la fiche HistoryItem. |
+| Q45 | Autre choix que la recommandation : Copier met le nombre sous la forme qu'un tableur ou une autre calculatrice relit, sans espace des milliers, avec la virgule décimale et le signe moins ordinaire : `1250,75`, `-7,25`, `1,23456789013e+11`. Avec l'espace fine et le moins U+2212, un tableur français colle du texte, pas un nombre, et on copie un résultat surtout pour s'en resservir. La ligne reste lisible telle qu'elle s'affiche. Le clic sur le résultat de l'écran et Ctrl C de T6 copient le même texte. Écrit dans les fiches HistoryItem et Display ; la maquette Main le fait. |
+| Q46 | Accepté : `.e-iconbtn.is-active:focus-visible { outline-color: var(--neon-cyan); }` est dans `components.css`, et la fiche IconButton le dit. |
+| Q47 | Accepté : le toast se ferme avec la feuille, la suppression reste faite. Écrit dans les fiches Toast et Sheet. |
+| Q48 | Accepté avec un autre texte, pour suivre la fiche Toast (une ligne, sans point final, une action) : « Historique indisponible · Recharger », icône `circle-alert` en `neon-red`, et « Recharger » recharge la page. Le toast reste `dur-undo`, comme tout toast avec une action. Ajouté au tableau « États de chargement et de connexion » du README et à la fiche Toast ; `circle-alert` rejoint la liste des icônes, et « Copie impossible » (J77) la liste des textes. |
+| Q49 | Accepté : le survol n'ouvre plus les actions, il éclaire seulement la ligne (`bg-300`). Les actions s'ouvrent quand la ligne est sélectionnée, par un appui à la souris ou au doigt, et au focus du clavier. Les règles de J82 sur le focus donné par un appui peuvent se simplifier d'autant. Écrit dans la fiche HistoryItem et dans `components.css` (`.e-hist-item:hover`). |
+| Q50 | Accepté : la puce s'appelle comme elle s'écrit, « Ajouter une note » ; le bouton « Note » d'une ligne garde « Ajouter ou modifier la note ». Écrit dans les fiches Display et HistoryItem. |
+| Q51 | Accepté : nouveau jeton `bp-tall-phone` (650px). La puce et la note s'affichent sur un téléphone en portrait d'au moins 650px de haut et dans toute fenêtre plus large d'au moins `bp-tall` ; elles sont cachées en paysage, sur un téléphone plus bas et dans le desktop resserré. `components.css` le fait avec `@media (height < 650px), (width > 600px) and (height < 836px)` sur `.e-screen .e-chip` et `.e-screen__note`. |
+
+Ce qui change aussi dans le design system, pour suivre ces réponses et le journal de T4 :
+
+1. `components.css` décrit la note sous le résultat, `e-screen__note` : `neon-amber`, une ligne coupée par « … », à la hauteur de la puce (`control-sm`) et à `space-1` sous le résultat, pour que rien ne bouge quand la note remplace la puce (J92). La marge de la puce passe dans `components.css` (`.e-screen .e-chip`) : la maquette Mobile la mettait à 8px, les autres à 4px ; c'est `space-1` partout.
+2. `components.css` met l'heure d'une ligne sélectionnée en `ink-muted` (J75).
+3. Les fiches Toast et Sheet disent ce que T4 a décidé : focus à « Fermer » à l'ouverture de la feuille (J86), toast de la page en haut dans les fenêtres plus basses que `bp-tall` (J84).
+4. `tokens.json` et `tokens.css` ont `bp-tall-phone`.
+
+Maquettes : la puce quitte la maquette Landscape, et les maquettes Main, MainSignedIn, Mobile et Tablet utilisent les classes au lieu de styles écrits à la main. Les captures Mobile (la puce remonte de 4px) et Landscape (sans la puce) sont refaites ; les autres ne changent pas.
+
+Fichiers modifiés dans la copie de travail de `master`, sans commit : `REPONSES.md` ; dans le design system, le README, `tokens.json`, `tokens.css`, `components.css`, les fiches HistoryItem, Display, Toast, Sheet et IconButton, et l'aperçu Display ; les maquettes de `maquettes-source/` ; les captures `ecrans/Mobile.png` et `ecrans/Landscape.png`.

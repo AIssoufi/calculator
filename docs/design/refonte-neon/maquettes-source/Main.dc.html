@@ -5,7 +5,7 @@
 <title>Calculatrice néon, desktop</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="/_blob/e1e7e90ba44ed60c81a2dbb31a532af8">
-<link rel="stylesheet" href="/_blob/46e40dc211a9647c4c38d724f630e3c5">
+<link rel="stylesheet" href="/_blob/7d27ce7a604f1198374565fd1f6f0313">
 <script src="/_blob/b684ccc33bb9f4276e9c35b4f91119d7"></script>
 </head>
 <body>
@@ -42,10 +42,10 @@ a{color:#9aa0c3}a:hover{color:#eef1ff}
         <div class="e-screen__expr"><bdi>{{ exprMain }} <span class="op">{{ exprOp }}</span></bdi></div>
         <div id="res" class="{{ resCls }}" role="status" aria-live="polite">{{ display }}</div>
         <sc-if value="{{ showNoteChip }}" hint-placeholder-val="{{ false }}">
-          <button class="e-chip e-chip--amber" onClick="{{ addNoteLast }}" style="margin-top: 4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg>Ajouter une note</button>
+          <button class="e-chip e-chip--amber" onClick="{{ addNoteLast }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg>Ajouter une note</button>
         </sc-if>
         <sc-if value="{{ showLastNote }}" hint-placeholder-val="{{ false }}">
-          <div style="font-size: 13px; font-weight: 500; color: #ffc83d; margin-top: 4px">{{ lastNote }}</div>
+          <div class="e-screen__note">{{ lastNote }}</div>
         </sc-if>
       </div>
       <div class="e-keys">
@@ -189,7 +189,7 @@ class Component extends DCLogic {
       cls: 'e-hist-item' + (sel ? ' is-selected' : ''), pinLabel: h.pinned ? 'Désépingler' : 'Épingler', pinColor: h.pinned ? '#2ef2ff' : '#9aa0c3',
       select: () => this.setState({ sel: sel ? null : h.id }),
       reuse: () => { this.setState(Object.assign(this.reset(), { entry: String(h.result), just: false, pct: true })); if (this.fx) { var r = this.rel(document.getElementById('row-' + h.id)), d = this.rel(document.getElementById('res')); this.fx.trail(r.x + 30, r.y + 30, d.x + d.w - 30, d.y + d.h / 2, this.fx.colors.cyan); } },
-      copy: () => this.copy(fmtN(h.result)),
+      copy: () => this.copy(fmtN(h.result).replace(/[\u202f\u00a0 ]/g, '').replace(/\u2212/g, '-')),
       edit: () => this.setState({ editing: h.id, draft: h.note }),
       onDraft: (e) => this.setState({ draft: e.target.value }),
       onKey: (e) => { if (e.key === 'Enter') this.saveNote(); if (e.key === 'Escape') this.setState({ editing: null }); },
