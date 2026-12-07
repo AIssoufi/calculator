@@ -1,11 +1,10 @@
 /* The Share dialog, as the Share mockup draws it, on the modal of src/styles/dialogs.css, and the
    switch and the primary chip of docs/design/refonte-neon/design-system/components.css, copied
-   with their names and values (journal J3) until another screen uses them. The modal is 560px
-   wide, the width that tokens.json gives a modal with the image card but no token holds (written
-   from modal-width until the designer answers, journal J112), on a native dialog whose look of the
-   browser it drops. */
+   with their names and values (journal J3) until another screen uses them. The modal is
+   modal-width-wide, the width of a modal that holds an image (answer to Q61), on a native dialog
+   whose look of the browser it drops. */
 .e-share {
-  width: min(100%, calc(var(--modal-width) * 7 / 6));
+  width: min(100%, var(--modal-width-wide));
   z-index: var(--z-modal);
   max-width: calc(100% - 2 * var(--space-4));
   max-height: calc(100% - 2 * var(--space-4));
@@ -50,9 +49,9 @@ body:has(.e-share[open]) dialog:not(.e-share) .toast-region {
   cursor: pointer;
 }
 
-/* The field and « Copier le lien » on one line, as in the Share mockup. On a phone narrower than
-   the field of 160px and the chip, the chip goes under the field, which takes the whole line
-   rather than showing its first characters alone (journal J112). */
+/* The field and « Copier le lien » on one line, as in the Share mockup, while the field keeps
+   share-link-min; narrower, the chip goes under the field, which takes the whole line rather than
+   showing its first characters alone (answer to Q61). */
 .e-share__link {
   display: flex;
   flex-wrap: wrap;
@@ -60,7 +59,7 @@ body:has(.e-share[open]) dialog:not(.e-share) .toast-region {
 }
 
 .e-share__link-field {
-  flex: 1 1 calc(var(--space-5) * 8);
+  flex: 1 1 var(--share-link-min);
   min-width: 0;
 }
 

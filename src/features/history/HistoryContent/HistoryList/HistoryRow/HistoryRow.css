@@ -67,16 +67,20 @@
   color: var(--neon-amber);
 }
 
-/* The actions of the row. The MobileHistory mockup, the only one with « Partager », spaces its six
-   buttons by 2px, read space-1 (journal J24, J119): they fit in the panel of a desktop, and on a
-   phone from 352px wide. On a narrower one, « Supprimer » goes to the next line, on the right,
-   rather than a button shrinking under hit-min (Q64). */
+/* The actions of the row, as components.css writes them (answer to Q64): space-1 apart, so that
+   the six fit in the panel of a desktop and on a phone from 352px wide. The last one,
+   « Supprimer », stays apart on the right, and goes to the next line on a narrower phone rather
+   than a button shrinking under hit-min. */
 .e-hist-item__actions {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: var(--space-2);
+}
+
+.e-hist-item__actions > :last-child {
+  margin-left: auto;
 }
 
 /* The row of the HistRow mockup: a block, whose button lays out the expression, the time and the
@@ -142,9 +146,8 @@
   color: var(--neon-cyan);
 }
 
-/* « Supprimer », apart on the right, in neon-red. */
+/* « Supprimer », in neon-red. */
 .history-row__delete {
-  margin-left: auto;
   color: var(--neon-red);
 }
 
