@@ -52,6 +52,8 @@ export interface Wave extends Point {
 export interface Sweep {
   /** Box of the line. */
   rect: Rect;
+  /** Whether the line is vertical, swept from the top, rather than horizontal, from the left. */
+  isVertical: boolean;
   /** Time lived, in milliseconds. */
   age: number;
   /** Whether it released its particles. */
@@ -114,6 +116,12 @@ export interface RingParams extends Point {
 export interface LineClearParams {
   /** Box of the line, whose middle the sweep follows. */
   rect: Rect;
+  /**
+   * Whether the line is vertical, as the joint between the screen and the keys in landscape: the
+   * sweep runs down its middle from the top, and its particles all leave to the right, toward the
+   * keys (`vertical` of `sparks.js`). @default false, a horizontal line swept from the left
+   */
+  isVertical?: boolean;
   /** Number of particles at full intensity. @default the `particle-equals` token */
   count?: number;
   /** Colors. @default amber, cyan, magenta and ink */

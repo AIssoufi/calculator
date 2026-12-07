@@ -85,13 +85,21 @@ describe('createRecipes', () => {
     recipes.lineClear({ rect, protectedRect });
 
     expect(state.sweeps).toEqual([
-      expect.objectContaining({ rect, count: counts.equals, hasReleased: false })
+      expect.objectContaining({ rect, count: counts.equals, hasReleased: false, isVertical: false })
     ]);
     expect(state.protection).toEqual({
       rect: protectedRect,
       until: 1000 + durations.sweep + lives.equals * (SWEEP.lifeMinShare + SWEEP.lifeRandomShare)
     });
     expect(kick).toHaveBeenCalledOnce();
+  });
+
+  it('starts a vertical sweep when asked, as along the joint of a landscape layout', () => {
+    const { state, recipes } = setup();
+
+    recipes.lineClear({ rect: { x: 400, y: 0, width: 0, height: 390 }, isVertical: true });
+
+    expect(state.sweeps).toEqual([expect.objectContaining({ isVertical: true })]);
   });
 
   it('starts a sweep without protecting anything when no box is asked', () => {
@@ -154,6 +162,7 @@ describe('createRecipes', () => {
     recipes.wave(point);
     recipes.trail({ from: point, to: point });
     recipes.lineClear({ rect });
+    recipes.lineClear({ rect, isVertical: true });
     recipes.dissolve({ rect, text: '0', font: '64px serif' });
 
     expect(state).toEqual({ particles: [], dust: [], waves: [], sweeps: [], protection: null });

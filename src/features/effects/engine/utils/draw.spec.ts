@@ -93,6 +93,7 @@ describe('drawWave', () => {
 describe('drawSweep', () => {
   const sweep = {
     rect: { x: 20, y: 100, width: 300, height: 10 },
+    isVertical: false,
     age: 0,
     hasReleased: false,
     count: 120,
@@ -107,8 +108,8 @@ describe('drawSweep', () => {
     const [line, glow] = context.callsOf('fillRect');
     const length = 300 * 0.25 * SWEEP.crossingSpeed;
 
-    expect(line.args).toEqual([20, 105 - SWEEP.lineHeight / 2, length, SWEEP.lineHeight]);
-    expect(glow.args).toEqual([20, 105 - SWEEP.glowHeight / 2, length, SWEEP.glowHeight]);
+    expect(line.args).toEqual([20, 105 - SWEEP.lineThickness / 2, length, SWEEP.lineThickness]);
+    expect(glow.args).toEqual([20, 105 - SWEEP.glowThickness / 2, length, SWEEP.glowThickness]);
     expect(line.state.fillStyle).toBe('#ffc83d');
   });
 
@@ -118,6 +119,42 @@ describe('drawSweep', () => {
     drawSweep({ context, sweep, progress: 0.9, color: '#ffc83d' });
 
     expect(context.callsOf('fillRect')[0].args[2]).toBe(300);
+  });
+
+  describe('along a vertical line', () => {
+    const verticalSweep = {
+      ...sweep,
+      rect: { x: 400, y: 10, width: 0, height: 370 },
+      isVertical: true
+    };
+
+    it('draws the line and its glow from the top edge, centered on the box', () => {
+      const context = createFakeContext();
+
+      drawSweep({ context, sweep: verticalSweep, progress: 0.25, color: '#ffc83d' });
+
+      const [line, glow] = context.callsOf('fillRect');
+      const length = 370 * 0.25 * SWEEP.crossingSpeed;
+
+      expect(line.args).toEqual([400 - SWEEP.lineThickness / 2, 10, SWEEP.lineThickness, length]);
+      expect(glow.args).toEqual([400 - SWEEP.glowThickness / 2, 10, SWEEP.glowThickness, length]);
+    });
+
+    it('crosses the whole height before its end, and no further', () => {
+      const context = createFakeContext();
+
+      drawSweep({ context, sweep: verticalSweep, progress: 0.9, color: '#ffc83d' });
+
+      expect(context.callsOf('fillRect')[0].args[3]).toBe(370);
+    });
+
+    it('draws nothing at its start', () => {
+      const context = createFakeContext();
+
+      drawSweep({ context, sweep: verticalSweep, progress: 0, color: '#ffc83d' });
+
+      expect(context.callsOf('fillRect').map(({ args }) => args[3])).toEqual([0, 0]);
+    });
   });
 });
 
