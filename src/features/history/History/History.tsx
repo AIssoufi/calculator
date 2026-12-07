@@ -1,6 +1,7 @@
-import { Suspense, useEffect } from 'react';
+import { useEffect } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import { LazyChunk } from '../../../components/LazyChunk';
 import { PANEL_LAYOUT_QUERY } from '../constants';
 import { HistoryPanel } from '../HistoryPanel';
 import { LazyHistorySheet } from '../HistorySheet';
@@ -11,7 +12,8 @@ import { closeHistorySheet, selectIsPanelOpen, selectIsSheetOpen } from '../view
  * Renders the history where the layout of the page puts it (design system README, « Largeurs
  * d'écran »): the panel beside the body while it is open, wider than `bp-wide` and higher than
  * `bp-short`; elsewhere the sheet, while it is open. A sheet left open when the window grows to
- * the panel closes. Must be rendered inside a react-redux `<Provider>`, in the grid of the page.
+ * the panel closes, and so does a sheet that fails to load, so that the next press loads it again
+ * (journal J83). Must be rendered inside a react-redux `<Provider>`, in the grid of the page.
  */
 export function History() {
   const showsPanel = useMediaQuery(PANEL_LAYOUT_QUERY);
@@ -34,9 +36,5 @@ export function History() {
     return null;
   }
 
-  return (
-    <Suspense fallback={null}>
-      <LazyHistorySheet />
-    </Suspense>
-  );
+  return <LazyChunk chunk={LazyHistorySheet} onError={() => dispatch(closeHistorySheet())} />;
 }
