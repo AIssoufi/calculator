@@ -1,7 +1,7 @@
 # 0019. Organize the app by feature, drive side effects from Redux, self-host the fonts
 
 - Date: 2026-12-06
-- Status: Accepted; the folders and the fonts are implemented by the pull request of #107, the particles by the pull request of #109, the saving of the history by the pull requests of #110
+- Status: Accepted; the folders and the fonts are implemented by the pull request of #107, the particles by the pull request of #109, the saving of the history by the pull requests of #110, the engine of the particles on demand by a pull request of #112
 
 ## Context
 
@@ -30,6 +30,11 @@ The pull request of #109 (T3) runs the particles:
 - A listener of the listener middleware plans the effects of each key press from the states before and after it, then plays them from the key, which carries a `data-key-id`. A key typed on the keyboard therefore plays from its button, and a key pressed by another participant will play the same way.
 - The `effects` slice holds the setting of the effects, which T6 lets the user choose. Without one, the engines follow `prefers-reduced-motion`, live.
 - No runtime dependency is added: the main script grows by 8,521 bytes gzipped.
+
+A pull request of #112 (T6) loads the particle engine on demand, to keep the main script within the budget of the redesign (96,391 bytes gzipped) as the next tickets add to it:
+
+- `useEffectsRuntime` loads `createEffectsRuntime` with `import()` once the canvases are mounted, then creates the engines and applies the intensity chosen meanwhile. The registry stays empty until then, and the listeners play no effect, as they already did without a canvas. A chunk that does not load, offline after a deployment, leaves the page without effects.
+- The main script shrinks from 96,105 to 92,383 bytes gzipped; the engine forms a chunk of 4,403 bytes. The reading of the tokens stays in the main script, which the toast also uses.
 
 ## Consequences
 

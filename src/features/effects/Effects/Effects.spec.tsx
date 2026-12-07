@@ -11,6 +11,7 @@ import {
   stubAnimationFrames,
   stubMatchMedia,
   stubTokenStyles,
+  waitForEffectsRuntime,
   type FrameQueue,
   type FakeMediaQueryList
 } from '../testUtils';
@@ -58,10 +59,12 @@ describe('Effects', () => {
     }
   });
 
-  it('starts the dust, and makes its engines known to the listeners while mounted', () => {
+  it('starts the dust once its engine loads, and makes its engines known while mounted', async () => {
     const { unmount } = renderEffects();
 
-    expect(getEffectsRuntime()).not.toBeNull();
+    expect(getEffectsRuntime()).toBeNull();
+
+    await waitForEffectsRuntime();
     expect(frames.pending()).toBe(1);
 
     unmount();
@@ -71,9 +74,10 @@ describe('Effects', () => {
 
   it.each([false, true])(
     'leaves no listener nor animation frame behind at unmount (StrictMode: %j)',
-    isStrict => {
+    async isStrict => {
       const { unmount } = renderEffects({ isStrict });
 
+      await waitForEffectsRuntime();
       expect(motionQuery.listenerCount()).toBe(2);
 
       unmount();
@@ -83,9 +87,9 @@ describe('Effects', () => {
     }
   );
 
-  it('plays the effects of a key on its engines', () => {
+  it('plays the effects of a key on its engines', async () => {
     const { store } = renderEffects();
-    const burst = vi.spyOn(getEffectsRuntime()!.fx, 'burst');
+    const burst = vi.spyOn((await waitForEffectsRuntime()).fx, 'burst');
 
     document.body.insertAdjacentHTML('beforeend', '<button data-key-id="digit-7">7</button>');
     store.dispatch(pressDigit('7'));
@@ -93,8 +97,10 @@ describe('Effects', () => {
     expect(burst).toHaveBeenCalledOnce();
   });
 
-  it('follows the setting of the store, live', () => {
+  it('follows the setting of the store, live', async () => {
     const { store } = renderEffects();
+
+    await waitForEffectsRuntime();
     const intensity = () => [
       getEffectsRuntime()?.ambient.intensity,
       getEffectsRuntime()?.fx.intensity
@@ -113,8 +119,10 @@ describe('Effects', () => {
     expect(intensity()).toEqual([0, 0]);
   });
 
-  it('follows the system setting while none is chosen, and again once it is reset', () => {
+  it('follows the system setting while none is chosen, and again once it is reset', async () => {
     const { store } = renderEffects();
+
+    await waitForEffectsRuntime();
     const fxIntensity = () => getEffectsRuntime()?.fx.intensity;
 
     motionQuery.change(true);

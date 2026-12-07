@@ -2,6 +2,7 @@
 // what is drawn, since jsdom draws nothing on a canvas.
 import tokensCss from '../../styles/tokens.css?raw';
 
+import { getEffectsRuntime } from './runtime';
 import type { EffectTokens } from './types';
 import { readEffectTokens } from './utils/tokens';
 
@@ -262,3 +263,29 @@ export const stubTokenStyles = () => {
       : realGetComputedStyle(element, pseudoElement)
   );
 };
+
+/**
+ * Longest wait for the particle engine, in milliseconds: its first `import()` in a test file
+ * transforms the whole engine, longer than the 1 s that `vi.waitFor` waits by default.
+ */
+const ENGINE_LOAD_TIMEOUT = 5000;
+
+/**
+ * Waits until the particle engine, which `useEffectsRuntime` loads with `import()`, has created the
+ * engines of the page.
+ *
+ * @returns The engines of the page.
+ */
+export const waitForEffectsRuntime = () =>
+  vi.waitFor(
+    () => {
+      const runtime = getEffectsRuntime();
+
+      if (!runtime) {
+        throw new Error('The particle engine is not loaded yet');
+      }
+
+      return runtime;
+    },
+    { timeout: ENGINE_LOAD_TIMEOUT }
+  );
