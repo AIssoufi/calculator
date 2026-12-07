@@ -213,3 +213,17 @@ Ce qui change aussi dans le design system, pour suivre ces réponses et le journ
 Maquettes : la puce quitte la maquette Landscape, et les maquettes Main, MainSignedIn, Mobile et Tablet utilisent les classes au lieu de styles écrits à la main. Les captures Mobile (la puce remonte de 4px) et Landscape (sans la puce) sont refaites ; les autres ne changent pas.
 
 Fichiers modifiés dans la copie de travail de `master`, sans commit : `REPONSES.md` ; dans le design system, le README, `tokens.json`, `tokens.css`, `components.css`, les fiches HistoryItem, Display, Toast, Sheet et IconButton, et l'aperçu Display ; les maquettes de `maquettes-source/` ; les captures `ecrans/Mobile.png` et `ecrans/Landscape.png`.
+
+## Réponses aux questions de #140
+
+Réponses du designer, le 2026-12-07, aux questions Q52 à Q54 (journal J96 à J100). Les décisions de J96 et J99 sont confirmées.
+
+| Question | Réponse |
+| --- | --- |
+| Q52 | Accepté : l'heure d'une ligne survolée passe en `ink-muted`, comme celle d'une ligne sélectionnée. `components.css` regroupe les deux cas sur une règle, et la fiche HistoryItem le dit. |
+| Q53 | Accepté. Sur un téléphone en portrait, le toast de la page va en haut, au milieu de l'en-tête. En paysage, il va en bas de la colonne de l'écran, à gauche du clavier, par-dessus le lien « Code source sur GitHub ». Il ne dépasse jamais la fenêtre : `.e-toast` a `max-width: calc(100vw - 2 * var(--space-4))` et `flex-wrap: wrap`, si bien qu'à 320px l'action passe à la ligne sous le texte. La fiche Toast donne maintenant la place du toast pour chaque fenêtre dans un tableau, à la place de « au-dessus de la calculatrice sur mobile », qui se lisait de deux façons. |
+| Q54 | Accepté, c'était un oubli : `.e-screen__note` a `max-width: 100%` dans `components.css`. La note garde son début et finit par « … ». La fiche Display le précise. |
+
+Les maquettes changent seulement d'adresse de feuille de style (nouvelle version de `components.css` dans le canevas) ; les captures ne changent pas, aucune ne montre ces trois cas.
+
+Fichiers modifiés dans la copie de travail de `master`, sans commit : `REPONSES.md` ; dans le design system, `components.css` et les fiches Toast, HistoryItem et Display ; les maquettes de `maquettes-source/`.
