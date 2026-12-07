@@ -1,0 +1,132 @@
+import calculatorReducer, {
+  type CalculatorSliceState,
+  pressDigit,
+  pressEquals,
+  pressOperator,
+  pressPercent,
+  pressToggleSign
+} from './calculatorSlice';
+import { EMPTY_EXPRESSION, INITIAL_STATE, THOUSANDS_SEPARATOR } from './constants';
+import { evaluate } from './engine';
+import { formatTerms } from './expression';
+import { replayCalculation, type ReplayedTerm } from './replay';
+import type { Operator } from './types';
+
+/** A number term. */
+const number = (value: string): ReplayedTerm => ({ type: 'number', value });
+
+/** A number `%` was applied to. */
+const percent = (value: string): ReplayedTerm => ({ type: 'percent', value });
+
+/** An operator term. */
+const operator = (symbol: Operator): ReplayedTerm => ({ type: 'operator', operator: symbol });
+
+/** The terms of `1250 × 12 %`, the calculation of the Share mockup. */
+const VAT_TERMS = [number('1250'), operator('*'), percent('12')];
+
+/** Gives the state of the slice once the actions are applied, as the keys of the calculator do. */
+const pressKeys = (actions: Parameters<typeof calculatorReducer>[1][]): CalculatorSliceState =>
+  actions.reduce(calculatorReducer, calculatorReducer(undefined, { type: 'init' }));
+
+describe('replayCalculation', () => {
+  it('computes the result of the calculation and ends its expression with =', () => {
+    const replayed = replayCalculation(VAT_TERMS);
+
+    expect(replayed?.result).toBe('150');
+    expect(formatTerms(replayed?.expression.terms)).toBe(`1${THOUSANDS_SEPARATOR}250 × 12 % =`);
+    expect(replayed?.engine).toMatchObject({ entry: '150', justEvaluated: true, hasError: false });
+  });
+
+  it('gives the state the keys of the calculator give', () => {
+    const typed = pressKeys([
+      ...['1', '2', '5', '0'].map(digit => pressDigit(digit)),
+      pressOperator('*'),
+      pressDigit('1'),
+      pressDigit('2'),
+      pressPercent(),
+      pressEquals()
+    ]);
+
+    expect(replayCalculation(VAT_TERMS)).toMatchObject({ ...typed, result: '150' });
+  });
+
+  it('computes from left to right, as the engine does', () => {
+    const terms = [number('48'), operator('*'), number('3'), operator('+'), number('12')];
+
+    expect(replayCalculation(terms)?.result).toBe('156');
+  });
+
+  it('takes a share of the total for a percent after + or −', () => {
+    const terms = [number('200'), operator('+'), percent('10')];
+
+    expect(replayCalculation(terms)?.result).toBe('220');
+  });
+
+  it('types negative numbers, a number ending with its point and a percent first', () => {
+    expect(replayCalculation([number('-5'), operator('-'), number('-2')])?.result).toBe('-3');
+    expect(replayCalculation([number('5'), operator('+'), number('0.')])?.result).toBe('5');
+    expect(replayCalculation([percent('50'), operator('*'), number('4')])?.result).toBe('2');
+  });
+
+  it('types a negative zero, as ± on an empty entry gives', () => {
+    const typed = pressKeys([
+      pressToggleSign(),
+      pressOperator('+'),
+      pressDigit('5'),
+      pressEquals()
+    ]);
+    const replayed = replayCalculation([number('-0'), operator('+'), number('5')]);
+
+    expect(replayed).toMatchObject({ ...typed, result: '5' });
+  });
+
+  it('types a result longer than an entry, and one in exponent notation', () => {
+    const terms = [number('1250000000'), operator('+'), number('1')];
+
+    expect(replayCalculation(terms)?.result).toBe('1250000001');
+    expect(replayCalculation([number('1.5e+16'), operator('*'), number('2')])?.result).toBe(
+      '3e+16'
+    );
+    expect(replayCalculation([number('1e-7'), operator('*'), number('2')])?.result).toBe('2e-7');
+  });
+
+  it('computes from the rounded numbers of the expression, not from an unrounded result', () => {
+    const terms = [number('0.333333333333'), operator('*'), number('3')];
+
+    expect(replayCalculation(terms)?.result).toBe('0.999999999999');
+  });
+
+  it('leaves the engine ready to repeat the last operation with =', () => {
+    const replayed = replayCalculation(VAT_TERMS);
+
+    expect(evaluate(replayed?.engine).entry).toBe('18');
+  });
+
+  it('ends in an error, with no result, for a division by zero', () => {
+    const replayed = replayCalculation([number('1'), operator('/'), number('0')]);
+
+    expect(replayed?.engine.hasError).toBe(true);
+    expect(replayed?.result).toBe('');
+  });
+
+  it('gives the empty calculator for no term', () => {
+    expect(replayCalculation([])).toEqual({
+      engine: INITIAL_STATE,
+      expression: EMPTY_EXPRESSION,
+      typed: INITIAL_STATE,
+      result: ''
+    });
+    expect(replayCalculation()).toEqual(replayCalculation([]));
+  });
+
+  it.each([
+    ['text', 'abc'],
+    ['an empty number', ''],
+    ['an infinite number', '1e999'],
+    ['a number with a comma', '1,5'],
+    ['a number with spaces', '1 250']
+  ])('gives null for %s', (_case, value) => {
+    expect(replayCalculation([number(value), operator('+'), number('1')])).toBeNull();
+    expect(replayCalculation([number('1'), operator('+'), percent(value)])).toBeNull();
+  });
+});

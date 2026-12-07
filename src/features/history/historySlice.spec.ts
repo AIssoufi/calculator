@@ -71,6 +71,21 @@ describe('historySlice', () => {
       ]);
     });
 
+    it.each([
+      ['trimmed', ' TVA facture Dupont ', 'TVA facture Dupont'],
+      ['cut to 60 characters', `${'a'.repeat(MAX_NOTE_LENGTH)}b`, 'a'.repeat(MAX_NOTE_LENGTH)],
+      ['left out when blank', '   ', ''],
+      ['left out when missing', undefined, '']
+    ])('keeps the note that comes with the calculation, %s', (_case, note, expected) => {
+      const entry = addHistoryEntry({
+        expression: PERCENT_EXPRESSION,
+        result: '150',
+        note
+      }).payload;
+
+      expect(entry.note).toBe(expected);
+    });
+
     it('gives each entry its own identifier', () => {
       const calculation = { expression: PERCENT_EXPRESSION, result: '150' };
       const first = addHistoryEntry(calculation).payload;

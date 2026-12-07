@@ -16,9 +16,16 @@ import calculatorReducer, {
   selectCanClearEntry,
   selectDisplayValue,
   selectExpression,
-  selectHasError
+  selectHasError,
+  showCalculation
 } from './calculatorSlice';
-import { EMPTY_EXPRESSION, ERROR_MESSAGE, INITIAL_STATE, OPERATORS } from './constants';
+import {
+  EMPTY_EXPRESSION,
+  ERROR_MESSAGE,
+  INITIAL_STATE,
+  OPERATORS,
+  THOUSANDS_SEPARATOR
+} from './constants';
 import { formatTerms } from './expression';
 
 const reduce = (actions: AnyAction[]) => ({
@@ -184,6 +191,54 @@ describe('calculatorSlice', () => {
 
     expect(calculatorReducer(state, reuseResult('Erreur'))).toBe(state);
   });
+
+  describe('showCalculation', () => {
+    /** The state of `1250 × 12 % =`, as the keys give it. */
+    const vatState = reduce([
+      ...['1', '2', '5', '0'].map(digit => pressDigit(digit)),
+      pressOperator(OPERATORS.MULTIPLY),
+      pressDigit('1'),
+      pressDigit('2'),
+      pressPercent(),
+      pressEquals()
+    ]).calculator;
+
+    it('shows the calculation as after =, over what the screen showed', () => {
+      const state = reduce([
+        pressDigit('9'),
+        pressOperator(OPERATORS.ADD),
+        showCalculation(vatState)
+      ]);
+
+      expect(state.calculator).toEqual(vatState);
+      expect(selectDisplayValue(state)).toBe('150');
+      expect(formatTerms(selectExpression(state).terms)).toBe(
+        `1${THOUSANDS_SEPARATOR}250 × 12 % =`
+      );
+    });
+
+    it('continues the calculation from the result shown', () => {
+      const state = reduce([
+        showCalculation(vatState),
+        pressOperator(OPERATORS.ADD),
+        pressDigit('5'),
+        pressEquals()
+      ]);
+
+      expect(selectDisplayValue(state)).toBe('155');
+    });
+
+    it.each([
+      ['no payload', undefined],
+      ['no engine', { expression: EMPTY_EXPRESSION }],
+      ['no expression', { engine: INITIAL_STATE }]
+    ])('leaves the whole state as it is for %s', (_case, payload) => {
+      const { calculator: state } = reduce([pressDigit('7')]);
+      const action = { type: showCalculation.type, payload } as ReturnType<typeof showCalculation>;
+
+      expect(calculatorReducer(state, action)).toBe(state);
+    });
+  });
 });
 
 describe('isCalculatorAction', () => {
@@ -191,7 +246,11 @@ describe('isCalculatorAction', () => {
     ['a digit', pressDigit('7')],
     ['an operator', pressOperator(OPERATORS.ADD)],
     ['=', pressEquals()],
-    ['a reused result', reuseResult('15')]
+    ['a reused result', reuseResult('15')],
+    [
+      'a calculation shown',
+      showCalculation({ engine: INITIAL_STATE, expression: EMPTY_EXPRESSION })
+    ]
   ])('accepts %s', (_name, action) => {
     expect(isCalculatorAction(action)).toBe(true);
   });

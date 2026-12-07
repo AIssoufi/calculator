@@ -114,7 +114,10 @@ export const historySlice = createSlice({
   name: 'history',
   initialState: createHistoryState(),
   reducers: {
-    /** Adds a calculation at the top of the history, then keeps the 500 newest shown entries. */
+    /**
+     * Adds a calculation at the top of the history, with its note cleaned as a typed one, then
+     * keeps the 500 newest shown entries.
+     */
     addHistoryEntry: {
       reducer: (state, action: PayloadAction<HistoryEntry>) => {
         state.entries = [...capEntries({ entries: [action.payload, ...state.entries] })];
@@ -125,7 +128,7 @@ export const historySlice = createSlice({
           id: createEntryId(),
           expression: calculation.expression,
           result: calculation.result,
-          note: '',
+          note: cleanNote(calculation.note),
           pinned: false,
           createdAt: at,
           updatedAt: at,
