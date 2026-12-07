@@ -13,15 +13,24 @@ const placeElement = ({ element, box }: { element: Element | null; box: Rect }) 
   }
 };
 
-/** Builds the page: a key, the screen and its result, each at its box. */
-const renderPage = ({ hasKey = true, hasScreen = true } = {}) => {
+/** Builds the page: a key, the screen and its result, and the keypad when given its box. */
+const renderPage = ({
+  hasKey = true,
+  hasScreen = true,
+  keysBox = null
+}: { hasKey?: boolean; hasScreen?: boolean; keysBox?: Rect | null } = {}) => {
   document.body.innerHTML = `
     ${hasKey ? '<button data-key-id="operator-+">+</button>' : ''}
+    ${keysBox ? '<div class="e-keys"></div>' : ''}
     ${hasScreen ? '<div class="e-screen"><div class="e-screen__result">1 250</div></div>' : ''}
   `;
   placeElement({ element: document.querySelector('[data-key-id]'), box: KEY_BOX });
   placeElement({ element: document.querySelector('.e-screen'), box: SCREEN_BOX });
   placeElement({ element: document.querySelector('.e-screen__result'), box: RESULT_BOX });
+
+  if (keysBox) {
+    placeElement({ element: document.querySelector('.e-keys'), box: keysBox });
+  }
 
   const screen = document.querySelector('.e-screen');
   const animate = vi.fn();
@@ -119,6 +128,19 @@ describe('playEffects', () => {
 
       expect(fx.lineClear).toHaveBeenCalledWith({
         rect: { x: 20 - 32, y: 264 + 8, width: 350 + 64, height: 0 },
+        isVertical: false,
+        protectedRect: { x: 20, y: 180, width: 350, height: 264 - 180 }
+      });
+    });
+
+    it('clears the line down the joint when the keys stand right of the screen', () => {
+      renderPage({ keysBox: { x: 394, y: 20, width: 376, height: 368 } });
+
+      const { fx } = play({ effects: [{ recipe: 'lineClear' }] });
+
+      expect(fx.lineClear).toHaveBeenCalledWith({
+        rect: { x: (370 + 394) / 2, y: 20 - 32, width: 0, height: 368 + 64 },
+        isVertical: true,
         protectedRect: { x: 20, y: 180, width: 350, height: 264 - 180 }
       });
     });

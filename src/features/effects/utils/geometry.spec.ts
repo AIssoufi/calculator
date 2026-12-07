@@ -5,7 +5,8 @@ import {
   getLineUnderScreen,
   getRect,
   getResultArea,
-  getShardsOrigin
+  getShardsOrigin,
+  getSweepLine
 } from './geometry';
 
 const TOKENS = createTestTokens();
@@ -35,6 +36,38 @@ describe('getLineUnderScreen', () => {
       y: 268,
       width: 384,
       height: 0
+    });
+  });
+});
+
+describe('getSweepLine', () => {
+  const keysUnder = { x: 40, y: 280, width: 320, height: 368 };
+  const keysBeside = { x: 384, y: 11, width: 376, height: 368 };
+
+  it.each([
+    ['under the screen', keysUnder],
+    ['missing', null],
+    ['overlapping the screen', { ...keysBeside, x: 359 }]
+  ])('lays the line under the screen when the keys are %s', (_, keys) => {
+    expect(getSweepLine({ screen: BOX, keys, tokens: TOKENS })).toEqual({
+      rect: getLineUnderScreen({ rect: BOX, tokens: TOKENS }),
+      isVertical: false
+    });
+  });
+
+  it('runs the line down the middle of the gap when the keys stand right of the screen', () => {
+    expect(getSweepLine({ screen: BOX, keys: keysBeside, tokens: TOKENS })).toEqual({
+      rect: { x: 372, y: 11 - 32, width: 0, height: 368 + 64 },
+      isVertical: true
+    });
+  });
+
+  it('runs the line along the edge of the keys when they touch the screen', () => {
+    const keys = { ...keysBeside, x: 360 };
+
+    expect(getSweepLine({ screen: BOX, keys, tokens: TOKENS })).toMatchObject({
+      rect: { x: 360, width: 0 },
+      isVertical: true
     });
   });
 });

@@ -5,7 +5,7 @@ import {
   selectArmedOperator,
   selectCanClearEntry
 } from '../../calculatorSlice';
-import { KEY_IDS } from '../../constants';
+import { KEY_IDS, KEYS_CLASS } from '../../constants';
 import { getKeyId } from '../../keyIds';
 import { ALL_CLEAR_KEY, CLEAR_ENTRY_KEY, CLEAR_SHORTCUTS, KEYS } from './constants';
 import { Key } from './Key';
@@ -29,7 +29,7 @@ export function KeyPad() {
   };
 
   return (
-    <div className="e-keys">
+    <div className={KEYS_CLASS}>
       <Key
         label={clearKey.label}
         name={clearKey.name}

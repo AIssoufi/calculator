@@ -49,6 +49,53 @@ export const getLineUnderScreen = ({ rect, tokens }: PlaceParams): Rect => {
   };
 };
 
+/** What {@link getSweepLine} needs. */
+interface GetSweepLineParams {
+  /** Box of the screen. */
+  screen: Rect;
+  /** Box of the keypad, or `null` when it is missing from the page. */
+  keys: Rect | null;
+  /** Values of the effect tokens. */
+  tokens: EffectTokens;
+}
+
+/** The line that `=` clears, and its direction. */
+interface SweepLine {
+  /** The line, a box without height when it is horizontal, without width when it is vertical. */
+  rect: Rect;
+  /** Whether the line is vertical, swept from the top. */
+  isVertical: boolean;
+}
+
+/**
+ * Gives the line that `=` clears along the joint between the screen and the keys (answer to Q41).
+ * When the keys stand right of the screen, as in landscape, the joint is vertical: the line runs
+ * down the middle of the gap between them, `space-8` beyond the keys at each end, as the
+ * horizontal line passes the screen. Otherwise, the line lies under the screen.
+ *
+ * @returns The line and its direction.
+ */
+export const getSweepLine = ({ screen, keys, tokens }: GetSweepLineParams): SweepLine => {
+  const screenRight = screen.x + screen.width;
+  const areKeysBesideScreen = keys !== null && keys.x >= screenRight;
+
+  if (!areKeysBesideScreen) {
+    return { rect: getLineUnderScreen({ rect: screen, tokens }), isVertical: false };
+  }
+
+  const { largeGap } = tokens.sizes;
+
+  return {
+    rect: {
+      x: (screenRight + keys.x) / 2,
+      y: keys.y - largeGap,
+      width: 0,
+      height: keys.height + 2 * largeGap
+    },
+    isVertical: true
+  };
+};
+
 /**
  * Gives where the shards of an error leave the result: toward its right end, at mid-height. The
  * mockup puts them 60px from the right edge, rounded to `space-16` (journal J51).

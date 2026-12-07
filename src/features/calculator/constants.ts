@@ -153,3 +153,9 @@ export const SCREEN_CLASS = 'e-screen';
 
 /** Class of the result of the screen, which the bursts leave clear while `=` clears its line. */
 export const RESULT_CLASS = 'e-screen__result';
+
+/**
+ * Class of the keypad of the design system. In landscape it stands right of the screen, and the
+ * sweep of `=` runs down the joint between them.
+ */
+export const KEYS_CLASS = 'e-keys';
