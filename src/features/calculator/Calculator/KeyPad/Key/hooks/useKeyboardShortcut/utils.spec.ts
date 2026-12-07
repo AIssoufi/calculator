@@ -103,4 +103,19 @@ describe('isShortcutPress', () => {
 
     expect(isShortcutPress({ event: pressOn(target, { key: '=' }), keys: KEYS })).toBe(true);
   });
+
+  it('is false for every key while a dialog is open, wherever the focus is', () => {
+    document.body.innerHTML = '<button>=</button><dialog open><button>Fermer</button></dialog>';
+    const [pageButton, dialogButton] = document.querySelectorAll('button');
+
+    for (const target of [pageButton, dialogButton, document.body]) {
+      expect(isShortcutPress({ event: pressOn(target, { key: '=' }), keys: KEYS })).toBe(false);
+    }
+  });
+
+  it('is true again once the dialog is closed', () => {
+    document.body.innerHTML = '<dialog><button>Fermer</button></dialog>';
+
+    expect(isShortcutPress({ event: pressOn(document.body, { key: '=' }), keys: KEYS })).toBe(true);
+  });
 });
