@@ -11,7 +11,7 @@ import calculatorReducer, {
   pressToggleSign
 } from '../../calculator/calculatorSlice';
 import { OPERATORS } from '../../calculator/constants';
-import { planEffects } from './planEffects';
+import { planComputedEffects, planEffects } from './planEffects';
 
 /**
  * Presses keys from the initial state, and plans the effects of the last one with the states of
@@ -173,5 +173,20 @@ describe('planEffects', () => {
     expect(
       planEffects({ action: { type: 'effects/chooseEffectsSetting' }, before: state, after: state })
     ).toBeNull();
+  });
+});
+
+describe('planComputedEffects', () => {
+  it('plays the effects of a = that computes, from =: the amber wave and the line cleared', () => {
+    expect(planComputedEffects()).toEqual({
+      keyId: 'equals',
+      effects: [{ recipe: 'wave', color: 'amber' }, { recipe: 'lineClear' }]
+    });
+  });
+
+  it('plans what planEffects plans for a = that computes', () => {
+    expect(planComputedEffects()).toEqual(
+      planLastPress(pressDigit('7'), ADD, pressDigit('5'), pressEquals())
+    );
   });
 });
