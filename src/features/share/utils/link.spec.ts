@@ -10,6 +10,7 @@ import type { ReplayedTerm } from '../../calculator/replay';
 import { MAX_NOTE_LENGTH } from '../../history/constants';
 import {
   cleanSharedNote,
+  createSharedLink,
   createSharedSearch,
   parseSharedLink,
   removeSharedLinkParams
@@ -149,6 +150,47 @@ describe('createSharedSearch', () => {
     expect(createSharedSearch({ terms: [{ type: 'number', value: '150' }] })).toBeNull();
     expect(createSharedSearch({ terms: [] })).toBeNull();
     expect(createSharedSearch()).toBeNull();
+  });
+});
+
+describe('createSharedLink', () => {
+  /** Origin of the site. */
+  const ORIGIN = 'https://calculator.issoufi.fr';
+
+  it('writes the link of the Share mockup, whose calculation gives back its result', () => {
+    expect(
+      createSharedLink({
+        terms: VAT_TERMS,
+        result: '150',
+        note: 'TVA facture Dupont',
+        origin: ORIGIN
+      })
+    ).toBe(`${ORIGIN}/${VAT_SEARCH}`);
+  });
+
+  it('writes no link for a number taken from a rounded result, which gives another result (Q59)', () => {
+    const terms: ReplayedTerm[] = [
+      { type: 'number', value: '0.333333333333' },
+      { type: 'operator', operator: '*' },
+      { type: 'number', value: '3' }
+    ];
+
+    expect(createSharedLink({ terms, result: '1', origin: ORIGIN })).toBe('');
+    expect(createSharedLink({ terms, result: '0.999999999999', origin: ORIGIN })).toBe(
+      `${ORIGIN}/?c=0.333333333333x3`
+    );
+  });
+
+  it('writes no link for a calculation a link cannot carry, or without a result', () => {
+    expect(
+      createSharedLink({ terms: [{ type: 'number', value: '150' }], result: '150', origin: ORIGIN })
+    ).toBe('');
+    expect(createSharedLink({ terms: VAT_TERMS, origin: ORIGIN })).toBe('');
+    expect(createSharedLink({ origin: ORIGIN })).toBe('');
+  });
+
+  it.each(['', 'null'])('writes no link on the origin %j, which is not one', origin => {
+    expect(createSharedLink({ terms: VAT_TERMS, result: '150', origin })).toBe('');
   });
 });
 

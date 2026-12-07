@@ -123,6 +123,49 @@ export const createSharedSearch = ({ terms = [], note = '' }: CreateSharedSearch
   return `?${calculation}&${new URLSearchParams({ [LINK_PARAMS.note]: cleanedNote })}`;
 };
 
+/** Parameters of {@link createSharedLink}. */
+interface CreateSharedLinkParams extends CreateSharedSearchParams {
+  /** Result of the calculation, as the history keeps it, which the link must give back. */
+  result?: string;
+  /** Origin of the site, such as `https://calculator.issoufi.fr`. */
+  origin: string;
+}
+
+/**
+ * Writes the link of a calculation of the history, only when the calculator that opens it gives
+ * back the same result. The history keeps a number taken from a result rounded to 12 digits, while
+ * the engine computed with its whole value: the line « 0,333333333333 × 3 = 1 » would give
+ * « 0,999999999999 » to the one who receives it (question Q59).
+ *
+ * @param params - The terms of the calculation, its result, its note and the origin of the site.
+ * @returns The link, `''` when no link can carry the calculation, when its link would give another
+ * result, or on an origin that is not one.
+ * @example
+ * createSharedLink({ terms, result: '150', note: 'TVA', origin: 'https://calculator.issoufi.fr' })
+ * // 'https://calculator.issoufi.fr/?c=1250x12%25&n=TVA'
+ */
+export const createSharedLink = ({
+  terms,
+  result,
+  note,
+  origin
+}: CreateSharedLinkParams): string => {
+  const search = createSharedSearch({ terms, note });
+  const replayedResult = search === null ? undefined : parseSharedLink(search)?.recorded.result;
+  const givesResultBack = replayedResult !== undefined && replayedResult === result;
+
+  if (!givesResultBack) {
+    return '';
+  }
+
+  try {
+    return new URL(search ?? '', origin).href;
+  } catch {
+    // An origin that is not one, `null` for a page opened from a file, gives no link.
+    return '';
+  }
+};
+
 /**
  * Takes the parameters of a shared link out of the address, without a new entry in the history of
  * the browser: a reload then opens an empty calculator, and the address copied from the bar holds

@@ -1,0 +1,322 @@
+import { NOTE_ICON_PATH } from '../../history/constants';
+import { CHARACTER_WIDTH, createFakeContext, TEST_TOKENS, VAT_CONTENT } from '../testUtils';
+import {
+  drawShareCard,
+  fitText,
+  getResultFontSize,
+  getShareCardFonts,
+  getLineBaseline,
+  readShareCardTokens,
+  withHexAlpha
+} from './shareCard';
+
+describe('readShareCardTokens', () => {
+  it('reads the colors, the fonts and the sizes from the styles of the page', () => {
+    const style = document.createElement('div').style;
+
+    style.setProperty('--bg-000', ' #05060d');
+    style.setProperty('--font-mono', '"JetBrains Mono", monospace');
+    style.setProperty('--fs-expr', '15px');
+    style.setProperty('--icon-stroke', '1.75px');
+    style.setProperty('--ls-logo', '0.04em');
+    style.setProperty('--fs-history-result', '22px');
+
+    expect(readShareCardTokens(style)).toMatchObject({
+      background: '#05060d',
+      monoFont: '"JetBrains Mono", monospace',
+      exprSize: 15,
+      iconStroke: 1.75,
+      logoLetterSpacing: '0.04em',
+      historyResultSize: 22
+    });
+  });
+
+  it('gives an empty text or 0 for a token missing from the styles', () => {
+    const tokens = readShareCardTokens(document.createElement('div').style);
+
+    expect(tokens.ink).toBe('');
+    expect(tokens.paddingInline).toBe(0);
+  });
+});
+
+describe('getShareCardFonts', () => {
+  it('gives each face of the card, for the browser to load before drawing', () => {
+    expect(getShareCardFonts(TEST_TOKENS)).toEqual([
+      `600 14px ${TEST_TOKENS.displayFont}`,
+      `500 56px ${TEST_TOKENS.displayFont}`,
+      `15px ${TEST_TOKENS.monoFont}`,
+      `500 13px ${TEST_TOKENS.sansFont}`
+    ]);
+  });
+});
+
+describe('fitText', () => {
+  const { context } = createFakeContext();
+
+  it('keeps a text that fits', () => {
+    expect(fitText({ context, text: '12 + 7', maxWidth: 60, cut: 'start' })).toBe('12 + 7');
+  });
+
+  it('cuts the start of a long expression, so that the end next to the result stays', () => {
+    expect(fitText({ context, text: '1 + 2 + 3 + 99', maxWidth: 70, cut: 'start' })).toBe(
+      '…3 + 99'
+    );
+  });
+
+  it('cuts the end of a long note', () => {
+    expect(fitText({ context, text: 'TVA facture Dupont', maxWidth: 80, cut: 'end' })).toBe(
+      'TVA fac…'
+    );
+  });
+
+  it('never cuts inside a character outside the basic plane', () => {
+    expect(fitText({ context, text: '😀😀😀😀', maxWidth: 30, cut: 'end' })).toBe('😀😀…');
+  });
+
+  it.each([
+    ['no room', 0],
+    ['a negative room', -10],
+    ['a room that is not a number', Number.NaN]
+  ])('gives an empty text for %s', (_case, maxWidth) => {
+    expect(fitText({ context, text: 'TVA', maxWidth, cut: 'end' })).toBe('');
+  });
+});
+
+describe('getResultFontSize', () => {
+  it('keeps 56px for a result that fits', () => {
+    const { context } = createFakeContext();
+
+    expect(getResultFontSize({ context, result: '150', maxWidth: 464, tokens: TEST_TOKENS })).toBe(
+      56
+    );
+  });
+
+  it('makes a long result smaller, in proportion', () => {
+    const { context } = createFakeContext();
+
+    expect(
+      getResultFontSize({ context, result: '−1,23456789e+11', maxWidth: 75, tokens: TEST_TOKENS })
+    ).toBe(28);
+  });
+
+  it('never goes under fs-history-result, the size of a result of the history', () => {
+    const { context } = createFakeContext();
+    const tokens = { ...TEST_TOKENS, historyResultSize: 20 };
+
+    expect(getResultFontSize({ context, result: '1'.repeat(40), maxWidth: 10, tokens })).toBe(20);
+  });
+});
+
+describe('withHexAlpha', () => {
+  it('adds the alpha to a color of six hexadecimal digits', () => {
+    expect(withHexAlpha({ color: '#ffc83d', alpha: '55' })).toBe('#ffc83d55');
+    expect(withHexAlpha({ color: '#FFC83D', alpha: 'aB' })).toBe('#FFC83DaB');
+  });
+
+  it('keeps any other color as it is, opaque rather than unreadable', () => {
+    for (const color of ['#fc3', '#ffc83d80', 'rgb(255 200 61)', 'oklch(0.8 0.15 85)', '']) {
+      expect(withHexAlpha({ color, alpha: '55' })).toBe(color);
+    }
+  });
+
+  it('keeps the color for an alpha that is not two hexadecimal digits', () => {
+    for (const alpha of ['5', '555', 'zz', '']) {
+      expect(withHexAlpha({ color: '#ffc83d', alpha })).toBe('#ffc83d');
+    }
+  });
+});
+
+describe('getLineBaseline', () => {
+  it('centers the ascent and the descent of the font in the line, as CSS does', () => {
+    const { context } = createFakeContext({ ascent: 50, descent: 20 });
+
+    expect(getLineBaseline({ context, text: '150', lineTop: 100, lineHeight: 60 })).toEqual({
+      y: 145,
+      baseline: 'alphabetic'
+    });
+  });
+
+  it('measures the font on its alphabetic baseline, whatever the context had', () => {
+    const { context } = createFakeContext({ ascent: 12, descent: 4 });
+    const baselines: string[] = [];
+    const measureText = context.measureText.bind(context);
+
+    context.textBaseline = 'middle';
+    context.measureText = (text: string) => {
+      baselines.push(context.textBaseline);
+
+      return measureText(text);
+    };
+    getLineBaseline({ context, text: 'TVA', lineTop: 0, lineHeight: 18 });
+
+    expect(baselines).toEqual(['alphabetic']);
+  });
+
+  it('takes the middle of the line without the metrics of the font, as in an older browser', () => {
+    const { context } = createFakeContext();
+
+    expect(getLineBaseline({ context, text: '150', lineTop: 100, lineHeight: 60 })).toEqual({
+      y: 130,
+      baseline: 'middle'
+    });
+  });
+
+  it('takes the middle of the line when the browser gives metrics that are not numbers', () => {
+    const { context } = createFakeContext({ ascent: Number.NaN, descent: 20 });
+
+    expect(getLineBaseline({ context, text: '', lineTop: 0, lineHeight: 0 })).toEqual({
+      y: 0,
+      baseline: 'middle'
+    });
+  });
+});
+
+describe('drawShareCard', () => {
+  it('draws each line on the baseline that CSS gives it, with the metrics of the font', () => {
+    const { context, texts } = createFakeContext({ ascent: 15, descent: 5 });
+
+    drawShareCard({
+      context,
+      width: 512,
+      height: 200,
+      scale: 1,
+      content: VAT_CONTENT,
+      tokens: TEST_TOKENS
+    });
+
+    expect(texts.map(({ text, y, textBaseline }) => ({ text, y, textBaseline }))).toEqual([
+      { text: 'Calculatrice', y: 34, textBaseline: 'alphabetic' },
+      { text: 'calculator.issoufi.fr', y: 180, textBaseline: 'bottom' },
+      { text: 'TVA facture Dupont', y: 176, textBaseline: 'alphabetic' },
+      { text: '150', y: 133, textBaseline: 'alphabetic' },
+      { text: '1 250 × 12 % =', y: 88, textBaseline: 'alphabetic' }
+    ]);
+  });
+
+  it('draws the card of the Share mockup: its name, its address, and the calculation on the right', () => {
+    const { context, texts } = createFakeContext();
+
+    drawShareCard({
+      context,
+      width: 512,
+      height: 200,
+      scale: 1,
+      content: VAT_CONTENT,
+      tokens: TEST_TOKENS
+    });
+
+    expect(context.fillRect).toHaveBeenCalledWith(0, 0, 512, 200);
+    expect(texts).toEqual([
+      expect.objectContaining({ text: 'Calculatrice', x: 40, y: 29, fillStyle: TEST_TOKENS.ink }),
+      expect.objectContaining({
+        text: 'calculator.issoufi.fr',
+        x: 24,
+        y: 180,
+        fillStyle: TEST_TOKENS.inkFaint
+      }),
+      expect.objectContaining({
+        text: 'TVA facture Dupont',
+        x: 488,
+        y: 171,
+        fillStyle: TEST_TOKENS.amber,
+        textAlign: 'right'
+      }),
+      expect.objectContaining({
+        text: '150',
+        x: 488,
+        y: 128,
+        font: `500 56px ${TEST_TOKENS.displayFont}`,
+        fillStyle: TEST_TOKENS.ink,
+        textAlign: 'right'
+      }),
+      expect.objectContaining({
+        text: '1 250 × 12 % =',
+        x: 488,
+        y: 83,
+        fillStyle: TEST_TOKENS.inkMuted,
+        textAlign: 'right'
+      })
+    ]);
+  });
+
+  it('draws the icon of the note before it, in amber, when the browser builds paths', () => {
+    const { context, strokedPaths } = createFakeContext();
+    const createPath = vi.fn((path: string) => ({ path }) as unknown as Path2D);
+
+    drawShareCard({
+      context,
+      width: 512,
+      height: 200,
+      scale: 1,
+      content: VAT_CONTENT,
+      tokens: TEST_TOKENS,
+      createPath
+    });
+
+    expect(createPath).toHaveBeenCalledWith(NOTE_ICON_PATH);
+    expect(strokedPaths).toEqual([{ path: NOTE_ICON_PATH }]);
+    expect(context.translate).toHaveBeenCalledWith(488 - 180 - 20, 171 - 8);
+  });
+
+  it('draws the image of 1,200 × 630 at its scale, anchored to the corners', () => {
+    const { context, texts, scales } = createFakeContext();
+    const scale = 1200 / 512;
+
+    drawShareCard({
+      context,
+      width: 1200,
+      height: 630,
+      scale,
+      content: VAT_CONTENT,
+      tokens: TEST_TOKENS
+    });
+
+    expect(scales[0]).toEqual([scale, scale]);
+    expect(context.fillRect).toHaveBeenCalledWith(0, 0, 512, 630 / scale);
+    expect(texts.find(({ text }) => text === '150')).toMatchObject({ x: 488 });
+  });
+
+  it('draws the result right above the address without a note', () => {
+    const { context, texts } = createFakeContext();
+
+    drawShareCard({
+      context,
+      width: 512,
+      height: 200,
+      scale: 1,
+      content: { ...VAT_CONTENT, note: '' },
+      tokens: TEST_TOKENS
+    });
+
+    expect(texts.map(({ text }) => text)).toEqual([
+      'Calculatrice',
+      'calculator.issoufi.fr',
+      '150',
+      '1 250 × 12 % ='
+    ]);
+    expect(texts.find(({ text }) => text === '150')).toMatchObject({ y: 150 });
+  });
+
+  it('cuts a long note before the address, and the start of a long expression', () => {
+    const { context, texts } = createFakeContext();
+    const expression = `${Array.from({ length: 30 }, (_term, index) => index + 1).join(' + ')} =`;
+
+    drawShareCard({
+      context,
+      width: 512,
+      height: 200,
+      scale: 1,
+      content: { ...VAT_CONTENT, expression, note: 'n'.repeat(60) },
+      tokens: TEST_TOKENS
+    });
+
+    const note = texts.find(({ fillStyle }) => fillStyle === TEST_TOKENS.amber)?.text ?? '';
+    const drawnExpression = texts.at(-1)?.text ?? '';
+
+    expect(note.endsWith('…')).toBe(true);
+    expect(Array.from(note).length * CHARACTER_WIDTH).toBeLessThanOrEqual(464 - 210 - 8);
+    expect(drawnExpression.startsWith('…')).toBe(true);
+    expect(drawnExpression.endsWith('29 + 30 =')).toBe(true);
+    expect(Array.from(drawnExpression).length * CHARACTER_WIDTH).toBeLessThanOrEqual(464);
+  });
+});
