@@ -59,6 +59,7 @@ The app follows the design system of [`docs/design/refonte-neon/`](docs/design/r
 - `src/styles/tokens.css` copies its tokens byte for byte: copy a new delivery again, never edit it.
 - `src/styles/fonts.css` declares the three families, which the site serves itself: no request goes to Google.
 - `src/styles/base.css` sets the page background, the text and the focus ring.
+- `src/styles/controls.css` copies the icon buttons, the chips and the fields of its `components.css`, which the header, the history and the toasts share.
 - `pnpm test` refuses a value written by hand outside the tokens, but in the legacy files that later tickets rewrite. `node scripts/design-system/check-hard-coded-values.mjs` runs that check alone.
 
 To cut the fonts again, with fontTools in a virtual environment outside the repository:
@@ -95,9 +96,9 @@ Each `=` that applies an operator adds its calculation to a history kept in the 
 The button « Historique » of the header shows the history where the layout of the page puts it:
 
 - wider than `bp-wide` and higher than `bp-short`, in a panel beside the calculator, open by default; the button closes and opens it, and the local storage keeps that choice, under `calculator.historyPanel`;
-- elsewhere, a phone in landscape included, in a sheet that rises from the bottom: a modal dialog that keeps the focus, closed by « Fermer », Escape, a press on the scrim or a drag downwards of a quarter of its height, after which the focus goes back to the button. The keyboard types nothing in the calculator while it is open.
+- elsewhere, a phone in landscape included, in a sheet that rises from the bottom: a modal dialog that keeps the focus, first on « Fermer », closed by « Fermer », Escape, a press on the scrim or a drag downwards of a quarter of its height, after which the focus goes back to the button. The keyboard types nothing in the calculator while it is open.
 
-The panel and the sheet show the count of the calculations, « Tout effacer », a search that ignores spaces, `.` and `,`, case and accents and reads the calculation and the note apart, and the list: « Épinglés » first, then a group per day, « Aujourd'hui », « Hier », « 3 déc. ». A row shows its actions on hover, on focus and while it is selected: « Copier », which copies the result as the row shows it, where the browser allows it, « Épingler » and « Supprimer ». A toast confirms a copy, or says it failed, and offers « Annuler » for 5 seconds after a deletion or « Tout effacer ». The content of the history and the sheet load on demand, the first time they show, so that the main script stays light.
+The panel and the sheet show the count of the calculations, « Tout effacer », a search that ignores spaces, case and accents, reads `,` as `.`, and looks in the calculation and in the note apart, and the list: « Épinglés » first, then a group per day, « Aujourd'hui », « Hier », « 3 déc. ». A row shows its actions on hover, on a focus from the keyboard and while it is selected: « Copier », which copies the result as the row shows it, where the browser allows it, « Épingler » and « Supprimer ». A toast confirms a copy, or says it failed, and offers « Annuler » for 5 seconds after a deletion or « Tout effacer », which gives the focus back to where it was. The content of the history and the sheet load on demand, the first time they show, so that the main script stays light; a chunk that fails to load, offline or after a deploy, leaves the calculator as it is and loads again the next time the history opens.
 
 ## Tests
 
