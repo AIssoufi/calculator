@@ -150,11 +150,17 @@ export const NOTE_FIELD_CLASS = 'note-editor__field';
 /** Field of the note of a row, which takes the focus when the sheet opens on it. */
 export const NOTE_FIELD_SELECTOR = `.${NOTE_FIELD_CLASS}`;
 
-/** The list of the history, which scrolls its rows. */
-export const HISTORY_LIST_SELECTOR = '.history__list';
+/** Class of the list of the history, which scrolls its rows. */
+export const HISTORY_LIST_CLASS = 'history__list';
 
-/** The sheet of the history, on a tablet or a phone. */
-export const HISTORY_SHEET_SELECTOR = '.history-sheet';
+/** The list of the history, found by {@link HISTORY_LIST_CLASS}. */
+export const HISTORY_LIST_SELECTOR = `.${HISTORY_LIST_CLASS}`;
+
+/** Class of the sheet of the history, on a tablet or a phone. */
+export const HISTORY_SHEET_CLASS = 'history-sheet';
+
+/** The sheet of the history, found by {@link HISTORY_SHEET_CLASS}. */
+export const HISTORY_SHEET_SELECTOR = `.${HISTORY_SHEET_CLASS}`;
 
 /** Class of the button « Historique » of the header. */
 export const HISTORY_BUTTON_CLASS = 'history-button';

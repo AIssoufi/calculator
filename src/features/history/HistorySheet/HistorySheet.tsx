@@ -2,7 +2,12 @@ import { useEffect, useRef, type MouseEvent, type SyntheticEvent } from 'react';
 
 import { useAppDispatch } from '../../../app/hooks';
 import { Toast } from '../../toast/Toast';
-import { HISTORY_BUTTON_SELECTOR, HISTORY_LABEL, NOTE_FIELD_SELECTOR } from '../constants';
+import {
+  HISTORY_BUTTON_SELECTOR,
+  HISTORY_LABEL,
+  HISTORY_SHEET_CLASS,
+  NOTE_FIELD_SELECTOR
+} from '../constants';
 import HistoryContent from '../HistoryContent/HistoryContent';
 import { closeHistorySheet } from '../viewSlice';
 import { useSheetDrag } from './hooks/useSheetDrag';
@@ -71,7 +76,7 @@ export function HistorySheet() {
   return (
     <dialog
       ref={sheetRef}
-      className="e-sheet history-sheet"
+      className={`e-sheet ${HISTORY_SHEET_CLASS}`}
       aria-label={HISTORY_LABEL}
       onCancel={cancel}
       onClick={closeOnBackdrop}

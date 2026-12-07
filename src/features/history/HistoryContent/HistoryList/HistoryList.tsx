@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAppSelector } from '../../../../app/hooks';
-import { ENTRY_ROW_SELECTOR } from '../../constants';
+import { ENTRY_ROW_SELECTOR, HISTORY_LIST_CLASS } from '../../constants';
 import type { HistoryEntry } from '../../types';
 import { groupEntries } from '../../utils/days';
 import { selectEditingNoteId } from '../../viewSlice';
@@ -80,7 +80,7 @@ export function HistoryList({
   };
 
   return (
-    <div ref={listRef} className="history__list" onPointerDown={holdFocusedRow}>
+    <div ref={listRef} className={HISTORY_LIST_CLASS} onPointerDown={holdFocusedRow}>
       {groups.map(group => (
         <div key={group.id} className="history__group">
           <h3 className="e-caption">{group.label}</h3>

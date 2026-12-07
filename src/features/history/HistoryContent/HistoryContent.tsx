@@ -5,7 +5,7 @@ import { Icon } from '../../../components/Icon';
 import { HISTORY_LABEL } from '../constants';
 import { clearHistory, selectShownEntries } from '../historySlice';
 import { filterEntries } from '../utils/search';
-import { selectEditingNoteId } from '../viewSlice';
+import { closeNoteEditor, selectEditingNoteId } from '../viewSlice';
 import {
   CLEAR_ALL_LABEL,
   CLOSE_ICON_PATH,
@@ -15,6 +15,7 @@ import {
   SEARCH_PLACEHOLDER
 } from './constants';
 import { HistoryList } from './HistoryList';
+import { isEntryHidden } from './utils';
 import './HistoryContent.css';
 
 /** Props of {@link HistoryContent}. */
@@ -38,18 +39,27 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
   const hasHistory = entries.length > 0;
   const editingNoteId = useAppSelector(selectEditingNoteId);
   const [lastEditingNoteId, setLastEditingNoteId] = useState(editingNoteId);
-  const isEditedRowHidden =
-    editingNoteId !== null && !foundEntries.some(entry => entry.id === editingNoteId);
 
   // When the field of a note opens, from the chip « Ajouter une note », a search that hides its
-  // row gives way to it (journal J92); what is typed in the search afterwards stays.
+  // row gives way to it (journal J92).
   if (editingNoteId !== lastEditingNoteId) {
     setLastEditingNoteId(editingNoteId);
 
-    if (isEditedRowHidden) {
+    if (isEntryHidden({ foundEntries, id: editingNoteId })) {
       setQuery('');
     }
   }
+
+  // What is typed in the search afterwards stays: a search that hides the row closes its field,
+  // which would otherwise take the focus when the row shows again.
+  const search = (nextQuery: string) => {
+    setQuery(nextQuery);
+    const nextFoundEntries = filterEntries({ entries, query: nextQuery });
+
+    if (isEntryHidden({ foundEntries: nextFoundEntries, id: editingNoteId })) {
+      dispatch(closeNoteEditor());
+    }
+  };
 
   // « Tout effacer » hides with the rows (J78): the focus moves to the search field.
   const clearAll = () => {
@@ -90,7 +100,7 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
           className="e-input"
           placeholder={SEARCH_PLACEHOLDER}
           value={query}
-          onChange={event => setQuery(event.target.value)}
+          onChange={event => search(event.target.value)}
         />
       </label>
       <HistoryList entries={foundEntries} query={query.trim()} hasHistory={hasHistory} />
