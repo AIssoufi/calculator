@@ -77,4 +77,30 @@ describe('isShortcutPress', () => {
 
     expect(isShortcutPress({ event, keys: KEYS })).toBe(true);
   });
+
+  it.each([
+    ['a search field', '<input type="search">', 'input'],
+    ['a text field', '<input>', 'input'],
+    ['a text area', '<textarea></textarea>', 'textarea'],
+    ['a list', '<select><option>1</option></select>', 'select'],
+    ['an editable element', '<div contenteditable="true"></div>', 'div'],
+    ['an element inside an editable one', '<div contenteditable><b>1</b></div>', 'b'],
+    ['an editable element without value', '<p contenteditable></p>', 'p']
+  ])('is false for every key typed in %s, whose typing belongs to it (R9)', (_name, html, tag) => {
+    document.body.innerHTML = html;
+    const target = document.querySelector(tag);
+    assert(target, 'the field is rendered');
+
+    for (const key of KEYS) {
+      expect(isShortcutPress({ event: pressOn(target, { key }), keys: KEYS })).toBe(false);
+    }
+  });
+
+  it('is true for a key typed in an element that is not editable', () => {
+    document.body.innerHTML = '<div contenteditable="false"><span>1</span></div>';
+    const target = document.querySelector('span');
+    assert(target, 'the element is rendered');
+
+    expect(isShortcutPress({ event: pressOn(target, { key: '=' }), keys: KEYS })).toBe(true);
+  });
 });
