@@ -19,6 +19,12 @@
   text-overflow: ellipsis;
 }
 
+/* Not in components.css: the screen aligns its lines to the right, so a note of one line wider than
+   the screen would lose its start at the left edge, with no « … » (journal J100, question Q54). */
+.e-screen__note {
+  max-width: 100%;
+}
+
 /* The chip and the note hide where the screen cannot hold them without pushing the keys: on a phone
    lower than bp-tall-phone (650px), in landscape, and on the tightened desktop, lower than bp-tall
    (answer to Q51). « Note » in the row of the history stays the way there. */

@@ -160,6 +160,9 @@ const TIME_COLOR_TOKEN = '--ink-faint';
 /** Token of the color of the time of a row under the pointer or selected (J75, J97). */
 const HOVERED_TIME_COLOR_TOKEN = '--ink-muted';
 
+/** A note of 60 characters, the longest the field takes, wider than the screen of a phone. */
+const LONGEST_NOTE = 'Factures du plombier pour la salle de bains du premier étage';
+
 /** Longest wait for a toast with an action to go: `dur-undo` (5 s), and a margin. */
 const TOAST_WITH_ACTION_TIMEOUT_MS = 8000;
 
@@ -658,6 +661,31 @@ test.describe('on a phone', () => {
 
     await expect(sheet).toHaveCount(0);
     await expect(chip).toBeFocused();
+  });
+
+  test('cuts a long note under the result with « … », inside the screen (J100)', async ({
+    page
+  }) => {
+    await openCalculator(page);
+    const calculator = page.getByRole('region', { name: CALCULATOR_NAME });
+    const sheet = page.getByRole('dialog', { name: 'Historique' });
+    const note = calculator.locator('.e-screen__note');
+
+    await page.keyboard.type('12+3=');
+    await calculator.getByRole('button', { name: 'Ajouter une note' }).click();
+    await sheet.getByRole('textbox', { name: 'Note du calcul' }).fill(LONGEST_NOTE);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+
+    await expect(sheet).toHaveCount(0);
+    await expect(note).toHaveText(LONGEST_NOTE);
+    const screenBox = await calculator.locator('.e-screen').boundingBox();
+    const noteBox = await note.boundingBox();
+    if (!screenBox || !noteBox) throw new Error('the screen and the note are shown');
+    expect(noteBox.x).toBeGreaterThanOrEqual(screenBox.x);
+    expect(noteBox.x + noteBox.width).toBeLessThanOrEqual(screenBox.x + screenBox.width);
+    // The note is wider than its box, which shows « … » at its end.
+    expect(await note.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
   });
 
   test('closes the sheet with « Fermer » or a drag downwards', async ({ page }) => {
