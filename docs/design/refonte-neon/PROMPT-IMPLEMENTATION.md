@@ -1,5 +1,7 @@
 # Prompt pour l'agent maître : implémentation de la refonte néon
 
+> **Note du 2026-12-08.** Sur décision d'Adam, un nouvel écart, compromis ou élément livré autrement que la maquette ne va plus dans `ECARTS.md` : la session du ticket qui le trouve le note dans `docs/deviations/<KEY>.md` (`CALC-<n>`), un fichier par ticket, où le designer lui répond. Cette note prime sur ce que la suite du prompt dit du journal (sections 1, 4 et 5). `ECARTS.md`, son journal et `REPONSES.md` restent l'historique de la refonte ; les entrées encore ouvertes, J135 et J137 à J141 avec les questions Q70 à Q75, y reçoivent leur réponse comme avant. Le reste du prompt est gardé tel quel, comme trace de la refonte.
+
 > À coller tel quel dans la session de l'agent maître, ouverte sur `master` à la racine du dépôt. Il fait suite à `PROMPT-AGENT.md` : le rapport d'écarts est écrit, le designer y a répondu.
 
 ---

@@ -85,8 +85,8 @@ describe(`the font files of ${FONTS_DIRECTORY}`, () => {
       assert.deepEqual(absentCodePoints, [], 'the required characters missing from the file');
     });
 
-    // A family that gains a character listed as missing has it removed from the list, and from
-    // the journal, so that the list stays true.
+    // A family that gains a character listed as missing has it removed from the list, so that the
+    // list stays true, and the deviation that recorded it gets a follow-up.
     it(`${path} lacks only the characters that ${family} does not have`, () => {
       const codePoints = readWoff2CodePoints(readFileSync(join(REPOSITORY_ROOT, path)));
       const presentCodePoints = missingCodePoints
