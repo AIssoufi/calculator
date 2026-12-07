@@ -10,6 +10,7 @@ import {
   LANDSCAPE_VIEWPORT,
   LAPTOP_WINDOW_VIEWPORTS,
   NARROW_VIEWPORTS,
+  SMALL_LANDSCAPE_VIEWPORT,
   SMALL_PHONE_VIEWPORT,
   UNAVAILABLE_TOAST_TEXT,
   VIEWPORTS
@@ -17,9 +18,9 @@ import {
 import { getBox, overlap } from './utils';
 
 // This spec checks where the toast of the page shows, for each window of the table of the Toast
-// guideline (answer to Q53 of `docs/design/refonte-neon/REPONSES.md`): never over a key, never past
-// the window. The toast « Historique indisponible · Recharger », the widest the page shows, comes
-// when the chunk of the history fails to load.
+// guideline (answers to Q53 and Q55 of `docs/design/refonte-neon/REPONSES.md`): never over a key,
+// never past the window. The toast « Historique indisponible · Recharger », the widest the page
+// shows, comes when the chunk of the history fails to load.
 
 /** `space-4` of the tokens: the least room the toast leaves on each side of the window. */
 const SPACE_4 = 16;
@@ -34,7 +35,7 @@ const SPACE_8 = 32;
 const POSITION_TOLERANCE = 1;
 
 /** Where the toast of the page shows in a window (`Toast` guideline). */
-type ToastPlace = 'header' | 'screen column' | 'bottom';
+type ToastPlace = 'header' | 'header of the screen column' | 'bottom';
 
 /** A window of the test. */
 interface Viewport {
@@ -55,7 +56,7 @@ interface ShowUnavailableToastParams {
 /** Gives the place of the toast in a window, as the table of the Toast guideline does. */
 const getToastPlace = ({ width, height }: Viewport): ToastPlace => {
   if (height <= BP_SHORT) {
-    return 'screen column';
+    return 'header of the screen column';
   }
 
   const isPhoneInPortrait = width <= BP_COMPACT;
@@ -93,6 +94,7 @@ const TOAST_VIEWPORTS: readonly Viewport[] = [
   SMALL_PHONE_VIEWPORT,
   ...NARROW_VIEWPORTS,
   LANDSCAPE_VIEWPORT,
+  SMALL_LANDSCAPE_VIEWPORT,
   ...LAPTOP_WINDOW_VIEWPORTS
 ];
 
@@ -125,19 +127,23 @@ for (const viewport of TOAST_VIEWPORTS) {
         viewport.height
       );
 
-      if (place === 'screen column') {
-        const footer = page.getByRole('contentinfo');
-        const column = await getBox(footer);
-        const link = await getBox(footer.getByRole('link'));
+      if (place === 'header of the screen column') {
+        const header = await getBox(page.getByRole('banner'));
+        const column = await getBox(
+          page.getByRole('region', { name: CALCULATOR_NAME }).locator('.e-screen')
+        );
         const firstKey = await getBox(keys[0]);
 
-        expect(overlap({ first: toast, second: link }), 'the toast over the link').toBe(true);
+        expect(overlap({ first: toast, second: header }), 'the toast over the header').toBe(true);
+        expect(toast.y, 'the toast from the top of the header').toBeLessThanOrEqual(
+          header.y + header.height / 2
+        );
         expect(
-          Math.abs(toast.x - column.x),
-          'the toast at the left of the column'
+          Math.abs(toast.x + toast.width / 2 - (column.x + column.width / 2)),
+          'the toast centered in the column'
         ).toBeLessThanOrEqual(POSITION_TOLERANCE);
-        expect(toast.x + toast.width, 'the toast inside the column').toBeLessThanOrEqual(
-          column.x + column.width + POSITION_TOLERANCE
+        expect(toast.x, 'the toast inside the column').toBeGreaterThanOrEqual(
+          column.x - POSITION_TOLERANCE
         );
         expect(toast.x + toast.width, 'the toast left of the keys').toBeLessThan(firstKey.x);
 

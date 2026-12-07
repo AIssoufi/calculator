@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  BP_TALL,
+  BP_WIDE,
   CALCULATOR_NAME,
   DESKTOP_VIEWPORT,
+  FX_CANVAS_SELECTOR,
   HISTORY_STORAGE_KEY,
   KEY_SELECTOR,
   LANDSCAPE_VIEWPORT,
@@ -10,14 +13,17 @@ import {
   SHARE_CHUNK_PATTERN,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS,
+  SMALL_LANDSCAPE_VIEWPORT,
   SMALL_PHONE_VIEWPORT,
+  SWEEP_WATCH_MS,
   VIEWPORTS
 } from './constants';
-import { getBox, overlap } from './utils';
+import { getBox, overlap, watchCanvas } from './utils';
 
 // This spec opens calculations received by link (`SharedCard` guideline, Shared mockup): the card
-// above the body, the calculation on the screen, ready to go on, « Garder dans mon historique »,
-// « Fermer », and the toast of a link that cannot be read. The share code loads on demand.
+// above the body or over the top of its screen, the calculation on the screen, ready to go on,
+// with the effects of `=`, « Garder dans mon historique », « Fermer », and the toast of a link that
+// cannot be read. The share code loads on demand.
 
 /** Text of the calculation of the Share mockup in the card, its thin spaces read as spaces. */
 const VAT_CALCULATION_TEXT = '1 250 × 12 % = 150';
@@ -30,9 +36,6 @@ const VAT_NOTE = 'TVA facture Dupont';
 
 /** Toast of a link whose calculation cannot be read. */
 const INCOMPLETE_LINK_TOAST = 'Ce lien de calcul est incomplet';
-
-/** Tells whether a window is wider than high, as a phone in landscape. */
-const isLandscape = ({ width, height }: { width: number; height: number }) => width > height;
 
 /** Parameters of {@link openSharedLink}. */
 interface OpenSharedLinkParams {
@@ -189,47 +192,219 @@ test.describe('on the desktop of the captures', () => {
   });
 });
 
-// In landscape, the card makes the column of the screen longer, and the keys keep their place.
-for (const viewport of [LANDSCAPE_VIEWPORT, ...NARROW_VIEWPORTS.filter(isLandscape)]) {
-  test.describe(`in landscape at ${viewport.width} × ${viewport.height}`, () => {
+/** A window of the layout tests. */
+interface Viewport {
+  /** Width in CSS pixels. */
+  width: number;
+  /** Height in CSS pixels. */
+  height: number;
+}
+
+/**
+ * Distance in pixels allowed between two edges that the layout aligns: the half pixel of a
+ * centered box, rounded.
+ */
+const ALIGNMENT_TOLERANCE = 1;
+
+/** How long a trial click waits for a button of the header to take the press, in milliseconds. */
+const TRIAL_CLICK_TIMEOUT_MS = 2000;
+
+/** The computed background of an element without one, such as a tool of the header. */
+const TRANSPARENT_BACKGROUND = 'rgba(0, 0, 0, 0)';
+
+/**
+ * Tells whether the card sits above the body in a window, where both fit without scrolling (answer
+ * to Q56): in a window at least bp-tall high, a phone in portrait included, until a token gives the
+ * 844px of the answer (journal J137, question Q71), and on a tablet or a desktop, which from 836 to
+ * 961px high cannot hold both (journal J140, question Q74). Elsewhere, landscape included, it lies
+ * over the top of the screen.
+ */
+const isCardAbove = ({ height }: Viewport) => height >= BP_TALL;
+
+/**
+ * Every window of the layout tests, those around the thresholds of the answer to Q56, phones over
+ * whose header the card rises (journal J139), and the lowest landscape (journal J138).
+ */
+const CARD_VIEWPORTS: readonly Viewport[] = [
+  ...VIEWPORTS,
+  { width: 1440, height: 900 },
+  { width: 390, height: BP_TALL },
+  { width: 390, height: BP_TALL - 1 },
+  SMALL_PHONE_VIEWPORT,
+  { width: 360, height: 640 },
+  { width: 375, height: 553 },
+  ...NARROW_VIEWPORTS,
+  LANDSCAPE_VIEWPORT,
+  SMALL_LANDSCAPE_VIEWPORT,
+  { width: 568, height: 320 },
+  ...LAPTOP_WINDOW_VIEWPORTS
+];
+
+// Where the card and the body fit in the window together, the card sits above the body, clear of
+// the screen and the keys, and the body stays whole in the window; on a desktop, the top of the
+// history panel stays aligned on the top of the body (answer to Q56).
+for (const viewport of CARD_VIEWPORTS.filter(isCardAbove)) {
+  test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
     test.use({ viewport });
 
-    test('keeps the keys where they are without a card', async ({ page }) => {
+    test('shows the card above the body, which stays whole in the window (Q56)', async ({
+      page
+    }) => {
+      const card = await getBox(await openSharedLink({ page }));
+      const body = page.getByRole('region', { name: CALCULATOR_NAME });
+      const bodyBox = await getBox(body);
+      const screen = await getBox(body.locator('.e-screen'));
+      const keys = await getBox(body.locator('.e-keys'));
+
+      expect(card.y + card.height, 'the card above the screen').toBeLessThanOrEqual(screen.y);
+      expect(overlap({ first: card, second: keys }), 'the card over the keys').toBe(false);
+      expect(card.x, 'the left of the card').toBeGreaterThanOrEqual(0);
+      expect(card.x + card.width, 'the right of the card').toBeLessThanOrEqual(viewport.width);
+      expect(bodyBox.y + bodyBox.height, 'the bottom of the body').toBeLessThanOrEqual(
+        viewport.height
+      );
+
+      if (viewport.width > BP_WIDE) {
+        const panel = await getBox(page.getByRole('complementary'));
+
+        expect(Math.abs(panel.y - bodyBox.y), 'the panel aligned on the body').toBeLessThanOrEqual(
+          ALIGNMENT_TOLERANCE
+        );
+      }
+    });
+  });
+}
+
+// Elsewhere, the card lies over the top of the screen until it closes, and the keys stay whole
+// and still: the card covers no key wherever the keys sit beside the screen, as in landscape, or
+// the room from the top of the header to the keys holds it (answer to Q56). Where it rises over
+// the header, it starts at its top, and the tools of the header stay above it, pressable, on the
+// background of the page (J139).
+for (const viewport of CARD_VIEWPORTS.filter(size => !isCardAbove(size))) {
+  test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('lays the card over the top of the screen, the keys still (Q56)', async ({ page }) => {
       const keys = page.locator(KEY_SELECTOR);
 
       await page.goto('/');
       const withoutCard = [await getBox(keys.first()), await getBox(keys.last())];
-
-      await openSharedLink({ page });
-
-      expect([await getBox(keys.first()), await getBox(keys.last())]).toEqual(withoutCard);
-    });
-  });
-}
-
-// The card above the body, never over a key or the screen, inside the window, at every size of
-// the layout tests: the Shared mockup draws only the phone (journal J104, question Q56).
-for (const viewport of [
-  ...VIEWPORTS,
-  SMALL_PHONE_VIEWPORT,
-  ...NARROW_VIEWPORTS,
-  LANDSCAPE_VIEWPORT,
-  ...LAPTOP_WINDOW_VIEWPORTS
-]) {
-  test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
-    test.use({ viewport });
-
-    test('shows the card above the body, clear of the screen and the keys', async ({ page }) => {
       const card = await getBox(await openSharedLink({ page }));
+      const banner = page.getByRole('banner');
+      const header = await getBox(banner);
       const body = page.getByRole('region', { name: CALCULATOR_NAME });
       const screen = await getBox(body.locator('.e-screen'));
-      const keys = await getBox(body.locator('.e-keys'));
+      const keypad = await getBox(body.locator('.e-keys'));
+      const isKeypadBeside = keypad.x >= card.x + card.width;
+      const isRoomForCard = isKeypadBeside || card.height <= keypad.y - header.y;
+      const isOverHeader = card.y < header.y + header.height;
 
-      expect(overlap({ first: card, second: screen }), 'the card over the screen').toBe(false);
-      expect(overlap({ first: card, second: keys }), 'the card over the keys').toBe(false);
-      expect(card.y + card.height, 'the card above the screen').toBeLessThanOrEqual(screen.y);
+      expect([await getBox(keys.first()), await getBox(keys.last())], 'the keys').toEqual(
+        withoutCard
+      );
       expect(card.x, 'the left of the card').toBeGreaterThanOrEqual(0);
       expect(card.x + card.width, 'the right of the card').toBeLessThanOrEqual(viewport.width);
+      expect(overlap({ first: card, second: screen }), 'the card over the screen').toBe(true);
+
+      if (isOverHeader) {
+        expect(
+          Math.abs(card.y - header.y),
+          'the card from the top of the header'
+        ).toBeLessThanOrEqual(ALIGNMENT_TOLERANCE);
+      }
+
+      for (const tool of await banner.getByRole('button').all()) {
+        if (await tool.isVisible()) {
+          const background = await tool.evaluate(
+            element => getComputedStyle(element).backgroundColor
+          );
+
+          if (isOverHeader) {
+            expect(background, 'the background of a tool over the card').not.toBe(
+              TRANSPARENT_BACKGROUND
+            );
+          }
+
+          // A trial click fails when another element, such as the card, would take the press.
+          await tool.click({ trial: true, timeout: TRIAL_CLICK_TIMEOUT_MS });
+        }
+      }
+
+      if (isRoomForCard) {
+        expect(overlap({ first: card, second: keypad }), 'the card over the keys').toBe(false);
+      } else {
+        expect(isOverHeader, 'the card risen over the header').toBe(true);
+      }
     });
   });
 }
+
+// In landscape at 844 × 390, the card covers only the empty top of the screen, which shows its
+// calculation at its bottom: the card looks as above the body (answer to Q56).
+test.describe(`in landscape at ${LANDSCAPE_VIEWPORT.width} × ${LANDSCAPE_VIEWPORT.height}`, () => {
+  test.use({ viewport: LANDSCAPE_VIEWPORT });
+
+  test('shows the card between the header and the calculation of the screen', async ({ page }) => {
+    const card = await getBox(await openSharedLink({ page }));
+    const header = await getBox(page.getByRole('banner'));
+    const body = page.getByRole('region', { name: CALCULATOR_NAME });
+    const expression = await getBox(body.locator('.e-screen__expr'));
+    const result = await getBox(body.locator('.e-screen__result-line'));
+
+    expect(card.y, 'the card under the header').toBeGreaterThanOrEqual(header.y + header.height);
+    expect(overlap({ first: card, second: expression }), 'the card over the expression').toBe(
+      false
+    );
+    expect(overlap({ first: card, second: result }), 'the card over the result').toBe(false);
+  });
+});
+
+// Opening a shared calculation plays the effects of `=`, the amber wave from `=` and the line
+// cleared under the screen, which draws on the canvas of the bursts; nothing when the system asks
+// for less motion (answer to Q58).
+test.describe('opening a link, with the effects on', () => {
+  test.use({ viewport: VIEWPORTS[0], reducedMotion: 'no-preference' });
+
+  test('plays the effects of = on opening a shared calculation (Q58)', async ({ page }) => {
+    await openSharedLink({ page });
+    await page.locator(FX_CANVAS_SELECTOR).waitFor({ state: 'attached' });
+
+    const effects = await watchCanvas({
+      page,
+      selector: FX_CANVAS_SELECTOR,
+      durationMs: SWEEP_WATCH_MS
+    });
+
+    expect(effects.anywhere, 'the line cleared and its particles').toBeGreaterThan(0);
+  });
+
+  test('plays nothing on opening the calculator without a link', async ({ page }) => {
+    await page.goto('/');
+    await page.locator(FX_CANVAS_SELECTOR).waitFor({ state: 'attached' });
+
+    const effects = await watchCanvas({
+      page,
+      selector: FX_CANVAS_SELECTOR,
+      durationMs: SWEEP_WATCH_MS
+    });
+
+    expect(effects.anywhere, 'the canvas of the bursts').toBe(0);
+  });
+});
+
+test.describe('opening a link, when the system asks for less motion', () => {
+  test.use({ viewport: VIEWPORTS[0], reducedMotion: 'reduce' });
+
+  test('plays no effect on opening a shared calculation (Q58)', async ({ page }) => {
+    await openSharedLink({ page });
+    await page.locator(FX_CANVAS_SELECTOR).waitFor({ state: 'attached' });
+
+    const effects = await watchCanvas({
+      page,
+      selector: FX_CANVAS_SELECTOR,
+      durationMs: SWEEP_WATCH_MS
+    });
+
+    expect(effects.anywhere, 'the canvas of the bursts').toBe(0);
+  });
+});

@@ -60,6 +60,9 @@ export const NARROW_VIEWPORTS = [
   { width: 640, height: 400 }
 ];
 
+/** A small phone in landscape, lower than 390px, as the iPhone SE (answers to Q55 and Q56). */
+export const SMALL_LANDSCAPE_VIEWPORT = { width: 667, height: 375 };
+
 /** Accessible name of the region of the calculator, its body. */
 export const CALCULATOR_NAME = 'Calculatrice';
 
@@ -134,6 +137,15 @@ export const EFFECTS_STORAGE_KEY = 'calculator.effects';
 
 /** How long a test watches a canvas of particles for a burst, which fades within it. */
 export const BURST_WATCH_MS = 300;
+
+/**
+ * How long the sweep of `=` and its particles may last: `dur-sweep` (320 ms) and the longest life
+ * of its particles, `life-equals` × 1.1 (1,210 ms), with a margin.
+ */
+export const SWEEP_WATCH_MS = 1700;
+
+/** Selector of the canvas of the bursts, above the calculator. */
+export const FX_CANVAS_SELECTOR = '.e-particles--fx';
 
 /**
  * The calculation of the Share mockup, `1250 × 12 % = 150` with its note, as the history keeps it.

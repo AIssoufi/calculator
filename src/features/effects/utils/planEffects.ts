@@ -8,6 +8,7 @@ import {
   pressEquals,
   pressOperator
 } from '../../calculator/calculatorSlice';
+import { KEY_IDS } from '../../calculator/constants';
 import { getKeyId } from '../../calculator/keyIds';
 import { getDisplayValue } from '../../calculator/engine';
 import { formatFrenchNumber } from '../../calculator/format';
@@ -115,3 +116,15 @@ export const planEffects = ({ action, before, after }: PlanEffectsParams): Effec
     ]
   };
 };
+
+/**
+ * Plans the effects of a calculation that shows as if it had just been computed, such as the one a
+ * shared link opens (`SharedCard` guideline, answer to Q58): those of a `=` that computes, the
+ * amber wave from `=` and the line cleared under the screen.
+ *
+ * @returns The plan, from the key `=`.
+ */
+export const planComputedEffects = (): EffectsPlan => ({
+  keyId: KEY_IDS.equals,
+  effects: [{ recipe: 'wave', color: getWaveColor(pressEquals()) }, LINE_CLEAR]
+});

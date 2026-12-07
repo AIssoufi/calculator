@@ -4,7 +4,8 @@ import calculatorReducer, {
   pressAllClear,
   pressDigit,
   pressEquals,
-  pressOperator
+  pressOperator,
+  showCalculation
 } from '../calculator/calculatorSlice';
 import { copyResult } from '../calculator/actions';
 import { OPERATORS } from '../calculator/constants';
@@ -22,6 +23,17 @@ const PAGE = `
   <button data-key-id="equals">=</button>
   <button data-key-id="clear">AC</button>
 `;
+
+/** The calculation `7 + 5 = 12`, as the calculator shows it after `=`, or a shared link. */
+const SHOWN_CALCULATION = [
+  pressDigit('7'),
+  pressOperator(OPERATORS.ADD),
+  pressDigit('5'),
+  pressEquals()
+].reduce(calculatorReducer, calculatorReducer(undefined, { type: '' }));
+
+/** Lets the listeners that wait for the particle engine run to their end, a task later. */
+const flushListeners = () => new Promise(resolve => setTimeout(resolve, 0));
 
 /** Creates a store whose listener middleware plays the effects, with the fake engines given. */
 const setup = (runtime: ReturnType<typeof createFakeRuntime> | null = createFakeRuntime()) => {
@@ -137,7 +149,64 @@ describe('addEffectsListeners', () => {
     expect(() => store.dispatch(copyResult())).not.toThrow();
   });
 
-  it('stops listening once removed', () => {
+  it('plays the effects of a = that computes when a calculation shows, from =', async () => {
+    const { store, runtime } = start();
+
+    store.dispatch(showCalculation(SHOWN_CALCULATION));
+
+    await vi.waitFor(() => expect(runtime?.fx.lineClear).toHaveBeenCalledOnce());
+    expect(runtime?.ambient.wave).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ color: runtime?.tokens.colors.amber })
+    );
+  });
+
+  it('waits for the particle engine to play the effects of a calculation shown', async () => {
+    const { store } = start(null);
+    const runtime = createFakeRuntime();
+
+    store.dispatch(showCalculation(SHOWN_CALCULATION));
+    setEffectsRuntime(runtime);
+    cleanUp = () => clearEffectsRuntime(runtime);
+
+    await vi.waitFor(() => expect(runtime.fx.lineClear).toHaveBeenCalledOnce());
+  });
+
+  it('plays nothing for a calculation shown once a key changed the screen', async () => {
+    const { store } = start(null);
+    const runtime = createFakeRuntime();
+
+    store.dispatch(showCalculation(SHOWN_CALCULATION));
+    store.dispatch(pressDigit('7'));
+    setEffectsRuntime(runtime);
+    cleanUp = () => clearEffectsRuntime(runtime);
+    await flushListeners();
+
+    expect(runtime.fx.lineClear).not.toHaveBeenCalled();
+  });
+
+  it('plays the effects once for a calculation shown twice while the engine loads', async () => {
+    const { store } = start(null);
+    const runtime = createFakeRuntime();
+
+    store.dispatch(showCalculation(SHOWN_CALCULATION));
+    store.dispatch(showCalculation(SHOWN_CALCULATION));
+    setEffectsRuntime(runtime);
+    cleanUp = () => clearEffectsRuntime(runtime);
+    await flushListeners();
+
+    expect(runtime.fx.lineClear).toHaveBeenCalledOnce();
+  });
+
+  it('plays nothing for a calculation without an engine, which the calculator drops', async () => {
+    const { store, runtime } = start();
+
+    store.dispatch(showCalculation({} as typeof SHOWN_CALCULATION));
+    await flushListeners();
+
+    expect(runtime?.ambient.wave).not.toHaveBeenCalled();
+  });
+
+  it('stops listening once removed', async () => {
     const { store, runtime, removeListener } = start();
 
     removeListener();
@@ -148,5 +217,23 @@ describe('addEffectsListeners', () => {
     store.dispatch(copyResult());
 
     expect(runtime?.fx.burst).not.toHaveBeenCalled();
+
+    store.dispatch(showCalculation(SHOWN_CALCULATION));
+    await flushListeners();
+
+    expect(runtime?.fx.lineClear).not.toHaveBeenCalled();
+  });
+
+  it('stops waiting for the engine once removed', async () => {
+    const { store, removeListener } = start(null);
+    const runtime = createFakeRuntime();
+
+    store.dispatch(showCalculation(SHOWN_CALCULATION));
+    removeListener();
+    setEffectsRuntime(runtime);
+    cleanUp = () => clearEffectsRuntime(runtime);
+    await flushListeners();
+
+    expect(runtime.fx.lineClear).not.toHaveBeenCalled();
   });
 });

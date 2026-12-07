@@ -88,11 +88,19 @@
   box-shadow: var(--glow-cyan);
 }
 
-/* The card sits in the main landmark, above the body of the calculator: the landmark sets them in
-   a column while the card shows, without its margins, so that the body of a desktop at least
-   bp-tall high stays whole in the window (journal J104). Not in landscape, where the landmark is a
-   subgrid of the page, whose gaps a gap of its own would replace. */
-@media (height > 500px) {
+/* The card sits in the main landmark, which holds the body of the calculator. Tablet and desktop:
+   the card as wide as the body. */
+.calculator > .e-shared-card {
+  box-sizing: border-box;
+  width: var(--calc-width);
+}
+
+/* Above the body, where both fit in the window without scrolling (answer to Q56): in a window at
+   least bp-tall high, a phone in portrait included, which the answer sets at 844px, a height that
+   no token gives (journal J137, question Q71), and a tablet or a desktop, which from 836 to 961px
+   high cannot hold both (journal J140, question Q74). The landmark sets them in a column while the
+   card shows, without its margins, so that the body stays whole in the window (journal J104). */
+@media (height >= 836px) {
   .calculator:has(> .e-shared-card) {
     flex-direction: column;
     gap: var(--space-4);
@@ -100,15 +108,9 @@
   }
 }
 
-/* Tablet and desktop: the card as wide as the body, above it. */
-.calculator > .e-shared-card {
-  box-sizing: border-box;
-  width: var(--calc-width);
-}
-
 /* Phone in portrait, as in the Shared mockup: the card across the page, space-2 under the header,
    and the screen space-2 under it. */
-@media (max-width: 600px) and (height > 500px) {
+@media (width <= 600px) and (height >= 836px) {
   .calculator:has(> .e-shared-card) {
     gap: 0;
   }
@@ -119,40 +121,86 @@
   }
 }
 
-/* Phone in landscape: the card in the column of the screen, between the header and the screen, on
-   a row that these rules add to the grid of the page (App.css), which the landmark and the body
-   share as subgrids (Calculator.css). */
-@media (max-height: 500px) {
-  .app:has(.e-shared-card) {
-    grid-template-rows: auto auto 1fr auto;
+/* Desktop with the history panel: the top of the panel stays aligned on the top of the body, not
+   on the card (answer to Q56). The page gives the card and the body a row each, which the landmark
+   shares as a subgrid, between two rows that split the free height, so that both stay centered
+   together as in a column; the panel takes the row of the body. The space under the card is its
+   margin, rather than a gap of the subgrid, which would add half of it to the row of the body. */
+@media (width > 960px) and (height >= 836px) {
+  .app:has(> .history-panel):has(> .calculator > .e-shared-card) {
+    grid-template-rows: auto 1fr auto auto 1fr auto;
   }
 
-  .app:has(.e-shared-card) > .footer {
-    grid-area: 4 / 1;
+  .app:has(> .history-panel) > .calculator:has(> .e-shared-card) {
+    grid-row: 3 / 5;
+    display: grid;
+    grid-template-rows: subgrid;
+    gap: 0;
+    justify-items: center;
   }
 
+  .app:has(> .history-panel) > .calculator > .e-shared-card {
+    margin-bottom: var(--space-4);
+  }
+
+  .app:has(> .history-panel):has(> .calculator > .e-shared-card) > .history-panel {
+    grid-row: 4;
+  }
+
+  .app:has(> .history-panel):has(> .calculator > .e-shared-card) > .footer {
+    grid-row: 6;
+  }
+}
+
+/* Elsewhere, the card lies over the top of the screen of the calculator, which shows the same
+   calculation, until it closes: the keys stay whole and still (answer to Q56). The hook
+   useOverlayPlacement gives its top, from the top of the landmark: at the top of the screen, or
+   from the top of the header when the card is higher than the room down to the keys, the tools of
+   the header staying above it (journal J139, question Q73). Over the screen, it stays under the
+   bursts of the effects and the toast. */
+@media (height < 836px) {
   .calculator > .e-shared-card {
-    grid-area: 2 / 1;
+    position: absolute;
+    z-index: var(--z-content);
+    top: var(--shared-card-top, 0);
+    right: 0;
+    left: 0;
+    margin-inline: auto;
+  }
+}
+
+/* While the card rises over the header, from its top, the tools of the header, above it, take the
+   background of the page, so that neither the edge nor the glow of the card runs through them
+   (journal J139, question Q73). A tool under the pointer keeps the background of its hover. */
+.app:has(> .calculator > .e-shared-card[data-over-header]) > .header .e-iconbtn:not(:hover) {
+  background: var(--bg-000);
+}
+
+/* Phone in portrait: across the page. */
+@media (width <= 600px) and (height > 500px) and (height < 836px) {
+  .calculator > .e-shared-card {
     width: auto;
-    margin-top: var(--space-2);
   }
+}
 
-  .calculator:has(> .e-shared-card) .e-screen {
-    grid-area: 3 / 1;
-  }
-
-  /* The keys keep their place in the window, as if the card did not make the grid taller: their
-     box starts at the top of the grid, at least as high as the window inside the margins of the
-     page, and higher only when the keys need it, as without the card. */
-  .calculator:has(> .e-shared-card) .e-keys {
-    align-self: start;
-    min-height: calc(100vh - 2 * var(--space-2));
-    min-height: calc(100dvh - 2 * var(--space-2));
+/* Phone in landscape, over the screen at every height, where the answer to Q56 sets the card above
+   the body from 390px high, which no token gives and 640 × 400 cannot hold (journal J138, question
+   Q72): across the column of the screen, in the grid of the page (App.css), which the landmark
+   shares as a subgrid (Calculator.css). In this layout, where the screen shows its calculation at
+   its bottom, the card covers its empty top wherever the column is high enough. */
+@media (height <= 500px) {
+  .calculator > .e-shared-card {
+    grid-area: 1 / 1 / -1 / 2;
+    width: auto;
   }
 }
 
 @media (forced-colors: active) {
   .e-shared-card {
     outline: 1px solid CanvasText;
+  }
+
+  .app:has(> .calculator > .e-shared-card[data-over-header]) > .header .e-iconbtn:not(:hover) {
+    background: ButtonFace;
   }
 }

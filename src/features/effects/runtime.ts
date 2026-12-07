@@ -4,14 +4,38 @@ import type { EffectsRuntime } from './types';
 
 let currentRuntime: EffectsRuntime | null = null;
 
+/** What waits for the engines of the page, until they are registered. */
+let pendingWaiters: ((runtime: EffectsRuntime) => void)[] = [];
+
 /**
- * Makes the engines of the page known to the listeners.
+ * Makes the engines of the page known to the listeners, and to what waits for them.
  *
  * @param runtime - The engines and the tokens they read.
  */
 export const setEffectsRuntime = (runtime: EffectsRuntime): void => {
+  const waiters = pendingWaiters;
+
   currentRuntime = runtime;
+  pendingWaiters = [];
+
+  for (const resolve of waiters) {
+    resolve(runtime);
+  }
 };
+
+/**
+ * Waits for the engines of the page: at once when they are registered, else until the particle
+ * engine, which loads after the first render, registers them. It never resolves when the engine
+ * fails to load, as offline, nor without canvases, as in the tests of the store.
+ *
+ * @returns The engines of the page.
+ */
+export const waitForEffectsRuntime = (): Promise<EffectsRuntime> =>
+  currentRuntime
+    ? Promise.resolve(currentRuntime)
+    : new Promise(resolve => {
+        pendingWaiters.push(resolve);
+      });
 
 /**
  * Forgets the engines of the page, if they are still the ones known: under `StrictMode`, the
