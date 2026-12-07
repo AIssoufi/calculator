@@ -27,7 +27,10 @@ interface HistoryRowProps {
   entry?: HistoryEntry;
   /** Whether the row is selected, which shows its actions. @default false */
   isSelected?: boolean;
-  /** Whether a press of the pointer elsewhere in the list keeps the actions shown (J82). @default false */
+  /**
+   * Whether a press of the pointer elsewhere in the list keeps the actions shown (J82).
+   * @default false
+   */
   isHeld?: boolean;
   /** Whether the browser can copy a text, which shows « Copier ». @default false */
   canCopy?: boolean;

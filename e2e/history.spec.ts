@@ -145,8 +145,16 @@ interface Box {
   height: number;
 }
 
+/** Parameters of {@link overlap}. */
+interface OverlapParams {
+  /** One box. */
+  first: Box;
+  /** The other box. */
+  second: Box;
+}
+
 /** Tells whether two boxes of the page overlap. */
-const overlap = ({ first, second }: { first: Box; second: Box }) =>
+const overlap = ({ first, second }: OverlapParams) =>
   first.x < second.x + second.width &&
   second.x < first.x + first.width &&
   first.y < second.y + second.height &&
