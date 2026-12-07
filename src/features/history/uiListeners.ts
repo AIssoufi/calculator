@@ -3,16 +3,9 @@ import { isAnyOf, type TypedStartListening } from '@reduxjs/toolkit';
 import { reuseResult } from '../calculator/calculatorSlice';
 import { EQUALS_KEY_SELECTOR } from '../calculator/constants';
 import { hideToast, selectShownToast, showToast, type ToastSliceState } from '../toast/toastSlice';
-import {
-  copyHistoryResult,
-  reloadPage,
-  reportHistoryUnavailable,
-  reuseHistoryEntry
-} from './actions';
+import { reloadPage, reportHistoryUnavailable, reuseHistoryEntry } from './actions';
 import {
   CLEARED_TOAST,
-  COPIED_TOAST,
-  COPY_FAILED_TOAST,
   DELETED_TOAST,
   NOTE_SAVED_TOAST,
   RELOAD_LABEL,
@@ -48,34 +41,27 @@ export interface HistoryUiListenerState {
   toast: ToastSliceState;
 }
 
-/** The clipboard of the browser, as far as the history uses it. */
-export type HistoryClipboard = Pick<Clipboard, 'writeText'>;
-
 /** Parameters of {@link addHistoryUiListeners}. */
 interface AddHistoryUiListenersParams {
   /** `startListening` of the listener middleware of the store. */
   startListening: TypedStartListening<HistoryUiListenerState>;
   /** Storage that keeps whether the panel is open, or `null` to keep it for the visit only. */
   storage: HistoryStorage | null;
-  /** Clipboard of the browser, or `null` when it offers none, outside a secure context. */
-  clipboard: HistoryClipboard | null;
   /** Reloads the page, as `location.reload` does. */
   reload: () => void;
 }
 
 /**
  * Adds the listeners of the interface of the history to the store (decision 0019): the toast of a
- * deletion and of « Tout effacer », with « Annuler » (J8), the copy of a result and its toast, the
- * toast hidden with the sheet (J87), the reuse of a result, the toast of a saved note, the toast of
- * a history that does not load, whose « Recharger » reloads the page (Q48), and the memory of the
- * panel of the desktop (J14).
+ * deletion and of « Tout effacer », with « Annuler » (J8), the toast hidden with the sheet (J87),
+ * the reuse of a result, the toast of a saved note, the toast of a history that does not load, whose
+ * « Recharger » reloads the page (Q48), and the memory of the panel of the desktop (J14).
  *
  * @returns A function that removes the listeners.
  */
 export const addHistoryUiListeners = ({
   startListening,
   storage,
-  clipboard,
   reload
 }: AddHistoryUiListenersParams): (() => void) => {
   const removeRemovalToast = startListening({
@@ -94,21 +80,6 @@ export const addHistoryUiListeners = ({
       listenerApi.dispatch(
         showToast({ message, action: { label: UNDO_LABEL, dispatched: undoHistoryRemoval() } })
       );
-    }
-  });
-  const removeCopy = startListening({
-    actionCreator: copyHistoryResult,
-    effect: async (action, listenerApi) => {
-      try {
-        if (!clipboard) {
-          throw new Error('The browser offers no clipboard.');
-        }
-
-        await clipboard.writeText(action.payload);
-        listenerApi.dispatch(showToast({ message: COPIED_TOAST }));
-      } catch {
-        listenerApi.dispatch(showToast({ message: COPY_FAILED_TOAST, tone: 'error' }));
-      }
     }
   });
   // The toast of the sheet goes with it: on a phone, the toast of the page would cover « 0 » and
@@ -179,7 +150,6 @@ export const addHistoryUiListeners = ({
 
   return () => {
     removeRemovalToast();
-    removeCopy();
     removeSheetToast();
     removeReuse();
     removeNoteToast();

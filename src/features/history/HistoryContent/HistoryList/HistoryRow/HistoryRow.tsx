@@ -4,7 +4,9 @@ import { useAppDispatch } from '../../../../../app/hooks';
 import { Icon } from '../../../../../components/Icon';
 import { formatTerms } from '../../../../calculator/expression';
 import { formatCopiedNumber, formatFrenchNumber } from '../../../../calculator/format';
-import { copyHistoryResult, reuseHistoryEntry } from '../../../actions';
+import { copyText } from '../../../../clipboard/actions';
+import { COPIED_TOAST } from '../../../../clipboard/constants';
+import { reuseHistoryEntry } from '../../../actions';
 import { NOTE_ICON_PATH } from '../../../constants';
 import { deleteHistoryEntry, pinHistoryEntry, saveHistoryNote } from '../../../historySlice';
 import type { HistoryEntry } from '../../../types';
@@ -94,7 +96,7 @@ export function HistoryRow({
 
   // The row shows the result in French, and copies it as a spreadsheet reads it back (Q45).
   const copy = () => {
-    dispatch(copyHistoryResult(formatCopiedNumber(entry.result)));
+    dispatch(copyText({ text: formatCopiedNumber(entry.result), message: COPIED_TOAST }));
   };
 
   const editNote = () => {
