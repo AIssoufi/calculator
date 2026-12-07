@@ -1,15 +1,8 @@
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type SyntheticEvent
-} from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
+import { useBackdropClose } from '../../../hooks/useBackdropClose';
 import { DISPLAY_EQUALS_SIGN } from '../../calculator/constants';
 import { formatTerms } from '../../calculator/expression';
 import { formatFrenchNumber } from '../../calculator/format';
@@ -43,7 +36,6 @@ import {
   getFocusReturnTarget,
   getPrivacyLineClassName,
   getPrivacyLines,
-  isBackdropPoint,
   isShareFailure,
   loadShareCardFonts
 } from './utils';
@@ -66,11 +58,15 @@ export function ShareDialog() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<Element | null>(null);
-  const isBackdropPressRef = useRef(false);
   const [includesNote, setIncludesNote] = useState(true);
   const titleId = useId();
   const noteSwitchLabelId = useId();
   const hasEntry = entry !== undefined;
+  const backdropHandlers = useBackdropClose({
+    onClose: () => {
+      dispatch(closeShareDialog());
+    }
+  });
 
   useLayoutEffect(() => {
     openerRef.current ??= document.activeElement;
@@ -130,30 +126,6 @@ export function ShareDialog() {
     close();
   };
 
-  const isOnBackdrop = (event: MouseEvent<HTMLDialogElement>) =>
-    isBackdropPoint({
-      dialog: event.currentTarget,
-      target: event.target,
-      clientX: event.clientX,
-      clientY: event.clientY
-    });
-
-  // A press that starts in the dialog, such as a selection of the link, and ends beside it, closes
-  // nothing: only a press that starts and ends on the backdrop does.
-  const startPress = (event: MouseEvent<HTMLDialogElement>) => {
-    isBackdropPressRef.current = isOnBackdrop(event);
-  };
-
-  const closeOnBackdrop = (event: MouseEvent<HTMLDialogElement>) => {
-    const isBackdropPress = isBackdropPressRef.current && isOnBackdrop(event);
-
-    isBackdropPressRef.current = false;
-
-    if (isBackdropPress) {
-      close();
-    }
-  };
-
   const copyLink = () => {
     dispatch(copyText({ text: link, message: SHARE_ACTIONS.copyLink.toast }));
   };
@@ -196,8 +168,7 @@ export function ShareDialog() {
       className="e-modal e-share"
       aria-labelledby={titleId}
       onCancel={cancel}
-      onPointerDown={startPress}
-      onClick={closeOnBackdrop}
+      {...backdropHandlers}
     >
       <div className="e-share__header">
         <h2 id={titleId} className="e-share__title">

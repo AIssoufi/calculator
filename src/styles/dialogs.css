@@ -1,0 +1,62 @@
+/* The modal and the sheet of the design system, copied from
+   docs/design/refonte-neon/design-system/components.css with their names and values (journal J3):
+   the Share dialog, the sheet of the history and the Settings panel share them, each on a native
+   dialog whose look of the browser it drops in its own stylesheet. */
+.e-modal {
+  box-sizing: border-box;
+  width: min(100%, var(--modal-width));
+  background: var(--bg-100);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 var(--space-12) var(--space-16) calc(-1 * var(--space-5)) var(--shadow-ink);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.e-sheet {
+  position: fixed;
+  z-index: var(--z-modal);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: var(--sheet-max-height);
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: var(--bg-100);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow:
+    0 -1px 0 var(--line),
+    0 calc(-1 * var(--space-8)) var(--space-16) calc(-1 * var(--space-5)) var(--cyan-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.e-sheet__handle {
+  flex: none;
+  align-self: center;
+  width: var(--space-12);
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+}
+
+/* The rise of a sheet from the bottom of the screen, in dur-panel (Sheet guideline). */
+@keyframes e-sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Forced colors drop the shadows: an outline draws the modal. Each sheet draws its top with a line
+   in its own stylesheet, after the border of the browser that it drops. */
+@media (forced-colors: active) {
+  .e-modal {
+    outline: 1px solid CanvasText;
+  }
+}

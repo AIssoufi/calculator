@@ -1,6 +1,6 @@
-/* The icon buttons, the chips and the fields of the design system, copied from
+/* The icon buttons, the chips, the fields and the caption of the design system, copied from
    docs/design/refonte-neon/design-system/components.css with their names and values (journal J3):
-   the header, the history and the toasts share them. */
+   the header, the history, the toasts and the Settings panel share them. */
 
 .e-iconbtn {
   width: var(--hit-min);
@@ -112,6 +112,18 @@
 
 .e-input:focus {
   box-shadow: var(--glow-cyan);
+}
+
+/* The heading of a group, such as a day of the history or the list of the shortcuts. */
+.e-caption {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--fw-caption);
+  letter-spacing: var(--ls-caption);
+  text-transform: uppercase;
+  color: var(--ink-faint);
 }
 
 /* Forced colors drop the shadows: an outline draws the controls, and the focus in Highlight. */
