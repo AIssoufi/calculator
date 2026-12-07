@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
 
 import { renderWithStore } from '../../../app/testUtils';
+import { reportHistoryUnavailable } from '../../history/actions';
 import { deleteHistoryEntry } from '../../history/historySlice';
 import { createTestEntry } from '../../history/testUtils';
 import { showToast } from '../toastSlice';
@@ -50,6 +51,26 @@ describe('Toast', () => {
     expect(store.getState().history.entries).toEqual([entry]);
     expect(store.getState().toast.shown).toBeNull();
     expect(screen.queryByText('Calcul supprimé')).toBeNull();
+  });
+
+  it('shows the action that the toast offers, such as « Recharger », then dispatches it (Q48)', async () => {
+    const reload = vi.fn();
+    const { store, user, container } = renderWithStore({ ui: <Toast />, reload });
+
+    act(() => {
+      store.dispatch(reportHistoryUnavailable());
+    });
+
+    expect(screen.getByText('Historique indisponible')).toHaveClass('e-toast', 'e-toast--error');
+    expect(container.querySelector('.e-toast')).toHaveTextContent(
+      /^Historique indisponibleRecharger$/
+    );
+    expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Recharger' }));
+
+    expect(reload).toHaveBeenCalledOnce();
+    expect(store.getState().toast.shown).toBeNull();
   });
 
   it('gives the focus back to where it came from once « Annuler » is pressed from the keyboard', async () => {

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { LazyChunk } from '../../../components/LazyChunk';
+import { reportHistoryUnavailable } from '../actions';
 import { PANEL_LAYOUT_QUERY } from '../constants';
 import { HistoryPanel } from '../HistoryPanel';
 import { LazyHistorySheet } from '../HistorySheet';
@@ -13,8 +14,8 @@ import { closeHistorySheet, selectIsPanelOpen, selectIsSheetOpen } from '../view
  * d'écran »): the panel beside the body while it is open, wider than `bp-wide` and higher than
  * `bp-short`; elsewhere the sheet, while it is open. A sheet left open when the window grows to
  * the panel closes, and so does a sheet that fails to load, which stays unavailable until the page
- * reloads (journal J83). Must be rendered inside a react-redux `<Provider>`, in the grid of the
- * page.
+ * reloads (journal J83): the toast « Historique indisponible · Recharger » says so (Q48). Must be
+ * rendered inside a react-redux `<Provider>`, in the grid of the page.
  */
 export function History() {
   const showsPanel = useMediaQuery(PANEL_LAYOUT_QUERY);
@@ -37,5 +38,10 @@ export function History() {
     return null;
   }
 
-  return <LazyChunk chunk={LazyHistorySheet} onError={() => dispatch(closeHistorySheet())} />;
+  const reportFailure = () => {
+    dispatch(closeHistorySheet());
+    dispatch(reportHistoryUnavailable());
+  };
+
+  return <LazyChunk chunk={LazyHistorySheet} onError={reportFailure} />;
 }

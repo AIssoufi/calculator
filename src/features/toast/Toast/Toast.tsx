@@ -2,7 +2,7 @@ import { type FocusEvent, useRef } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
-import { ALERT_ICON_PATH, CHECK_ICON_PATH, UNDO_LABEL } from '../constants';
+import { ALERT_ICON_PATH, CHECK_ICON_PATH } from '../constants';
 import { hideToast, selectShownToast } from '../toastSlice';
 import { getFocusOrigin, getRegionClassName, getToastClassName, isInsideRegion } from './utils';
 import './Toast.css';
@@ -18,9 +18,10 @@ interface ToastProps {
 
 /**
  * Renders the toast of the page at the bottom of the screen, in a polite live region that screen
- * readers announce: its icon, `check` in `neon-lime` or `alert` in `neon-red` for a failure, its
- * text and, for a removal, « Annuler », which puts back what was removed and gives the focus back
- * to where it came from. Must be rendered inside a react-redux `<Provider>`.
+ * readers announce: its icon, `check` in `neon-lime` or `circle-alert` in `neon-red` for a failure,
+ * its text and its action, if any: « Annuler » after a removal, which puts back what was removed and
+ * gives the focus back to where it came from, or « Recharger » when the history does not load.
+ * Must be rendered inside a react-redux `<Provider>`.
  */
 export function Toast({ inSheet = false }: ToastProps) {
   const toast = useAppSelector(selectShownToast);
@@ -49,12 +50,12 @@ export function Toast({ inSheet = false }: ToastProps) {
     }
   };
 
-  const undo = () => {
-    if (!toast?.undo) {
+  const runAction = () => {
+    if (!toast?.action) {
       return;
     }
 
-    dispatch(toast.undo);
+    dispatch(toast.action.action);
     dispatch(hideToast(toast.id));
 
     const origin = focusOriginRef.current;
@@ -77,9 +78,9 @@ export function Toast({ inSheet = false }: ToastProps) {
         <div className={getToastClassName(isFailure)}>
           <Icon path={iconPath} />
           {toast.message}
-          {toast.undo && (
-            <button type="button" className="e-chip toast__undo" onClick={undo}>
-              {UNDO_LABEL}
+          {toast.action && (
+            <button type="button" className="e-chip toast__action" onClick={runAction}>
+              {toast.action.label}
             </button>
           )}
         </div>

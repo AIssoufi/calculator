@@ -4,12 +4,12 @@ import { addToastListeners, type ToastListenerState } from './listeners';
 import toastReducer, { showToast } from './toastSlice';
 import type { ShownToast } from './types';
 
-/** Creates a store whose toasts last 2,200 ms, or 5,000 ms with « Annuler ». */
+/** Creates a store whose toasts last 2,200 ms, or 5,000 ms with an action. */
 const setup = () => {
   const listenerMiddleware = createListenerMiddleware<ToastListenerState>();
   const removeListeners = addToastListeners({
     startListening: listenerMiddleware.startListening,
-    readDuration: (toast: ShownToast) => (toast.undo ? 5000 : 2200)
+    readDuration: (toast: ShownToast) => (toast.action ? 5000 : 2200)
   });
   const store = configureStore({
     reducer: { toast: toastReducer },
@@ -44,7 +44,12 @@ describe('addToastListeners', () => {
   it('keeps a toast with « Annuler » for its longer time', async () => {
     const { store } = setup();
 
-    store.dispatch(showToast({ message: 'Calcul supprimé', undo: { type: 'undo' } }));
+    store.dispatch(
+      showToast({
+        message: 'Calcul supprimé',
+        action: { label: 'Annuler', action: { type: 'undo' } }
+      })
+    );
     await vi.advanceTimersByTimeAsync(4999);
 
     expect(store.getState().toast.shown).not.toBeNull();

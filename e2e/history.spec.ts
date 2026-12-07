@@ -147,6 +147,9 @@ const HISTORY_CHUNK_PATTERN = /\/assets\/HistoryContent-[^/]+\.js$/;
 /** Requests of a chunk loaded on demand: the preload of the build, then the import. */
 const CHUNK_REQUESTS = 2;
 
+/** Longest wait for a toast with an action to go: `dur-undo` (5 s), and a margin. */
+const TOAST_WITH_ACTION_TIMEOUT_MS = 8000;
+
 /** A box of the page, as `boundingBox` gives it. */
 interface Box {
   x: number;
@@ -257,7 +260,9 @@ test.describe('on a desktop', () => {
     await expect(copy).toBeVisible();
   });
 
-  test('keeps the calculator working when the history fails to load (J83)', async ({ page }) => {
+  test('says when the history fails to load, keeps the calculator working, and reloads (J83, Q48)', async ({
+    page
+  }) => {
     let failures = 0;
     await page.route(HISTORY_CHUNK_PATTERN, route => {
       failures += 1;
@@ -266,20 +271,35 @@ test.describe('on a desktop', () => {
     const result = await openCalculator(page);
     const panel = page.getByRole('complementary', { name: 'Historique' });
     const historyButton = page.getByRole('button', { name: 'Historique' });
+    const toast = page.locator('.e-toast');
 
     // The build preloads the chunk, then imports it: the import fails with the second request.
     await expect.poll(() => failures).toBe(CHUNK_REQUESTS);
+    await expect(toast).toHaveText('Historique indisponibleRecharger');
+    await expect(toast).toHaveClass(/e-toast--error/);
     await page.keyboard.type('12+3=');
 
     await expect(result).toHaveText('15');
     await expect(panel.getByRole('heading')).toHaveCount(0);
 
+    // The toast goes after dur-undo; each new opening of the history fails and says so again.
+    await expect(toast).toHaveCount(0, { timeout: TOAST_WITH_ACTION_TIMEOUT_MS });
     await historyButton.click();
     await historyButton.click();
     await page.keyboard.type('*2=');
 
     await expect(result).toHaveText('30');
     await expect(panel.getByRole('heading')).toHaveCount(0);
+    await expect(toast).toHaveText('Historique indisponibleRecharger');
+
+    await page.unroute(HISTORY_CHUNK_PATTERN);
+    await Promise.all([
+      page.waitForEvent('load'),
+      toast.getByRole('button', { name: 'Recharger' }).click()
+    ]);
+
+    await expect(panel.getByRole('heading', { name: 'Historique 2' })).toBeVisible();
+    await expect(toast).toHaveCount(0);
   });
 
   test('deletes a calculation, which « Annuler » puts back', async ({ page }) => {
@@ -500,6 +520,24 @@ test.describe('on a phone', () => {
 
     await expect(sheet).toHaveCount(0);
     await expect(historyButton).toBeFocused();
+  });
+
+  test('says when the sheet fails to load, and keeps the calculator working (J83, Q48)', async ({
+    page
+  }) => {
+    await page.route(HISTORY_CHUNK_PATTERN, route => route.abort());
+    const result = await openCalculator(page);
+    const toast = page.locator('.e-toast');
+
+    await page.keyboard.type('12+3=');
+    await page.getByRole('button', { name: 'Historique' }).click();
+
+    await expect(toast).toHaveText('Historique indisponibleRecharger');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.keyboard.type('*2=');
+
+    await expect(result).toHaveText('30');
   });
 
   test('hides the toast of the sheet with it, clear of the keys (J87)', async ({ page }) => {

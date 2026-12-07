@@ -139,6 +139,15 @@ export const COPY_FAILED_TOAST = 'Copie impossible';
 export const NOTE_SAVED_TOAST = 'Note enregistrée';
 
 /**
+ * Toast once the content of the history or the sheet fails to load, offline or after a deploy,
+ * with « Recharger » (answer to Q48).
+ */
+export const UNAVAILABLE_TOAST = 'Historique indisponible';
+
+/** Action of the toast {@link UNAVAILABLE_TOAST}, which reloads the page. */
+export const RELOAD_LABEL = 'Recharger';
+
+/**
  * Rows of the history, found by the identifier of their calculation in `data-entry-id`: the list
  * gives one the focus, and the Envol effect flies to and from one.
  */

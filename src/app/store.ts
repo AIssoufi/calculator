@@ -29,6 +29,11 @@ import { getToastDuration } from '../features/toast/utils';
 const readDocumentProperty = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name);
 
+/** Reloads the page, which loads again a chunk that failed to load (journal J83). */
+const reloadDocument = () => {
+  window.location.reload();
+};
+
 /** Parameters of {@link setupStore}. */
 interface SetupStoreParams {
   /**
@@ -46,6 +51,11 @@ interface SetupStoreParams {
    * which the toasts read how long they stay. @default the computed style of the document
    */
   readProperty?: (name: string) => string;
+  /**
+   * Reloads the page, from « Recharger » of the toast « Historique indisponible ».
+   * @default `location.reload` of the window
+   */
+  reload?: () => void;
 }
 
 /**
@@ -60,7 +70,8 @@ interface SetupStoreParams {
 export const setupStore = ({
   storage = null,
   clipboard = null,
-  readProperty = readDocumentProperty
+  readProperty = readDocumentProperty,
+  reload = reloadDocument
 }: SetupStoreParams = {}) => {
   const listenerMiddleware = createListenerMiddleware<
     EffectsListenerState & HistoryListenerState & HistoryUiListenerState & ToastListenerState
@@ -69,7 +80,12 @@ export const setupStore = ({
   addEffectsListeners(listenerMiddleware.startListening);
   addHistoryListeners({ startListening: listenerMiddleware.startListening, storage });
   addTrailListeners(listenerMiddleware.startListening);
-  addHistoryUiListeners({ startListening: listenerMiddleware.startListening, storage, clipboard });
+  addHistoryUiListeners({
+    startListening: listenerMiddleware.startListening,
+    storage,
+    clipboard,
+    reload
+  });
   addToastListeners({
     startListening: listenerMiddleware.startListening,
     readDuration: toast => getToastDuration({ toast, readProperty })
