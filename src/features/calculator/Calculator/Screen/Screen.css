@@ -59,15 +59,16 @@
 
 /* A long expression keeps its end, the last terms and =, and loses its start behind an ellipsis
    rather than being cut at the frame (question Q34). The line runs from right to left, so that
-   the ellipsis takes its start, and the text inside it from left to right. */
+   the ellipsis takes its start, and the text inside its <bdi> from left to right. */
 .e-screen__expr {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   direction: rtl;
+  text-align: right;
 }
 
-.e-screen__expr-text {
+.e-screen__expr > bdi {
   direction: ltr;
   unicode-bidi: isolate;
 }
