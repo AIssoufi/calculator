@@ -69,6 +69,12 @@
   background: var(--bg-300);
 }
 
+/* = keeps its amber background under the pointer: a family never takes the color of another
+   (question Q36). */
+.e-key--eq:hover {
+  background: var(--amber-soft);
+}
+
 .e-key:focus-visible {
   box-shadow: var(--glow-cyan);
 }
