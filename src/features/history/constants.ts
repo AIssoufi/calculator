@@ -132,11 +132,23 @@ export const DELETED_TOAST = 'Calcul supprimé';
 /** Toast once the whole history is deleted, with « Annuler ». */
 export const CLEARED_TOAST = 'Historique effacé';
 
+/** Action of the toasts {@link DELETED_TOAST} and {@link CLEARED_TOAST}, which puts back the rows. */
+export const UNDO_LABEL = 'Annuler';
+
 /** Toast once the browser refused to copy a result. */
 export const COPY_FAILED_TOAST = 'Copie impossible';
 
 /** Toast once a note is saved, unless it was emptied (`HistRow`). */
 export const NOTE_SAVED_TOAST = 'Note enregistrée';
+
+/**
+ * Toast once the content of the history or the sheet fails to load, offline or after a deploy,
+ * with « Recharger » (answer to Q48).
+ */
+export const UNAVAILABLE_TOAST = 'Historique indisponible';
+
+/** Action of the toast {@link UNAVAILABLE_TOAST}, which reloads the page. */
+export const RELOAD_LABEL = 'Recharger';
 
 /**
  * Rows of the history, found by the identifier of their calculation in `data-entry-id`: the list

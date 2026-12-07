@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   CALCULATOR_NAME,
+  CHIP_EDGE_VIEWPORTS,
   DESKTOP_VIEWPORT,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
@@ -9,7 +10,7 @@ import {
   SMALL_PHONE_VIEWPORT,
   VIEWPORTS
 } from './constants';
-import { holdsChip } from './utils';
+import { holdsChip, readTokenColor } from './utils';
 
 /** Key of the local storage under which the app keeps the history (`HISTORY_STORAGE_KEY`). */
 const HISTORY_STORAGE_KEY = 'calculator.history';
@@ -147,6 +148,24 @@ const HISTORY_CHUNK_PATTERN = /\/assets\/HistoryContent-[^/]+\.js$/;
 /** Requests of a chunk loaded on demand: the preload of the build, then the import. */
 const CHUNK_REQUESTS = 2;
 
+/** Token of the background of a row of the history at rest. */
+const ROW_BACKGROUND_TOKEN = '--bg-200';
+
+/** Token of the background of a row of the history under the pointer (answer to Q49). */
+const HOVERED_ROW_BACKGROUND_TOKEN = '--bg-300';
+
+/** Token of the color of the time of a row at rest. */
+const TIME_COLOR_TOKEN = '--ink-faint';
+
+/** Token of the color of the time of a row under the pointer or selected (J75, J97). */
+const HOVERED_TIME_COLOR_TOKEN = '--ink-muted';
+
+/** A note of 60 characters, the longest the field takes, wider than the screen of a phone. */
+const LONGEST_NOTE = 'Factures du plombier pour la salle de bains du premier étage';
+
+/** Longest wait for a toast with an action to go: `dur-undo` (5 s), and a margin. */
+const TOAST_WITH_ACTION_TIMEOUT_MS = 8000;
+
 /** A box of the page, as `boundingBox` gives it. */
 interface Box {
   x: number;
@@ -170,13 +189,21 @@ const overlap = ({ first, second }: OverlapParams) =>
   first.y < second.y + second.height &&
   second.y < first.y + first.height;
 
+/** The sizes that the acceptance criteria of #140 name: the chip shows at the first only (Q51). */
+const CHIP_CRITERIA_VIEWPORTS = [
+  { width: 1440, height: 900 },
+  { width: 390, height: 640 }
+];
+
 /** Every size of the layout tests, where the chip under the result must leave the keys still. */
 const CHIP_VIEWPORTS = [
   ...VIEWPORTS,
   ...LAPTOP_WINDOW_VIEWPORTS,
   LANDSCAPE_VIEWPORT,
   ...NARROW_VIEWPORTS,
-  SMALL_PHONE_VIEWPORT
+  SMALL_PHONE_VIEWPORT,
+  ...CHIP_EDGE_VIEWPORTS,
+  ...CHIP_CRITERIA_VIEWPORTS
 ];
 
 /** Presses of Tab from the search field to « Épingler » of the first row. */
@@ -243,21 +270,43 @@ test.describe('on a desktop', () => {
     await expect(panel.getByRole('listitem')).toContainText('= 15');
   });
 
-  test('shows the actions of a row on hover (M5)', async ({ page }) => {
+  test('lights a row on hover, and opens its actions on a press only (Q49)', async ({ page }) => {
     await openCalculator(page);
     const row = page.getByRole('complementary', { name: 'Historique' }).getByRole('listitem');
     const copy = row.getByRole('button', { name: 'Copier le résultat' });
+    const time = row.locator('.e-hist-item__time');
 
     await page.keyboard.type('12+3=');
 
     await expect(copy).toBeHidden();
+    await expect(row).toHaveCSS(
+      'background-color',
+      await readTokenColor({ page, token: ROW_BACKGROUND_TOKEN })
+    );
+    await expect(time).toHaveCSS('color', await readTokenColor({ page, token: TIME_COLOR_TOKEN }));
 
     await row.hover();
 
+    await expect(copy).toBeHidden();
+    await expect(row).toHaveCSS(
+      'background-color',
+      await readTokenColor({ page, token: HOVERED_ROW_BACKGROUND_TOKEN })
+    );
+    // ink-faint would read at 4.2:1 only on bg-300 (journal J97).
+    await expect(time).toHaveCSS(
+      'color',
+      await readTokenColor({ page, token: HOVERED_TIME_COLOR_TOKEN })
+    );
+
+    await row.getByRole('button', { expanded: false }).click();
+
     await expect(copy).toBeVisible();
+    await expect(row).toHaveClass(/is-selected/);
   });
 
-  test('keeps the calculator working when the history fails to load (J83)', async ({ page }) => {
+  test('says when the history fails to load, keeps the calculator working, and reloads (J83, Q48)', async ({
+    page
+  }) => {
     let failures = 0;
     await page.route(HISTORY_CHUNK_PATTERN, route => {
       failures += 1;
@@ -266,20 +315,35 @@ test.describe('on a desktop', () => {
     const result = await openCalculator(page);
     const panel = page.getByRole('complementary', { name: 'Historique' });
     const historyButton = page.getByRole('button', { name: 'Historique' });
+    const toast = page.locator('.e-toast');
 
     // The build preloads the chunk, then imports it: the import fails with the second request.
     await expect.poll(() => failures).toBe(CHUNK_REQUESTS);
+    await expect(toast).toHaveText('Historique indisponibleRecharger');
+    await expect(toast).toHaveClass(/e-toast--error/);
     await page.keyboard.type('12+3=');
 
     await expect(result).toHaveText('15');
     await expect(panel.getByRole('heading')).toHaveCount(0);
 
+    // The toast goes after dur-undo; each new opening of the history fails and says so again.
+    await expect(toast).toHaveCount(0, { timeout: TOAST_WITH_ACTION_TIMEOUT_MS });
     await historyButton.click();
     await historyButton.click();
     await page.keyboard.type('*2=');
 
     await expect(result).toHaveText('30');
     await expect(panel.getByRole('heading')).toHaveCount(0);
+    await expect(toast).toHaveText('Historique indisponibleRecharger');
+
+    await page.unroute(HISTORY_CHUNK_PATTERN);
+    await Promise.all([
+      page.waitForEvent('load'),
+      toast.getByRole('button', { name: 'Recharger' }).click()
+    ]);
+
+    await expect(panel.getByRole('heading', { name: 'Historique 2' })).toBeVisible();
+    await expect(toast).toHaveCount(0);
   });
 
   test('deletes a calculation, which « Annuler » puts back', async ({ page }) => {
@@ -299,17 +363,22 @@ test.describe('on a desktop', () => {
     await expect(page.getByText('Calcul supprimé')).toHaveCount(0);
   });
 
-  test('copies the result of a calculation, and says so', async ({ page, context }) => {
+  test('copies the result of a calculation as a spreadsheet reads it back, and says so (Q45)', async ({
+    page,
+    context
+  }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openCalculator(page);
     const panel = page.getByRole('complementary', { name: 'Historique' });
 
-    await page.keyboard.type('1250*2=');
+    // 0 − 1 250,25 × 2, left to right: −2 500,5, which the row shows in French.
+    await page.keyboard.type('0-1250.25*2=');
     await panel.getByRole('button', { expanded: false }).click();
     await panel.getByRole('button', { name: 'Copier le résultat' }).click();
 
     await expect(page.getByText('Copié')).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('2\u202F500');
+    await expect(panel.locator('.e-hist-item__result')).toHaveText('= \u22122\u202F500,5');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('-2500,5');
   });
 
   test('types nothing in the calculator from the search field (R9)', async ({ page }) => {
@@ -383,7 +452,10 @@ test.describe('on a desktop', () => {
     const panel = page.getByRole('complementary', { name: 'Historique' });
 
     await page.keyboard.type('12+3=');
-    await calculator.getByRole('button', { name: 'Ajouter une note' }).click();
+    const chip = calculator.getByRole('button', { name: 'Ajouter une note' });
+    const chipBox = await chip.boundingBox();
+    const screenBox = await calculator.locator('.e-screen').boundingBox();
+    await chip.click();
 
     await expect(panel.getByRole('textbox', { name: 'Note du calcul' })).toBeFocused();
 
@@ -392,6 +464,11 @@ test.describe('on a desktop', () => {
 
     await expect(page.getByText('Note enregistrée')).toBeVisible();
     await expect(calculator.getByText('TVA facture 1')).toBeVisible();
+    // The note takes the place of the chip, at its height, so that nothing moves (J92).
+    const noteBox = await calculator.locator('.e-screen__note').boundingBox();
+    expect(noteBox?.y).toBe(chipBox?.y);
+    expect(noteBox?.height).toBe(chipBox?.height);
+    expect(await calculator.locator('.e-screen').boundingBox()).toEqual(screenBox);
     await expect(panel.getByText('TVA facture 1')).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Ajouter ou modifier la note' })).toBeFocused();
     await expect(result).toHaveText('15');
@@ -497,6 +574,24 @@ test.describe('on a phone', () => {
     await expect(historyButton).toBeFocused();
   });
 
+  test('says when the sheet fails to load, and keeps the calculator working (J83, Q48)', async ({
+    page
+  }) => {
+    await page.route(HISTORY_CHUNK_PATTERN, route => route.abort());
+    const result = await openCalculator(page);
+    const toast = page.locator('.e-toast');
+
+    await page.keyboard.type('12+3=');
+    await page.getByRole('button', { name: 'Historique' }).click();
+
+    await expect(toast).toHaveText('Historique indisponibleRecharger');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.keyboard.type('*2=');
+
+    await expect(result).toHaveText('30');
+  });
+
   test('hides the toast of the sheet with it, clear of the keys (J87)', async ({ page }) => {
     await openCalculator(page);
     const sheet = page.getByRole('dialog', { name: 'Historique' });
@@ -566,6 +661,31 @@ test.describe('on a phone', () => {
 
     await expect(sheet).toHaveCount(0);
     await expect(chip).toBeFocused();
+  });
+
+  test('cuts a long note under the result with « … », inside the screen (J100)', async ({
+    page
+  }) => {
+    await openCalculator(page);
+    const calculator = page.getByRole('region', { name: CALCULATOR_NAME });
+    const sheet = page.getByRole('dialog', { name: 'Historique' });
+    const note = calculator.locator('.e-screen__note');
+
+    await page.keyboard.type('12+3=');
+    await calculator.getByRole('button', { name: 'Ajouter une note' }).click();
+    await sheet.getByRole('textbox', { name: 'Note du calcul' }).fill(LONGEST_NOTE);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+
+    await expect(sheet).toHaveCount(0);
+    await expect(note).toHaveText(LONGEST_NOTE);
+    const screenBox = await calculator.locator('.e-screen').boundingBox();
+    const noteBox = await note.boundingBox();
+    if (!screenBox || !noteBox) throw new Error('the screen and the note are shown');
+    expect(noteBox.x).toBeGreaterThanOrEqual(screenBox.x);
+    expect(noteBox.x + noteBox.width).toBeLessThanOrEqual(screenBox.x + screenBox.width);
+    // The note is wider than its box, which shows « … » at its end.
+    expect(await note.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
   });
 
   test('closes the sheet with « Fermer » or a drag downwards', async ({ page }) => {

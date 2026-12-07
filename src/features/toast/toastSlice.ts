@@ -1,6 +1,6 @@
-import { createSlice, type PayloadAction, type UnknownAction } from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { ShownToast, ToastTone } from './types';
+import type { ShownToast, ToastAction, ToastTone } from './types';
 
 /** State of the toast slice. */
 export interface ToastSliceState {
@@ -20,8 +20,8 @@ interface ShowToastParams {
   message: string;
   /** Tone of the toast. @default 'success' */
   tone?: ToastTone;
-  /** Action that « Annuler » dispatches; none by default. */
-  undo?: UnknownAction | null;
+  /** Button of the toast, such as « Annuler »; none by default. */
+  action?: ToastAction | null;
 }
 
 /** Number of the last toast shown, which numbers the next one. */
@@ -29,7 +29,7 @@ let lastToastId = 0;
 
 /**
  * Redux slice of the toast of the page (`Toast` guideline): one at a time, which a listener of the
- * store hides after `dur-toast`, or `dur-undo` when it offers « Annuler ».
+ * store hides after `dur-toast`, or `dur-undo` when it offers an action, such as « Annuler ».
  */
 export const toastSlice = createSlice({
   name: 'toast',
@@ -40,10 +40,10 @@ export const toastSlice = createSlice({
       reducer: (state, action: PayloadAction<ShownToast>) => {
         state.shown = action.payload;
       },
-      prepare: ({ message, tone = 'success', undo = null }: ShowToastParams) => {
+      prepare: ({ message, tone = 'success', action = null }: ShowToastParams) => {
         lastToastId += 1;
 
-        return { payload: { id: lastToastId, message, tone, undo } };
+        return { payload: { id: lastToastId, message, tone, action } };
       }
     },
     /** Hides a toast, unless another one replaced it already. */

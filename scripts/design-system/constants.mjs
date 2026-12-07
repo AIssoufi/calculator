@@ -23,7 +23,13 @@ export const SPEC_FILE_PATTERN = /\.spec\.tsx?$/;
  * Tokens whose values a media query may repeat, since it cannot read a variable (journal J1 of
  * `docs/design/refonte-neon/ECARTS.md`).
  */
-export const BREAKPOINT_TOKENS = Object.freeze(['bp-compact', 'bp-wide', 'bp-short', 'bp-tall']);
+export const BREAKPOINT_TOKENS = Object.freeze([
+  'bp-compact',
+  'bp-wide',
+  'bp-short',
+  'bp-tall',
+  'bp-tall-phone'
+]);
 
 /**
  * @typedef {object} LegacyFile

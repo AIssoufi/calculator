@@ -5,24 +5,24 @@ describe('toastSlice', () => {
     expect(toastReducer(undefined, { type: '@@init' })).toEqual({ shown: null });
   });
 
-  it('shows a toast of success without « Annuler » by default', () => {
+  it('shows a toast of success without an action by default', () => {
     const state = toastReducer(undefined, showToast({ message: 'Copié' }));
 
     expect(selectShownToast({ toast: state })).toMatchObject({
       message: 'Copié',
       tone: 'success',
-      undo: null
+      action: null
     });
   });
 
-  it('keeps the action of « Annuler » and the tone given', () => {
-    const undo = { type: 'history/undoHistoryRemoval' };
+  it('keeps the action and the tone given', () => {
+    const action = { label: 'Recharger', dispatched: { type: 'history/reloadPage' } };
     const state = toastReducer(
       undefined,
-      showToast({ message: 'Copie impossible', tone: 'error', undo })
+      showToast({ message: 'Historique indisponible', tone: 'error', action })
     );
 
-    expect(state.shown).toMatchObject({ tone: 'error', undo });
+    expect(state.shown).toMatchObject({ tone: 'error', action });
   });
 
   it('replaces the toast on the screen with a new one, numbered apart', () => {

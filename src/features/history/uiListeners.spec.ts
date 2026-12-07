@@ -8,7 +8,12 @@ import calculatorReducer, {
 } from '../calculator/calculatorSlice';
 import { EMPTY_EXPRESSION } from '../calculator/constants';
 import toastReducer from '../toast/toastSlice';
-import { copyHistoryResult, reuseHistoryEntry } from './actions';
+import {
+  copyHistoryResult,
+  reloadPage,
+  reportHistoryUnavailable,
+  reuseHistoryEntry
+} from './actions';
 import { HISTORY_PANEL_STORAGE_KEY, REUSE_FOCUS_DELAY_MS } from './constants';
 import historyReducer, {
   addHistoryEntry,
@@ -38,15 +43,22 @@ interface SetupParams {
   storage?: HistoryStorage | null;
   /** Clipboard the results are copied to. */
   clipboard?: HistoryClipboard | null;
+  /** Reloads the page. */
+  reload?: () => void;
 }
 
 /** Creates a store with two entries, whose listeners show the toasts and copy the results. */
-const setup = ({ storage = createMemoryStorage(), clipboard = null }: SetupParams = {}) => {
+const setup = ({
+  storage = createMemoryStorage(),
+  clipboard = null,
+  reload = vi.fn()
+}: SetupParams = {}) => {
   const listenerMiddleware = createListenerMiddleware<HistoryUiListenerState>();
   const removeListeners = addHistoryUiListeners({
     startListening: listenerMiddleware.startListening,
     storage,
-    clipboard
+    clipboard,
+    reload
   });
   const entries = createTestEntries(2);
   const store = configureStore({
@@ -60,7 +72,7 @@ const setup = ({ storage = createMemoryStorage(), clipboard = null }: SetupParam
     middleware: getDefault => getDefault().prepend(listenerMiddleware.middleware)
   });
 
-  return { store, entries, removeListeners };
+  return { store, entries, removeListeners, reload };
 };
 
 describe('addHistoryUiListeners', () => {
@@ -76,7 +88,7 @@ describe('addHistoryUiListeners', () => {
 
     expect(store.getState().toast.shown).toMatchObject({
       message: 'Calcul supprimé',
-      undo: { type: undoHistoryRemoval.type }
+      action: { label: 'Annuler', dispatched: { type: undoHistoryRemoval.type } }
     });
   });
 
@@ -87,7 +99,7 @@ describe('addHistoryUiListeners', () => {
 
     expect(store.getState().toast.shown).toMatchObject({
       message: 'Historique effacé',
-      undo: { type: undoHistoryRemoval.type }
+      action: { label: 'Annuler', dispatched: { type: undoHistoryRemoval.type } }
     });
   });
 
@@ -248,7 +260,10 @@ describe('addHistoryUiListeners', () => {
 
     store.dispatch(saveHistoryNote({ id: entries[0].id, note: ' TVA facture ' }));
 
-    expect(store.getState().toast.shown).toMatchObject({ message: 'Note enregistrée', undo: null });
+    expect(store.getState().toast.shown).toMatchObject({
+      message: 'Note enregistrée',
+      action: null
+    });
   });
 
   it('keeps the panel open once the chip « Ajouter une note » opens it (J14)', () => {
@@ -263,12 +278,47 @@ describe('addHistoryUiListeners', () => {
     expect(storage.items.get(HISTORY_PANEL_STORAGE_KEY)).toBe('open');
   });
 
-  it('shows no toast once the listeners are removed', () => {
-    const { store, entries, removeListeners } = setup();
+  it('shows « Historique indisponible » with « Recharger » when the history fails to load (Q48)', () => {
+    const { store, reload } = setup();
+
+    store.dispatch(reportHistoryUnavailable());
+
+    expect(store.getState().toast.shown).toMatchObject({
+      message: 'Historique indisponible',
+      tone: 'error',
+      action: { label: 'Recharger', dispatched: { type: reloadPage.type } }
+    });
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('shows the toast again at each failure, the browser keeping the failure of a module (J83)', () => {
+    const { store } = setup();
+
+    store.dispatch(reportHistoryUnavailable());
+    const first = store.getState().toast.shown;
+    store.dispatch(reportHistoryUnavailable());
+
+    expect(store.getState().toast.shown?.message).toBe('Historique indisponible');
+    expect(store.getState().toast.shown?.id).not.toBe(first?.id);
+  });
+
+  it('reloads the page from « Recharger », once a press', () => {
+    const { store, reload } = setup();
+
+    store.dispatch(reloadPage());
+
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('shows no toast and reloads nothing once the listeners are removed', () => {
+    const { store, entries, removeListeners, reload } = setup();
 
     removeListeners();
     store.dispatch(deleteHistoryEntry(entries[0].id));
+    store.dispatch(reportHistoryUnavailable());
+    store.dispatch(reloadPage());
 
     expect(store.getState().toast.shown).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
   });
 });

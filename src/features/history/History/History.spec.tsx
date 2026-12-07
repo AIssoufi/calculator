@@ -2,13 +2,58 @@ import { act, screen } from '@testing-library/react';
 
 import { renderWithStore } from '../../../app/testUtils';
 import { stubMatchMedia } from '../../effects/testUtils';
+import { Toast } from '../../toast/Toast';
 import { createTestEntry } from '../testUtils';
 import { openHistorySheet, toggleHistoryPanel } from '../viewSlice';
 import { History } from './History';
 
+/** Whether the chunk of the sheet fails to load, as offline or after a deploy. */
+const chunk = vi.hoisted(() => ({ fails: false }));
+
+vi.mock('../HistorySheet', async importOriginal => {
+  const original = await importOriginal<typeof import('../HistorySheet')>();
+  const { lazy } = await import('react');
+  const failing = lazy(() =>
+    Promise.reject(new Error('Failed to fetch dynamically imported module'))
+  );
+
+  return {
+    ...original,
+    get LazyHistorySheet() {
+      return chunk.fails ? failing : original.LazyHistorySheet;
+    }
+  };
+});
+
 describe('History', () => {
   afterEach(() => {
+    chunk.fails = false;
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('closes a sheet that fails to load, and says « Historique indisponible · Recharger » (Q48)', async () => {
+    // React reports each error it catches on the console.
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    stubMatchMedia(false);
+    chunk.fails = true;
+    const { store } = renderWithStore({
+      ui: (
+        <>
+          <History />
+          <Toast />
+        </>
+      )
+    });
+
+    act(() => {
+      store.dispatch(openHistorySheet());
+    });
+
+    expect(await screen.findByText('Historique indisponible')).toHaveClass('e-toast--error');
+    expect(screen.getByRole('button', { name: 'Recharger' })).toBeVisible();
+    expect(store.getState().historyView.isSheetOpen).toBe(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('shows the panel, open by default, where the history is a panel (J14)', async () => {

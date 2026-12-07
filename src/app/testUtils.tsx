@@ -17,7 +17,12 @@ interface RenderWithStoreParams {
   entries?: HistoryEntry[];
   /** Clipboard the store copies to. @default null */
   clipboard?: Pick<Clipboard, 'writeText'> | null;
+  /** Reloads the page, which jsdom cannot do. @default a function that does nothing */
+  reload?: () => void;
 }
+
+/** Reload of the tests, which jsdom cannot do: it does nothing. */
+const ignoreReload = () => {};
 
 /**
  * Renders an element with a store of its own, whose history starts from a storage in memory and
@@ -25,11 +30,16 @@ interface RenderWithStoreParams {
  *
  * @returns The result of `render`, the store, the storage and a user of user-event.
  */
-export const renderWithStore = ({ ui, entries = [], clipboard = null }: RenderWithStoreParams) => {
+export const renderWithStore = ({
+  ui,
+  entries = [],
+  clipboard = null,
+  reload = ignoreReload
+}: RenderWithStoreParams) => {
   const storage = createMemoryStorage({
     [HISTORY_STORAGE_KEY]: JSON.stringify({ version: HISTORY_STORAGE_VERSION, entries })
   });
-  const store = setupStore({ storage, clipboard, readProperty: readTokenProperty });
+  const store = setupStore({ storage, clipboard, readProperty: readTokenProperty, reload });
   const user = userEvent.setup();
 
   return { ...render(<Provider store={store}>{ui}</Provider>), store, storage, user };

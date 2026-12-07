@@ -14,13 +14,14 @@ interface GetToastDurationParams {
 }
 
 /**
- * Gives how long a toast stays: `dur-undo` when it offers « Annuler », `dur-toast` otherwise.
+ * Gives how long a toast stays: `dur-undo` when it offers an action, such as « Annuler » or
+ * « Recharger », `dur-toast` otherwise.
  *
  * @returns The time in milliseconds; 0 when the token is missing, which hides the toast at once.
- * @example getToastDuration({ toast, readProperty }) // 2200, or 5000 with « Annuler »
+ * @example getToastDuration({ toast, readProperty }) // 2200, or 5000 with an action
  */
 export const getToastDuration = ({ toast, readProperty }: GetToastDurationParams): number => {
-  const tokenName = toast.undo ? TOAST_DURATION_TOKENS.undoable : TOAST_DURATION_TOKENS.plain;
+  const tokenName = toast.action ? TOAST_DURATION_TOKENS.withAction : TOAST_DURATION_TOKENS.plain;
 
   return parseTokenTime(readProperty(tokenName));
 };

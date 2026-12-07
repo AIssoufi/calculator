@@ -77,7 +77,7 @@ for (const viewport of VIEWPORTS) {
     });
 
     // The chip under the result, the field of the note, then the note under the result: where the
-    // screen holds the chip (journal J93).
+    // screen holds the chip (question Q51).
     test('the note of a calculation has no axe violation', async ({ page }) => {
       test.skip(!holdsChip(viewport), 'the screen holds no chip at this size');
       await page.goto('/');

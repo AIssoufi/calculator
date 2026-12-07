@@ -34,8 +34,8 @@
   box-shadow: var(--glow-cyan);
 }
 
-/* Not in components.css: a lit button shows glow-cyan already, so its focus from the keyboard adds
-   a cyan ring around it (journal J85, question Q46). */
+/* A lit button shows glow-cyan already, so its focus from the keyboard adds a cyan ring around it
+   (journal J85, answer to Q46). */
 .e-iconbtn.is-active:focus-visible {
   outline-color: var(--neon-cyan);
 }

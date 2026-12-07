@@ -56,8 +56,9 @@ body:has(dialog[open]) .toast-region--page {
   color: var(--neon-red);
 }
 
-/* « Annuler », a chip of pill-height, as in the Main mockup. */
-.toast__undo {
+/* The action of the toast, « Annuler » or « Recharger », a chip of pill-height, as in the Main
+   mockup. */
+.toast__action {
   min-height: var(--pill-height);
   margin-left: var(--space-1);
 }

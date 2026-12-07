@@ -1,28 +1,36 @@
-/* Under the result, 4px below the gap of the screen, as in Main: the chip, or the note in amber,
-   on one line. */
-.last-note {
-  max-width: 100%;
-  margin: var(--space-1) 0 0;
+/* Under the result, just after a calculation: the chip « Ajouter une note », then the note that
+   replaces it, in amber on one line, at the height of the chip so that nothing moves (journal J92).
+   Copied from docs/design/refonte-neon/design-system/components.css with its names and values
+   (journal J3). */
+.e-screen .e-chip {
+  margin-top: var(--space-1);
 }
 
-.last-note__text {
-  overflow: hidden;
+.e-screen__note {
+  display: block;
+  margin-top: var(--space-1);
+  line-height: var(--control-sm);
+  font-family: var(--font-sans);
   font-size: var(--fs-label);
-  line-height: var(--lh-label);
   font-weight: var(--fw-label);
   color: var(--neon-amber);
-  text-overflow: ellipsis;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* The chip or the note shows only in a window at least bp-tall high, as in Main, Tablet and Mobile,
-   where it leaves the keys still (journal J93, question Q51). Laptop windows lower than bp-tall
-   keep the screen at the height of its content (question Q42), so the chip would push the keys down
-   under the pointer; in landscape, it would lift the result into the line of `=`; a phone lower
-   than 650px has no room for it either, and no token holds that height. Elsewhere, « Note » in the
-   row of the history stays. */
-@media (height < 836px) {
-  .last-note {
+/* Not in components.css: the screen aligns its lines to the right, so a note of one line wider than
+   the screen would lose its start at the left edge, with no « … » (journal J100, question Q54). */
+.e-screen__note {
+  max-width: 100%;
+}
+
+/* The chip and the note hide where the screen cannot hold them without pushing the keys: on a phone
+   lower than bp-tall-phone (650px), in landscape, and on the tightened desktop, lower than bp-tall
+   (answer to Q51). « Note » in the row of the history stays the way there. */
+@media (height < 650px), (width > 600px) and (height < 836px) {
+  .e-screen .e-chip,
+  .e-screen__note {
     display: none;
   }
 }

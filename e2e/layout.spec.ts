@@ -7,6 +7,7 @@ import {
   NARROW_VIEWPORTS,
   VIEWPORTS
 } from './constants';
+import { readTokenColor } from './utils';
 
 // Keys of the keypad: four rows of four and a last row of three.
 const KEY_COUNT = 19;
@@ -89,22 +90,6 @@ const isOnTop = (locator: Locator) =>
 
     return topElement !== null && element.contains(topElement);
   });
-
-// Gives the computed color of a color token, as the browser writes the background of an element,
-// such as `rgb(26, 30, 58)`.
-const readTokenColor = ({ page, token }: { page: Page; token: string }) =>
-  page.evaluate(name => {
-    const probe = document.createElement('div');
-
-    probe.style.backgroundColor = `var(${name})`;
-    document.body.append(probe);
-
-    const color = getComputedStyle(probe).backgroundColor;
-
-    probe.remove();
-
-    return color;
-  }, token);
 
 // Waits until the transitions of the locator, such as the change of its background, are over.
 const waitForTransitions = (locator: Locator) =>

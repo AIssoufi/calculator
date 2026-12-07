@@ -53,14 +53,23 @@ describe('LastNote', () => {
     expect(store.getState().historyView).toMatchObject({ isSheetOpen: true, editingNoteId: id });
   });
 
-  it('shows the note once saved, in place of the chip', () => {
+  it('shows the chip of the design system after =, in amber', () => {
+    renderAfterEquals();
+
+    expect(screen.getByRole('button', { name: 'Ajouter une note' })).toHaveClass(
+      'e-chip',
+      'e-chip--amber'
+    );
+  });
+
+  it('shows the note once saved, in place of the chip, in e-screen__note (J92)', () => {
     const { store, id } = renderAfterEquals();
 
     act(() => {
       store.dispatch(saveHistoryNote({ id, note: 'TVA facture Dupont' }));
     });
 
-    expect(screen.getByText('TVA facture Dupont')).toBeInTheDocument();
+    expect(screen.getByText('TVA facture Dupont')).toHaveClass('e-screen__note');
     expect(screen.queryByRole('button', { name: 'Ajouter une note' })).toBeNull();
   });
 
