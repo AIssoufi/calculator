@@ -2,11 +2,24 @@
    height of a row of 44px buttons, 56px on mobile, above the ghost digit. */
 .header {
   position: relative;
-  z-index: var(--z-content);
   display: flex;
   align-items: center;
   gap: var(--space-3);
   min-height: var(--hit-min);
+}
+
+/* The parts of the header take the level of the content, above the ghost digit, and its tools one
+   more: where the card of a shared calculation rises over the header, the tools stay above it,
+   visible and pressable, their focus in sight, while the card covers the logo (journal J139,
+   question Q73). The header makes no stacking context of its own, which would keep its tools
+   under the card. */
+.header > * {
+  position: relative;
+  z-index: var(--z-content);
+}
+
+.header > .header__tools {
+  z-index: calc(var(--z-content) + 1);
 }
 
 .header__tools {
