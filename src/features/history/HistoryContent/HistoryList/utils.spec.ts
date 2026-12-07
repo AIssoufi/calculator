@@ -1,4 +1,4 @@
-import { canCopyText, getFocusAfterRemoval } from './utils';
+import { canCopyText, getFocusAfterRemoval, getHeldRowId } from './utils';
 
 /** Renders a history of rows, each with its button and its « Supprimer ». */
 const renderRows = (count: number) => {
@@ -53,5 +53,55 @@ describe('canCopyText', () => {
     expect(canCopyText(undefined)).toBe(false);
     expect(canCopyText(null)).toBe(false);
     expect(canCopyText({})).toBe(false);
+  });
+});
+
+describe('getHeldRowId', () => {
+  /** Builds a list with a row whose actions show or not, and gives its button. */
+  const createList = ({ areActionsShown = true } = {}) => {
+    const list = document.createElement('div');
+    list.innerHTML = `
+      <div data-entry-id="focused">
+        <button type="button">12 + 3</button>
+        <div class="e-hist-item__actions" style="display: ${areActionsShown ? 'flex' : 'none'}"></div>
+      </div>
+    `;
+    document.body.append(list);
+
+    return { list, button: list.querySelector('button') };
+  };
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('gives the row that holds the focus while its actions show', () => {
+    const { list, button } = createList();
+
+    expect(getHeldRowId({ list, focused: button })).toBe('focused');
+  });
+
+  it('holds no row whose actions are hidden', () => {
+    const { list, button } = createList({ areActionsShown: false });
+
+    expect(getHeldRowId({ list, focused: button })).toBeNull();
+  });
+
+  it('holds nothing for a focus outside a row, or outside the list', () => {
+    const { list } = createList();
+    const other = createList();
+
+    expect(getHeldRowId({ list, focused: list })).toBeNull();
+    expect(getHeldRowId({ list, focused: other.button })).toBeNull();
+    expect(getHeldRowId({ list, focused: document.body })).toBeNull();
+  });
+
+  it('holds nothing without a focus, a list or any value', () => {
+    const { list, button } = createList();
+
+    expect(getHeldRowId({ list, focused: null })).toBeNull();
+    expect(getHeldRowId({ focused: button })).toBeNull();
+    expect(getHeldRowId({ list })).toBeNull();
+    expect(getHeldRowId()).toBeNull();
   });
 });

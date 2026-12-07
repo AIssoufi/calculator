@@ -27,6 +27,8 @@ interface HistoryRowProps {
   entry?: HistoryEntry;
   /** Whether the row is selected, which shows its actions. @default false */
   isSelected?: boolean;
+  /** Whether a press of the pointer elsewhere in the list keeps the actions shown (J82). @default false */
+  isHeld?: boolean;
   /** Whether the browser can copy a text, which shows « Copier ». @default false */
   canCopy?: boolean;
   /** Called with the identifier of the row when it is pressed, to select it or not. */
@@ -44,6 +46,7 @@ interface HistoryRowProps {
 export function HistoryRow({
   entry,
   isSelected = false,
+  isHeld = false,
   canCopy = false,
   onSelect,
   onPin
@@ -74,7 +77,7 @@ export function HistoryRow({
   };
 
   return (
-    <li className={getRowClassName(isSelected)} data-entry-id={entry.id}>
+    <li className={getRowClassName({ isSelected, isHeld })} data-entry-id={entry.id}>
       <button
         type="button"
         className={ROW_SUMMARY_CLASS}

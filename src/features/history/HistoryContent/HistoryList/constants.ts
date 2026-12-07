@@ -9,6 +9,9 @@ export const ROW_SELECTOR = '.history-row';
 /** Rows of the history, found by the identifier of their calculation in `data-entry-id`. */
 export const ENTRY_ROW_SELECTOR = '[data-entry-id]';
 
+/** Actions of a row, which show while it is selected, on hover and on a focus of the keyboard. */
+export const ROW_ACTIONS_SELECTOR = '.e-hist-item__actions';
+
 /** Button « Épingler » of a row, which keeps the focus once the row moves to its group. */
 export const PIN_BUTTON_SELECTOR = '.history-row__pin';
 

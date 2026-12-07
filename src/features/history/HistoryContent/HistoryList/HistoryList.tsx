@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HistoryEntry } from '../../types';
 import { groupEntries } from '../../utils/days';
 import { useCurrentTime } from './hooks/useCurrentTime';
+import { useHeldRow } from './hooks/useHeldRow';
 import {
   EMPTY_HISTORY_TEXT,
   ENTRY_ROW_SELECTOR,
@@ -28,7 +29,8 @@ interface HistoryListProps {
  * Renders the list of the history, which scrolls: « Épinglés » first, then a group per day, each
  * under its heading, or the text of an empty history or of a search that finds nothing. A single
  * row is selected at a time; a row pinned or unpinned moves to its group, selected, and keeps the
- * focus on « Épingler ». Must be rendered inside a react-redux `<Provider>`, in the history.
+ * focus on « Épingler ». A press of the pointer keeps the row open by a focus of the keyboard until
+ * it ends (J82). Must be rendered inside a react-redux `<Provider>`, in the history.
  */
 export function HistoryList({
   entries = NO_ENTRIES,
@@ -39,6 +41,7 @@ export function HistoryList({
   const listRef = useRef<HTMLDivElement>(null);
   const pinnedIdRef = useRef<string | null>(null);
   const now = useCurrentTime();
+  const { heldId, holdFocusedRow } = useHeldRow();
   const groups = useMemo(() => groupEntries({ entries, now }), [entries, now]);
   const canCopy = canCopyText(globalThis.navigator?.clipboard);
 
@@ -67,7 +70,7 @@ export function HistoryList({
   };
 
   return (
-    <div ref={listRef} className="history__list">
+    <div ref={listRef} className="history__list" onPointerDown={holdFocusedRow}>
       {groups.map(group => (
         <div key={group.id} className="history__group">
           <h3 className="e-caption">{group.label}</h3>
@@ -77,6 +80,7 @@ export function HistoryList({
                 key={entry.id}
                 entry={entry}
                 isSelected={entry.id === selectedId}
+                isHeld={entry.id === heldId}
                 canCopy={canCopy}
                 onSelect={select}
                 onPin={keepPinFocus}

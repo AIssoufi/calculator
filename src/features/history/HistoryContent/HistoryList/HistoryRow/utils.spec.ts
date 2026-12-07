@@ -1,12 +1,17 @@
 import { getPinButtonClassName, getRowClassName } from './utils';
 
 describe('getRowClassName', () => {
-  it('marks a selected row', () => {
-    expect(getRowClassName(true)).toBe('e-hist-item history-row is-selected');
+  it('marks a selected row, and a row held open', () => {
+    expect(getRowClassName({ isSelected: true })).toBe('e-hist-item history-row is-selected');
+    expect(getRowClassName({ isHeld: true })).toBe('e-hist-item history-row is-held');
+    expect(getRowClassName({ isSelected: true, isHeld: true })).toBe(
+      'e-hist-item history-row is-selected is-held'
+    );
   });
 
-  it('leaves a row unmarked while not selected, or without a value', () => {
-    expect(getRowClassName(false)).toBe('e-hist-item history-row');
+  it('leaves a row unmarked while neither, or without a value', () => {
+    expect(getRowClassName({ isSelected: false, isHeld: false })).toBe('e-hist-item history-row');
+    expect(getRowClassName({})).toBe('e-hist-item history-row');
     expect(getRowClassName()).toBe('e-hist-item history-row');
   });
 });

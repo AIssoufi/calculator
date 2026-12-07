@@ -114,9 +114,12 @@
 
 /* The actions show while the row is selected, on hover and on focus (M5). A focus that a press gave
    keeps them open only under the pointer, so that the row never closes under a later press and
-   moves its target (journal J82). */
-.history-row:not(.is-selected, :focus-within) .e-hist-item__actions,
-.history-row:not(.is-selected, :hover):has(:focus:not(:focus-visible)) .e-hist-item__actions {
+   moves its target (journal J82); a press holds open the row that a focus of the keyboard opened,
+   until it ends. The rules that hide them weigh one class, in :where(), so that the hover rule wins
+   even once the minifier merges them into :is(). */
+:where(.history-row:not(.is-selected, .is-held, :focus-within)) .e-hist-item__actions,
+:where(.history-row:not(.is-selected, :hover):has(:focus:not(:focus-visible)))
+  .e-hist-item__actions {
   display: none;
 }
 
