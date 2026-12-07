@@ -77,3 +77,21 @@ export const BP_TALL = 836;
  * (question Q51).
  */
 export const BP_TALL_PHONE = 650;
+
+/**
+ * `bp-short` of the tokens: from this height down, the page takes the layout of a phone in
+ * landscape.
+ */
+export const BP_SHORT = 500;
+
+/** `bp-wide` of the tokens: wider than this, the history is a panel beside the body. */
+export const BP_WIDE = 960;
+
+/** The chunk of the content of the history, which the build names after its component. */
+export const HISTORY_CHUNK_PATTERN = /\/assets\/HistoryContent-[^/]+\.js$/;
+
+/**
+ * Text of the toast « Historique indisponible · Recharger » (answer to Q48), its action included,
+ * as `toHaveText` reads it.
+ */
+export const UNAVAILABLE_TOAST_TEXT = 'Historique indisponibleRecharger';

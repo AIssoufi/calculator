@@ -6,6 +6,8 @@
   margin-top: var(--space-1);
 }
 
+/* The screen aligns its lines to the right: without its maximal width, a note of one line wider than
+   the screen would lose its start at the left edge, with no « … » (journal J100, answer to Q54). */
 .e-screen__note {
   display: block;
   margin-top: var(--space-1);
@@ -14,15 +16,10 @@
   font-size: var(--fs-label);
   font-weight: var(--fw-label);
   color: var(--neon-amber);
+  max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* Not in components.css: the screen aligns its lines to the right, so a note of one line wider than
-   the screen would lose its start at the left edge, with no « … » (journal J100, question Q54). */
-.e-screen__note {
-  max-width: 100%;
 }
 
 /* The chip and the note hide where the screen cannot hold them without pushing the keys: on a phone
