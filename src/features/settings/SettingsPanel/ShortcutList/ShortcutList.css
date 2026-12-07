@@ -1,0 +1,34 @@
+/* The list of the shortcuts of the Settings mockup. Its heading stands space-2 above the first
+   row, the 6px of its margin and the 2px of the gap of the mockup, and the rows stand space-1
+   apart, its 2px rounded upwards as J72 does for 6px (journal J127). */
+.shortcut-list__heading {
+  margin-bottom: var(--space-2);
+}
+
+.shortcut-list__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.shortcut-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control-sm);
+  font-size: var(--fs-label);
+  color: var(--ink-muted);
+}
+
+.shortcut-list__row dt {
+  margin: 0;
+}
+
+.shortcut-list__keys {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}

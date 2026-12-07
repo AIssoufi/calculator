@@ -21,7 +21,9 @@ const renderDrag = () => {
     DOMRect.fromRect({ x: 0, y: SHEET_BOX.top, width: 390, height: SHEET_BOX.height })
   );
   const onClose = vi.fn();
-  const { result } = renderHook(() => useSheetDrag({ sheetRef: { current: sheet }, onClose }));
+  const { result } = renderHook(() =>
+    useSheetDrag({ sheetRef: { current: sheet }, onClose, scrollerSelector: '.history__list' })
+  );
 
   const press = ({ target = sheet as Element, clientY = START_Y, button: pressed = 0 } = {}) => {
     result.current({
@@ -117,6 +119,30 @@ describe('useSheetDrag', () => {
 
     expect(sheet).not.toHaveClass('is-dragging');
     expect(sheet.style.transform).toBe('');
+  });
+
+  it('drags from the part that scrolls of a sheet that names none', () => {
+    const sheet = document.createElement('dialog');
+    const list = document.createElement('div');
+    list.className = 'history__list';
+    sheet.append(list);
+    document.body.append(sheet);
+    vi.spyOn(sheet, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: SHEET_BOX.top, width: 390, height: SHEET_BOX.height })
+    );
+    const { result } = renderHook(() =>
+      useSheetDrag({ sheetRef: { current: sheet }, onClose: vi.fn() })
+    );
+
+    result.current({
+      target: list,
+      clientY: START_Y,
+      button: 0,
+      pointerId: 1
+    } as unknown as ReactPointerEvent<HTMLElement>);
+    sheet.dispatchEvent(new MouseEvent('pointermove', { clientY: START_Y + 40 }));
+
+    expect(sheet.style.transform).toBe('translateY(40px)');
   });
 
   it('does nothing without a sheet', () => {

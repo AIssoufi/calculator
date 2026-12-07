@@ -21,6 +21,12 @@ export const HISTORY_SHORTCUT_KEYS: readonly string[] = Object.freeze(['h', 'H']
 export const COPY_SHORTCUT_KEYS: readonly string[] = Object.freeze(['c', 'C']);
 
 /**
+ * Values of `KeyboardEvent.key` that open the Settings panel on the list of the shortcuts: `?`,
+ * which most layouts type with Shift.
+ */
+export const SHORTCUTS_LIST_KEYS: readonly string[] = Object.freeze(['?']);
+
+/**
  * Platforms whose command key is ⌘ rather than Ctrl, as `navigator.platform` names them: macOS,
  * and iPadOS, which calls itself `MacIntel`, with a keyboard.
  */

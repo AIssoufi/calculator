@@ -5,14 +5,14 @@ import { Toast } from '../../toast/Toast';
 import {
   HISTORY_BUTTON_SELECTOR,
   HISTORY_LABEL,
+  HISTORY_LIST_SELECTOR,
   HISTORY_SHEET_CLASS,
   NOTE_FIELD_SELECTOR
 } from '../constants';
 import HistoryContent from '../HistoryContent/HistoryContent';
 import { closeHistorySheet } from '../viewSlice';
-import { useSheetDrag } from './hooks/useSheetDrag';
+import { isBackdropPress, useSheetDrag } from '../../../hooks/useSheetDrag';
 import { SHEET_INITIAL_FOCUS_SELECTOR } from './constants';
-import { isBackdropPress } from './utils';
 import './HistorySheet.css';
 
 /**
@@ -31,7 +31,11 @@ export function HistorySheet() {
     dispatch(closeHistorySheet());
   };
 
-  const startDrag = useSheetDrag({ sheetRef, onClose: close });
+  const startDrag = useSheetDrag({
+    sheetRef,
+    onClose: close,
+    scrollerSelector: HISTORY_LIST_SELECTOR
+  });
 
   // Before any effect of the content: the field of a note, opened by the chip « Ajouter une note »,
   // takes the focus in its own effect, which runs before the one below.

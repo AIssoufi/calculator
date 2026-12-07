@@ -3,9 +3,10 @@ import { useEffect, useEffectEvent } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../../app/hooks';
 import { copyResult } from '../../../calculator/actions';
 import { HISTORY_BUTTON_SELECTOR, PANEL_LAYOUT_QUERY } from '../../../history/constants';
-import { useMediaQuery } from '../../../history/hooks/useMediaQuery';
+import { useMediaQuery } from '../../../../hooks/useMediaQuery';
 import { getHistoryToggleAction } from '../../../history/utils/toggle';
 import { selectIsSheetOpen } from '../../../history/viewSlice';
+import { openSettingsPanel } from '../../../settings/settingsSlice';
 import {
   getOpenDialog,
   hasSelectedText,
@@ -18,9 +19,10 @@ import {
 /**
  * Listens to the keyboard of the whole page for its shortcuts (Settings mockup): H opens or closes
  * the history, in its panel or its sheet, and Ctrl C, or ⌘C on a Mac, copies the result, with the
- * toast « Copié » and a small cyan burst. A key held down, typed in a field or combined with another
- * modifier, selected text and an open dialog leave the press to the browser (see
- * `matchPageShortcut`). Must be called inside a react-redux `<Provider>`, once for the page.
+ * toast « Copié » and a small cyan burst, and `?` opens the Settings panel on the list of the
+ * shortcuts. A key held down, typed in a field or combined with another modifier, selected text
+ * and an open dialog leave the press to the browser (see `matchPageShortcut`). Must be called
+ * inside a react-redux `<Provider>`, once for the page.
  */
 export function usePageShortcuts(): void {
   const dispatch = useAppDispatch();
@@ -57,6 +59,8 @@ export function usePageShortcuts(): void {
       if (closesPanelWithFocus) {
         document.querySelector<HTMLElement>(HISTORY_BUTTON_SELECTOR)?.focus();
       }
+    } else if (shortcut === 'showShortcuts') {
+      dispatch(openSettingsPanel('shortcuts'));
     } else {
       dispatch(copyResult());
     }

@@ -131,37 +131,6 @@ export const downloadFile = ({ ownerDocument, url, fileName }: DownloadFileParam
 export const canWriteText = (clipboard: Partial<Clipboard> | null | undefined): boolean =>
   typeof clipboard?.writeText === 'function';
 
-/** Parameters of {@link isBackdropPoint}. */
-interface IsBackdropPointParams {
-  /** The dialog. */
-  dialog: Element;
-  /** What the pointer is on, the `target` of its event. */
-  target: EventTarget | null;
-  /** Horizontal place of the pointer in the window, in CSS pixels. */
-  clientX: number;
-  /** Vertical place of the pointer in the window, in CSS pixels. */
-  clientY: number;
-}
-
-/**
- * Tells whether the pointer is on the backdrop of a modal dialog: the browser gives the dialog
- * itself as the target of a press there, at a place outside its box.
- *
- * @returns Whether the pointer is on the backdrop, rather than on the dialog or its content.
- */
-export const isBackdropPoint = ({
-  dialog,
-  target,
-  clientX,
-  clientY
-}: IsBackdropPointParams): boolean => {
-  const isOnDialog = target === dialog;
-  const { left, right, top, bottom } = dialog.getBoundingClientRect();
-  const isInsideBox = clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
-
-  return isOnDialog && !isInsideBox;
-};
-
 /**
  * Tells whether the share menu of the system failed for another reason than being closed by the
  * person, which rejects with an `AbortError` and says nothing went wrong.

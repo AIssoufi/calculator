@@ -98,12 +98,14 @@ describe('App', () => {
     expect(getKey(label).textContent).toBe(label);
   });
 
-  it('reaches the history button, the copy of the result, each key in order, then the footer link', async () => {
+  it('reaches the tools of the header, the copy of the result, each key in order, then the footer link', async () => {
     const { user } = renderApp();
 
-    await user.tab();
+    for (const name of ['Raccourcis clavier', 'Réglages', 'Historique']) {
+      await user.tab();
 
-    expect(screen.getByRole('button', { name: 'Historique' })).toHaveFocus();
+      expect(screen.getByRole('button', { name })).toHaveFocus();
+    }
 
     await user.tab();
 
@@ -226,10 +228,12 @@ describe('App', () => {
     const { user } = renderApp();
 
     await user.keyboard('5');
-    await user.tab();
-    await user.tab();
-    await user.tab();
-    await user.tab();
+    // « Raccourcis clavier », « Réglages », « Historique », « Copier le résultat », C, then ±.
+    const tabsToSignKey = 6;
+
+    for (let press = 0; press < tabsToSignKey; press += 1) {
+      await user.tab();
+    }
     await user.keyboard('{Enter}');
 
     expect(getKey('±')).toHaveFocus();

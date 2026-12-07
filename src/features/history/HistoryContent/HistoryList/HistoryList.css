@@ -24,20 +24,8 @@
   list-style: none;
 }
 
-/* The heading of a group, copied from docs/design/refonte-neon/design-system/components.css with
-   its name and values (journal J3); the groups after the first stand space-2 lower, the 6px of
-   the mockups rounded upwards (journal J72). */
-.e-caption {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
-  font-weight: var(--fw-caption);
-  letter-spacing: var(--ls-caption);
-  text-transform: uppercase;
-  color: var(--ink-faint);
-}
-
+/* The heading of a group is the caption of src/styles/controls.css; the groups after the first
+   stand space-2 lower, the 6px of the mockups rounded upwards (journal J72). */
 .history__group + .history__group {
   margin-top: var(--space-2);
 }

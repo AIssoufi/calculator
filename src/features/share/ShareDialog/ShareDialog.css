@@ -1,24 +1,9 @@
-/* The Share dialog, as the Share mockup draws it, on the modal, the switch and the primary chip of
-   docs/design/refonte-neon/design-system/components.css, copied with their names and values
-   (journal J3) until another screen uses them. The modal is 560px wide, the width that tokens.json
-   gives a modal with the image card but no token holds (written from modal-width until the
-   designer answers, journal J112), on a native dialog whose look of the browser it drops. */
-.e-modal {
-  box-sizing: border-box;
-  width: min(100%, var(--modal-width));
-  background: var(--bg-100);
-  border-radius: var(--radius-lg);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 var(--space-12) var(--space-16) calc(-1 * var(--space-5)) var(--shadow-ink);
-  padding: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  color: var(--ink);
-  font-family: var(--font-sans);
-}
-
+/* The Share dialog, as the Share mockup draws it, on the modal of src/styles/dialogs.css, and the
+   switch and the primary chip of docs/design/refonte-neon/design-system/components.css, copied
+   with their names and values (journal J3) until another screen uses them. The modal is 560px
+   wide, the width that tokens.json gives a modal with the image card but no token holds (written
+   from modal-width until the designer answers, journal J112), on a native dialog whose look of the
+   browser it drops. */
 .e-share {
   width: min(100%, calc(var(--modal-width) * 7 / 6));
   z-index: var(--z-modal);
@@ -188,13 +173,8 @@ body:has(.e-share[open]) dialog:not(.e-share) .toast-region {
   }
 }
 
-/* Forced colors drop the shadows: outlines draw the modal and the switch, and Highlight shows its
-   state. */
+/* Forced colors drop the shadows: an outline draws the switch, and Highlight shows its state. */
 @media (forced-colors: active) {
-  .e-modal {
-    outline: 1px solid CanvasText;
-  }
-
   .e-switch {
     outline: 1px solid ButtonText;
   }

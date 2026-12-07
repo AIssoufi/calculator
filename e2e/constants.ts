@@ -120,6 +120,21 @@ export const SHARE_CHUNK_PATTERN = /\/assets\/shareCode-[^/]+\.js$/;
 /** Accessible name of the Share dialog. */
 export const SHARE_DIALOG_NAME = 'Partager ce calcul';
 
+/** The chunk of the Settings panel, which the build names after its component. */
+export const SETTINGS_CHUNK_PATTERN = /\/assets\/SettingsPanel-[^/]+\.js$/;
+
+/** Accessible name of the Settings panel, and of the button that opens it. */
+export const SETTINGS_NAME = 'Réglages';
+
+/** Accessible name of the button that opens the Settings panel on the list of the shortcuts. */
+export const SHORTCUTS_NAME = 'Raccourcis clavier';
+
+/** Key of the local storage under which the app keeps the setting of the effects. */
+export const EFFECTS_STORAGE_KEY = 'calculator.effects';
+
+/** How long a test watches a canvas of particles for a burst, which fades within it. */
+export const BURST_WATCH_MS = 300;
+
 /**
  * The calculation of the Share mockup, `1250 × 12 % = 150` with its note, as the history keeps it.
  */

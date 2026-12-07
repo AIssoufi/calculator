@@ -6,7 +6,8 @@ import { isEffectsSetting } from './utils/intensity';
 /**
  * State of the effects slice: the setting chosen, or `null` while none is, so that the effects
  * follow the system, Plein by default and Désactivés when it asks for less motion (design system
- * README, « Particules et mouvement »). The settings screen (T6) will choose and store it.
+ * README, « Particules et mouvement »). « Effets » of the Settings panel chooses it, and a listener
+ * of the store keeps it in the storage, which the store reads back at the next visit.
  */
 export interface EffectsSliceState {
   /** Setting chosen: Plein, Doux or Désactivés; `null` follows the system. */

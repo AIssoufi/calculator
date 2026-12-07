@@ -4,7 +4,8 @@ import {
   COPY_SHORTCUT_KEYS,
   EDITABLE_SELECTOR,
   HISTORY_SHORTCUT_KEYS,
-  OPEN_DIALOG_SELECTOR
+  OPEN_DIALOG_SELECTOR,
+  SHORTCUTS_LIST_KEYS
 } from './constants';
 import type { OpenDialog, PageShortcut, ShortcutPress } from './types';
 
@@ -96,6 +97,8 @@ interface MatchPageShortcutParams {
  * - H opens or closes the history, and also closes its sheet; any other dialog keeps it.
  * - Ctrl C, or ⌘C on a Mac, copies the result, unless text is selected, which the browser copies,
  *   or a dialog is open; with Shift or Alt, it is a shortcut of the browser.
+ * - `?`, typed with Shift or without, opens the Settings panel on the list of the shortcuts, unless
+ *   a dialog is open, the sheet of the history included (J81).
  *
  * A key held down repeats nothing, a key typed in a field or composed by an input method belongs to
  * them, and any other combination with Ctrl, ⌘ or Alt is left to the browser.
@@ -134,7 +137,18 @@ export const matchPageShortcut = ({
   }
 
   const holdsModifier = ctrlKey || metaKey || altKey;
-  const isHistoryPress = HISTORY_SHORTCUT_KEYS.includes(key) && !holdsModifier;
+
+  if (holdsModifier) {
+    return null;
+  }
+
+  const isShortcutsListPress = SHORTCUTS_LIST_KEYS.includes(key);
+
+  if (isShortcutsListPress) {
+    return openDialog === 'none' ? 'showShortcuts' : null;
+  }
+
+  const isHistoryPress = HISTORY_SHORTCUT_KEYS.includes(key);
   const isHistoryReachable = openDialog !== 'other';
 
   return isHistoryPress && isHistoryReachable ? 'toggleHistory' : null;

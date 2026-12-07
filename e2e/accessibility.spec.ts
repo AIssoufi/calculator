@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { LANDSCAPE_VIEWPORT, SHARED_CARD_NAME, SHARED_VAT_ADDRESS, VIEWPORTS } from './constants';
-import { holdsChip, openShareDialog, stubSystemShare } from './utils';
+import { holdsChip, openSettingsPanel, openShareDialog, stubSystemShare } from './utils';
 
 // The rules of WCAG 2.0, 2.1 and 2.2 at levels A and AA, with the best practices of axe. axe 4.14
 // has no `wcag22a` tag, and `wcag21a` holds the 2.1 level A rule `label-content-name-mismatch`.
@@ -74,6 +74,21 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
 
       await expect(dialog.getByRole('button', { name: 'Partager…' })).toBeVisible();
       expect(await readViolations(page), 'the axe violations of the dialog').toEqual([]);
+    });
+  });
+}
+
+// The Settings panel: a modal where the history is a panel beside the body, a sheet elsewhere.
+for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the Settings panel has no axe violation', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByRole('status').first()).toBeVisible();
+      await openSettingsPanel(page);
+
+      expect(await readViolations(page), 'the axe violations of the panel').toEqual([]);
     });
   });
 }

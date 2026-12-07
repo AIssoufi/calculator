@@ -9,7 +9,6 @@ import {
   getIconPathBuilder,
   getPrivacyLineClassName,
   getPrivacyLines,
-  isBackdropPoint,
   isShareFailure,
   loadShareCardFonts
 } from './utils';
@@ -148,33 +147,6 @@ describe('canWriteText', () => {
     ['a writeText that is not a function', { writeText: 'yes' } as unknown as Partial<Clipboard>]
   ])('tells that %s cannot copy', (_case, clipboard) => {
     expect(canWriteText(clipboard)).toBe(false);
-  });
-});
-
-describe('isBackdropPoint', () => {
-  const dialog = document.createElement('dialog');
-  const content = document.createElement('p');
-
-  beforeEach(() => {
-    vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(
-      DOMRect.fromRect({ x: 80, y: 54, width: 560, height: 532 })
-    );
-  });
-
-  it('tells a press on the dialog outside its box, on the backdrop', () => {
-    expect(isBackdropPoint({ dialog, target: dialog, clientX: 20, clientY: 300 })).toBe(true);
-    expect(isBackdropPoint({ dialog, target: dialog, clientX: 300, clientY: 600 })).toBe(true);
-  });
-
-  it('keeps a press inside the box, on its edges included', () => {
-    expect(isBackdropPoint({ dialog, target: dialog, clientX: 300, clientY: 300 })).toBe(false);
-    expect(isBackdropPoint({ dialog, target: dialog, clientX: 80, clientY: 54 })).toBe(false);
-    expect(isBackdropPoint({ dialog, target: dialog, clientX: 640, clientY: 586 })).toBe(false);
-  });
-
-  it('keeps a press on the content of the dialog, or on nothing', () => {
-    expect(isBackdropPoint({ dialog, target: content, clientX: 20, clientY: 300 })).toBe(false);
-    expect(isBackdropPoint({ dialog, target: null, clientX: 20, clientY: 300 })).toBe(false);
   });
 });
 

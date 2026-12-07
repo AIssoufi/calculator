@@ -6,7 +6,7 @@ import { reportHistoryUnavailable } from '../actions';
 import { PANEL_LAYOUT_QUERY } from '../constants';
 import { HistoryPanel } from '../HistoryPanel';
 import { LazyHistorySheet } from '../HistorySheet';
-import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { closeHistorySheet, selectIsPanelOpen, selectIsSheetOpen } from '../viewSlice';
 
 /**

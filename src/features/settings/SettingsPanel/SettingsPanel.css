@@ -1,0 +1,101 @@
+/* The Settings panel, on the modal or the sheet of src/styles/dialogs.css and a native dialog whose
+   look of the browser it drops, above the scrim. Its header stays at the top, and its body scrolls
+   when the window is too low for it: the panel clips rather than hides what overflows, so that no
+   scroll, of the focus or of the list of the shortcuts, ever takes the header away. */
+.settings {
+  z-index: var(--z-modal);
+  border: 0;
+  color: var(--ink);
+  overflow: clip;
+}
+
+/* The scrim, e-scrim of the design system, as the backdrop of the dialog. */
+.settings::backdrop {
+  background: var(--scrim);
+}
+
+/* As a modal, where the history is a panel: 432px wide as the panel of the Settings mockup,
+   modal-width less two space-6 (journal J128), with space-5 between its parts as there; in the
+   middle of the window, space-4 away from its edges at least. */
+.settings.e-modal {
+  width: min(100%, calc(var(--modal-width) - 2 * var(--space-6)));
+  max-width: calc(100% - 2 * var(--space-4));
+  max-height: calc(100% - 2 * var(--space-4));
+  margin: auto;
+  gap: var(--space-5);
+}
+
+/* As a sheet elsewhere: as high as its content, 85 % of the screen at most, it rises in dur-panel
+   and follows a drag downwards, which its body leaves to the scroll of a finger. */
+.settings.e-sheet {
+  top: auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  touch-action: none;
+  transition: transform var(--dur-release) var(--ease-out);
+  animation: e-sheet-rise var(--dur-panel) var(--ease-out);
+}
+
+.settings.e-sheet.is-dragging {
+  transition: none;
+}
+
+.settings__header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.settings__title {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-title);
+}
+
+/* The body scrolls, which clips it on both axes: it reaches the edges of the panel, its content
+   kept in place by as much padding, so that the glow of a segment and the outlines of forced
+   colors spill beside the content as in the Settings mockup (journal J130). */
+.settings__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.settings.e-modal .settings__body {
+  margin-inline: calc(-1 * var(--space-6));
+  padding-inline: var(--space-6);
+}
+
+.settings.e-sheet .settings__body {
+  margin-inline: calc(-1 * var(--space-4));
+  padding-inline: var(--space-4);
+}
+
+/* The line between the effects and the shortcuts: a border, which forced colors keep. */
+.settings__rule {
+  flex: none;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings.e-sheet {
+    transition: none;
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .settings.e-sheet {
+    border-top: 1px solid CanvasText;
+  }
+}

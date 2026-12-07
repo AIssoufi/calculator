@@ -1,7 +1,7 @@
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { HISTORY_LABEL, PANEL_LAYOUT_QUERY } from '../constants';
-import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { HISTORY_BUTTON_TITLE, HISTORY_ICON_PATH, HISTORY_KEY_SHORTCUT } from './constants';
 import { getHistoryButtonClassName } from './utils';
 import { getHistoryToggleAction } from '../utils/toggle';

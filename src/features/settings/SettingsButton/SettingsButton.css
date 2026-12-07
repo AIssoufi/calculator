@@ -1,0 +1,7 @@
+/* « Raccourcis clavier » stays off the header of a phone and of the landscape layout, as the Mobile
+   and Landscape mockups draw it: « Réglages » opens the same list there. */
+@media (max-width: 600px), (max-height: 500px) {
+  .settings-button--shortcuts {
+    display: none;
+  }
+}

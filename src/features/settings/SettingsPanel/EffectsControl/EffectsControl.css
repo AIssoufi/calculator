@@ -1,0 +1,80 @@
+/* The setting « Effets » of the Settings mockup: its text, then the segmented control 10px lower,
+   rounded to space-3 as tokens.json says (journal J127). */
+.effects-control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The title in the size of the body text and the weight of a title, 15px and 600 as the mockup
+   writes it, on the line height of the page, as there. */
+.effects-control__title {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-title);
+}
+
+.effects-control__description {
+  margin: 0;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--ink-muted);
+}
+
+/* The segmented control, copied from docs/design/refonte-neon/design-system/components.css with its
+   name and values (journal J3): a pill as wide as the panel, its segments at their own width. */
+.e-seg {
+  display: inline-flex;
+  padding: var(--space-1);
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--bg-200);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.e-seg button {
+  min-height: var(--hit-min);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-label);
+  cursor: pointer;
+}
+
+.e-seg button[aria-pressed='true'] {
+  background: var(--bg-300);
+  color: var(--neon-cyan);
+  box-shadow: var(--glow-cyan);
+}
+
+/* The keyboard focus of a segment, which components.css leaves out: glow-cyan and the transparent
+   ring of every control in base.css, and on the pressed segment, which already glows, the ring of
+   a lit button, neon-cyan 2px away, as Q46 decided for « Historique » (journal J130). No ring at
+   rest, which forced colors would draw around each segment. */
+.e-seg button[aria-pressed='true']:focus-visible {
+  outline-color: var(--neon-cyan);
+}
+
+/* Forced colors drop the shadows and the backgrounds: an outline draws the pill, the system colors
+   of a selection show the pressed segment, without the backplate the browser puts behind a text
+   on a background, and Highlight the focus. */
+@media (forced-colors: active) {
+  .e-seg {
+    outline: 1px solid CanvasText;
+  }
+
+  .e-seg button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: SelectedItem;
+    color: SelectedItemText;
+    box-shadow: none;
+  }
+
+  .e-seg button:focus-visible,
+  .e-seg button[aria-pressed='true']:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
