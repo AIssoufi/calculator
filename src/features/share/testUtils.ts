@@ -100,6 +100,8 @@ export const TEST_TOKENS: ShareCardTokens = {
   logoLetterSpacing: '0.04em',
   titleWeight: '600',
   resultWeight: '500',
+  resultSize: 64,
+  resultLineHeight: 68,
   exprSize: 15,
   exprLineHeight: 22,
   labelSize: 13,

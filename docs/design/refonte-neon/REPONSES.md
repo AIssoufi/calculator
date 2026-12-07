@@ -227,3 +227,26 @@ Réponses du designer, le 2026-12-07, aux questions Q52 à Q54 (journal J96 à J
 Les maquettes changent seulement d'adresse de feuille de style (nouvelle version de `components.css` dans le canevas) ; les captures ne changent pas, aucune ne montre ces trois cas.
 
 Fichiers modifiés dans la copie de travail de `master`, sans commit : `REPONSES.md` ; dans le design system, `components.css` et les fiches Toast, HistoryItem et Display ; les maquettes de `maquettes-source/`.
+
+## Réponses aux questions de #143 et #111
+
+Réponses du designer, le 2026-12-07, aux questions Q55 à Q66 (journal J101 à J122). Toutes les recommandations sont acceptées.
+
+| Question | Réponse |
+| --- | --- |
+| Q55 | Accepté : en paysage aussi, le toast de la page va en haut de la colonne, au milieu de l'en-tête. Une seule règle pour tous les téléphones. Le tableau de la fiche Toast est corrigé. |
+| Q56 | Accepté. La carte d'un calcul partagé reste au-dessus du corps là où les deux tiennent sans défiler. Ailleurs (téléphone en portrait de moins de 844px de haut, desktop resserré, paysage de moins de 390px de haut), elle se pose par-dessus le haut de l'écran de la calculatrice jusqu'à sa fermeture : le clavier reste entier et ne bouge pas. Sur desktop, le haut du panneau de l'historique reste aligné sur le haut du corps. Écrit dans la fiche SharedCard. |
+| Q57 | Accepté : le résultat en `history-result` à la suite de l'expression, comme la maquette. La fiche SharedCard est corrigée. |
+| Q58 | Accepté : à l'affichage de la carte, les effets de `=` (Ligne effacée, puis l'Onde partant de `=`), rien avec les effets désactivés ou le mouvement réduit. Le tableau des effets du README et la fiche SharedCard le disent ; la maquette Shared fait partir l'onde de `=`. |
+| Q59 | Accepté : l'historique garde la valeur entière d'un nombre repris d'un résultat (jusqu'à 17 chiffres significatifs), l'affiche arrondie à 12 chiffres et la porte telle quelle dans le lien. C'est bien un ticket à part ; en attendant, la fenêtre Partager reste comme tu l'as livrée (J116). |
+| Q60 | Accepté : « Partage indisponible · Recharger » (`e-toast--error` avec action), « Image impossible à enregistrer » et « Partage impossible » (`e-toast--error`), rien quand la personne ferme le menu du système. Ajoutés au tableau des états du README et à la fiche Toast. |
+| Q61 | Accepté avec les styles existants pour la carte, et trois jetons : `modal-width-wide` (560px), `share-card-height` (200px) et `share-link-min` (160px, en dessous « Copier le lien » passe sous le champ). `modal-width` ne parle plus de Partager. Dans la carte, le nom de l'app en `fs-label` avec `ls-logo`, et le résultat en `result-xl` avec le halo ambre. La maquette et la capture Share sont refaites à ces tailles. |
+| Q62 | Accepté : l'image de 1 200 × 630 est la carte à l'échelle de sa largeur, chaque élément ancré à son coin ; la hauteur en plus agrandit le vide du milieu. Écrit dans la nouvelle section « Partager un calcul » du README. |
+| Q63 | Accepté : ni étincelles ni gerbe dans la carte. La maquette Share les retire. |
+| Q64 | Accepté : `.e-hist-item__actions` espace ses actions de `space-1` et passe à la ligne ; le dernier bouton, Supprimer, garde `margin-left: auto`, si bien qu'il reste à droite, seul sur sa ligne quand les six ne tiennent pas. La maquette MobileHistory perd son `gap: 2px` écrit à la main. Captures HistRow et MobileHistory refaites. |
+| Q65 | Accepté : pas de toast après « Partager… ». La maquette Share le retire. |
+| Q66 | Accepté : « Le lien contient le calcul, rien d'autre. Aucun compte n'est nécessaire pour l'ouvrir. » sans note dans le lien, et pas de ligne sans lien. La maquette Share change la phrase avec « Inclure la note ». |
+
+Le README du design system a une nouvelle section, « Partager un calcul », qui décrit la fenêtre : largeur, carte, image, place du lien, toasts et phrase du bas.
+
+Fichiers modifiés dans la copie de travail de `master`, sans commit : `REPONSES.md` ; dans le design system, le README, `tokens.json`, `tokens.css`, `components.css`, les fiches Toast, SharedCard et HistoryItem ; les maquettes de `maquettes-source/` ; les captures `ecrans/Share.png`, `ecrans/HistRow.png` et `ecrans/MobileHistory.png`.

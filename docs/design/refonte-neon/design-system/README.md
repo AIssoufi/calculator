@@ -81,7 +81,7 @@ Les effets sont dessinés dans deux canvas plein écran, `z-ambient` sous la cal
 | Gerbe | Chiffre, virgule | `particle-digit` points cyan partant du point d'appui, cône vers le haut, vie `life-digit` |
 | Étincelle | AC, C, ±, % | `particle-function` points ink, petite explosion circulaire, vie `life-function` |
 | Anneau | ÷ × − + | `particle-operator` points magenta répartis sur un cercle qui s'élargit, vie `life-operator` |
-| Ligne effacée | = | Balayage horizontal ambre le long de la jonction entre l'écran et le clavier en `dur-sweep`, puis `particle-equals` particules sur toute la ligne, quatre couleurs, vie `life-equals` ; le résultat, juste au-dessus, rebondit avec `ease-spring` et reste lisible. En paysage, le balayage descend le long de la jonction verticale entre l'écran et le clavier (`lineClear(rect, { vertical: true })`), et les particules partent vers le clavier. Un = qui ne lance aucun calcul fait seulement une gerbe ambre de `particle-function` points. |
+| Ligne effacée | = , et l'ouverture d'un calcul partagé | Balayage horizontal ambre le long de la jonction entre l'écran et le clavier en `dur-sweep`, puis `particle-equals` particules sur toute la ligne, quatre couleurs, vie `life-equals` ; le résultat, juste au-dessus, rebondit avec `ease-spring` et reste lisible. En paysage, le balayage descend le long de la jonction verticale entre l'écran et le clavier (`lineClear(rect, { vertical: true })`), et les particules partent vers le clavier. Un = qui ne lance aucun calcul fait seulement une gerbe ambre de `particle-function` points. |
 | Dissolution | AC avec un nombre affiché | Les pixels des chiffres sont échantillonnés tous les 3px et tombent en poussière, plafond `particle-clear-max` |
 | Éclats | Erreur | `particle-error` éclats rouges avec gravité, l'écran tremble 3 fois sur `shake-distance` en `dur-shake` |
 | Onde | Tout appui | Une onde circulaire repousse la poussière ambiante (`particle-ambient`, `particle-ambient-mobile` sous `bp-compact`) sur `wave-radius` en `dur-wave` |
@@ -148,11 +148,23 @@ Le compte est facultatif : sans compte, l'historique reste sur l'appareil. La co
 | Connexion refusée ou annulée chez Google, Facebook ou GitHub | `e-banner--lost` dans Se connecter | La connexion avec GitHub n'a pas abouti. Réessayez ou choisissez un autre compte. |
 | Lien de calcul partagé illisible | toast d'erreur, calculatrice vide | Ce lien de calcul est incomplet |
 | Partage système absent | bouton masqué | aucun |
+| Fenêtre Partager qui ne se charge pas | `e-toast--error` avec action | Partage indisponible · Recharger |
+| Image que le navigateur ne dessine pas | `e-toast--error` | Image impossible à enregistrer |
+| Menu de partage du système qui échoue (refus du navigateur, données refusées) | `e-toast--error` | Partage impossible |
+| Menu de partage du système fermé sans partager | rien | aucun |
 | Hors ligne | `e-pill--offline` dans la barre du haut | Hors ligne |
 | Retour de la connexion | toast avec `neon-lime` | Reconnecté |
 | Un participant part | toast neutre | Sarah a quitté la session |
 
 La calculatrice elle-même n'a jamais de squelette : elle s'affiche immédiatement. Seuls l'historique du compte et la liste des participants en ont un. Un calcul partagé n'en a pas : tout est dans son lien.
+
+## Partager un calcul
+
+La fenêtre « Partager ce calcul » est une modale de `modal-width-wide`. En haut, une carte de `share-card-height`, aperçu fixe de l'image téléchargée : sans étincelles ni gerbe, puisque l'image ne peut pas les porter. Dans la carte, le point du logo et le nom de l'app en `fs-label` avec `ls-logo` en haut à gauche, l'adresse en `mono-sm` en bas à gauche, et en bas à droite l'expression, le résultat en `result-xl` avec un halo ambre, puis la note.
+
+L'image fait 1 200 × 630 : la même carte à l'échelle de sa largeur (1 200 / 512), chaque élément ancré à son coin comme dans la fenêtre ; la hauteur en plus agrandit le vide du milieu.
+
+Sous la carte : « Inclure la note » (si le calcul en a une), le champ du lien et « Copier le lien » sur une ligne tant que le champ garde `share-link-min`, la puce passant dessous sinon ; puis « Copier en texte », « Télécharger l'image » et « Partager… ». Chaque action confirme par un toast (« Lien copié », « Copié », « Image enregistrée »), sauf « Partager… », dont le menu du système est la réponse. La dernière ligne dit ce que porte le lien : « Le lien contient le calcul et la note, rien d'autre. Aucun compte n'est nécessaire pour l'ouvrir. », « Le lien contient le calcul, rien d'autre. Aucun compte n'est nécessaire pour l'ouvrir. » sans note, et rien quand la fenêtre ne propose pas de lien.
 
 ## Erreurs
 

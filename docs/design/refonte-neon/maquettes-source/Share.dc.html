@@ -5,7 +5,7 @@
 <title>Partager un calcul</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="/_blob/e1e7e90ba44ed60c81a2dbb31a532af8">
-<link rel="stylesheet" href="/_blob/1220cc351c940e594bb8b517abb70c9d">
+<link rel="stylesheet" href="/_blob/fa44e77ecebe94637c31bfa01ff4546a">
 <script src="/_blob/b684ccc33bb9f4276e9c35b4f91119d7"></script>
 </head>
 <body>
@@ -23,10 +23,9 @@
       <a class="e-iconbtn e-iconbtn--ghost" href="Main.dc.html" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a>
     </div>
     <div id="card" style="position: relative; height: 200px; border-radius: 16px; background: #05060d; box-shadow: inset 0 0 0 1px #262b4d; overflow: hidden; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: 4px">
-      <canvas id="cardfx" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
-      <div style="position: absolute; left: 24px; top: 20px; display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #2ef2ff; box-shadow: 0 0 10px #2ef2ff"></span><span style="font-family: 'Chakra Petch', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: .04em">Calculatrice</span></div>
+      <div style="position: absolute; left: 24px; top: 20px; display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #2ef2ff; box-shadow: 0 0 10px #2ef2ff"></span><span style="font-family: 'Chakra Petch', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: .04em">Calculatrice</span></div>
       <div style="position: relative; font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #9aa0c3">1 250 × 12 % =</div>
-      <div style="position: relative; font-family: 'Chakra Petch', sans-serif; font-size: 56px; line-height: 60px; font-weight: 500; text-shadow: 0 0 24px #ffc83d55">150</div>
+      <div style="position: relative; font-family: 'Chakra Petch', sans-serif; font-size: 64px; line-height: 68px; font-weight: 500; text-shadow: 0 0 24px #ffc83d55">150</div>
       <sc-if value="{{ withNote }}" hint-placeholder-val="{{ true }}"><div class="e-hist-item__note" style="position: relative"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg>TVA facture Dupont</div></sc-if>
       <div style="position: absolute; left: 24px; bottom: 20px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #7a80a6">calculator.issoufi.fr</div>
     </div>
@@ -43,7 +42,7 @@
       <span style="flex: 1"></span>
       <button class="e-chip e-chip--primary" onClick="{{ share }}" style="height: 44px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>Partager…</button>
     </div>
-    <p style="margin: 0; font-size: 12px; line-height: 16px; color: #7a80a6">Le lien contient le calcul et la note, rien d’autre. Aucun compte n’est nécessaire pour l’ouvrir.</p>
+    <p style="margin: 0; font-size: 12px; line-height: 16px; color: #7a80a6">{{ linkNote }}</p>
   </section>
   <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
     <div class="e-toast" role="status" style="position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>{{ toast }}</div>
@@ -56,15 +55,15 @@ class Component extends DCLogic {
   componentDidMount() {
     if (!window.Sparks) return;
     var a = new Sparks(document.getElementById('amb'), { respectReducedMotion: false }); a.ambient();
-    var c = this.cfx = new Sparks(document.getElementById('cardfx'), { respectReducedMotion: false }); c.ambient(40);
   }
-  t(m) { this.setState({ toast: m }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 2200); if (this.cfx) { var w = this.cfx.w; this.cfx.burst(w - 60, 110, { count: 18, colors: [this.cfx.colors.lime, this.cfx.colors.ink], speed: 2.6 }); } }
+  t(m) { this.setState({ toast: m }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: null }), 2200); }
   renderVals() {
     var n = this.state.withNote;
     var url = 'calculator.issoufi.fr/?c=1250x12%25' + (n ? '&n=TVA+facture+Dupont' : '');
     return { withNote: n, url: 'https://' + url,
+      linkNote: n ? 'Le lien contient le calcul et la note, rien d’autre. Aucun compte n’est nécessaire pour l’ouvrir.' : 'Le lien contient le calcul, rien d’autre. Aucun compte n’est nécessaire pour l’ouvrir.',
       toggleNote: (e) => { e.preventDefault(); this.setState({ withNote: !n }); },
-      copyLink: () => this.t('Lien copié'), copyText: () => this.t('Copié'), saveImg: () => this.t('Image enregistrée'), share: () => this.t('Menu de partage ouvert'),
+      copyLink: () => this.t('Lien copié'), copyText: () => this.t('Copié'), saveImg: () => this.t('Image enregistrée'), share: () => {},
       hasToast: !!this.state.toast, toast: this.state.toast || '' };
   }
 }

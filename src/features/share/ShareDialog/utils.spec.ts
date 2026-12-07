@@ -43,7 +43,7 @@ describe('loadShareCardFonts', () => {
     await loadShareCardFonts({ fontSet: { load }, tokens: TEST_TOKENS });
 
     expect(load).toHaveBeenCalledTimes(4);
-    expect(load).toHaveBeenCalledWith(`500 56px ${TEST_TOKENS.displayFont}`);
+    expect(load).toHaveBeenCalledWith(`500 64px ${TEST_TOKENS.displayFont}`);
   });
 
   it('waits for nothing without the fonts of the document', async () => {

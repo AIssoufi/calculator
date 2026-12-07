@@ -70,6 +70,9 @@
   --avatar-size: 28px;
   --avatar-sm: 20px;
   --modal-width: 480px;
+  --modal-width-wide: 560px;
+  --share-card-height: 200px;
+  --share-link-min: 160px;
   --icon-sm: 16px;
   --icon-md: 20px;
   --menu-width: 280px;

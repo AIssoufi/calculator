@@ -31,15 +31,19 @@ export interface ShareCardTokens {
   monoFont: string;
   /** Font weight of the name of the app, `fw-title`. */
   titleWeight: string;
-  /** Font weight of the result, `fw-result-md`. */
+  /** Font weight of the result, `fw-result-xl`. */
   resultWeight: string;
+  /** Font size of the result, `fs-result-xl`, before a long result gets smaller. */
+  resultSize: number;
+  /** Line height of the result, `lh-result-xl`, in proportion for a smaller result. */
+  resultLineHeight: number;
   /** Letter spacing of the name of the app, as the logo of the page has it, `ls-logo`. */
   logoLetterSpacing: string;
   /** Font size of the expression, `fs-expr`. */
   exprSize: number;
   /** Line height of the expression, `lh-expr`. */
   exprLineHeight: number;
-  /** Font size of the note, `fs-label`. */
+  /** Font size of the note and of the name of the app, `fs-label`. */
   labelSize: number;
   /** Font weight of the note, `fw-label`. */
   labelWeight: string;
@@ -108,7 +112,9 @@ export const readShareCardTokens = (
     monoFont: text('--font-mono'),
     logoLetterSpacing: text('--ls-logo'),
     titleWeight: text('--fw-title'),
-    resultWeight: text('--fw-result-md'),
+    resultWeight: text('--fw-result-xl'),
+    resultSize: pixels('--fs-result-xl'),
+    resultLineHeight: pixels('--lh-result-xl'),
     exprSize: pixels('--fs-expr'),
     exprLineHeight: pixels('--lh-expr'),
     labelSize: pixels('--fs-label'),
@@ -133,8 +139,8 @@ export const readShareCardTokens = (
  * @returns One CSS font per face of the card.
  */
 export const getShareCardFonts = (tokens: ShareCardTokens): string[] => [
-  `${tokens.titleWeight} ${SHARE_CARD_SIZES.brandFontSize}px ${tokens.displayFont}`,
-  `${tokens.resultWeight} ${SHARE_CARD_SIZES.resultFontSize}px ${tokens.displayFont}`,
+  `${tokens.titleWeight} ${tokens.labelSize}px ${tokens.displayFont}`,
+  `${tokens.resultWeight} ${tokens.resultSize}px ${tokens.displayFont}`,
   `${tokens.exprSize}px ${tokens.monoFont}`,
   `${tokens.labelWeight} ${tokens.labelSize}px ${tokens.sansFont}`
 ];
@@ -246,8 +252,9 @@ interface GetResultFontSizeParams {
 }
 
 /**
- * Gives the size of the result, 56px as in the Share mockup, smaller when a long result would go
- * past the card, down to the size of a result of the history, `fs-history-result`.
+ * Gives the size of the result, `fs-result-xl` (Q61), smaller when a long result would go past the
+ * card, down to the size of a result of the history, `fs-history-result`, which is also the size of
+ * every result when `fs-result-xl` is missing from the styles.
  *
  * @returns The font size, in CSS pixels.
  */
@@ -257,7 +264,7 @@ export const getResultFontSize = ({
   maxWidth,
   tokens
 }: GetResultFontSizeParams): number => {
-  const { resultFontSize } = SHARE_CARD_SIZES;
+  const resultFontSize = Math.max(tokens.resultSize, tokens.historyResultSize);
 
   context.font = `${tokens.resultWeight} ${resultFontSize}px ${tokens.displayFont}`;
   const width = context.measureText(result).width;
@@ -267,6 +274,31 @@ export const getResultFontSize = ({
   }
 
   return Math.max(tokens.historyResultSize, Math.floor((resultFontSize * maxWidth) / width));
+};
+
+/** Parameters of {@link getResultLineHeight}. */
+interface GetResultLineHeightParams {
+  /** Size of the result, as {@link getResultFontSize} gives it. */
+  fontSize: number;
+  /** Tokens of the card. */
+  tokens: ShareCardTokens;
+}
+
+/**
+ * Gives the line height of the result: `lh-result-xl`, in proportion for a result made smaller. A
+ * missing `fs-result-xl` keeps `lh-result-xl` rather than dividing by 0.
+ *
+ * @returns The line height, in CSS pixels.
+ * @example getResultLineHeight({ fontSize: 32, tokens }) // 34, with result-xl in 64px on 68px
+ */
+export const getResultLineHeight = ({ fontSize, tokens }: GetResultLineHeightParams): number => {
+  const hasFullSize = tokens.resultSize > 0;
+
+  if (!hasFullSize) {
+    return tokens.resultLineHeight;
+  }
+
+  return (tokens.resultLineHeight * fontSize) / tokens.resultSize;
 };
 
 /** What the card shows. */
@@ -372,7 +404,7 @@ const fillLine = ({ context, text, x, lineTop, lineHeight }: FillLineParams) => 
 
 /** Draws the dot and the name of the app at the top left, as the Share mockup does. */
 const drawBrand = ({ context, tokens }: DrawBrandParams) => {
-  const { brandFontSize, dotSize, dotGlow } = SHARE_CARD_SIZES;
+  const { dotSize, dotGlow } = SHARE_CARD_SIZES;
   const centerY = tokens.paddingBlock + tokens.labelLineHeight / 2;
 
   context.save();
@@ -386,7 +418,7 @@ const drawBrand = ({ context, tokens }: DrawBrandParams) => {
 
   context.save();
   context.fillStyle = tokens.ink;
-  context.font = `${tokens.titleWeight} ${brandFontSize}px ${tokens.displayFont}`;
+  context.font = `${tokens.titleWeight} ${tokens.labelSize}px ${tokens.displayFont}`;
   context.letterSpacing = tokens.logoLetterSpacing;
   context.textAlign = 'left';
   fillLine({
@@ -402,10 +434,10 @@ const drawBrand = ({ context, tokens }: DrawBrandParams) => {
 /**
  * Draws the card of a shared calculation on a canvas, as the Share mockup draws it: on `bg-000`,
  * the dot and the name of the app at the top left, the address of the site at the bottom left,
- * and, aligned on the right from the bottom, the note in amber with its icon, the result in 56px
- * with an amber glow, and the expression above it. The card keeps its layout at any size, anchored
- * to its corners, so that the dialog and the image of 1,200 × 630 draw the same card. A long
- * expression loses its start, a long note its end, and a long result gets smaller.
+ * and, aligned on the right from the bottom, the note in amber with its icon, the result in
+ * `result-xl` with an amber glow, and the expression above it. The card keeps its layout at any
+ * size, anchored to its corners, so that the dialog and the image of 1,200 × 630 draw the same
+ * card. A long expression loses its start, a long note its end, and a long result gets smaller.
  *
  * @param params - The canvas, its scale, what the card shows and the tokens.
  */
@@ -480,8 +512,8 @@ export const drawShareCard = ({
     maxWidth: textWidth,
     tokens
   });
-  const { resultFontSize: fullSize, resultLineHeight, resultGlow } = SHARE_CARD_SIZES;
-  const resultLine = (resultLineHeight * resultFontSize) / fullSize;
+  const resultLine = getResultLineHeight({ fontSize: resultFontSize, tokens });
+  const { resultGlow } = SHARE_CARD_SIZES;
 
   context.save();
   context.font = `${tokens.resultWeight} ${resultFontSize}px ${tokens.displayFont}`;
