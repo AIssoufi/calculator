@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CALCULATOR_NAME } from './constants';
 
-// The example of "How it computes" in the README: evaluated from left to right, it gives 20.
+// The example of "How it computes" in docs/engine.md: evaluated from left to right, it gives 20.
 const TYPED_KEYS = '2+3*4=';
 const EXPECTED_RESULT = '20';
 

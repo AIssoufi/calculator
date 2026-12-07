@@ -1,0 +1,111 @@
+# Development
+
+## Setup
+
+The project uses Node.js 26, pinned in `.nvmrc` (`nvm use` selects it) and required by the `engines` field of `package.json`: `pnpm install` fails on an older Node.js.
+
+It uses [pnpm](https://pnpm.io/installation) 12.14.0, pinned by the `packageManager` field of `package.json`: an installed pnpm switches to that version by itself.
+
+```bash
+pnpm install  # install the dependencies from pnpm-lock.yaml, and the git hooks
+pnpm start    # dev server on http://localhost:5173/
+pnpm build    # production build in build/
+pnpm preview  # serves the production build on http://localhost:4173/
+```
+
+[Vite](https://vite.dev/) serves and builds the app from [`index.html`](../index.html), with the settings of [`vite.config.js`](../vite.config.js). The files of `public/` are copied as they are to `build/`.
+
+[`pnpm-workspace.yaml`](../pnpm-workspace.yaml) holds the pnpm settings: pnpm only installs versions published at least 7 days ago, refuses a Node.js that the `engines` field does not allow (`engineStrict`), and runs no install script of a dependency unless it is listed in `allowBuilds` (none needs one).
+
+## Styles and fonts
+
+The app follows the design system of [`docs/design/refonte-neon/`](design/refonte-neon/). Every color, length, duration and breakpoint comes from one of its tokens.
+
+- `src/styles/tokens.css` copies its tokens byte for byte: copy a new delivery again, never edit it.
+- `src/styles/fonts.css` declares the three families, which the site serves itself: no request goes to Google.
+- `src/styles/base.css` sets the page background, the text and the focus ring.
+- `src/styles/controls.css` copies the icon buttons, the chips and the fields of its `components.css`, which the header, the history and the toasts share.
+- `pnpm test` refuses a value written by hand outside the tokens, but in the legacy files that later tickets rewrite. `node scripts/design-system/check-hard-coded-values.mjs` runs that check alone.
+
+To cut the fonts again, with fontTools in a virtual environment outside the repository:
+
+```bash
+python3 -m venv ~/.venvs/fonttools
+~/.venvs/fonttools/bin/pip install fonttools==4.60.2 brotli==1.2.1
+PATH="$HOME/.venvs/fonttools/bin:$PATH" node scripts/fonts/subset-fonts.mjs
+```
+
+[`docs/styles-and-fonts.md`](styles-and-fonts.md) details what the check allows, the fonts and their characters.
+
+## Tests
+
+```bash
+pnpm lint          # ESLint, as in the CI
+pnpm format        # Prettier: formats every file
+pnpm format:check  # Prettier: fails on a file that is not formatted, as in the CI
+pnpm typecheck     # TypeScript, as in the CI
+pnpm test          # a single run of the unit tests, as in the CI
+pnpm test:watch    # watch mode: re-runs the tests of the changed files
+pnpm test:e2e      # the smoke tests of the production build in Chromium, as in the CI
+```
+
+[ESLint](https://eslint.org/) applies its recommended rules, the [typescript-eslint](https://typescript-eslint.io/) rules to `src/` and `e2e/`, and the React and Rules of Hooks rules to `src/`; its settings are in [`eslint.config.js`](../eslint.config.js).
+
+[Prettier](https://prettier.io/) owns the layout of the code and the docs: two-space indents, single quotes in the scripts and double quotes in JSX, semicolons and lines of 100 characters, set in [`prettier.config.mjs`](../prettier.config.mjs). `eslint-config-prettier` turns off the ESLint rules that would disagree with it. The `pre-commit` hook formats the staged files with Prettier and leaves their unstaged changes out of the commit; `pnpm format` formats every file at once, and your editor can format on save with the Prettier extension. The commit that formatted the whole repository is listed in [`.git-blame-ignore-revs`](../.git-blame-ignore-revs): `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes `git blame` skip it, as GitHub does.
+
+The app is written in [TypeScript](https://www.typescriptlang.org/), in strict mode. Vite and Vitest strip the types without checking them, so `pnpm typecheck` runs `tsc` on `src/`, with the settings of [`tsconfig.json`](../tsconfig.json), then on `e2e/`, with those of [`e2e/tsconfig.json`](../e2e/tsconfig.json), and fails on any type error. The configuration files and the scripts of `scripts/` stay in JavaScript.
+
+Unit tests sit next to the code they cover and are named `*.spec.ts`, `*.spec.tsx` or, for the scripts of [`scripts/`](../scripts/), `*.spec.mjs`:
+
+- [Vitest](https://vitest.dev/) runs the app tests in [jsdom](https://github.com/jsdom/jsdom), with [Testing Library](https://testing-library.com/) and the [jest-dom](https://github.com/testing-library/jest-dom) matchers; its settings are in [`vite.config.js`](../vite.config.js).
+- `pnpm test` first runs the tests of the scripts once, `scripts/**/*.spec.mjs`, those of the commit tooling, of the live check (see [Deployment](deployment.md)), of the fonts and of the values written by hand (see [Styles and fonts](#styles-and-fonts)), with the Node.js test runner.
+
+jsdom does no layout, so the smoke tests of [`e2e/`](../e2e/) check the production build in a real browser: [Playwright](https://playwright.dev/) runs them in Chromium, with the settings of [`playwright.config.js`](../playwright.config.js). `pnpm test:e2e` builds the app, serves the build with `pnpm preview` on port 4173, and checks that it computes with the keyboard and the mouse, that the page fits a phone, a tablet, a laptop and a desktop, laptop windows lower than `bp-tall`, without scrolling from 642px high, a phone in landscape, a 320px phone and a laptop at 200 % zoom, with the screen at the minimum height of its layout, every key whole, on top and still while a calculation is typed, and a long expression ending with its last terms, that the focus ring stays on an armed operator, that = keeps its amber background under the pointer and that forced colors outline the keys, that the calculator matches the captures of the design system pixel by pixel, text included, the card of a shared calculation and the dialog « Partager ce calcul » too, with its logo in place and at its size, with the effects off and a fixed random seed, that the particles draw when the effects are on, nothing when the system asks for less motion, and never over the result while `=` clears its line, nor over the footer link in landscape, that each calculation is kept in the local storage across visits and shows in the panel of the history, which stays closed once closed, that a row lights up on hover and opens its actions on a press only, that « Réutiliser » puts a result back for the next calculation, that the chip « Ajouter une note » opens the history on the field of the note, in the panel or the sheet, and shows only where it leaves the keys still, that a deleted calculation comes back with « Annuler », that a press of the pointer reaches a row lower down after a deletion, that a copied result reaches the clipboard as a spreadsheet reads it back, that the search field types nothing in the calculator, that the sheet of a phone closes with Escape, « Fermer » or a drag and gives the focus back, with its toast, that the toast of the page never covers a key nor goes past the window, in the header of a phone and in the column of the screen in landscape, that a shared link shows its calculation in its card and on the screen, ready to go on, keeps it in the history with its note or closes, says when it cannot be read, loads the share code only for a link, and never covers the screen or a key, that the dialog « Partager ce calcul » opens from a row and closes with Escape back to it, copies a link that opens the calculation again and a text, leaves the note out, downloads a PNG of 1,200 × 630 named `calcul-150.png` with no change to the Content-Security-Policy, opens the share menu of the system where there is one, loads the share code only on demand, opens above the history sheet with one toast, scrolls in landscape and on narrow windows with its card 200px high, keeps the field of the link 160px wide, and keeps its switch readable on keyboard focus and in forced colors, that the six actions of a row keep `hit-min` at every size, that a chunk of the history that fails to load leaves the calculator working, says so and reloads the page, that a tab that missed the writes of another erases none of its calculations, that a storage holding unreadable data or refused by the browser leaves the calculator working, that the fonts load from the site only, and that the icons, the manifest and the color of the browser match the design system.
+
+`pnpm test:e2e` also checks accessibility: [`@axe-core/playwright`](https://www.npmjs.com/package/@axe-core/playwright) runs [axe](https://github.com/dequelabs/axe-core) on the calculator and the not found page, at the widths of a phone, a tablet, a laptop and a desktop, and on the calculator in landscape, then on the history with calculations, a pinned one and a selected row, in its panel or its sheet, and on the chip « Ajouter une note », the field of the note and the saved note, where the chip shows, and on the card of a shared calculation and the dialog « Partager ce calcul », with « Partager… », in portrait and in landscape. It fails on any violation of the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA, or of the best practices of axe, and names each rule.
+
+Playwright installs no browser by itself: run `pnpm exec playwright install chromium` once. A port already taken fails the run, rather than testing another app: `E2E_PORT=4174 pnpm test:e2e` serves the build on another port.
+
+The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and every push to `master`:
+
+1. it installs the dependencies with `pnpm install --frozen-lockfile`, which fails when `pnpm-lock.yaml` does not match `package.json`;
+2. it audits the dependencies with `pnpm audit --audit-level=moderate`;
+3. it lints the code;
+4. it checks the formatting;
+5. it checks the types;
+6. it runs the tests once;
+7. it builds the app;
+8. it runs the smoke tests in Chromium, which it caches between runs until Playwright changes.
+
+A moderate or higher advisory against the lockfile, a lint error, a file that Prettier would format, a type error, a failing test or a failed build fails the check. On a pull request, a second job checks the commit messages and the title (see [Commit messages](#commit-messages)).
+
+The [Audit workflow](../.github/workflows/audit.yml) runs the same `pnpm audit --audit-level=moderate` on `master` every Monday, and on demand from the Actions tab, so an advisory published against an unchanged lockfile fails a run. Like the [Live check](deployment.md), GitHub turns it off after 60 days without activity: turn it back on with `gh workflow enable audit.yml`. Run the same command locally: it reads the lockfile and needs no install.
+
+## Commit messages
+
+Every commit follows [Conventional Commits](https://www.conventionalcommits.org/) and names its ticket with a `Refs: CALC-<n>` git trailer, in the last paragraph of the message, next to `Co-Authored-By`:
+
+```text
+feat: add a percent key
+
+Refs: CALC-17
+Co-Authored-By: Jane Doe <jane@example.com>
+```
+
+- `pnpm install` installs three [husky](https://typicode.github.io/husky/) hooks. `pre-commit` formats the staged files (see [Tests](#tests)). `commit-msg` runs [commitlint](https://commitlint.js.org/), which refuses a message without a conventional header or a valid `Refs:` trailer. On a `CALC-<n>` branch, `prepare-commit-msg` adds `Refs: CALC-<n>` when the message has no `Refs:` trailer.
+- On every pull request, the CI checks each commit, and checks that the title is a conventional header.
+- Write a breaking change as a `BREAKING-CHANGE:` trailer, with a dash, or in a paragraph of its own above the trailers: git does not read `BREAKING CHANGE:` as a trailer, since its key has a space, so a `Refs:` line in the same paragraph is usually not found.
+- Merge commits, reverts and the commits of release-please and Dependabot are ignored. The rule applies from now on: older commits are not rewritten.
+
+The rules live in [`commitlint.config.mjs`](../commitlint.config.mjs) and [`scripts/commits/`](../scripts/commits/).
+
+## Dependency updates
+
+[Dependabot](https://docs.github.com/code-security/dependabot) proposes updates every week, with the settings of [`.github/dependabot.yml`](../.github/dependabot.yml):
+
+- one pull request for all the minor and patch updates of npm packages;
+- one pull request for each major npm update;
+- one pull request for all the GitHub Actions updates; the CI pins each action by full commit SHA, with its version in a comment on the same line (Dependabot updates both);
+- no release younger than 7 days, like pnpm.
+
+Its titles are conventional (`chore(deps):`, `chore(deps-dev):`, `ci(deps):`), although the CI skips the title check for bots and ignores the commits that Dependabot signs off.

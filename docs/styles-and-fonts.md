@@ -50,7 +50,7 @@ The five `woff2` files of [`public/fonts/`](../public/fonts/) weigh 55,260 bytes
 2. It limits the weights with `fonttools varLib.instancer`.
 3. It keeps the characters of [`characters.mjs`](../scripts/fonts/characters.mjs) with `fonttools subset`: Basic Latin, the French letters, the narrow no-break space, the minus sign, and `× ÷ ± … ’ « » ·`.
 
-fontTools 4.60.2 and Brotli 1.2.1 give the same bytes again: the README gives the commands.
+fontTools 4.60.2 and Brotli 1.2.1 give the same bytes again: [Development](development.md#styles-and-fonts) gives the commands.
 
 [`fonts.spec.mjs`](../scripts/fonts/fonts.spec.mjs) reads the character map of each file. It fails on:
 

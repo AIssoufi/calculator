@@ -1,281 +1,198 @@
-# Calculatrice
-
 <p align="center">
-  <img src="public/images/capture.png" alt="capture d'écran">
+  <img src="docs/readme/banner.png" alt="Calculatrice: the calculator on a laptop and a phone, during a session shared by two people" width="100%">
 </p>
 
-## [Démo](https://calculator.issoufi.fr)
-
-## Lancer le projet
-
-The project uses Node.js 26, pinned in `.nvmrc` (`nvm use` selects it) and required by the `engines` field of `package.json`: `pnpm install` fails on an older Node.js.
-
-It uses [pnpm](https://pnpm.io/installation) 12.14.0, pinned by the `packageManager` field of `package.json`: an installed pnpm switches to that version by itself.
-
-```bash
-pnpm install  # install the dependencies from pnpm-lock.yaml, and the git hooks
-pnpm start    # dev server on http://localhost:5173/
-pnpm build    # production build in build/
-pnpm preview  # serves the production build on http://localhost:4173/
-```
-
-[Vite](https://vite.dev/) serves and builds the app from [`index.html`](index.html), with the settings of [`vite.config.js`](vite.config.js). The files of `public/` are copied as they are to `build/`.
-
-[`pnpm-workspace.yaml`](pnpm-workspace.yaml) holds the pnpm settings: pnpm only installs versions published at least 7 days ago, refuses a Node.js that the `engines` field does not allow (`engineStrict`), and runs no install script of a dependency unless it is listed in `allowBuilds` (none needs one).
-
-## How it computes
-
-The calculator works like a basic pocket calculator: it evaluates from left to right, so `2 + 3 × 4 =` gives `20`.
-
-- An operator applies the previous one and shows the running total; two operators in a row keep the last one.
-- `=` shows the result: an operator continues from it, a digit starts a new calculation.
-- `=` pressed again repeats the last operator and operand on the result: `2 + 3 = =` gives `8`, then `11`.
-- `%` after a pending `+` or `-` takes that share of the running total: `200 + 10 % =` gives `220`, and `100 - 20 % =` gives `80`. Otherwise it divides the number by 100: `50 × 10 % =` gives `5`, and `5 %` gives `0,05`.
-- `C` clears the number being typed, then the key turns into `AC`, which resets everything.
-- Results are rounded to 12 significant digits, and a division by zero shows `Erreur`. An integer is shown in full while it is exact (up to `2^53 - 1`); past that, or when its integer part fills the 12 digits, so that rounding drops its fraction, a result is shown in exponent notation, such as `1,52415787502e+16`, so a rounded value never looks exact.
-- A sum or a difference of operands below `10^15` first keeps 15 significant digits of its larger operand, which drops the float noise left when close values cancel out: `0.1 + 0.2 - 0.3 =` gives `0`, not `5.55111512313e-17`. It never drops the whole fraction of a result whose integer part fills the 12 digits, which would then look exact.
-
-The logic lives in a pure, framework-free engine, [`src/features/calculator/engine.ts`](src/features/calculator/engine.ts): each key press is a function from one state to the next. Next to it, and outside it, [`expression.ts`](src/features/calculator/expression.ts) follows the same key presses to write the expression shown above the result, and [`format.ts`](src/features/calculator/format.ts) writes the numbers of the engine in French: a narrow no-break space between thousands, a decimal comma and the minus sign U+2212, as in `−1 250,75`. The Redux slice hands each key press to the engine and to `expression.ts`.
-
-## Keyboard and screen readers
-
-Every key is a button: Tab reaches it and outlines it, and Enter or Space presses it. The keyboard also works from anywhere on the page, except in a field, which keeps the keys typed in it, and while the sheet of the history is open:
-
-| Keyboard            | Key                                                               |
-| ------------------- | ----------------------------------------------------------------- |
-| `0` to `9`          | the digit                                                         |
-| `.` or `,`          | `,`                                                               |
-| `+`, `-`, `*`, `/`  | the operator                                                      |
-| `=` or Enter        | `=`, unless a button or link has the focus: Enter then presses it |
-| Escape or Backspace | `C`, then `AC`                                                    |
-| `%`                 | `%`                                                               |
-
-A key held down on the keyboard shows pressed. A key combined with Ctrl, Cmd or Alt is left to the browser, such as Ctrl and `-` to zoom out. Screen readers announce each change of the result, but not the expression above it, and read the symbol keys by their names, such as "Multiplier".
-
-The page has shortcuts of its own, listened to by [`PageShortcuts`](src/features/shortcuts/PageShortcuts/PageShortcuts.tsx) and matched by `matchPageShortcut` in [`utils.ts`](src/features/shortcuts/utils.ts), also ignored in a field and for a key held down:
-
-| Keyboard                  | Action                                                                                    |
-| ------------------------- | ----------------------------------------------------------------------------------------- |
-| `H`                       | opens or closes the history, in its panel or its sheet, as the button « Historique » does |
-| Ctrl C, or Cmd C on a Mac | copies the result, unless text is selected or a dialog is open: the browser copies then   |
-
-The result is also a button, « Copier le résultat », right after « Historique » in the order of Tab: a click or Enter on it copies the result. The copied text is the number as a spreadsheet reads it back, `2501,5` for « 2 501,5 », and the toast « Copié » confirms it, with a small cyan burst when the effects play. One listener writes every copy of the app, from the screen, the history or the Share dialog, to the clipboard.
-
-## Styles and fonts
-
-The app follows the design system of [`docs/design/refonte-neon/`](docs/design/refonte-neon/). Every color, length, duration and breakpoint comes from one of its tokens.
-
-- `src/styles/tokens.css` copies its tokens byte for byte: copy a new delivery again, never edit it.
-- `src/styles/fonts.css` declares the three families, which the site serves itself: no request goes to Google.
-- `src/styles/base.css` sets the page background, the text and the focus ring.
-- `src/styles/controls.css` copies the icon buttons, the chips and the fields of its `components.css`, which the header, the history and the toasts share.
-- `pnpm test` refuses a value written by hand outside the tokens, but in the legacy files that later tickets rewrite. `node scripts/design-system/check-hard-coded-values.mjs` runs that check alone.
-
-To cut the fonts again, with fontTools in a virtual environment outside the repository:
-
-```bash
-python3 -m venv ~/.venvs/fonttools
-~/.venvs/fonttools/bin/pip install fonttools==4.60.2 brotli==1.2.1
-PATH="$HOME/.venvs/fonttools/bin:$PATH" node scripts/fonts/subset-fonts.mjs
-```
-
-[`docs/styles-and-fonts.md`](docs/styles-and-fonts.md) details what the check allows, the fonts and their characters.
-
-## Particles
-
-Each key press plays the particles of the design system (« Particules et mouvement » of its README), from [`src/features/effects/`](src/features/effects/):
-
-- `engine/` ports `sparks.js` of the design system, with no dependency. The colors, lives, counts, durations and sizes come from `tokens.css`, read once at start.
-- The engine loads on demand (`import()`), in a chunk of its own of about 4.4 kB gzipped, once the page has rendered: the calculator shows and computes first, and the dust starts a moment later. Until the engine loads, and if it never does, offline after a deployment, keys play no effect.
-- `Effects` draws two canvases over the whole viewport, hidden from assistive technologies, from clicks and in forced colors: the dust under the calculator, and the bursts above it.
-- A listener of the Redux listener middleware compares the states before and after each key press, and plays its effects from the key pressed. A key typed on the keyboard plays from its button.
-- `=` clears the line between the screen and the keys: under the screen, or down the joint between them in landscape, where its particles leave toward the keys. Meanwhile, the bursts never draw over the result.
-- The Envol flies in an arc between the screen and the history, when its row shows: in amber to the new row, once the line of `=` has cleared, and in cyan from a row back to the result after « Réutiliser ».
-- The effects follow `prefers-reduced-motion`, live: when the system asks for less motion, nothing is drawn, the loop stops and the screen does not shake.
-- The dust draws 30 frames a second on a phone layout, narrower than `bp-compact` or lower than `bp-short`, and on a device too slow to hold 60.
-
-## Local history
-
-Each `=` that applies an operator adds its calculation to a history kept in the browser, from [`src/features/history/`](src/features/history/), with the fields of [decision 0018](docs/decisions/0018-sync-the-history-entry-by-entry.md): an identifier from `crypto.randomUUID()`, the terms of the expression and the result as the engine writes them, a note, a pin, the dates of creation and update, and a deletion mark. `5 =`, `2 + =` and an error add nothing.
-
-- A listener of the Redux listener middleware records the calculation, then writes the whole history to the local storage, under `calculator.history`, after each change.
-- The history keeps at most 500 shown entries: the oldest unpinned ones go first, and a pinned one never goes.
-- A deleted entry leaves the storage at once: only its mark stays, its identifier and its dates, for 30 days, for the sync to come. « Annuler » puts back the copy kept in memory.
-- A storage that is full, refused or holds unreadable data never stops the calculator: the history then starts empty, keeps the valid entries of a damaged storage, or stays in memory for the visit. A history stored in a newer format is never written over.
-- Each tab reads the history again when another one writes it, or when it comes back from the cache of the browser. A change made in a tab that missed the writes of another applies to what that tab stored, so that no tab erases the calculations of another.
-
-The button « Historique » of the header shows the history where the layout of the page puts it:
-
-- wider than `bp-wide` and higher than `bp-short`, in a panel beside the calculator, open by default; the button closes and opens it, and the local storage keeps that choice, under `calculator.historyPanel`;
-- elsewhere, a phone in landscape included, in a sheet that rises from the bottom: a modal dialog that keeps the focus, first on « Fermer », closed by « Fermer », Escape, a press on the scrim or a drag downwards of a quarter of its height, after which the focus goes back to the button. The keyboard types nothing in the calculator while it is open.
-
-The panel and the sheet show the count of the calculations, « Tout effacer », a search that ignores spaces, case and accents, reads `,` as `.`, and looks in the calculation and in the note apart, and the list: « Épinglés » first, then a group per day, « Aujourd'hui », « Hier », « 3 déc. ». A row lights up under the pointer, and shows its actions while it is selected, after a press of the mouse or the finger, and on a focus from the keyboard: « Réutiliser », which puts the result back on the screen as a new number that the next key continues, closes the sheet and gives the focus to `=`, so that Enter computes what follows; « Copier », which copies the result as a spreadsheet reads it back, `1250,75` or `-7,25`, where the browser allows it; « Note », which opens a field of 60 characters in the row, saved by « OK » or Enter and closed by Escape; « Partager », which opens the dialog « Partager ce calcul » (see Shared calculations); « Épingler » and « Supprimer ». The six actions keep `hit-min`: on a phone narrower than 352px, « Supprimer » goes to the next line, on the right. On a phone in portrait at least `bp-tall-phone` (650px) high and in any wider window at least `bp-tall` high, where it leaves the keys still, the chip « Ajouter une note » shows under the result after `=`, until the next key: it opens the history on the field of the note of that calculation, in the panel or the sheet, and the saved note then takes its place. With the effects on, an amber trail flies from the screen to the new row once the line of `=` has cleared, and « Réutiliser » sends a cyan one from the row back to the result. A toast confirms a copy, or says it failed, and offers « Annuler » for 5 seconds after a deletion or « Tout effacer », which gives the focus back to where it was; the toast of the sheet closes with the sheet, and the toast of the page shows where it never covers a key: in the header of a phone in portrait and of a laptop window lower than `bp-tall`, in the column of the screen of a phone in landscape, and at the bottom elsewhere. The content of the history and the sheet load on demand, the first time they show, so that the main script stays light; a chunk that fails to load, offline or after a deploy, leaves the calculator as it is, and the history empty until the page reloads, since the browser keeps the failure of a module: the toast « Historique indisponible · Recharger » says so each time, and its « Recharger » reloads the page.
-
-## Shared calculations
-
-A calculation travels in the address, with its note, and nothing is stored: `/?c=1250x12%25&n=TVA+facture+Dupont`. From [`src/features/share/`](src/features/share/):
-
-- `c` holds the operands, numbers as the engine writes them followed by `%` for a percent, joined by `+`, `-`, `x` for × or `/`; only `%` is escaped, and a space counts as `+`, as a form decoder reads it. The grammar, at most 1,000 characters, is written in [`calculationCode.ts`](src/features/share/utils/calculationCode.ts).
-- `n` holds the note, form-encoded, cleaned as a typed note: 60 characters, without control characters nor changes of direction.
-- On opening, the engine replays the calculation and computes its result again: the screen shows it, ready to go on, under the card « Calcul partagé avec vous » with the calculation and its note. « Garder dans mon historique » adds it to the history with its note, and « Fermer » closes the card; both give the focus to `=`. The link leaves the address at once, so that a reload opens an empty calculator.
-- A link that cannot be read, or whose calculation has no result, such as a division by zero, shows the toast « Ce lien de calcul est incomplet » and an empty calculator.
-- « Partager le calcul », an action of each row of the history, opens the dialog « Partager ce calcul »: the card drawn on a canvas, « Inclure la note » when the calculation has one, the link with « Copier le lien », « Copier en texte » (`1 250 × 12 % = 150 · TVA facture Dupont`), « Télécharger l’image » and « Partager… », the share menu of the system, hidden where the browser has none. The link shows only when the calculator that opens it gives back the result of the row, and the line under the actions says what it carries: the calculation, and the note when it goes. The dialog closes with « Fermer », Escape or a press that starts and ends beside it, and gives the focus back to « Partager le calcul ».
-- The image is a PNG of 1,200 × 630, `calcul-150.png`, drawn on a canvas outside the page and downloaded through a link to its `data:` address, with no `blob:` address and no change to the Content-Security-Policy.
-- The main script only tells whether the address holds `c`, and opens the dialog by the id of a row; the card, the dialog, the grammar and the replay load on demand, in one chunk (`shareCode.ts`). A card that fails to load leaves the link in the address for a reload; a dialog that fails to load shows the toast « Partage indisponible » with « Recharger ».
-
-## Tests
-
-```bash
-pnpm lint          # ESLint, as in the CI
-pnpm format        # Prettier: formats every file
-pnpm format:check  # Prettier: fails on a file that is not formatted, as in the CI
-pnpm typecheck     # TypeScript, as in the CI
-pnpm test          # a single run of the unit tests, as in the CI
-pnpm test:watch    # watch mode: re-runs the tests of the changed files
-pnpm test:e2e      # the smoke tests of the production build in Chromium, as in the CI
-```
-
-[ESLint](https://eslint.org/) applies its recommended rules, the [typescript-eslint](https://typescript-eslint.io/) rules to `src/` and `e2e/`, and the React and Rules of Hooks rules to `src/`; its settings are in [`eslint.config.js`](eslint.config.js).
-
-[Prettier](https://prettier.io/) owns the layout of the code and the docs: two-space indents, single quotes in the scripts and double quotes in JSX, semicolons and lines of 100 characters, set in [`prettier.config.mjs`](prettier.config.mjs). `eslint-config-prettier` turns off the ESLint rules that would disagree with it. The `pre-commit` hook formats the staged files with Prettier and leaves their unstaged changes out of the commit; `pnpm format` formats every file at once, and your editor can format on save with the Prettier extension. The commit that formatted the whole repository is listed in [`.git-blame-ignore-revs`](.git-blame-ignore-revs): `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes `git blame` skip it, as GitHub does.
-
-The app is written in [TypeScript](https://www.typescriptlang.org/), in strict mode. Vite and Vitest strip the types without checking them, so `pnpm typecheck` runs `tsc` on `src/`, with the settings of [`tsconfig.json`](tsconfig.json), then on `e2e/`, with those of [`e2e/tsconfig.json`](e2e/tsconfig.json), and fails on any type error. The configuration files and the scripts of `scripts/` stay in JavaScript.
-
-Unit tests sit next to the code they cover and are named `*.spec.ts`, `*.spec.tsx` or, for the scripts of [`scripts/`](scripts/), `*.spec.mjs`:
-
-- [Vitest](https://vitest.dev/) runs the app tests in [jsdom](https://github.com/jsdom/jsdom), with [Testing Library](https://testing-library.com/) and the [jest-dom](https://github.com/testing-library/jest-dom) matchers; its settings are in [`vite.config.js`](vite.config.js).
-- `pnpm test` first runs the tests of the scripts once, `scripts/**/*.spec.mjs`, those of the commit tooling, of the live check (see [Deployment](#deployment)), of the fonts and of the values written by hand (see [Styles and fonts](#styles-and-fonts)), with the Node.js test runner.
-
-jsdom does no layout, so the smoke tests of [`e2e/`](e2e/) check the production build in a real browser: [Playwright](https://playwright.dev/) runs them in Chromium, with the settings of [`playwright.config.js`](playwright.config.js). `pnpm test:e2e` builds the app, serves the build with `pnpm preview` on port 4173, and checks that it computes with the keyboard and the mouse, that the page fits a phone, a tablet, a laptop and a desktop, laptop windows lower than `bp-tall`, without scrolling from 642px high, a phone in landscape, a 320px phone and a laptop at 200 % zoom, with the screen at the minimum height of its layout, every key whole, on top and still while a calculation is typed, and a long expression ending with its last terms, that the focus ring stays on an armed operator, that = keeps its amber background under the pointer and that forced colors outline the keys, that the calculator matches the captures of the design system pixel by pixel, text included, the card of a shared calculation and the dialog « Partager ce calcul » too, with its logo in place and at its size, with the effects off and a fixed random seed, that the particles draw when the effects are on, nothing when the system asks for less motion, and never over the result while `=` clears its line, nor over the footer link in landscape, that each calculation is kept in the local storage across visits and shows in the panel of the history, which stays closed once closed, that a row lights up on hover and opens its actions on a press only, that « Réutiliser » puts a result back for the next calculation, that the chip « Ajouter une note » opens the history on the field of the note, in the panel or the sheet, and shows only where it leaves the keys still, that a deleted calculation comes back with « Annuler », that a press of the pointer reaches a row lower down after a deletion, that a copied result reaches the clipboard as a spreadsheet reads it back, that the search field types nothing in the calculator, that the sheet of a phone closes with Escape, « Fermer » or a drag and gives the focus back, with its toast, that the toast of the page never covers a key nor goes past the window, in the header of a phone and in the column of the screen in landscape, that a shared link shows its calculation in its card and on the screen, ready to go on, keeps it in the history with its note or closes, says when it cannot be read, loads the share code only for a link, and never covers the screen or a key, that the dialog « Partager ce calcul » opens from a row and closes with Escape back to it, copies a link that opens the calculation again and a text, leaves the note out, downloads a PNG of 1,200 × 630 named `calcul-150.png` with no change to the Content-Security-Policy, opens the share menu of the system where there is one, loads the share code only on demand, opens above the history sheet with one toast, scrolls in landscape and on narrow windows with its card 200px high, keeps the field of the link 160px wide, and keeps its switch readable on keyboard focus and in forced colors, that the six actions of a row keep `hit-min` at every size, that a chunk of the history that fails to load leaves the calculator working, says so and reloads the page, that a tab that missed the writes of another erases none of its calculations, that a storage holding unreadable data or refused by the browser leaves the calculator working, that the fonts load from the site only, and that the icons, the manifest and the color of the browser match the design system.
-
-`pnpm test:e2e` also checks accessibility: [`@axe-core/playwright`](https://www.npmjs.com/package/@axe-core/playwright) runs [axe](https://github.com/dequelabs/axe-core) on the calculator and the not found page, at the widths of a phone, a tablet, a laptop and a desktop, and on the calculator in landscape, then on the history with calculations, a pinned one and a selected row, in its panel or its sheet, and on the chip « Ajouter une note », the field of the note and the saved note, where the chip shows, and on the card of a shared calculation and the dialog « Partager ce calcul », with « Partager… », in portrait and in landscape. It fails on any violation of the WCAG 2.0, 2.1 and 2.2 rules of levels A and AA, or of the best practices of axe, and names each rule.
-
-Playwright installs no browser by itself: run `pnpm exec playwright install chromium` once. A port already taken fails the run, rather than testing another app: `E2E_PORT=4174 pnpm test:e2e` serves the build on another port.
-
-The [CI workflow](.github/workflows/ci.yml) runs on every pull request and every push to `master`:
-
-1. it installs the dependencies with `pnpm install --frozen-lockfile`, which fails when `pnpm-lock.yaml` does not match `package.json`;
-2. it audits the dependencies with `pnpm audit --audit-level=moderate`;
-3. it lints the code;
-4. it checks the formatting;
-5. it checks the types;
-6. it runs the tests once;
-7. it builds the app;
-8. it runs the smoke tests in Chromium, which it caches between runs until Playwright changes.
-
-A moderate or higher advisory against the lockfile, a lint error, a file that Prettier would format, a type error, a failing test or a failed build fails the check. On a pull request, a second job checks the commit messages and the title (see [Commit messages](#commit-messages)).
-
-The [Audit workflow](.github/workflows/audit.yml) runs the same `pnpm audit --audit-level=moderate` on `master` every Monday, and on demand from the Actions tab, so an advisory published against an unchanged lockfile fails a run. Like the Live check below, GitHub turns it off after 60 days without activity: turn it back on with `gh workflow enable audit.yml`. Run the same command locally: it reads the lockfile and needs no install.
-
-## Commit messages
-
-Every commit follows [Conventional Commits](https://www.conventionalcommits.org/) and names its ticket with a `Refs: CALC-<n>` git trailer, in the last paragraph of the message, next to `Co-Authored-By`:
-
-```text
-feat: add a percent key
-
-Refs: CALC-17
-Co-Authored-By: Jane Doe <jane@example.com>
-```
-
-- `pnpm install` installs three [husky](https://typicode.github.io/husky/) hooks. `pre-commit` formats the staged files (see [Tests](#tests)). `commit-msg` runs [commitlint](https://commitlint.js.org/), which refuses a message without a conventional header or a valid `Refs:` trailer. On a `CALC-<n>` branch, `prepare-commit-msg` adds `Refs: CALC-<n>` when the message has no `Refs:` trailer.
-- On every pull request, the CI checks each commit, and checks that the title is a conventional header.
-- Write a breaking change as a `BREAKING-CHANGE:` trailer, with a dash, or in a paragraph of its own above the trailers: git does not read `BREAKING CHANGE:` as a trailer, since its key has a space, so a `Refs:` line in the same paragraph is usually not found.
-- Merge commits, reverts and the commits of release-please and Dependabot are ignored. The rule applies from now on: older commits are not rewritten.
-
-The rules live in [`commitlint.config.mjs`](commitlint.config.mjs) and [`scripts/commits/`](scripts/commits/).
-
-## Dependency updates
-
-[Dependabot](https://docs.github.com/code-security/dependabot) proposes updates every week, with the settings of [`.github/dependabot.yml`](.github/dependabot.yml):
-
-- one pull request for all the minor and patch updates of npm packages;
-- one pull request for each major npm update;
-- one pull request for all the GitHub Actions updates; the CI pins each action by full commit SHA, with its version in a comment on the same line (Dependabot updates both);
-- no release younger than 7 days, like pnpm.
-
-Its titles are conventional (`chore(deps):`, `chore(deps-dev):`, `ci(deps):`), although the CI skips the title check for bots and ignores the commits that Dependabot signs off.
-
-## Deployment
-
-[Cloudflare Pages](https://pages.cloudflare.com/) builds and hosts the app at https://calculator.issoufi.fr:
-
-- every push to `master` deploys the production site;
-- every other branch, pull requests included, gets a preview deployment with its own URL.
-
-The Cloudflare Pages project uses these build settings:
-
-| Setting                | Value                                                   |
-| ---------------------- | ------------------------------------------------------- |
-| Build command          | `pnpm build`                                            |
-| Build output directory | `build`                                                 |
-| Node.js version        | read from `.nvmrc` by the build image                   |
-| Environment variables  | `PNPM_VERSION=12.14.0`, the version of `packageManager` |
-
-The build image installs the dependencies with pnpm, since it finds `pnpm-lock.yaml`, but it reads the pnpm version from `PNPM_VERSION` only: update the variable whenever `packageManager` changes.
-
-Three files make the build fit Cloudflare Pages:
-
-- [`vite.config.js`](vite.config.js) sets `base` to `./`: the built `index.html` loads its assets with relative paths, so the app works from the root of any domain, previews included.
-- [`public/_headers`](public/_headers) is copied into `build/` and sets the cache and security headers:
-  - the hashed files under `/assets/` are cached for a year;
-  - the page is revalidated on every visit, so a new deployment shows at once;
-  - every response gets the security headers, as [`e2e/headers.spec.ts`](e2e/headers.spec.ts) checks:
-    - a Content-Security-Policy that loads only the files of the site, forbids any frame around the page and, with Trusted Types, keeps the scripts from writing strings into the page as HTML or code;
-    - HSTS, which keeps the browsers on HTTPS for a year;
-    - a Permissions-Policy that turns off the camera, the microphone and the geolocation.
-- [`public/404.html`](public/404.html) is the page of every path that matches no file of the build, such as a chunk removed by a later deployment:
-  - Pages serves it with a 404 status; without it, Pages would answer such paths with `index.html` and a 200;
-  - it loads only absolute paths, since it answers at any depth, as [`e2e/not-found.spec.ts`](e2e/not-found.spec.ts) checks.
-
-The [Live check workflow](.github/workflows/live-check.yml) checks the production site on a schedule and on demand from the Actions tab. Its cron asks for a run every hour, at minute 17, but GitHub delays and drops scheduled runs, so runs come hours apart: it is a periodic check, not continuous monitoring ([#81](https://github.com/AIssoufi/calculator/issues/81)).
-
-It runs [`scripts/live-check/check-live-site.sh`](scripts/live-check/check-live-site.sh), which requests the site with curl and fails, with one line naming each failed check, unless:
-
-- the page answers 200, holds `<title>Calculatrice</title>` and sends a Content-Security-Policy header;
-- the hashed `assets/index-*.js` and `assets/index-*.css` files that the page references answer 200;
-- `/manifest.json` answers 200 with a JSON object;
-- `/does-not-exist` answers 404.
-
-Its second step, `Check the production deployment`, covers what the site cannot show: after a failed deployment, Pages keeps serving the previous build.
-
-[`check-production-deployment.sh`](scripts/live-check/check-production-deployment.sh) reads the `Cloudflare Pages` check run of the head of `master` through the GitHub API:
-
-- it fails on the `failure` conclusion and on an answer it cannot read;
-- it passes on a success, a build in progress, any other conclusion and a head without that check.
-
-When a run fails, GitHub notifies the last person who changed the cron line. It also turns off a scheduled workflow after 60 days without activity in a public repository such as this one: turn the Live check back on from the Actions tab, or with `gh workflow enable live-check.yml`.
-
-Both scripts need curl and jq only, and `pnpm test` runs their tests:
-
-- `check-live-site.sh` checks any deployment, a preview included, and adds `https://` to a bare host; [its tests](scripts/live-check/check-live-site.spec.mjs) run against a fake site;
-- `check-production-deployment.sh` takes a branch or a commit, and `GITHUB_TOKEN` is optional on this public repository; [its tests](scripts/live-check/check-production-deployment.spec.mjs) run against a fake GitHub API.
-
-```bash
-scripts/live-check/check-live-site.sh https://calculator.issoufi.fr
-scripts/live-check/check-live-site.sh <preview>.calculator-1x0.pages.dev
-scripts/live-check/check-production-deployment.sh AIssoufi/calculator master
-```
-
-## History
-
-[`docs/evolution.md`](docs/evolution.md) tells how the stack changed era by era, with its figures, and [`docs/decisions/`](docs/decisions/) holds one record per tool decision.
-
-## How AI agents work here
-
-Most issues and pull requests of this repository are written by Claude Code agents: a master agent keeps the board and merges, and one worker agent per ticket works in its own worktree.
-
-See [`docs/ai-workflow/`](docs/ai-workflow/overview.md) for their roles, the ticket lifecycle, the reviews, the journal and the tooling.
-
-## Technos utilisées
-
-- [ReactJS](http://redux.js.org)
-- [ReduxJS](http://redux.js.org)
-- [TypeScript](https://www.typescriptlang.org/)
-
-## Autres captures d'écran
+<h3 align="center">A pocket calculator rebuilt as a neon instrument: particles on every key, live sessions for four people, one engine in the browser and at the edge.</h3>
 
 <p align="center">
-<img src="public/images/redux.png" alt="redux">
-<img src="public/images/react.png" alt="react">
+  <a href="https://calculator.issoufi.fr"><b>Try it live</b></a>
+  &nbsp;·&nbsp; <a href="#what-this-project-shows">What it shows</a>
+  &nbsp;·&nbsp; <a href="#features">Features</a>
+  &nbsp;·&nbsp; <a href="#architecture">Architecture</a>
+  &nbsp;·&nbsp; <a href="#engineering">Engineering</a>
+  &nbsp;·&nbsp; <a href="#getting-started">Getting started</a>
 </p>
+
+<p align="center">
+  <a href="https://github.com/AIssoufi/calculator/actions/workflows/ci.yml"><img src="https://github.com/AIssoufi/calculator/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/AIssoufi/calculator/actions/workflows/live-check.yml"><img src="https://github.com/AIssoufi/calculator/actions/workflows/live-check.yml/badge.svg" alt="Live check"></a>
+  <br>
+  <img src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white&labelColor=0b0d1a" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white&labelColor=0b0d1a" alt="TypeScript strict">
+  <img src="https://img.shields.io/badge/Redux_Toolkit-2-764abc?logo=redux&logoColor=white&labelColor=0b0d1a" alt="Redux Toolkit 2">
+  <img src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white&labelColor=0b0d1a" alt="Vite 8">
+  <img src="https://img.shields.io/badge/Cloudflare-Workers_·_Durable_Objects_·_D1-f38020?logo=cloudflare&logoColor=white&labelColor=0b0d1a" alt="Cloudflare Workers, Durable Objects, D1">
+  <img src="https://img.shields.io/badge/Tested_with-Vitest_·_Playwright_·_axe-2ef2ff?labelColor=0b0d1a" alt="Vitest, Playwright, axe">
+</p>
+
+<p align="center">
+  <img src="docs/readme/numbers.png" alt="At a glance: 660+ automated tests, Lighthouse 100 in all four categories on mobile, 0 known vulnerability, 19 architecture decision records, one codebase since 2018, 4 people live on one calculator" width="100%">
+</p>
+
+## What this project shows
+
+A calculator is a small product, so every part of it can be done properly. This repository is where I show how I build a front-end product from end to end.
+
+|                            |                                                                                                                                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Product and UX design**  | A design system with tokens and component rules, 28 mockups covering every state (loading, offline, errors, sessions), particle effects tuned per key, a phone layout of its own.                        |
+| **Front-end engineering**  | React 19 and TypeScript in strict mode, a framework-free engine, side effects isolated in Redux listeners, a canvas particle system running outside React at 60 fps, a performance budget on the script. |
+| **Real-time and back-end** | Live sessions over WebSocket on Cloudflare Durable Objects, accounts with Better Auth and D1, a history that syncs entry by entry and keeps working offline.                                             |
+| **Quality**                | 660+ tests, end-to-end tests with accessibility checks (axe) and visual comparisons on every pull request, Lighthouse 100 on mobile, a strict Content-Security-Policy.                                   |
+| **Method**                 | One architecture decision record per choice, eight years of the same codebase with each era measured, and a workflow where AI agents write the code under human direction.                               |
+
+## Features
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/feature-particles.png" alt="The eight particle effects">
+      <h3>Every key has its effect</h3>
+      Digits throw cyan sparks, operators a magenta ring, <code>=</code> sweeps the screen and bursts into a hundred particles. All of it is drawn on one canvas, outside React, and turns off when the system asks for reduced motion.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/feature-live-session.png" alt="A session shared by two people, with the cursor of the other person">
+      <h3>Calculate together, live</h3>
+      Share a link and up to four people use the same calculator, each with a color for their cursor, keys and particles. The server applies every key with the same engine as the browser, so every screen shows the same number.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/feature-history.png" alt="The calculator and its history panel">
+      <h3>A history that remembers why</h3>
+      Every result lands in the history with its expression. Add a note, pin it, search it, reuse it as the next number. Deleting can be undone for five seconds.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/feature-share.png" alt="The share dialog with its image card">
+      <h3>Share a calculation</h3>
+      As a link, as text or as an image card. The calculation and its note travel inside the link: nothing is stored on a server.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/feature-account.png" alt="Sign-in with Google or GitHub">
+      <h3>Your history on every device</h3>
+      Sign in with Google or GitHub, no password. The calculations already on the device can be imported on the first sign-in.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/feature-offline.png" alt="A shared session reconnecting after a lost connection">
+      <h3>Never waits for the network</h3>
+      The calculator keeps working offline. Changes wait in a queue and sync when the network returns; a dropped session reconnects with the same color and role.
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/readme/feature-mobile.png" alt="The calculator, the history and a shared session on a phone" width="100%">
+</p>
+
+**Made for phones**, with the history as a sheet and the keys of the other participants lighting up under your thumbs. **Usable without a mouse**: every key is a real button, the keyboard works from anywhere on the page, and screen readers announce each result.
+
+## Architecture
+
+<p align="center">
+  <img src="docs/readme/architecture.png" alt="Architecture: the browser runs the React app, the calculator engine, the particles and the local history; one Cloudflare Worker serves the static assets, runs each live session in a Durable Object with the same engine, and exposes an API backed by D1" width="100%">
+</p>
+
+| Choice                                                                                                                                                | Why                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| [One pure engine, run in the browser and on the server](docs/decisions/0016-run-each-shared-session-in-a-durable-object.md)                           | Each key is a function from one state to the next: every participant gets the same result, and the engine is tested once      |
+| [One Durable Object per session, holding the only state](docs/decisions/0016-run-each-shared-session-in-a-durable-object.md)                          | Keys from four people are applied in one order; nothing to merge                                                              |
+| [One Cloudflare Worker for the site, the API and the sessions](docs/decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md)           | One deployment, one origin for cookies and WebSocket, a preview with isolated sessions for each pull request                  |
+| [Better Auth and D1, social sign-in first](docs/decisions/0017-accounts-with-better-auth-and-d1.md)                                                   | No password to store, no third-party auth vendor                                                                              |
+| [History synced entry by entry, last write wins](docs/decisions/0018-sync-the-history-entry-by-entry.md)                                              | Works offline with a simple queue; no merge library for small entries                                                         |
+| [Features in folders, side effects in Redux listeners, self-hosted fonts](docs/decisions/0019-organize-the-app-by-feature-and-self-host-the-fonts.md) | A remote key plays the same effects as a local one, the solo calculator loads no session code, and no request leaves the site |
+
+<details>
+<summary>A key pressed by another participant, from their finger to your screen</summary>
+
+```mermaid
+sequenceDiagram
+  participant S as Sarah's browser
+  participant DO as Session (Durable Object)
+  participant A as Adam's browser
+  S->>S: lights the × key, plays its particles
+  S->>DO: key ×
+  DO->>DO: engine(state, ×)
+  DO-->>S: new state
+  DO-->>A: new state, pressed by Sarah
+  A->>A: lights × in Sarah's color, plays her particles
+```
+
+</details>
+
+## Engineering
+
+### Quality on every pull request
+
+| Check                                    | What it guards                                                                                           |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| TypeScript strict, ESLint, Prettier      | Types and conventions, on the app and on the end-to-end tests                                            |
+| Unit tests (Vitest, Node.js test runner) | The engine, the formats, the store, the components                                                       |
+| End-to-end tests (Playwright)            | Each screen against its mockup capture, the share links, the keyboard, the layouts from 320px to desktop |
+| Accessibility (axe)                      | Every screen, every state, on every pull request                                                         |
+| Design tokens check                      | No hand-written value outside the design system                                                          |
+| Live check                               | The production site, its headers and its Content-Security-Policy, after each deployment                  |
+
+### Design system
+
+<p align="center">
+  <img src="docs/readme/design-system.png" alt="The design system: neon colors, type specimen, keys and chips built from the tokens" width="100%">
+</p>
+
+Colors, type, spacing, glows, motion and the number of particles of each effect are tokens; every component has its guidelines. See [`docs/design/refonte-neon/design-system/`](docs/design/refonte-neon/design-system/README.md).
+
+### Eight years of one codebase
+
+<p align="center">
+  <img src="docs/readme/evolution.png" alt="Evolution from 2018 to 2026: Create React App, React 18 and Redux Toolkit, tested engine and modern tooling, edge back-end, neon redesign; tests from 0 to 660+, vulnerable packages from 304 to 0, Lighthouse 100 in all four categories" width="100%">
+</p>
+
+The calculator started in 2018 as a Create React App. Each migration since then has its decision record and its before and after figures: install and build times, bundle size, tests, vulnerabilities, Lighthouse. See [Evolution](docs/evolution.md).
+
+### Built by AI agents, steered by a human
+
+<p align="center">
+  <img src="docs/readme/workflow.png" alt="Workflow: the owner directs a master agent, which gives each ticket to a worker agent in its own worktree; reviewers check the work, a CI gate runs the tests, and a designer agent answers the gaps listed by the workers" width="100%">
+</p>
+
+Most issues and pull requests are written by Claude Code agents. A master agent keeps the board and merges, one worker agent per ticket works in its own Git worktree, read-only sub-agents review and test in a browser, and a designer agent answers every gap the code finds between the mockups and reality. I set the direction, decide, and keep the last word. See [AI workflow](docs/ai-workflow/overview.md).
+
+## Tech stack
+
+| Layer     | Tools                                                                        |
+| --------- | ---------------------------------------------------------------------------- |
+| Interface | React 19, TypeScript strict, CSS variables from the design tokens, Canvas 2D |
+| State     | Redux Toolkit and its listener middleware                                    |
+| Server    | Cloudflare Workers, Durable Objects with WebSocket hibernation, D1           |
+| Accounts  | Better Auth, Drizzle                                                         |
+| Build     | Vite, with the Cloudflare plugin for the Worker; pnpm, Node.js 26            |
+| Tests     | Vitest, Testing Library, Playwright, axe                                     |
+| Quality   | ESLint, Prettier, commitlint and husky, Dependabot                           |
+| Delivery  | GitHub Actions, Workers Builds with a preview per pull request               |
+
+## Getting started
+
+```bash
+pnpm install    # dependencies and git hooks (Node.js 26, pnpm 12, both pinned)
+pnpm start      # the app and its Worker on http://localhost:5173/
+pnpm test       # unit tests
+pnpm test:e2e   # end-to-end tests in Chromium
+pnpm build      # production build
+```
+
+## Documentation
+
+| Page                                        | What it covers                                                    |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| [Features](docs/features.md)                | How the particles, the history and the shared calculations work   |
+| [How it computes](docs/engine.md)           | The rules of the engine, the keyboard and the screen readers      |
+| [Development](docs/development.md)          | Tests, linting, formatting, commit messages, dependency updates   |
+| [Deployment](docs/deployment.md)            | The Worker, its previews, the security headers and the live check |
+| [Decisions](docs/decisions/)                | One record per technical decision                                 |
+| [Evolution](docs/evolution.md)              | How the stack changed since 2018, with its figures                |
+| [AI workflow](docs/ai-workflow/overview.md) | How the agents work on this repository                            |
+
+## Author
+
+A project by **Adam Issoufi**, senior React developer. More of my work on [issoufi.fr](https://issoufi.fr) and [GitHub](https://github.com/AIssoufi).
