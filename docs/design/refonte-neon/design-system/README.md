@@ -50,7 +50,7 @@ Le sous-ensemble des polices doit contenir, en plus du latin de base : l'espace 
 
 ## Espacements, rayons, tailles
 
-L'échelle d'espacement tient en neuf pas, de `space-1` à `space-16` ; une valeur intermédiaire d'une maquette s'arrondit au pas le plus proche. La gouttière entre touches est toujours `space-3`, sur desktop comme sur mobile, et une touche mobile ne descend jamais sous `key-size-mobile`. Toutes les touches ont le rayon `radius-key`, y compris le 0 double et le =. Le corps de la calculatrice mesure `calc-width` en `border-box` (376px de contenu et `space-6` de marge intérieure), prend `radius-xl`, l'écran `radius-lg`. Aucun bouton n'a une zone cliquable inférieure à `hit-min`.
+L'échelle d'espacement tient en neuf pas, de `space-1` à `space-16` ; une valeur intermédiaire d'une maquette s'arrondit au pas le plus proche. La gouttière entre touches est toujours `space-3`, sur desktop comme sur mobile, et une touche mobile ne descend jamais sous `key-size-mobile`, sauf en paysage sous 384px de haut (voir plus bas). Toutes les touches ont le rayon `radius-key`, y compris le 0 double et le =. Le corps de la calculatrice mesure `calc-width` en `border-box` (376px de contenu et `space-6` de marge intérieure), prend `radius-xl`, l'écran `radius-lg`. Aucun bouton n'a une zone cliquable inférieure à `hit-min`.
 
 ## Largeurs d'écran
 
@@ -64,7 +64,7 @@ L'échelle d'espacement tient en neuf pas, de `space-1` à `space-16` ; une vale
 
 La puce « Ajouter une note » et la note sous le résultat ne s'affichent que là où l'écran les tient sans pousser les touches : téléphone en portrait d'au moins `bp-tall-phone` (650px) de haut, fenêtre plus large d'au moins `bp-tall` de haut. Ailleurs, « Note » dans la ligne de l'historique reste le chemin (fiche Display).
 
-Quand la hauteur manque (téléphone court en portrait, sous environ 610px, ou paysage sous 384px), la page défile : rien n'est coupé ni caché, les touches gardent `key-size-mobile`. En paysage, le clavier a la largeur de celui du corps (`calc-width` moins deux `space-6`, 376px), ou la moitié de la page si elle est plus étroite. L'écran a `display-min` de hauteur sur desktop et tablette, en `border-box` ; sur mobile et en paysage, il garde la hauteur de son plus grand contenu (une expression au-dessus d'un résultat en `result-xl`), pour que le clavier ne bouge jamais sous le doigt.
+Quand la hauteur manque sur un téléphone court en portrait (sous environ 610px), la page défile : rien n'est coupé ni caché, les touches gardent `key-size-mobile`. En paysage sous 384px de haut, les touches perdent de la hauteur pour que les cinq rangées tiennent dans la fenêtre visible (`100dvh`), jamais sous `hit-min` : 62px à 667 × 375, 51px à 568 × 320. Leur largeur, la gouttière et les marges ne changent pas ; plus bas encore, la page défile. En paysage, le clavier a la largeur de celui du corps (`calc-width` moins deux `space-6`, 376px), ou la moitié de la page si elle est plus étroite. L'écran a `display-min` de hauteur sur desktop et tablette, en `border-box` ; sur mobile et en paysage, il garde la hauteur de son plus grand contenu (une expression au-dessus d'un résultat en `result-xl`), pour que le clavier ne bouge jamais sous le doigt.
 
 Le logo « Calculatrice » est le titre `h1` de la page, au style `logo` (Chakra Petch 600, 20px, espacé de `ls-logo`), 18px sous `bp-compact` et en paysage, précédé d'un point cyan de `space-2` avec `glow-cyan`.
 

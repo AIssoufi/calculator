@@ -89,10 +89,13 @@
   --bp-short: 500px;
   --bp-tall: 836px;
   --bp-tall-phone: 650px;
+  --bp-shared-card: 870px;
   --opacity-disabled: 0.45;
   --opacity-pending: 0.6;
   --z-ambient: 0;
   --z-content: 1;
+  --z-shared-card: 2;
+  --z-header: 3;
   --z-cursor: 4;
   --z-fx: 5;
   --z-toast: 6;
