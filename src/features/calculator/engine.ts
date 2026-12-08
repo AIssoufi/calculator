@@ -341,7 +341,8 @@ export const toggleSign = (state: CalculatorState = INITIAL_STATE): CalculatorSt
  * `50 * 10 % =` gives `5`. The next digit then starts a new entry.
  *
  * @param state - Current state. Defaults to the initial state.
- * @returns The next state, or the same one with no entry or during an error.
+ * @returns The next state, the error state when the share of a huge total is not finite, or the
+ * same state with no entry or during an error.
  */
 export const applyPercent = (state: CalculatorState = INITIAL_STATE): CalculatorState => {
   const canApplyPercent = !state.hasError && state.entry !== EMPTY_ENTRY;
@@ -351,6 +352,11 @@ export const applyPercent = (state: CalculatorState = INITIAL_STATE): Calculator
   }
 
   const result = computePercent(state);
+
+  if (!Number.isFinite(result.value)) {
+    return ERROR_STATE;
+  }
+
   return {
     ...state,
     entry: formatComputedNumber(result),
