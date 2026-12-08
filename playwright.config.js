@@ -17,6 +17,10 @@ const BASE_URL = `http://localhost:${PORT}/`;
  * but not the film of screenshots that Playwright records by default: that film made every run of
  * the suite a third longer, passed tests included. A failed test is not retried: a retry that
  * passes would turn a flaky test green instead of showing it.
+ *
+ * The pages register no service worker, but in the specs that test it (`offline.spec.ts`): a
+ * worker answers from its cache the requests that a spec routes with `page.route`, which then
+ * never sees them.
  */
 export default defineConfig({
   testDir: 'e2e',
@@ -25,7 +29,8 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: { mode: 'retain-on-failure', screenshots: false },
-    screenshot: 'only-on-failure'
+    screenshot: 'only-on-failure',
+    serviceWorkers: 'block'
   },
   projects: [
     {

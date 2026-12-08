@@ -9,6 +9,7 @@ import './styles/dialogs.css';
 import App from './app';
 
 import { store } from './app/store';
+import { registerServiceWorker } from './features/offline/registerServiceWorker';
 
 /** Id of the element of `index.html` the app renders into. */
 const ROOT_ELEMENT_ID = 'root';
@@ -29,3 +30,17 @@ root.render(
     </Provider>
   </React.StrictMode>
 );
+
+// The service worker caches the app for offline use once the page has loaded, so that its
+// downloads never slow the first render. Only the build writes it: the dev server has none.
+if (import.meta.env.PROD) {
+  window.addEventListener(
+    'load',
+    () =>
+      void registerServiceWorker({
+        navigator,
+        trustedTypes: window.trustedTypes
+      }),
+    { once: true }
+  );
+}
