@@ -1,3 +1,5 @@
+import { accountSlice, signInRequested } from '../features/account/accountSlice';
+import { SIGNED_IN_FLAG_KEY } from '../features/account/constants';
 import {
   calculatorSlice,
   pressDigit,
@@ -20,6 +22,7 @@ import { setupStore } from './store';
 describe('setupStore', () => {
   it('starts with the initial state of every slice', () => {
     expect(setupStore().getState()).toEqual({
+      account: accountSlice.getInitialState(),
       calculator: calculatorSlice.getInitialState(),
       effects: effectsSlice.getInitialState(),
       history: historySlice.getInitialState(),
@@ -94,5 +97,27 @@ describe('setupStore', () => {
 
     expect(runtime.ambient.wave).toHaveBeenCalledOnce();
     expect(runtime.fx.burst).toHaveBeenCalledOnce();
+  });
+
+  it('starts a sign-in from the page given: the flag set, then the page of the service', async () => {
+    const githubAddress = 'https://github.com/login/oauth/authorize?state=y';
+    const send = vi.fn<typeof fetch>(async () => Response.json({ url: githubAddress }));
+    const storage = createMemoryStorage();
+    const page = {
+      href: 'https://calculator.issoufi.fr/s/7f3a9c',
+      pathname: '/s/7f3a9c',
+      assign: vi.fn()
+    };
+    vi.stubGlobal('fetch', send);
+
+    setupStore({ storage, page }).dispatch(signInRequested('github'));
+    await vi.waitFor(() => expect(page.assign).toHaveBeenCalledWith(githubAddress));
+    vi.unstubAllGlobals();
+
+    expect(storage.items.get(SIGNED_IN_FLAG_KEY)).toBe('1');
+    expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toMatchObject({
+      provider: 'github',
+      callbackURL: '/s/7f3a9c'
+    });
   });
 });

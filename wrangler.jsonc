@@ -40,8 +40,8 @@
     {
       "binding": "DB",
       "database_name": "calculator",
-      "database_id": "@@PRODUCTION_DATABASE_ID@@",
-      "preview_database_id": "@@PREVIEW_DATABASE_ID@@",
+      "database_id": "9281bc5e-0553-43c6-9e11-1476715b7688",
+      "preview_database_id": "336b1359-8ea6-4d3b-b86f-e7fcc7b9bf01",
       "migrations_dir": "migrations"
     }
   ],
@@ -63,7 +63,7 @@
       {
         "binding": "DB",
         "database_name": "calculator-preview",
-        "database_id": "@@PREVIEW_DATABASE_ID@@",
+        "database_id": "336b1359-8ea6-4d3b-b86f-e7fcc7b9bf01",
         "migrations_dir": "migrations"
       }
     ]
