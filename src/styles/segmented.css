@@ -1,0 +1,59 @@
+/* The segmented control, copied from docs/design/refonte-neon/design-system/components.css with its
+   name and values (journal J3), which the setting « Effets » and Inviter of a shared session use: a
+   pill, its segments at their own width. */
+.e-seg {
+  display: inline-flex;
+  padding: var(--space-1);
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--bg-200);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.e-seg button {
+  min-height: var(--hit-min);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-label);
+  cursor: pointer;
+}
+
+.e-seg button[aria-pressed='true'] {
+  background: var(--bg-300);
+  color: var(--neon-cyan);
+  box-shadow: var(--glow-cyan);
+}
+
+/* The keyboard focus of a segment, as components.css writes it since the answer to Q70: glow-cyan
+   and the transparent ring of every control in base.css, and on the pressed segment, which already
+   glows, the ring of a lit button, neon-cyan 2px away, as Q46 decided for « Historique » (journal
+   J130). No ring at rest, which forced colors would draw around each segment. */
+.e-seg button[aria-pressed='true']:focus-visible {
+  outline-color: var(--neon-cyan);
+}
+
+/* Forced colors drop the shadows and the backgrounds: an outline draws the pill, the system colors
+   of a selection show the pressed segment, without the backplate the browser puts behind a text
+   on a background, and Highlight the focus. */
+@media (forced-colors: active) {
+  .e-seg {
+    outline: 1px solid CanvasText;
+  }
+
+  .e-seg button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: SelectedItem;
+    color: SelectedItemText;
+    box-shadow: none;
+  }
+
+  .e-seg button:focus-visible,
+  .e-seg button[aria-pressed='true']:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
