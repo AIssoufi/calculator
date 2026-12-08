@@ -47,3 +47,16 @@ export const getDepartureToast = (name: string): string => `${name} a quitté la
  * @returns « Vous avez retiré Sarah de la session ».
  */
 export const getRemovalToast = (name: string): string => `Vous avez retiré ${name} de la session`;
+
+/**
+ * Gives the identifiers of the participants whose browser is connected to the session, those whose
+ * seat waits for them left out: only they move a cursor.
+ *
+ * @param participants - The participants, as the session gives them.
+ * @returns A new set, empty for an empty list.
+ * @example findConnectedIds([adam, { ...sarah, isConnected: false }]); // Set { 'host-adam' }
+ */
+export const findConnectedIds = (participants: readonly Participant[]): Set<string> =>
+  new Set(
+    participants.filter(participant => participant.isConnected).map(participant => participant.id)
+  );

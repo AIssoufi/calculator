@@ -1,0 +1,50 @@
+/* Who pressed the last key, in the top left corner of the screen (Collab mockup: 16px from the
+   left, 14px from the top, rounded to space-3; 6px between the avatar and the name, rounded to
+   space-2; journal J24). The text takes the style of the label of a cursor, 12px in Sora 600. */
+.key-author {
+  position: absolute;
+  left: var(--space-4);
+  top: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-mono-sm);
+  line-height: var(--lh-mono-sm);
+  font-weight: var(--fw-title);
+  white-space: nowrap;
+}
+
+.key-author.is-ink {
+  color: var(--ink);
+}
+
+.key-author.is-peer-1 {
+  color: var(--peer-1);
+}
+
+.key-author.is-peer-2 {
+  color: var(--peer-2);
+}
+
+.key-author.is-peer-3 {
+  color: var(--peer-3);
+}
+
+.key-author.is-self {
+  color: var(--ink-muted);
+}
+
+/* Phone: the screen has no frame, and the label sits 8px from its corner (CollabMobile mockup). */
+@media (max-width: 600px) {
+  .key-author {
+    left: var(--space-2);
+    top: var(--space-2);
+  }
+}
+
+@media (forced-colors: active) {
+  .key-author {
+    color: CanvasText;
+  }
+}

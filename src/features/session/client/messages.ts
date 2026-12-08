@@ -1,7 +1,7 @@
 import type { CalculatorSliceState } from '../../calculator/calculatorSlice';
 import { toRecordedCalculation } from '../../history/utils/storage';
 import { GUEST_COLORS, GUEST_ROLES, HOST_COLOR } from '../constants';
-import { isKeyId } from '../protocol';
+import { isKeyId, readCursorPosition } from '../protocol';
 import type { Participant, ParticipantColor, ServerMessage, SessionClosedReason } from '../types';
 
 /** A message read from JSON, whose fields are not checked yet. */
@@ -78,6 +78,14 @@ const readClosed = ({ reason, hostName, retryAt }: UncheckedMessage): ServerMess
   };
 };
 
+/** Reads the move of the pointer of another participant, a point of the calculator or `null`. */
+const readPeerCursor = ({ participantId, position }: UncheckedMessage): ServerMessage | null => {
+  const cursorPosition = readCursorPosition(position);
+  const isPeerCursor = typeof participantId === 'string' && cursorPosition !== undefined;
+
+  return isPeerCursor ? { type: 'cursor', participantId, position: cursorPosition } : null;
+};
+
 /** Reads a message whose type is known, keeping only its own fields. */
 const readMessage = (message: UncheckedMessage): ServerMessage | null => {
   const { participants, calculator, by, key, guestRole, you } = message;
@@ -112,6 +120,8 @@ const readMessage = (message: UncheckedMessage): ServerMessage | null => {
 
       return isChange ? { type: 'participants', participants, guestRole } : null;
     }
+    case 'cursor':
+      return readPeerCursor(message);
     case 'closed':
       return readClosed(message);
     default:
@@ -120,8 +130,7 @@ const readMessage = (message: UncheckedMessage): ServerMessage | null => {
 };
 
 /**
- * Reads a message that a session sent to this browser. The cursors of the others come with the
- * ticket that shows them (T10d), and read as nothing until then.
+ * Reads a message that a session sent to this browser, the cursors of the others included.
  *
  * @param data - The message as the WebSocket received it.
  * @returns The message, with only the fields of its type, or `null` for binary data, invalid

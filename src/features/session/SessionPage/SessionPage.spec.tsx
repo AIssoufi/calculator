@@ -25,7 +25,8 @@ const LIVE_VIEW = {
   sessionId: SESSION_ID,
   participants: [HOST, OWN],
   you: OWN_ID,
-  guestRole: 'calculate'
+  guestRole: 'calculate',
+  lastKeyBy: null
 } as const satisfies SessionView;
 
 /** The view of a session that this browser prepares as its host. */
@@ -111,6 +112,54 @@ describe('SessionPage', () => {
     expect(screen.getByText('En direct')).toHaveClass('e-pill--live');
     expect(screen.getByText("Session d'Adam · 2 participants")).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('draws the cursors of the others over the body of the calculator', () => {
+    const { container, showCursors } = renderPage(LIVE_VIEW);
+
+    act(() => {
+      showCursors([{ participantId: HOST.id, position: { x: 0.5, y: 0.25 }, isAway: false }]);
+    });
+
+    const cursor = container.querySelector('.e-calc > .remote-cursors .e-cursor');
+
+    expect(cursor).toHaveTextContent('Adam');
+    expect(cursor).toHaveClass('is-ink');
+  });
+
+  it('names who pressed the last key in the corner of the screen', () => {
+    const { container, show } = renderPage(LIVE_VIEW);
+
+    expect(container.querySelector('.key-author')).toBeNull();
+
+    act(() => show({ ...LIVE_VIEW, lastKeyBy: HOST.id }));
+
+    expect(container.querySelector('.e-screen > .key-author')).toHaveTextContent('Adam');
+  });
+
+  it('sends the moves of the mouse over the calculator, and its departure from the window', () => {
+    const { container, controller } = renderPage(LIVE_VIEW);
+    const body = container.querySelector('.e-calc') as HTMLElement;
+    const move = new MouseEvent('pointermove', { bubbles: true, clientX: 0, clientY: 0 });
+    const leave = new MouseEvent('pointerout', { bubbles: true });
+
+    body.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 100 });
+    Object.defineProperty(move, 'pointerType', { value: 'mouse' });
+    body.dispatchEvent(move);
+    body.dispatchEvent(leave);
+
+    expect(controller.moveCursor).toHaveBeenNthCalledWith(1, { x: 0, y: 0 });
+    expect(controller.moveCursor).toHaveBeenNthCalledWith(2, null);
+  });
+
+  it('sends no move of the mouse outside a session that runs', () => {
+    const { controller } = renderPage({ screen: 'join', participants: [HOST] });
+    const move = new MouseEvent('pointermove', { bubbles: true });
+
+    Object.defineProperty(move, 'pointerType', { value: 'mouse' });
+    document.body.dispatchEvent(move);
+
+    expect(controller.moveCursor).not.toHaveBeenCalled();
   });
 
   it('announces the results and the errors of the session only, not the result of the screen', () => {

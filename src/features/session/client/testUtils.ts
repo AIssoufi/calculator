@@ -9,7 +9,7 @@ import { SOCKET_OPEN } from './constants';
 import { predictState } from './prediction';
 import type { SeatStorage } from './seat';
 import type { SocketLike } from './socket';
-import type { SessionController, SessionView } from './types';
+import type { PeerCursor, SessionController, SessionView } from './types';
 
 /** `readyState` of a WebSocket that is opening. */
 const SOCKET_CONNECTING = 0;
@@ -167,11 +167,14 @@ export const createSeatStorage = (entries: Record<string, string> = {}): SeatSto
  * Creates a client whose view the test sets, with spies for its methods.
  *
  * @param initial - The view the client shows first.
- * @returns The client, and `show`, which changes its view and tells its subscribers.
+ * @returns The client, `show`, which changes its view and tells its subscribers, and `showCursors`,
+ * which does the same with the cursors of the others.
  */
 export const createFakeController = (initial: SessionView) => {
   const listeners = new Set<() => void>();
+  const cursorListeners = new Set<() => void>();
   let view = initial;
+  let cursors: readonly PeerCursor[] = [];
   const controller: SessionController = {
     getSnapshot: () => view,
     subscribe: listener => {
@@ -190,7 +193,14 @@ export const createFakeController = (initial: SessionView) => {
     remove: vi.fn(),
     end: vi.fn(),
     retry: vi.fn(),
-    leave: vi.fn()
+    leave: vi.fn(),
+    moveCursor: vi.fn(),
+    getCursors: () => cursors,
+    subscribeCursors: listener => {
+      cursorListeners.add(listener);
+
+      return () => cursorListeners.delete(listener);
+    }
   };
 
   return {
@@ -198,6 +208,11 @@ export const createFakeController = (initial: SessionView) => {
     show: (next: SessionView) => {
       view = next;
       listeners.forEach(listener => listener());
+    },
+    /** Changes the cursors of the others, and tells the subscribers of the cursors. */
+    showCursors: (next: readonly PeerCursor[]) => {
+      cursors = next;
+      cursorListeners.forEach(listener => listener());
     }
   };
 };

@@ -4,6 +4,7 @@ import { setupStore } from '../../../app/store';
 import { stubMatchMedia } from '../../effects/testUtils';
 import { toggleHistoryPanel } from '../../history/viewSlice';
 import {
+  canHover,
   getSessionId,
   getTabStorage,
   isPanelLayout,
@@ -143,6 +144,33 @@ describe('isPanelLayout', () => {
     vi.stubGlobal('matchMedia', undefined);
 
     expect(isPanelLayout()).toBe(false);
+  });
+});
+
+describe('canHover', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('asks whether the main pointer hovers', () => {
+    const matchMedia = vi.fn(() => ({ matches: true }));
+
+    vi.stubGlobal('matchMedia', matchMedia);
+
+    expect(canHover()).toBe(true);
+    expect(matchMedia).toHaveBeenCalledWith('(hover: hover)');
+  });
+
+  it('tells a device whose pointer does not hover, such as a phone', () => {
+    stubMatchMedia(false);
+
+    expect(canHover()).toBe(false);
+  });
+
+  it('tells no hover where the browser cannot tell', () => {
+    vi.stubGlobal('matchMedia', undefined);
+
+    expect(canHover()).toBe(false);
   });
 });
 

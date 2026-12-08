@@ -57,3 +57,22 @@ export const PEER_LIGHT_DURATION_TOKEN = '--dur-release';
  * glow replaces the shake, as for an error (design system README, « Réglage Effets »).
  */
 export const REFUSED_KEY_CLASS = 'is-refused';
+
+/**
+ * Shortest time between two points of the cursor of this browser sent to the session: 10 a
+ * second at most, while the pointer moves (decision 0016), the main cost of a session on the free
+ * plan.
+ */
+export const CURSOR_SEND_INTERVAL_MS = 100;
+
+/**
+ * Time without a move after which the cursor of another participant shows as away, `is-away` and
+ * « Sarah · inactif » (design system README, « Collaboration en direct »).
+ */
+export const CURSOR_AWAY_DELAY_MS = 5_000;
+
+/**
+ * Class of the initial of another participant on the corner of the key they pressed, where no
+ * cursor names them (`Presence` guideline, CollabMobile mockup).
+ */
+export const PEER_INITIAL_CLASS = 'e-key__peer-initial';

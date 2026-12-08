@@ -8,6 +8,8 @@ import { selectShownToast } from '../../toast/toastSlice';
 import { HEARTBEAT_REQUEST } from '../constants';
 import type { Participant } from '../types';
 import {
+  CURSOR_AWAY_DELAY_MS,
+  CURSOR_SEND_INTERVAL_MS,
   HEARTBEAT_INTERVAL_MS,
   RECONNECT_TIMEOUT_MS,
   RECONNECTED_TOAST,
@@ -47,7 +49,8 @@ const LIVE_SESSION = {
   sessionId: SESSION_ID,
   participants: [HOST, OWN],
   you: OWN_ID,
-  guestRole: 'calculate'
+  guestRole: 'calculate',
+  lastKeyBy: null
 };
 
 /** Builds the welcome of the session for this browser. */
@@ -458,7 +461,8 @@ describe('createSessionController', () => {
         key: 'digit-9',
         color: 'peer-1',
         before: EMPTY_CALCULATOR,
-        after
+        after,
+        initial: 'S'
       });
     });
 
@@ -556,6 +560,264 @@ describe('createSessionController', () => {
 
       expect(controller.getSnapshot()).toMatchObject({ reason: 'unavailable', retryAt: 3_600_000 });
       expect(readSeat({ storage, sessionId: SESSION_ID })).not.toBeNull();
+    });
+  });
+
+  describe('the cursors and the keys of the participants', () => {
+    /** Points of the calculator. */
+    const CENTER = { x: 0.5, y: 0.5 };
+    const CORNER = { x: 1, y: 1 };
+
+    /** Starts a client in the session of Adam and Sarah, as Karim. */
+    const setupWithSarah = (overrides: Partial<CreateSessionControllerParams> = {}) => {
+      const context = setupOnJoin(overrides);
+
+      context.controller.join('Karim');
+      context.lastSocket().receive(buildWelcome({ participants: [HOST, SARAH, OWN] }));
+
+      return context;
+    };
+
+    /** The cursor messages that the page sent. */
+    const sentCursors = (socket: FakeSocket) =>
+      socket.messages.filter(message => (message as { type?: string } | null)?.type === 'cursor');
+
+    /** A key of Sarah, applied by the session. */
+    const sarahPresses = (socket: FakeSocket) =>
+      socket.receive({
+        type: 'state',
+        calculator: stateAfter(['digit-9']),
+        key: 'digit-9',
+        by: SARAH.id
+      });
+
+    it('sends the point of the pointer of this browser, at most 10 times a second', () => {
+      const { controller, lastSocket } = setupWithSarah();
+
+      controller.moveCursor(CENTER);
+      controller.moveCursor(CORNER);
+
+      expect(sentCursors(lastSocket())).toEqual([{ type: 'cursor', position: CENTER }]);
+
+      vi.advanceTimersByTime(CURSOR_SEND_INTERVAL_MS);
+
+      expect(sentCursors(lastSocket())).toEqual([
+        { type: 'cursor', position: CENTER },
+        { type: 'cursor', position: CORNER }
+      ]);
+    });
+
+    it('says at once that the pointer left the calculator', () => {
+      const { controller, lastSocket } = setupWithSarah();
+
+      controller.moveCursor(CENTER);
+      controller.moveCursor(null);
+
+      expect(sentCursors(lastSocket()).at(-1)).toEqual({ type: 'cursor', position: null });
+    });
+
+    it('sends no cursor before the session, nor while the connection is lost', () => {
+      const { controller, lastSocket } = setupOnJoin();
+
+      controller.moveCursor(CENTER);
+
+      expect(sentCursors(lastSocket())).toEqual([]);
+
+      controller.join('Karim');
+      lastSocket().receive(buildWelcome());
+      lastSocket().disconnect();
+      controller.moveCursor(CORNER);
+
+      expect(sentCursors(lastSocket())).toEqual([]);
+    });
+
+    it('sends the point again at once on a new connection, whose session knows no cursor', () => {
+      const { controller, lastSocket } = setupWithSarah();
+
+      controller.moveCursor(CENTER);
+      lastSocket().disconnect();
+      vi.advanceTimersByTime(RETRY_DELAY_MS);
+      lastSocket().open();
+      lastSocket().receive(buildWelcome({ participants: [HOST, SARAH, OWN] }));
+      controller.moveCursor(CENTER);
+
+      expect(sentCursors(lastSocket())).toEqual([{ type: 'cursor', position: CENTER }]);
+    });
+
+    it('shows the cursor of another participant where it moved', () => {
+      const { controller, lastSocket } = setupWithSarah();
+      const onCursors = vi.fn();
+
+      controller.subscribeCursors(onCursors);
+      lastSocket().receive({ type: 'cursor', participantId: SARAH.id, position: CENTER });
+
+      expect(controller.getCursors()).toEqual([
+        { participantId: SARAH.id, position: CENTER, isAway: false }
+      ]);
+      expect(onCursors).toHaveBeenCalledOnce();
+    });
+
+    it('shows the cursor as away after 5 s without a move', () => {
+      const { controller, lastSocket } = setupWithSarah();
+
+      lastSocket().receive({ type: 'cursor', participantId: SARAH.id, position: CENTER });
+      vi.advanceTimersByTime(CURSOR_AWAY_DELAY_MS);
+
+      expect(controller.getCursors()[0]?.isAway).toBe(true);
+    });
+
+    it('takes the cursor off once it leaves the calculator', () => {
+      const { controller, lastSocket } = setupWithSarah();
+
+      lastSocket().receive({ type: 'cursor', participantId: SARAH.id, position: CENTER });
+      lastSocket().receive({ type: 'cursor', participantId: SARAH.id, position: null });
+
+      expect(controller.getCursors()).toEqual([]);
+    });
+
+    it.each([
+      ['this browser', OWN_ID],
+      ['a participant the page does not know', 'stranger'],
+      ['a participant whose seat waits for them', 'away-id']
+    ])('shows no cursor of %s', (_, participantId) => {
+      const { controller, lastSocket } = setupOnJoin();
+      const away = buildParticipant({ id: 'away-id', isConnected: false });
+
+      controller.join('Karim');
+      lastSocket().receive(buildWelcome({ participants: [HOST, away, OWN] }));
+      lastSocket().receive({ type: 'cursor', participantId, position: CENTER });
+
+      expect(controller.getCursors()).toEqual([]);
+    });
+
+    it('takes off the cursor of a participant who left or whose connection dropped', () => {
+      const { controller, lastSocket } = setupWithSarah();
+      const karima = buildParticipant({ id: 'karima', name: 'Karima', color: 'peer-3' });
+
+      lastSocket().receive({
+        type: 'participants',
+        participants: [HOST, SARAH, OWN, karima],
+        guestRole: 'calculate'
+      });
+      lastSocket().receive({ type: 'cursor', participantId: SARAH.id, position: CENTER });
+      lastSocket().receive({ type: 'cursor', participantId: 'karima', position: CORNER });
+      lastSocket().receive({
+        type: 'participants',
+        participants: [HOST, OWN, { ...karima, isConnected: false }],
+        guestRole: 'calculate'
+      });
+
+      expect(controller.getCursors()).toEqual([]);
+    });
+
+    it('takes every cursor off when the connection drops, and shows none meanwhile', () => {
+      const { controller, lastSocket } = setupWithSarah();
+      const socket = lastSocket();
+
+      socket.receive({ type: 'cursor', participantId: SARAH.id, position: CENTER });
+      socket.disconnect();
+      socket.receive({ type: 'cursor', participantId: SARAH.id, position: CORNER });
+
+      expect(controller.getCursors()).toEqual([]);
+    });
+
+    it('takes every cursor off when the participant leaves the session', () => {
+      const { controller, lastSocket } = setupWithSarah();
+
+      lastSocket().receive({ type: 'cursor', participantId: SARAH.id, position: CENTER });
+      controller.leave();
+
+      expect(controller.getCursors()).toEqual([]);
+    });
+
+    it('names who pressed the last key the session applied', () => {
+      const { controller, lastSocket, store } = setupWithSarah();
+
+      expect(controller.getSnapshot()).toMatchObject({ lastKeyBy: null });
+
+      sarahPresses(lastSocket());
+
+      expect(controller.getSnapshot()).toMatchObject({ lastKeyBy: SARAH.id });
+
+      store.dispatch(pressDigit('1'));
+
+      expect(controller.getSnapshot()).toMatchObject({ lastKeyBy: SARAH.id });
+
+      lastSocket().receive({
+        type: 'state',
+        calculator: stateAfter(['digit-9', 'digit-1']),
+        key: 'digit-1',
+        by: OWN_ID
+      });
+
+      expect(controller.getSnapshot()).toMatchObject({ lastKeyBy: OWN_ID });
+    });
+
+    it('keeps the same view for a second key of the same participant', () => {
+      const { controller, lastSocket } = setupWithSarah();
+
+      sarahPresses(lastSocket());
+      const view = controller.getSnapshot();
+
+      sarahPresses(lastSocket());
+
+      expect(controller.getSnapshot()).toBe(view);
+    });
+
+    it('names nobody once the connection drops, as the calculator goes on alone', () => {
+      const { controller, lastSocket } = setupWithSarah();
+
+      sarahPresses(lastSocket());
+      lastSocket().disconnect();
+
+      expect(controller.getSnapshot()).toMatchObject({ connection: 'lost', lastKeyBy: null });
+    });
+
+    it('puts the initial of the participant on their key where no cursor of theirs shows', () => {
+      const { lastSocket, feedback } = setupWithSarah({ canShowCursors: () => true });
+
+      sarahPresses(lastSocket());
+
+      expect(feedback.playPeerKey).toHaveBeenLastCalledWith(
+        expect.objectContaining({ initial: 'S' })
+      );
+    });
+
+    it('puts no initial on the key of a participant whose cursor shows', () => {
+      const { lastSocket, feedback } = setupWithSarah({ canShowCursors: () => true });
+
+      lastSocket().receive({ type: 'cursor', participantId: SARAH.id, position: CENTER });
+      sarahPresses(lastSocket());
+
+      expect(feedback.playPeerKey).toHaveBeenLastCalledWith(
+        expect.objectContaining({ initial: null })
+      );
+    });
+
+    it('puts the initial on the key of every participant on a screen without cursors', () => {
+      const { lastSocket, feedback } = setupWithSarah({ canShowCursors: () => false });
+
+      lastSocket().receive({ type: 'cursor', participantId: SARAH.id, position: CENTER });
+      sarahPresses(lastSocket());
+
+      expect(feedback.playPeerKey).toHaveBeenLastCalledWith(
+        expect.objectContaining({ initial: 'S' })
+      );
+    });
+
+    it('puts no initial on the key of a participant the page does not know', () => {
+      const { lastSocket, feedback } = setupWithSarah();
+
+      lastSocket().receive({
+        type: 'state',
+        calculator: stateAfter(['digit-9']),
+        key: 'digit-9',
+        by: 'stranger'
+      });
+
+      expect(feedback.playPeerKey).toHaveBeenLastCalledWith(
+        expect.objectContaining({ initial: null })
+      );
     });
   });
 
@@ -1007,7 +1269,8 @@ describe('createSessionController', () => {
         sessionId: HOSTED_ID,
         participants: [HOST],
         you: HOST_ID,
-        guestRole: 'calculate'
+        guestRole: 'calculate',
+        lastKeyBy: null
       });
     });
 

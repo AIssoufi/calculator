@@ -51,6 +51,16 @@ interface CalculatorPageProps {
    * @default true
    */
   isResultLive?: boolean;
+  /**
+   * Drawn over the body of the calculator, such as the cursors of the others in a shared session.
+   * Nothing by default.
+   */
+  calculatorOverlay?: ReactNode;
+  /**
+   * Shown in the top left corner of the screen of the calculator, such as who pressed the last key
+   * of a shared session. Nothing by default.
+   */
+  screenCorner?: ReactNode;
 }
 
 /**
@@ -59,8 +69,8 @@ interface CalculatorPageProps {
  * height of the screen (design system README, « Largeurs d'écran »), the Share dialog while a
  * calculation is shared, the Settings panel while it is open, the dialog it is given, the toast of
  * the page, and the listener of its keyboard shortcuts. A shared session renders it too, with the
- * state of its connection, its tools and Inviter. Must be rendered inside a react-redux
- * `<Provider>`.
+ * state of its connection, its tools, Inviter, the cursors of the others over the calculator and
+ * who pressed the last key on its screen. Must be rendered inside a react-redux `<Provider>`.
  */
 export function CalculatorPage({
   status,
@@ -69,14 +79,20 @@ export function CalculatorPage({
   hidesSettingsOnPhone = false,
   dialog,
   banner,
-  isResultLive = true
+  isResultLive = true,
+  calculatorOverlay,
+  screenCorner
 }: CalculatorPageProps) {
   return (
     <div className="app">
       <Effects />
       <Header status={status} tools={tools} hidesSettingsOnPhone={hidesSettingsOnPhone} />
       {banner}
-      <Calculator isResultLive={isResultLive} />
+      <Calculator
+        isResultLive={isResultLive}
+        overlay={calculatorOverlay}
+        screenCorner={screenCorner}
+      />
       <History />
       <Footer tools={footerTools} />
       <ShareDialogHost />

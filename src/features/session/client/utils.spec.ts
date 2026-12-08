@@ -1,5 +1,5 @@
 import { HOST, OWN, buildParticipant } from './testUtils';
-import { findDeparted, getDepartureToast, getRemovalToast } from './utils';
+import { findConnectedIds, findDeparted, getDepartureToast, getRemovalToast } from './utils';
 
 const SARAH = buildParticipant();
 const LEO = buildParticipant({ id: 'leo-id', name: 'Léo', color: 'peer-3' });
@@ -53,5 +53,18 @@ describe('getRemovalToast', () => {
   it('names the guest removed, in words that agree with any first name', () => {
     expect(getRemovalToast('Sarah')).toBe('Vous avez retiré Sarah de la session');
     expect(getRemovalToast('Léo')).toBe('Vous avez retiré Léo de la session');
+  });
+});
+
+describe('findConnectedIds', () => {
+  it('gives the participants whose browser is connected', () => {
+    const away = buildParticipant({ id: 'away-id', isConnected: false });
+
+    expect(findConnectedIds([HOST, away, SARAH])).toEqual(new Set([HOST.id, SARAH.id]));
+  });
+
+  it('gives an empty set for no participant, or when nobody is connected', () => {
+    expect(findConnectedIds([])).toEqual(new Set());
+    expect(findConnectedIds([{ ...SARAH, isConnected: false }])).toEqual(new Set());
   });
 });

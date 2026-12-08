@@ -127,6 +127,19 @@
   transform: scale(var(--press-scale));
 }
 
+/* The initial of another participant on the corner of the key they pressed, where no cursor names
+   them (CollabMobile mockup: 6px past the corner, rounded to space-1; journal J24). */
+.e-key {
+  position: relative;
+}
+
+.e-key__peer-initial {
+  position: absolute;
+  top: calc(-1 * var(--space-1));
+  right: calc(-1 * var(--space-1));
+  pointer-events: none;
+}
+
 /* A key of this browser that the session refused, while the effects are off or the system asks
    for less motion: the red glow of an error replaces the shake. */
 .e-key.is-refused {
