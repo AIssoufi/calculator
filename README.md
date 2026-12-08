@@ -195,4 +195,4 @@ pnpm build      # production build
 
 ## Author
 
-A project by **Adam Issoufi**, senior React developer. More of my work on [issoufi.fr](https://issoufi.fr) and [GitHub](https://github.com/AIssoufi).
+A project by **ADAM Issoufi**, senior React developer. More of my work on [issoufi.fr](https://issoufi.fr) and [GitHub](https://github.com/AIssoufi).
