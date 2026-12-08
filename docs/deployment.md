@@ -63,7 +63,7 @@ The Worker is connected to the repository in the Cloudflare dashboard (Workers &
 | Node.js and pnpm versions   | read from `.nvmrc` and from `packageManager` in `package.json`, through Corepack: no variable |
 | Build variables and secrets | none                                                                                          |
 
-The build image installs the dependencies itself, with the pnpm version of `packageManager`. Wrangler is a development dependency of the project, so `npx wrangler` runs the version of the lockfile, which supports Worker Previews.
+The build image installs the dependencies itself, with the pnpm version of `packageManager`. Wrangler is a development dependency of the project, so `npx wrangler` runs the version of the lockfile, which supports Worker Previews. `npx wrangler preview` refuses a configuration without a `previews` block, so `wrangler.jsonc` holds one, empty until the previews need a setting of their own.
 
 A preview gets its own Durable Objects, but shares a D1 database with every Worker bound to the same `database_id`: the previews bind `calculator-preview` in the `previews` block of `wrangler.jsonc`, never the production database, once the accounts need one ([decision 0017](decisions/0017-accounts-with-better-auth-and-d1.md)).
 

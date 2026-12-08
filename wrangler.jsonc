@@ -15,5 +15,10 @@
     // The paths that reach the code of the Worker before any file: the API, the sessions and the
     // routes of the app that have no file, `/s/<id>` for an invitation (worker/constants.ts).
     "run_worker_first": ["/api/*", "/session/*", "/s/*"]
-  }
+  },
+  // The settings that `wrangler preview` gives the Worker Preview of each branch, over those above:
+  // the command refuses a configuration without this block, even an empty one. The previews will
+  // bind the D1 database `calculator-preview` here, never the production one (docs/deployment.md).
+  // Reference: https://developers.cloudflare.com/workers/previews/configuration/
+  "previews": {}
 }
