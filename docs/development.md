@@ -50,7 +50,7 @@ pnpm test:watch    # watch mode: re-runs the tests of the changed files
 pnpm test:e2e      # the smoke tests of the production build in Chromium, as in the CI
 ```
 
-[ESLint](https://eslint.org/) applies its recommended rules, the [typescript-eslint](https://typescript-eslint.io/) rules to `src/` and `e2e/`, and the React and Rules of Hooks rules to `src/`; its settings are in [`eslint.config.js`](../eslint.config.js).
+[ESLint](https://eslint.org/) applies its recommended rules, the [typescript-eslint](https://typescript-eslint.io/) rules to `src/` and `e2e/`, and to `src/` the React rules of [`@eslint-react/eslint-plugin`](https://eslint-react.xyz/) and the Rules of Hooks of [`eslint-plugin-react-hooks`](https://react.dev/reference/eslint-plugin-react-hooks); its settings are in [`eslint.config.js`](../eslint.config.js).
 
 [Prettier](https://prettier.io/) owns the layout of the code and the docs: two-space indents, single quotes in the scripts and double quotes in JSX, semicolons and lines of 100 characters, set in [`prettier.config.mjs`](../prettier.config.mjs). `eslint-config-prettier` turns off the ESLint rules that would disagree with it. The `pre-commit` hook formats the staged files with Prettier and leaves their unstaged changes out of the commit; `pnpm format` formats every file at once, and your editor can format on save with the Prettier extension. The commit that formatted the whole repository is listed in [`.git-blame-ignore-revs`](../.git-blame-ignore-revs): `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes `git blame` skip it, as GitHub does.
 
