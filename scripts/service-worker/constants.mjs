@@ -43,9 +43,10 @@ export const NETWORK_TIMEOUT_MS = 3000;
  */
 export const EXCLUDED_PATH_PATTERNS = [
   // The error pages and their stylesheet, which the app never shows: the Worker answers an unknown
-  // path with the 404 page, and a failed service with the 503 page.
-  /^(404|503)\.html$/,
-  /^assets\/error-pages-[^/]+\.css$/,
+  // path with the 404 page, and a failed service with the 503 page. The privacy policy and its
+  // stylesheet too, a page of its own that the sign-in dialog links.
+  /^(404|503|confidentialite)\.html$/,
+  /^assets\/(error-pages|confidentialite)-[^/]+\.css$/,
   // The image of the link previews, which only the crawlers fetch.
   /^og-image\.png$/,
   // robots.txt and the licences of the fonts.
