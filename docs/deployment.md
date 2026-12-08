@@ -5,7 +5,7 @@ One [Cloudflare Worker](https://developers.cloudflare.com/workers/), `calculator
 - every push to `master` deploys the production Worker;
 - every other branch, pull requests included, gets a [Worker Preview](https://developers.cloudflare.com/workers/previews/) at its own URL, `<branch>-calculator.<subdomain>.workers.dev`, with its own Durable Objects. Cloudflare comments the URL on the pull request, and posts the `Workers Builds: calculator` check run on each commit.
 
-Until the owner moves the domain to the Worker ([Moving from Cloudflare Pages](#moving-from-cloudflare-pages)), the Cloudflare Pages project of [decision 0006](decisions/0006-deploy-to-cloudflare-pages.md) keeps serving the production site from the same `build/` folder.
+The Worker has served `calculator.issoufi.fr` since 2026-12-08, when the owner moved the domain from the Cloudflare Pages project of [decision 0006](decisions/0006-deploy-to-cloudflare-pages.md) ([Moving from Cloudflare Pages](#moving-from-cloudflare-pages)). That project still builds `master` into `build/`, with no domain, as the way back until it stops.
 
 ## The Worker
 
@@ -38,8 +38,6 @@ The apps that show a card for a link run no JavaScript, so the Worker writes the
 A link without `c`, or whose calculation does not read, as the app reads it (too long, cut short, without a result), keeps the card of the site.
 
 The preview keeps the image of the site: drawing the card of the calculation in the Worker costs more CPU than the 10 ms that the Workers Free plan gives a request, and the Worker stays on that plan ([CALC-219](https://github.com/AIssoufi/calculator/issues/219)).
-
-Until the domain moves from Pages ([Moving from Cloudflare Pages](#moving-from-cloudflare-pages)), the production site serves the static files alone: a shared link keeps the card of the site there.
 
 ## The shared sessions
 
@@ -102,14 +100,14 @@ A preview gets its own Durable Objects, but shares a D1 database with every Work
 
 ## Moving from Cloudflare Pages
 
-The owner moves the site in this order, from the Cloudflare dashboard; production stays on Pages until step 4, and every step can be undone.
+The owner moved the site in this order, from the Cloudflare dashboard; production stayed on Pages until step 4, and every step can be undone. Steps 1 to 5 are done, and the Worker has served the production domain since 2026-12-08. Step 6 waits until 2027-01-05 at the earliest, and for the owner's agreement: until then, adding the domain back to the Pages project is the way back.
 
-1. **Connect the Worker.** Workers & Pages, Create, Import a repository: `AIssoufi/calculator`, Worker name `calculator`, with the settings of [Workers Builds](#workers-builds). Until the pull request that adds `wrangler.jsonc` is merged, a build of `master` deploys `build/` as a static site, with no Worker code: Wrangler writes a configuration of its own when it finds none (`build/wrangler.json`), and Pages keeps serving the production domain.
-2. **Check the preview of the pull request.** The next push to its branch builds a preview, whose URL Cloudflare comments on the pull request: the end-to-end tests run against it (`E2E_BASE_URL=<preview URL> pnpm test:e2e`), and [`check-live-site.sh`](../scripts/live-check/check-live-site.sh) checks it from outside. The name of the check run that Workers Builds posts on the commit is the one that [`check-production-deployment.sh`](../scripts/live-check/check-production-deployment.sh) reads.
-3. **Merge.** Workers Builds deploys `master` to `calculator.<subdomain>.workers.dev`, and Pages deploys the same `build/` folder to the production domain, as before. `check-live-site.sh` checks the workers.dev URL, its security headers included: move the domain only once it passes.
-4. **Move the domain.** In the Pages project, Custom domains: remove `calculator.issoufi.fr`. In the Worker `calculator`, Settings, Domains & Routes: add `calculator.issoufi.fr` as a custom domain, which writes its DNS record and its certificate. The site may answer with errors for a few minutes in between.
-5. **Check production.** Run the Live check from the Actions tab (`gh workflow run live-check.yml`), and open the site in a browser once.
-6. **Stop Pages.** In the Pages project, Settings, Builds: turn the automatic deployments off. Keep the project a few weeks as the way back, then delete it.
+1. **Connect the Worker** (done, [#198](https://github.com/AIssoufi/calculator/issues/198)). Workers & Pages, Create, Import a repository: `AIssoufi/calculator`, Worker name `calculator`, with the settings of [Workers Builds](#workers-builds). Until the pull request that adds `wrangler.jsonc` is merged, a build of `master` deploys `build/` as a static site, with no Worker code: Wrangler writes a configuration of its own when it finds none (`build/wrangler.json`), and Pages keeps serving the production domain.
+2. **Check the preview of the pull request** (done). The next push to its branch builds a preview, whose URL Cloudflare comments on the pull request: the end-to-end tests run against it (`E2E_BASE_URL=<preview URL> pnpm test:e2e`), and [`check-live-site.sh`](../scripts/live-check/check-live-site.sh) checks it from outside. The name of the check run that Workers Builds posts on the commit is the one that [`check-production-deployment.sh`](../scripts/live-check/check-production-deployment.sh) reads.
+3. **Merge** (done on 2026-12-08, [#178](https://github.com/AIssoufi/calculator/pull/178)). Workers Builds deploys `master` to `calculator.<subdomain>.workers.dev`, and Pages deploys the same `build/` folder to the production domain, as before. `check-live-site.sh` checks the workers.dev URL, its security headers included: move the domain only once it passes.
+4. **Move the domain** (done on 2026-12-08). In the Pages project, Custom domains: remove `calculator.issoufi.fr`, which also deletes its CNAME record. In the Worker `calculator`, Settings, Domains & Routes: add `calculator.issoufi.fr` as a custom domain, which writes its DNS record and its certificate. The site may answer with errors for a few minutes in between; on 2026-12-08, it answered 200 with the security headers of the Worker at once.
+5. **Check production** (done on 2026-12-08: the Live check [run 48037807868](https://github.com/AIssoufi/calculator/actions/runs/48037807868) passed). Run the Live check from the Actions tab (`gh workflow run live-check.yml`), and open the site in a browser once.
+6. **Stop Pages** (not before 2027-01-05, and only with the owner's agreement). In the Pages project, Settings, Builds: turn the automatic deployments off. Keep the project a few weeks as the way back, then delete it.
 
 **Way back**, until step 6: remove the custom domain from the Worker, add it back to the Pages project, which still builds `master` into `build/`, and run the Live check. The Live check then reads a check run that the commits of `master` no longer get from Pages: revert its `CHECK_NAME` to `Cloudflare Pages` if Pages hosts the site for more than a few days.
 

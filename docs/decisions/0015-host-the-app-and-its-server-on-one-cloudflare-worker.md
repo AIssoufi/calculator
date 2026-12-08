@@ -1,7 +1,7 @@
 # 0015. Host the app and its server on one Cloudflare Worker
 
 - Date: 2026-12-06
-- Status: Accepted; the Worker, its static assets, its routes, its security headers, its 503 page and its previews are implemented by the pull request of #114, the Durable Objects of the sessions by the pull request of #115, the API and the D1 databases come with the accounts (T11a)
+- Status: Accepted; the Worker has served `calculator.issoufi.fr` since 2026-12-08; the Worker, its static assets, its routes, its security headers, its 503 page and its previews are implemented by the pull request of #114, the Durable Objects of the sessions by the pull request of #115, the API and the D1 databases come with the accounts (T11a)
 - Revised: 2026-12-06, after the gap report of the redesign (R11, R12); 2026-12-08, the page of the app reaches the Worker for the preview of a shared link ([#221](https://github.com/AIssoufi/calculator/issues/221))
 
 ## Context
@@ -41,7 +41,7 @@ Since 2026-12-08, each visit of `/` runs the Worker code, the one exception to a
 
 ## Consequences
 
-- [0006](0006-deploy-to-cloudflare-pages.md) is superseded. The owner connects Workers Builds and moves the domain from the Pages project to the Worker, in the order that [Deployment](../deployment.md#moving-from-cloudflare-pages) gives, with a way back; until then, the Pages project serves the same `build/` folder.
+- [0006](0006-deploy-to-cloudflare-pages.md) is superseded. The owner connected Workers Builds and moved the domain from the Pages project to the Worker on 2026-12-08, in the order that [Deployment](../deployment.md#moving-from-cloudflare-pages) gives. The Pages project still builds the same `build/` folder, with no domain, as the way back until it stops, not before 2027-01-05.
 - [Deployment](../deployment.md), the Live check, which read the `Cloudflare Pages` check run of `master`, and the `<preview>.calculator-1x0.pages.dev` examples changed with the move.
 - Two D1 databases exist: production and `calculator-preview`. OAuth providers accept a callback only on the production domain and on one fixed preview alias ([0017](0017-accounts-with-better-auth-and-d1.md)).
 - The solo calculator keeps working with no request to the Worker beyond its page and its static files, as long as the visitor never signed in.
