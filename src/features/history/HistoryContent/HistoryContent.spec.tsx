@@ -115,7 +115,7 @@ describe('HistoryContent', () => {
     const search = screen.getByRole('searchbox', { name: "Rechercher dans l'historique" });
 
     await user.type(search, 'tva');
-    act(() => {
+    await act(async () => {
       store.dispatch(editHistoryNote(tva.id));
     });
 
