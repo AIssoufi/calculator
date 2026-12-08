@@ -133,6 +133,17 @@ export interface LeaveMessage {
   type: 'leave';
 }
 
+/**
+ * A new first name for the participant who sends it, such as the host who changes « Votre prénom,
+ * vu par les invités » in Inviter once the session runs.
+ */
+export interface RenameMessage {
+  /** Type of the message. */
+  type: 'rename';
+  /** The new first name, trimmed, with its spaces collapsed. */
+  name: string;
+}
+
 /** A message that a browser sends to its session. */
 export type ClientMessage =
   | HelloMessage
@@ -142,7 +153,8 @@ export type ClientMessage =
   | GuestRoleMessage
   | RemoveMessage
   | EndMessage
-  | LeaveMessage;
+  | LeaveMessage
+  | RenameMessage;
 
 /** The session as a browser finds it on entering it. */
 export interface WelcomeMessage {

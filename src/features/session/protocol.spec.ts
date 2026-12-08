@@ -203,6 +203,36 @@ describe('parseClientMessage', () => {
     });
   });
 
+  describe('a new first name', () => {
+    it('reads it cleaned, and drops any other field', () => {
+      expect(parseClientMessage(toText({ type: 'rename', name: '  Adam   B ', id: 'x' }))).toEqual({
+        type: 'rename',
+        name: 'Adam B'
+      });
+    });
+
+    it(`reads a first name of ${MAX_NAME_LENGTH} characters`, () => {
+      const name = 'a'.repeat(MAX_NAME_LENGTH);
+
+      expect(parseClientMessage(toText({ type: 'rename', name }))).toEqual({
+        type: 'rename',
+        name
+      });
+    });
+
+    it.each([
+      ['an empty name', ''],
+      ['spaces only', '   '],
+      ['a name one character too long', 'a'.repeat(MAX_NAME_LENGTH + 1)],
+      ['a name with a control character', 'Ad\u0000am'],
+      ['a number', 7],
+      ['null', null],
+      ['no name', undefined]
+    ])('refuses %s', (_, name) => {
+      expect(parseClientMessage(toText({ type: 'rename', name }))).toBeNull();
+    });
+  });
+
   describe('a peek', () => {
     it('reads a peek and drops any other field', () => {
       expect(parseClientMessage(toText({ type: 'peek' }))).toEqual({ type: 'peek' });

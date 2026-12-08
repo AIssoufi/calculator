@@ -129,6 +129,11 @@ const readMessage = (message: UncheckedMessage): ClientMessage | null => {
       return { type: 'end' };
     case 'leave':
       return { type: 'leave' };
+    case 'rename': {
+      const name = normalizeName(message.name);
+
+      return name === null ? null : { type: 'rename', name };
+    }
     default:
       return null;
   }
