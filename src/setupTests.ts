@@ -2,6 +2,16 @@
 // https://github.com/testing-library/jest-dom#with-vitest
 import '@testing-library/jest-dom/vitest';
 
+import { guardConsole } from './utils/consoleGuard';
+
+// A test fails when it prints an error or a warning to the console, such as the warnings of React
+// on `act`: the compact reporter of Vitest hides the output of a passing test, so the warning
+// would go unseen. A test that expects a message spies on the method. The guard of the file also
+// fails on what prints after its last test, such as a late timer.
+const consoleGuard = guardConsole({ target: console });
+afterEach(consoleGuard.assertNothingPrinted);
+afterAll(consoleGuard.assertNothingPrinted);
+
 // jsdom draws nothing on a canvas: its getContext logs « Not implemented » and gives null. Give
 // null without the log, so that the particle engines of the page stay inert in the tests; a test
 // that draws spies on getContext with a fake context.
