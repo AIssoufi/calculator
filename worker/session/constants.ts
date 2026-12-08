@@ -1,3 +1,5 @@
+import { SESSION_SOCKET_PATH_PREFIX } from '../../src/features/session/constants';
+
 /** Key of the storage of a session under which it keeps its state. */
 export const SESSION_STORAGE_KEY = 'session';
 
@@ -56,3 +58,31 @@ export const SWITCHING_PROTOCOLS_STATUS = 101;
 
 /** The value of the `Upgrade` header of a request that opens a WebSocket. */
 export const WEBSOCKET_UPGRADE = 'websocket';
+
+/**
+ * The session that the uptime monitor reaches, made of zeros, which no browser can open: the
+ * Worker refuses its WebSocket, so that its Durable Object never holds a session. A browser draws
+ * the identifier of a session at random, so none ever picks this one.
+ */
+export const MONITOR_SESSION_ID = '0000000000000000000000';
+
+/**
+ * Where the uptime monitor asks whether the sessions run (#286): the status of the session
+ * {@link MONITOR_SESSION_ID}, which reaches its Durable Object without writing to it.
+ */
+export const SESSIONS_STATUS_PATH = `${SESSION_SOCKET_PATH_PREFIX}${MONITOR_SESSION_ID}/status`;
+
+/** The methods that {@link SESSIONS_STATUS_PATH} answers, as its `Allow` header lists them. */
+export const SESSIONS_STATUS_METHODS: readonly string[] = ['GET', 'HEAD'];
+
+/** Status of the answer of {@link SESSIONS_STATUS_PATH} when the sessions run. */
+export const SESSIONS_UP_STATUS = 200;
+
+/** Status of a request to {@link SESSIONS_STATUS_PATH} with another method. */
+export const METHOD_NOT_ALLOWED_STATUS = 405;
+
+/**
+ * The cache header of the answers of {@link SESSIONS_STATUS_PATH}: no cache keeps one, so that
+ * each check of the monitor reaches the Durable Object.
+ */
+export const SESSIONS_STATUS_CACHE_CONTROL = 'no-store';

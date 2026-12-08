@@ -10,6 +10,7 @@ import {
 } from './constants';
 import { servePage } from './linkPreview/serve';
 import { connectToSession, getSessionId } from './session/connect';
+import { isSessionsStatusPath, serveSessionsStatus } from './session/status';
 import type { Env } from './types';
 import { isAppRoute, isNavigation, withHeaders, withSecurityHeaders } from './utils';
 
@@ -104,13 +105,20 @@ const serveServiceUnavailable = async ({ request, env }: ServeParams) => {
  * of the build, with the headers of `public/_headers`, and every path that matches none with the
  * 404 page; the code below answers only the paths of `run_worker_first` in `wrangler.jsonc`. It
  * hands the WebSocket of a shared session, `/session/<id>`, to the Durable Object of that session
- * (decision 0016), whose answer goes as it is, and sets the security headers of `_headers` on each
- * of its other responses, which Cloudflare sends without them. It turns a failure into a 503.
+ * (decision 0016), whose answer goes as it is, answers the uptime monitor of the sessions at
+ * `/session/<zeros>/status`, and sets the security headers of `_headers` on each of its other
+ * responses, which Cloudflare sends without them. It turns a failure into a 503.
  */
 export default {
   async fetch(request, env) {
     try {
-      const sessionId = getSessionId(new URL(request.url).pathname);
+      const { pathname } = new URL(request.url);
+
+      if (isSessionsStatusPath(pathname)) {
+        return await serveSessionsStatus({ request, env });
+      }
+
+      const sessionId = getSessionId(pathname);
 
       if (sessionId !== null) {
         return await connectToSession({ request, env, sessionId });

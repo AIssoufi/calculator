@@ -62,10 +62,11 @@ const createEnv = (serveAsset: ServeAsset = serveBuild, serveSession = acceptSes
     serveAsset(new Request(input, init))
   );
   const fetchSession = vi.fn(async (request: Request) => serveSession(request));
-  const getSession = vi.fn(() => ({ fetch: fetchSession }));
+  const checkStorage = vi.fn(async (): Promise<void> => undefined);
+  const getSession = vi.fn(() => ({ fetch: fetchSession, checkStorage }));
   const env = { ASSETS: { fetch: fetchAsset }, SESSIONS: { getByName: getSession } };
 
-  return { env: env as unknown as Env, fetchAsset, getSession };
+  return { env: env as unknown as Env, fetchAsset, getSession, fetchSession, checkStorage };
 };
 
 /** Static assets that fail, as a service that the Worker needs might. */
@@ -272,8 +273,77 @@ describe('the WebSocket of a session', () => {
   });
 });
 
+describe('the status of the sessions', () => {
+  const STATUS_PATH = '/session/0000000000000000000000/status';
+
+  it('reads the session of the monitor and answers 200, without the static assets', async () => {
+    const { env, fetchAsset, getSession, fetchSession, checkStorage } = createEnv();
+
+    const response = await fetchFromWorker({ pathname: STATUS_PATH, env });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expectSecurityHeaders(response);
+    expect(getSession).toHaveBeenCalledExactlyOnceWith('0000000000000000000000');
+    expect(checkStorage).toHaveBeenCalledOnce();
+    expect(fetchSession).not.toHaveBeenCalled();
+    expect(fetchAsset).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 without a page, even to a navigation, when the session fails', async () => {
+    const { env, fetchAsset, checkStorage } = createEnv();
+
+    checkStorage.mockRejectedValueOnce(new Error('The Durable Object failed.'));
+
+    const response = await fetchFromWorker({
+      pathname: STATUS_PATH,
+      env,
+      init: { headers: NAVIGATION_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe('');
+    expectSecurityHeaders(response);
+    expect(fetchAsset).not.toHaveBeenCalled();
+  });
+
+  it('refuses another method with a 405 status', async () => {
+    const { env, getSession } = createEnv();
+
+    const response = await fetchFromWorker({
+      pathname: STATUS_PATH,
+      env,
+      init: { method: 'POST' }
+    });
+
+    expect(response.status).toBe(405);
+    expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it('opens no WebSocket to the session of the monitor', async () => {
+    const { env, getSession } = createEnv();
+
+    const response = await fetchFromWorker({
+      pathname: '/session/0000000000000000000000',
+      env,
+      init: { headers: { Upgrade: 'websocket', Origin: SITE } }
+    });
+
+    expect(response.status).toBe(404);
+    expect(await response.text()).toBe(NOT_FOUND_HTML);
+    expect(getSession).not.toHaveBeenCalled();
+  });
+});
+
 describe('another path of the Worker', () => {
-  for (const pathname of ['/api/history', '/session/7f3a9c', '/s/', '/s/7f3a9c/more']) {
+  for (const pathname of [
+    '/api/history',
+    '/session/7f3a9c',
+    '/session/q7Hk2Lm9Xa4TbN8vRc3PwE/status',
+    '/session/0000000000000000000000/status/',
+    '/s/',
+    '/s/7f3a9c/more'
+  ]) {
     it(`gets the 404 page of the static assets with the security headers at ${pathname}`, async () => {
       const { env, fetchAsset } = createEnv();
 

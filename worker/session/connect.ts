@@ -5,6 +5,7 @@ import { FORBIDDEN_STATUS } from '../constants';
 import type { Env } from '../types';
 import { withSecurityHeaders } from '../utils';
 import {
+  MONITOR_SESSION_ID,
   NORMAL_CLOSURE_CODE,
   SESSION_CLOSED_REASON,
   SWITCHING_PROTOCOLS_STATUS,
@@ -28,10 +29,12 @@ export interface ConnectToSessionParams {
  *
  * @param pathname - The path of the request.
  * @returns The identifier, or `null` for any other path, such as an identifier that is not one of
- * 128 bits in base64url.
+ * 128 bits in base64url, or the session of the uptime monitor, {@link MONITOR_SESSION_ID}, which
+ * no browser opens.
  * @example
  * getSessionId('/session/q7Hk2Lm9Xa4TbN8vRc3PwE'); // 'q7Hk2Lm9Xa4TbN8vRc3PwE'
  * getSessionId('/session/7f3a9c'); // null
+ * getSessionId('/session/0000000000000000000000'); // null
  */
 export const getSessionId = (pathname: string): string | null => {
   if (!pathname.startsWith(SESSION_SOCKET_PATH_PREFIX)) {
@@ -39,8 +42,9 @@ export const getSessionId = (pathname: string): string | null => {
   }
 
   const sessionId = pathname.slice(SESSION_SOCKET_PATH_PREFIX.length);
+  const isBrowserSession = isRandomId(sessionId) && sessionId !== MONITOR_SESSION_ID;
 
-  return isRandomId(sessionId) ? sessionId : null;
+  return isBrowserSession ? sessionId : null;
 };
 
 /**
