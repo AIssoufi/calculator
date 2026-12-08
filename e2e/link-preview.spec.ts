@@ -22,9 +22,16 @@ const MAX_OG_IMAGE_BYTES = 300_000;
 const CONTENT_TYPE_HEADER = 'content-type';
 const CANONICAL_LINK_SELECTOR = 'link[rel="canonical"]';
 
+// The separator of the thousands on screen, the narrow no-break space U+202F, as in `1 250`.
+const THOUSANDS_SEPARATOR = String.fromCodePoint(0x202f);
+
+// The text alternative of the image of the card, which writes the calculation of the capture as
+// the screen does.
+const OG_IMAGE_ALT = `La calculatrice néon affiche 1${THOUSANDS_SEPARATOR}250 × 12 % = 150, et son historique garde le calcul.`;
+
 // The calculation of the shared link of the Share mockup, as its preview titles it, the thousands
 // apart with a narrow space.
-const VAT_TITLE = `1${String.fromCodePoint(0x202f)}250 × 12 % = 150`;
+const VAT_TITLE = `1${THOUSANDS_SEPARATOR}250 × 12 % = 150`;
 
 // The tags of the card of the site that the preview of a shared link keeps: its image, with its
 // text, and its description.
@@ -85,14 +92,16 @@ test.describe('as a crawler reads the page, without JavaScript', () => {
     expect(await readMeta({ page, key: 'twitter:card' })).toBe(TWITTER_CARD);
   });
 
-  test('gives the image of the card an absolute address and a description', async ({ page }) => {
+  test('gives the image of the card an absolute address and its text alternative', async ({
+    page
+  }) => {
     await page.goto('/');
 
     const imageUrl = await readMeta({ page, key: 'og:image' });
 
     expect(new URL(imageUrl).origin, 'the site of og:image').toBe(new URL(SITE_URL).origin);
     expect(await readMeta({ page, key: 'og:image:type' })).toBe(OG_IMAGE_TYPE);
-    expect(await readMeta({ page, key: 'og:image:alt' }), 'og:image:alt').not.toBe('');
+    expect(await readMeta({ page, key: 'og:image:alt' }), 'og:image:alt').toBe(OG_IMAGE_ALT);
   });
 
   test('titles a shared link with its calculation, the image of the site kept', async ({
