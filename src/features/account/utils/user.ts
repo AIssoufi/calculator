@@ -8,9 +8,6 @@ import {
 } from '../lazyConstants';
 import type { AccountUser, SocialProvider } from '../types';
 
-/** The locale of the texts of the app, for the capital of an initial. */
-const LOCALE = 'fr';
-
 /** Tells whether a value is an object whose fields can be read. */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -50,22 +47,6 @@ export const parseSession = (body: unknown): AccountUser | null => {
     displayName: readText(user?.displayName) || name.split(/\s+/)[0],
     provider: readProvider(session?.provider)
   };
-};
-
-/**
- * Gives the initial that the avatar shows in place of a photo, which the app never loads (decision
- * 0017): the first character of the name, in capitals.
- *
- * @param name - The name of the user.
- * @returns One character, an emoji or an accented letter included, or `''` for an empty name.
- * @example
- * getInitial('adam'); // 'A'
- * getInitial('Élise'); // 'É'
- */
-export const getInitial = (name: string) => {
-  const [first = ''] = Array.from(name.trim());
-
-  return first.toLocaleUpperCase(LOCALE);
 };
 
 /**

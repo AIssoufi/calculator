@@ -1,10 +1,10 @@
 import { useEffect, useId } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import { Avatar } from '../../../components/Avatar';
 import { Icon } from '../../../components/Icon';
 import { selectAccountUser } from '../accountSlice';
 import { signOutRequested } from '../actions';
-import { Avatar } from '../Avatar';
 import { HOME_PATH } from '../constants';
 import { SIGN_OUT_ICON_PATH } from '../lazyConstants';
 import { ACCOUNT_PAGE_TEXTS, ACCOUNT_PAGE_TITLE, BACK_ICON_PATH } from './constants';
@@ -53,7 +53,7 @@ export function AccountPage() {
         {ACCOUNT_PAGE_TEXTS.back}
       </a>
       <div className="account__identity">
-        <Avatar name={user.name} size="lg" />
+        <Avatar name={user.name} size="lg" isSelf isDecorative />
         <div className="account__who">
           <h1 id={nameId} className="account__name">
             {user.name}

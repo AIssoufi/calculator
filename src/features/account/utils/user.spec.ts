@@ -1,5 +1,5 @@
 import type { AccountUser } from '../types';
-import { describeAccount, getAccountButtonLabel, getInitial, parseSession } from './user';
+import { describeAccount, getAccountButtonLabel, parseSession } from './user';
 
 const ADAM: AccountUser = {
   name: 'Adam Issoufi',
@@ -55,23 +55,6 @@ describe('parseSession', () => {
     { user: { name: 'Ada', email: 42 } }
   ])('reads no user from %j', body => {
     expect(parseSession(body)).toBeNull();
-  });
-});
-
-describe('getInitial', () => {
-  it.each([
-    ['Adam Issoufi', 'A'],
-    ['adam', 'A'],
-    ['élise', 'É'],
-    ['  zoé', 'Z'],
-    ['🙂 smile', '🙂']
-  ])('gives %j the initial %j', (name, initial) => {
-    expect(getInitial(name)).toBe(initial);
-  });
-
-  it('gives nothing for an empty name', () => {
-    expect(getInitial('')).toBe('');
-    expect(getInitial('   ')).toBe('');
   });
 });
 

@@ -17,16 +17,35 @@ interface AvatarProps {
    * rather than filled with their color (`e-avatar--me`). @default false
    */
   isSelf?: boolean;
+  /**
+   * Whether the avatar is hidden from assistive technologies, where a label or a heading next to
+   * it already names the person, such as the button of the account. @default false
+   */
+  isDecorative?: boolean;
 }
 
 /**
- * Renders the avatar of a participant of a session (`Presence` guideline): their initial on a disc
- * in their color, which glows, or outlined for the person of this browser. The text around it
- * names the participant, so the avatar holds only the initial.
+ * Renders the avatar of a participant of a session (`Presence` guideline), or of the signed-in
+ * user: their initial on a disc in their color, which glows, or outlined for the person of this
+ * browser, never a photo, which the app neither keeps nor loads (decision 0017). The text around
+ * it names the person, so the avatar holds only the initial.
  */
-export function Avatar({ name = '', color = 'ink', size = 'md', isSelf = false }: AvatarProps) {
+export function Avatar({
+  name = '',
+  color = 'ink',
+  size = 'md',
+  isSelf = false,
+  isDecorative = false
+}: AvatarProps) {
   const sizeClass = SIZE_CLASSES[size] ?? '';
   const selfClass = isSelf ? ' e-avatar--me' : '';
 
-  return <span className={`e-avatar is-${color}${sizeClass}${selfClass}`}>{getInitial(name)}</span>;
+  return (
+    <span
+      className={`e-avatar is-${color}${sizeClass}${selfClass}`}
+      aria-hidden={isDecorative || undefined}
+    >
+      {getInitial(name)}
+    </span>
+  );
 }

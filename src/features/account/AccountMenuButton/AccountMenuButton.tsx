@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
 import { useAppSelector } from '../../../app/hooks';
+import { Avatar } from '../../../components/Avatar';
 import { selectAccountUser } from '../accountSlice';
-import { Avatar } from '../Avatar';
 import type { MenuFocus } from '../types';
 import { getMenuOpeningFocus } from '../utils/menu';
 import { getAccountButtonLabel } from '../utils/user';
@@ -99,7 +99,7 @@ export function AccountMenuButton({ placement = 'below' }: AccountMenuButtonProp
         onClick={toggle}
         onKeyDown={openWithArrow}
       >
-        <Avatar name={user.name} />
+        <Avatar name={user.name} size="target" isSelf isDecorative />
       </button>
       {openFocus !== null && (
         <AccountMenu

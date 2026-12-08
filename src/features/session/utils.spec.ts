@@ -36,8 +36,13 @@ describe('getInitial', () => {
     expect(getInitial('😀 Karim')).toBe('😀');
   });
 
-  it('gives an empty text for an empty name', () => {
+  it('leaves out the spaces around the name', () => {
+    expect(getInitial('  zoé ')).toBe('Z');
+  });
+
+  it('gives an empty text for an empty name, or one of spaces only', () => {
     expect(getInitial('')).toBe('');
+    expect(getInitial('   ')).toBe('');
   });
 });
 
