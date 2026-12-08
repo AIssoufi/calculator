@@ -4,12 +4,21 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = process.env.E2E_PORT || '4173';
 
 /** Address of the app served by `vite preview`. */
-const BASE_URL = `http://localhost:${PORT}/`;
+const LOCAL_URL = `http://localhost:${PORT}/`;
+
+/**
+ * Address of a deployment to test instead of the local build, such as the Worker Preview of a
+ * pull request, from a non-empty `E2E_BASE_URL`.
+ */
+const DEPLOYMENT_URL = process.env.E2E_BASE_URL || undefined;
 
 /**
  * Playwright runs the end-to-end tests of `e2e/` in Chromium, against the production build served
- * by `vite preview`, which it builds and starts before the tests and stops after them. A port
- * already taken fails the run, rather than testing whatever app answers on it. On the CI, a
+ * by `vite preview`, which runs the Cloudflare Worker with it, and which Playwright builds and
+ * starts before the tests and stops after them. A port already taken fails the run, rather than
+ * testing whatever app answers on it. With `E2E_BASE_URL`, the tests run against that deployment
+ * instead, and start no server: the few that read the build, such as the test of a new deployment
+ * of the service worker, read the local one, which `pnpm build` writes first. On the CI, a
  * `test.only` left in a spec fails the run too.
  *
  * A failed test leaves its trace and a screenshot of its page in `test-results/`, which the CI
@@ -27,7 +36,7 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   use: {
-    baseURL: BASE_URL,
+    baseURL: DEPLOYMENT_URL ?? LOCAL_URL,
     trace: { mode: 'retain-on-failure', screenshots: false },
     screenshot: 'only-on-failure',
     serviceWorkers: 'block'
@@ -38,8 +47,10 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] }
     }
   ],
-  webServer: {
-    command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
-    url: BASE_URL
-  }
+  webServer: DEPLOYMENT_URL
+    ? undefined
+    : {
+        command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
+        url: LOCAL_URL
+      }
 });
