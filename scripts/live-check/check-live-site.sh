@@ -8,12 +8,12 @@
 #
 # Usage: scripts/live-check/check-live-site.sh <URL or host>
 #   scripts/live-check/check-live-site.sh https://calculator.issoufi.fr
-#   scripts/live-check/check-live-site.sh <preview>.calculator-1x0.pages.dev   # adds https://
+#   scripts/live-check/check-live-site.sh <preview>-calculator.<subdomain>.workers.dev   # adds https://
 
 set -u
 
 readonly EXPECTED_TITLE='<title>Calculatrice</title>'
-# Matches no file of the build, so Cloudflare Pages must answer it with the built 404.html.
+# Matches no file of the build, so the Worker must answer it with the built 404.html.
 readonly UNKNOWN_PATH='/does-not-exist'
 readonly REQUEST_TIMEOUT_SECONDS=20
 # curl retries a timeout and a 408, 429, 500, 502, 503 or 504 status, so a blip raises no alarm.

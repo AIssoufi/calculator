@@ -10,7 +10,7 @@ const CHECK_SCRIPT = fileURLToPath(new URL('./check-production-deployment.sh', i
 
 const REPOSITORY = 'owner/repo';
 const BRANCH = 'master';
-const CHECK_NAME = 'Cloudflare Pages';
+const CHECK_NAME = 'Workers Builds: calculator';
 const CHECK_LINE = `${CHECK_NAME} of ${BRANCH}`;
 const COMMIT = '4475253abc';
 const DETAILS_URL = 'https://dash.cloudflare.com/deployment';
@@ -21,7 +21,7 @@ const LATER = '2026-10-28T15:06:43Z';
 /** Answer of the API for a commit without the check. */
 const NO_CHECK_RUNS = '{ "check_runs": [] }';
 
-/** The run that Cloudflare opens first and never completes, as the API gives it. */
+/** A run that Cloudflare opens first and never completes, as Pages did, as the API gives it. */
 const OPENED_RUN = { status: 'in_progress', conclusion: null, started_at: EARLIER };
 
 /** The run of a finished deployment, as the API gives it, with the given conclusion. */

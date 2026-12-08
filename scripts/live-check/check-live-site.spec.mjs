@@ -11,13 +11,13 @@ const CHECK_SCRIPT = fileURLToPath(new URL('./check-live-site.sh', import.meta.u
 const SCRIPT_ASSET = 'assets/index-Ab_c-1.js';
 const STYLESHEET_ASSET = 'assets/index-De2.css';
 
-/** Home page as Vite builds it, with relative paths to its hashed assets. */
+/** Home page as Vite builds it, with paths from the root to its hashed assets. */
 const HOME_PAGE = `<!doctype html>
 <html lang="fr">
   <head>
     <title>Calculatrice</title>
-    <script type="module" crossorigin src="./${SCRIPT_ASSET}"></script>
-    <link rel="stylesheet" crossorigin href="./${STYLESHEET_ASSET}">
+    <script type="module" crossorigin src="/${SCRIPT_ASSET}"></script>
+    <link rel="stylesheet" crossorigin href="/${STYLESHEET_ASSET}">
   </head>
   <body></body>
 </html>`;
@@ -182,7 +182,7 @@ describe('check-live-site.sh', () => {
   it('checks every distinct script and stylesheet that the page references', async () => {
     const page = HOME_PAGE.replace(
       '</head>',
-      '<link rel="modulepreload" href="./assets/index-Xy9.js"><link href="./assets/index-De2.css"></head>'
+      '<link rel="modulepreload" href="/assets/index-Xy9.js"><link href="/assets/index-De2.css"></head>'
     );
     const site = {
       ...HEALTHY_SITE,
