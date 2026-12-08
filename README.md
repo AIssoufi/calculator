@@ -132,7 +132,7 @@ sequenceDiagram
 | End-to-end tests (Playwright)            | Each screen against its mockup capture, the share links, the keyboard, the layouts from 320px to desktop |
 | Accessibility (axe)                      | Every screen, every state, on every pull request                                                         |
 | Design tokens check                      | No hand-written value outside the design system                                                          |
-| Live check                               | The production site, its headers and its Content-Security-Policy, after each deployment                  |
+| Live check                               | The production site, its headers and its Content-Security-Policy, a few times a day                      |
 
 ### Design system
 

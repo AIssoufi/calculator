@@ -1,10 +1,11 @@
 name: Live check
 
-# Checks the production site from outside, on an hourly cron and on demand from the Actions tab.
+# Checks the production site from outside, on a schedule and on demand from the Actions tab.
 # Also fails when the deployment of the head of master failed, which the site does not show.
-# GitHub runs a schedule on the default branch only and delays and drops scheduled runs, so they
-# come hours apart (#81). It is busiest at the start of each hour, hence the odd minute. It sends
-# a failed run to the last person who changed the cron line.
+# The cron asks for a run every hour, but GitHub runs a schedule on the default branch only and
+# delays and drops scheduled runs: they come 3 or 4 times a day, hours apart (#81). GitHub is
+# busiest at the start of each hour, hence the odd minute. It sends a failed run to the last
+# person who changed the cron line.
 on:
   schedule:
     - cron: '17 * * * *'
