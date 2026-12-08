@@ -6,6 +6,7 @@ import {
   LAPTOP_VIEWPORT,
   LAPTOP_WINDOW_VIEWPORTS,
   NARROW_VIEWPORTS,
+  SMALL_LANDSCAPE_VIEWPORT,
   VIEWPORTS
 } from './constants';
 import { readTokenColor } from './utils';
@@ -47,6 +48,35 @@ const TALL_HEIGHT = 836;
 // result in result-xl (22, 4 and 68px), with the padding of the screen: `space-4` above and
 // `space-3` below on the tightened desktop, `space-2` below on a phone, in portrait or landscape.
 const SCREEN_MIN_HEIGHT = { desktop: '164px', tightened: '122px', phone: '102px' };
+
+// The height of a key on a phone, `key-size-mobile`, and the least it may take, `hit-min`, in
+// pixels.
+const KEY_SIZE_MOBILE = 64;
+const HIT_MIN = 44;
+
+// Phones in landscape whose five rows of keys fit the window (CALC-34), and the height of a key
+// there. The rows share the height of the window less 64px, four gaps of `space-3` and the
+// margins of the page, `space-2` above and below: from 384px high, the keys keep
+// `key-size-mobile`; lower, they lose height, down to `hit-min` at 284px.
+const FITTING_LANDSCAPE_VIEWPORTS = [
+  { viewport: LANDSCAPE_VIEWPORT, keyHeight: KEY_SIZE_MOBILE },
+  { viewport: { width: LANDSCAPE_VIEWPORT.width, height: 384 }, keyHeight: KEY_SIZE_MOBILE },
+  { viewport: { width: LANDSCAPE_VIEWPORT.width, height: 383 }, keyHeight: 63.8 },
+  { viewport: SMALL_LANDSCAPE_VIEWPORT, keyHeight: 62.2 },
+  { viewport: { width: 568, height: 320 }, keyHeight: 51.2 },
+  { viewport: { width: LANDSCAPE_VIEWPORT.width, height: 284 }, keyHeight: HIT_MIN }
+];
+
+// Windows in landscape too low for five rows of keys at `hit-min`: the keys keep it, and the page
+// scrolls.
+const SCROLLED_LANDSCAPE_VIEWPORTS = [
+  { width: LANDSCAPE_VIEWPORT.width, height: 283 },
+  { width: LANDSCAPE_VIEWPORT.width, height: 200 }
+];
+
+// Digits after the decimal point to which a key height is compared, the layout rounding to 1/64
+// of a pixel.
+const KEY_HEIGHT_DIGITS = 1;
 
 // The token of the background of a key under the pointer, and the one that = keeps there
 // (question Q36).
@@ -135,6 +165,7 @@ const LAYOUT_VIEWPORTS = [
   ...VIEWPORTS,
   ...LAPTOP_WINDOW_VIEWPORTS,
   LANDSCAPE_VIEWPORT,
+  SMALL_LANDSCAPE_VIEWPORT,
   ...NARROW_VIEWPORTS
 ];
 
@@ -177,6 +208,58 @@ for (const viewport of UNSCROLLED_VIEWPORTS) {
       const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
 
       expect(scrollHeight, 'the page height').toBeLessThanOrEqual(viewport.height);
+    });
+  });
+}
+
+for (const { viewport, keyHeight } of FITTING_LANDSCAPE_VIEWPORTS) {
+  test.describe(`on a phone in landscape at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('fits every key and the whole page in the window, without scrolling', async ({ page }) => {
+      const body = await openCalculator(page);
+      const keys = body.locator(KEY_SELECTOR);
+
+      await expect(keys).toHaveCount(KEY_COUNT);
+
+      for (const key of await keys.all()) {
+        const label = await key.textContent();
+        const box = await key.boundingBox();
+
+        await expect(key, `the key ${label}`).toBeInViewport({ ratio: 1 });
+        expect(box?.height, `the height of the key ${label}`).toBeCloseTo(
+          keyHeight,
+          KEY_HEIGHT_DIGITS
+        );
+      }
+
+      const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+
+      expect(scrollHeight, 'the page height').toBeLessThanOrEqual(viewport.height);
+    });
+  });
+}
+
+for (const viewport of SCROLLED_LANDSCAPE_VIEWPORTS) {
+  test.describe(`in a window in landscape at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('keeps the keys at hit-min, and scrolls the page to the last row', async ({ page }) => {
+      const body = await openCalculator(page);
+      const keys = body.locator(KEY_SELECTOR);
+      const equals = body.getByRole('button', { name: EQUALS_NAME });
+
+      for (const key of await keys.all()) {
+        const box = await key.boundingBox();
+
+        expect(box?.height, `the height of the key ${await key.textContent()}`).toBe(HIT_MIN);
+      }
+
+      const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+
+      expect(scrollHeight, 'the page height').toBeGreaterThan(viewport.height);
+      await equals.scrollIntoViewIfNeeded();
+      await expect(equals).toBeInViewport({ ratio: 1 });
     });
   });
 }
