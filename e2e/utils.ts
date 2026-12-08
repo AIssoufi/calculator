@@ -59,6 +59,32 @@ export const getBox = async (locator: Locator): Promise<Box> => {
   return box as Box;
 };
 
+/** Parameters of {@link readImageSize}. */
+interface ReadImageSizeParams {
+  /** The page of the test, which decodes the image. */
+  page: Page;
+  /** URL of the image, absolute or relative to the page. */
+  url: string;
+}
+
+/**
+ * Decodes an image in the page and gives its size as a manifest or a `sizes` attribute writes it,
+ * so that a test compares it with the size that a file declares. An image that does not decode
+ * fails the test.
+ *
+ * @param params - The page and the image.
+ * @returns The width and the height of the image, in pixels, such as `1200x630`.
+ */
+export const readImageSize = ({ page, url }: ReadImageSizeParams): Promise<string> =>
+  page.evaluate(async imageUrl => {
+    const image = new Image();
+
+    image.src = imageUrl;
+    await image.decode();
+
+    return `${image.naturalWidth}x${image.naturalHeight}`;
+  }, url);
+
 /** Parameters of {@link readTokenColor}. */
 interface ReadTokenColorParams {
   /** The page whose tokens are read. */
