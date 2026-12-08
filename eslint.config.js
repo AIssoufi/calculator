@@ -45,6 +45,41 @@ const RULES_OF_ESLINT_PLUGIN_REACT = {
 };
 
 /**
+ * Why the app may not import Immer: the budget of the first page (issue #263) leaves no room for
+ * the 4.9 kB gzipped that Immer and `createSlice` add to the main script.
+ */
+const IMMER_MESSAGE =
+  'Immer would go back into the main script, over its budget (#263): use createPlainSlice and ' +
+  'mergeState of src/utils/createPlainSlice, whose reducers return the next state.';
+
+/**
+ * The exports of Redux Toolkit that bring Immer into the bundle, which the app may not import;
+ * their types stay allowed, since they weigh nothing.
+ */
+const IMMER_IMPORTS = {
+  paths: [
+    {
+      name: '@reduxjs/toolkit',
+      importNames: [
+        'buildCreateSlice',
+        'createDraftSafeSelector',
+        'createEntityAdapter',
+        'createNextState',
+        'createReducer',
+        'createSlice',
+        'current',
+        'freeze',
+        'isDraft',
+        'original'
+      ],
+      message: IMMER_MESSAGE,
+      allowTypeImports: true
+    },
+    { name: 'immer', message: IMMER_MESSAGE, allowTypeImports: true }
+  ]
+};
+
+/**
  * ESLint checks the code of the repository: the recommended rules everywhere, plus the
  * typescript-eslint rules for the app, its end-to-end tests and the Worker, which are written in
  * TypeScript, and the React rules of @eslint-react and the Rules of Hooks of
@@ -77,7 +112,11 @@ export default [
   },
   {
     files: APP_FILES,
-    rules: { ...RULES_CHECKED_BY_REACT_HOOKS, ...RULES_OF_ESLINT_PLUGIN_REACT }
+    rules: {
+      ...RULES_CHECKED_BY_REACT_HOOKS,
+      ...RULES_OF_ESLINT_PLUGIN_REACT,
+      '@typescript-eslint/no-restricted-imports': ['error', IMMER_IMPORTS]
+    }
   },
   {
     files: ['src/**/*.spec.{ts,tsx}'],

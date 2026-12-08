@@ -43,6 +43,13 @@ describe('toastSlice', () => {
     const first = toastReducer(undefined, showToast({ message: 'Copié' }));
     const second = toastReducer(first, showToast({ message: 'Calcul supprimé' }));
 
-    expect(toastReducer(second, hideToast(first.shown?.id ?? -1))).toEqual(second);
+    expect(toastReducer(second, hideToast(first.shown?.id ?? -1))).toBe(second);
+  });
+
+  it('gives back the same state when asked to hide a toast while none shows', () => {
+    const state = toastReducer(undefined, { type: '' });
+
+    expect(toastReducer(state, hideToast(1))).toBe(state);
+    expect(toastReducer(state, hideToast(Number.NaN))).toBe(state);
   });
 });

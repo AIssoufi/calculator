@@ -1,5 +1,6 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { PayloadAction } from '@reduxjs/toolkit';
 
+import { createPlainSlice, mergeState } from '../../utils/createPlainSlice';
 import type { EffectsSetting } from './types';
 import { isEffectsSetting } from './utils/intensity';
 
@@ -24,7 +25,7 @@ interface EffectsRootState {
 const INITIAL_EFFECTS_STATE: EffectsSliceState = { setting: null };
 
 /** Redux slice of the setting of the effects. */
-export const effectsSlice = createSlice({
+export const effectsSlice = createPlainSlice({
   name: 'effects',
   initialState: INITIAL_EFFECTS_STATE,
   reducers: {
@@ -32,9 +33,7 @@ export const effectsSlice = createSlice({
     chooseEffectsSetting: (state, action: PayloadAction<EffectsSetting | null>) => {
       const isKnownChoice = action.payload === null || isEffectsSetting(action.payload);
 
-      if (isKnownChoice) {
-        state.setting = action.payload;
-      }
+      return isKnownChoice ? mergeState({ state, changes: { setting: action.payload } }) : state;
     }
   }
 });

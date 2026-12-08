@@ -1,5 +1,6 @@
-import { createSlice, type PayloadAction, type UnknownAction } from '@reduxjs/toolkit';
+import type { PayloadAction, UnknownAction } from '@reduxjs/toolkit';
 
+import { createPlainSlice } from '../../utils/createPlainSlice';
 import { EMPTY_ENTRY, EMPTY_EXPRESSION, INITIAL_STATE } from './constants';
 import {
   applyPercent,
@@ -33,8 +34,8 @@ interface CalculatorRootState {
 
 /** Parameters of {@link pressKey}. */
 interface PressKeyParams {
-  /** State of the slice, which the key press updates. */
-  state: CalculatorSliceState;
+  /** State of the slice before the key press, which is left as it is. */
+  state: Readonly<CalculatorSliceState>;
   /** Key pressed, as the expression follows it. */
   key: ExpressionKey;
   /** What the engine does with the key: it gives the next state of the engine. */
@@ -42,7 +43,10 @@ interface PressKeyParams {
 }
 
 /** Puts a whole state of the slice in place; a payload without an engine or an expression is none. */
-const replaceState = (state: CalculatorSliceState, action: PayloadAction<CalculatorSliceState>) => {
+const replaceState = (
+  state: Readonly<CalculatorSliceState>,
+  action: PayloadAction<CalculatorSliceState>
+): CalculatorSliceState => {
   const { engine, expression }: Partial<CalculatorSliceState> = action.payload ?? {};
 
   if (!engine || !expression) {
@@ -59,22 +63,23 @@ const INITIAL_SLICE_STATE: CalculatorSliceState = {
 };
 
 /**
- * Hands a key press to the engine, then lets the expression follow it. A key the engine ignores
- * leaves the whole state as it is.
+ * Hands a key press to the engine, then lets the expression follow it. A key that changes neither
+ * the engine nor the expression gives back the same state, so that no component re-renders.
  */
-const pressKey = ({ state, key, apply }: PressKeyParams): void => {
+const pressKey = ({ state, key, apply }: PressKeyParams): CalculatorSliceState => {
   const before = state.engine;
   const after = apply(before);
+  const expression = followKey({ expression: state.expression, key, before, after });
+  const isUnchanged = after === before && expression === state.expression;
 
-  state.expression = followKey({ expression: state.expression, key, before, after });
-  state.engine = after;
+  return isUnchanged ? state : { engine: after, expression };
 };
 
 /**
  * Redux slice of the calculator: a thin wrapper that hands each key press to the engine, which
  * holds all the logic, and to the expression, which follows the engine.
  */
-export const calculatorSlice = createSlice({
+export const calculatorSlice = createPlainSlice({
   name: 'calculator',
   initialState: INITIAL_SLICE_STATE,
   reducers: {

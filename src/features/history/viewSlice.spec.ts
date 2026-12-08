@@ -69,7 +69,15 @@ describe('historyViewSlice', () => {
   it('keeps the sheet open when asked to open it twice', () => {
     const opened = viewReducer(createHistoryViewState(), openHistorySheet());
 
-    expect(viewReducer(opened, openHistorySheet())).toEqual(opened);
+    expect(viewReducer(opened, openHistorySheet())).toBe(opened);
+  });
+
+  it('gives back the same state for a key while no calculation is the last', () => {
+    const state = createHistoryViewState();
+
+    expect(viewReducer(state, pressDigit('1'))).toBe(state);
+    expect(viewReducer(state, closeNoteEditor())).toBe(state);
+    expect(viewReducer(state, clearHistory())).toBe(state);
   });
 });
 
@@ -165,7 +173,7 @@ describe('the last calculation', () => {
   it('opens nothing once the screen left the last calculation', () => {
     const state = createHistoryViewState({ isPanelOpen: false });
 
-    expect(viewReducer(state, addLastEntryNote({ inPanel: true }))).toEqual(state);
+    expect(viewReducer(state, addLastEntryNote({ inPanel: true }))).toBe(state);
   });
 });
 

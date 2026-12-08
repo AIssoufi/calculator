@@ -1,5 +1,6 @@
-import { createAction, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createAction, type PayloadAction } from '@reduxjs/toolkit';
 
+import { createPlainSlice, mergeState } from '../../utils/createPlainSlice';
 import type { SettingsSection } from './types';
 import { isSettingsSection } from './utils';
 
@@ -23,16 +24,15 @@ const INITIAL_STATE: SettingsSliceState = { openSection: null };
  * « Raccourcis clavier » and `?` on the list of the shortcuts, and « Fermer », Escape, a press
  * beside it or a drag of its sheet downwards close it.
  */
-export const settingsSlice = createSlice({
+export const settingsSlice = createPlainSlice({
   name: 'settings',
   initialState: INITIAL_STATE,
   reducers: {
     /** Opens the panel on one of its parts; any other value is ignored. */
-    openSettingsPanel: (state, action: PayloadAction<SettingsSection>) => {
-      if (isSettingsSection(action.payload)) {
-        state.openSection = action.payload;
-      }
-    },
+    openSettingsPanel: (state, action: PayloadAction<SettingsSection>) =>
+      isSettingsSection(action.payload)
+        ? mergeState({ state, changes: { openSection: action.payload } })
+        : state,
     /** Closes the panel. */
     closeSettingsPanel: () => INITIAL_STATE
   }

@@ -14,6 +14,12 @@ describe('effectsSlice', () => {
     expect(reduce(chooseEffectsSetting(setting))).toEqual({ setting });
   });
 
+  it('gives back the same state when the setting chosen is chosen again', () => {
+    const state = reduce(chooseEffectsSetting('soft'));
+
+    expect(reducer(state, chooseEffectsSetting('soft'))).toBe(state);
+  });
+
   it('follows the system again once the choice is reset', () => {
     expect(reduce(chooseEffectsSetting('off'), chooseEffectsSetting(null))).toEqual({
       setting: null

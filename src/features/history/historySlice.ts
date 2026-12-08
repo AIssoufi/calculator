@@ -1,5 +1,6 @@
-import { createSlice, current, type PayloadAction } from '@reduxjs/toolkit';
+import type { PayloadAction } from '@reduxjs/toolkit';
 
+import { createPlainSlice, mergeState } from '../../utils/createPlainSlice';
 import type { HistoryEntry, NewHistoryEntry, SessionRecording } from './types';
 import {
   capEntries,
@@ -115,7 +116,7 @@ const prepareEntryChange = (id: string) => ({ payload: { id, at: Date.now() } })
 /** Parameters of {@link findShownEntry}. */
 interface FindShownEntryParams {
   /** State of the slice. */
-  state: HistorySliceState;
+  state: Readonly<HistorySliceState>;
   /** Identifier of the entry. */
   id: string;
 }
@@ -124,12 +125,30 @@ interface FindShownEntryParams {
 const findShownEntry = ({ state, id }: FindShownEntryParams): HistoryEntry | undefined =>
   state.entries.find(entry => entry.id === id && isShownEntry(entry));
 
+/** Parameters of {@link replaceEntry}. */
+interface ReplaceEntryParams {
+  /** State of the slice, which is left as it is. */
+  state: Readonly<HistorySliceState>;
+  /** Entry of the state to replace. */
+  entry: HistoryEntry;
+  /** Entry that takes its place. */
+  replacement: HistoryEntry;
+}
+
+/**
+ * Puts an entry in the place of another, in a new list of entries.
+ *
+ * @returns The new list, the other entries left as they are.
+ */
+const replaceEntry = ({ state, entry, replacement }: ReplaceEntryParams): HistoryEntry[] =>
+  state.entries.map(stored => (stored === entry ? replacement : stored));
+
 /**
  * Redux slice of the local history (T4): one entry per calculation, with the fields and the
  * deletion marks of decision 0018, at most 500 shown entries. A listener of the store adds the
  * calculations and writes the history to the local storage (decision 0019).
  */
-export const historySlice = createSlice({
+export const historySlice = createPlainSlice({
   name: 'history',
   initialState: createHistoryState(),
   reducers: {
@@ -142,12 +161,12 @@ export const historySlice = createSlice({
     addHistoryEntry: {
       reducer: (state, action: PayloadAction<HistoryEntry, string, AddedEntryMeta>) => {
         const authorName = action.meta?.authorName;
+        const entries = [...capEntries({ entries: [action.payload, ...state.entries] })];
+        const sessionAuthorNames = authorName
+          ? { ...state.sessionAuthorNames, [action.payload.id]: authorName }
+          : state.sessionAuthorNames;
 
-        state.entries = [...capEntries({ entries: [action.payload, ...state.entries] })];
-
-        if (authorName) {
-          state.sessionAuthorNames[action.payload.id] = authorName;
-        }
+        return { ...state, entries, sessionAuthorNames };
       },
       prepare: (calculation: NewHistoryEntry) => {
         const at = Date.now();
@@ -177,11 +196,13 @@ export const historySlice = createSlice({
      * authors.
      */
     setSessionRecording: (state, action: PayloadAction<SessionRecording | null>) => {
-      state.sessionRecording = action.payload ?? null;
+      const sessionRecording = action.payload ?? null;
+      const changes =
+        sessionRecording === null
+          ? { sessionRecording, sessionAuthorNames: {} }
+          : { sessionRecording };
 
-      if (state.sessionRecording === null) {
-        state.sessionAuthorNames = {};
-      }
+      return mergeState({ state, changes });
     },
     /** Saves the note of an entry, trimmed and cut to 60 characters; `''` removes it. */
     saveHistoryNote: {
@@ -191,11 +212,12 @@ export const historySlice = createSlice({
         const cleanedNote = cleanNote(note);
 
         if (!entry || entry.note === cleanedNote) {
-          return;
+          return state;
         }
 
-        entry.note = cleanedNote;
-        entry.updatedAt = at;
+        const replacement = { ...entry, note: cleanedNote, updatedAt: at };
+
+        return { ...state, entries: replaceEntry({ state, entry, replacement }) };
       },
       prepare: ({ id, note }: SaveHistoryNoteParams) => ({
         payload: { id, note, at: Date.now() }
@@ -208,11 +230,12 @@ export const historySlice = createSlice({
         const entry = findShownEntry({ state, id });
 
         if (!entry || entry.pinned === pinned) {
-          return;
+          return state;
         }
 
-        entry.pinned = pinned;
-        entry.updatedAt = at;
+        const replacement = { ...entry, pinned, updatedAt: at };
+
+        return { ...state, entries: replaceEntry({ state, entry, replacement }) };
       },
       prepare: ({ id, pinned }: PinHistoryEntryParams) => ({
         payload: { id, pinned, at: Date.now() }
@@ -227,14 +250,17 @@ export const historySlice = createSlice({
         const entry = findShownEntry({ state, id: action.payload.id });
 
         if (!entry) {
-          return;
+          return state;
         }
 
         const mark = createDeletionMark({ ...entry, deletedAt: action.payload.at });
 
-        state.lastRemoved = [current(entry)];
-        // The mark replaces the entry, so that no field of the calculation stays in it.
-        state.entries = state.entries.map(stored => (stored === entry ? mark : stored));
+        return {
+          ...state,
+          lastRemoved: [entry],
+          // The mark replaces the entry, so that no field of the calculation stays in it.
+          entries: replaceEntry({ state, entry, replacement: mark })
+        };
       },
       prepare: prepareEntryChange
     },
@@ -247,15 +273,18 @@ export const historySlice = createSlice({
         const shownEntries = state.entries.filter(isShownEntry);
 
         if (shownEntries.length === 0) {
-          return;
+          return state;
         }
 
-        state.lastRemoved = shownEntries.map(entry => current(entry));
-        state.entries = state.entries.map(entry =>
-          isShownEntry(entry)
-            ? createDeletionMark({ ...entry, deletedAt: action.payload.at })
-            : entry
-        );
+        return {
+          ...state,
+          lastRemoved: shownEntries,
+          entries: state.entries.map(entry =>
+            isShownEntry(entry)
+              ? createDeletionMark({ ...entry, deletedAt: action.payload.at })
+              : entry
+          )
+        };
       },
       prepare: prepareTimed
     },
@@ -267,22 +296,24 @@ export const historySlice = createSlice({
       const removed = state.lastRemoved;
 
       if (!removed) {
-        return;
+        return state;
       }
 
       const removedIds = new Set(removed.map(entry => entry.id));
       const kept = state.entries.filter(entry => !removedIds.has(entry.id));
 
-      state.entries = [...capEntries({ entries: sortNewestFirst([...kept, ...removed]) })];
-      state.lastRemoved = null;
+      return {
+        ...state,
+        entries: [...capEntries({ entries: sortNewestFirst([...kept, ...removed]) })],
+        lastRemoved: null
+      };
     },
     /**
      * Replaces the entries with those of the storage, as another tab wrote them or once a change of
      * this tab applied to them; what « Annuler » would put back in this tab is kept.
      */
-    replaceHistoryEntries: (state, action: PayloadAction<HistoryEntry[]>) => {
-      state.entries = action.payload;
-    }
+    replaceHistoryEntries: (state, action: PayloadAction<HistoryEntry[]>) =>
+      mergeState({ state, changes: { entries: action.payload } })
   }
 });
 
