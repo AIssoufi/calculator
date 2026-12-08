@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SECURITY_HEADERS } from '../worker/constants';
+import { SHARED_VAT_ADDRESS } from './constants';
 import { readImageSize } from './utils';
 
 // The production site, which the canonical link, `og:url` and `og:image` name in every build,
@@ -19,6 +21,21 @@ const MAX_OG_IMAGE_BYTES = 300_000;
 
 const CONTENT_TYPE_HEADER = 'content-type';
 const CANONICAL_LINK_SELECTOR = 'link[rel="canonical"]';
+
+// The calculation of the shared link of the Share mockup, as its preview titles it, the thousands
+// apart with a narrow space.
+const VAT_TITLE = `1${String.fromCodePoint(0x202f)}250 × 12 % = 150`;
+
+// The tags of the card of the site that the preview of a shared link keeps: its image, with its
+// text, and its description.
+const SITE_CARD_KEYS = ['og:image', 'og:image:alt', 'og:description'];
+
+// The tags that the preview of a shared link sets.
+const PREVIEW_KEYS = ['og:title', 'og:url'];
+
+// Shared links whose calculation does not read, which keep the card of the site: one cut short,
+// one without a result, and one without `c`.
+const LINKS_WITHOUT_PREVIEW = ['/?c=1250x', '/?c=1/0', '/?n=TVA'];
 
 /** Parameters of {@link readMeta}. */
 interface ReadMetaParams {
@@ -77,6 +94,53 @@ test.describe('as a crawler reads the page, without JavaScript', () => {
     expect(await readMeta({ page, key: 'og:image:type' })).toBe(OG_IMAGE_TYPE);
     expect(await readMeta({ page, key: 'og:image:alt' }), 'og:image:alt').not.toBe('');
   });
+
+  test('titles a shared link with its calculation, the image of the site kept', async ({
+    page,
+    baseURL
+  }) => {
+    await page.goto('/');
+
+    const siteTitle = await page.title();
+    const siteCard = await Promise.all(SITE_CARD_KEYS.map(key => readMeta({ page, key })));
+
+    await page.goto(SHARED_VAT_ADDRESS);
+
+    expect(await readMeta({ page, key: 'og:title' }), 'og:title').toBe(VAT_TITLE);
+    expect(await readMeta({ page, key: 'twitter:title' }), 'twitter:title').toBe(VAT_TITLE);
+    expect(await readMeta({ page, key: 'og:url' }), 'og:url').toBe(
+      new URL(SHARED_VAT_ADDRESS, baseURL).href
+    );
+    expect(await Promise.all(SITE_CARD_KEYS.map(key => readMeta({ page, key })))).toEqual(siteCard);
+    await expect(page.locator(CANONICAL_LINK_SELECTOR)).toHaveAttribute('href', SITE_URL);
+    expect(await page.title(), 'the title of the page').toBe(siteTitle);
+  });
+
+  for (const pathname of LINKS_WITHOUT_PREVIEW) {
+    test(`keeps the card of the site for ${pathname}`, async ({ page }) => {
+      await page.goto('/');
+
+      const siteTags = await Promise.all(PREVIEW_KEYS.map(key => readMeta({ page, key })));
+
+      await page.goto(pathname);
+
+      expect(await Promise.all(PREVIEW_KEYS.map(key => readMeta({ page, key })))).toEqual(siteTags);
+    });
+  }
+});
+
+test('serves the page of a shared link under the security headers of the site', async ({
+  request
+}) => {
+  for (const pathname of [SHARED_VAT_ADDRESS, ...LINKS_WITHOUT_PREVIEW]) {
+    const response = await request.get(pathname);
+
+    expect(response.status(), pathname).toBe(200);
+
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      expect(response.headers()[name.toLowerCase()], `${name} of ${pathname}`).toBe(value);
+    }
+  }
 });
 
 // og:image names the production site, which only gets the image of a pull request once it is

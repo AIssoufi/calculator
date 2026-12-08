@@ -65,7 +65,7 @@ A calculator is a small product, so every part of it can be done properly. This 
     <td width="50%" valign="top">
       <img src="docs/readme/feature-share.png" alt="The share dialog with its image card">
       <h3>Share a calculation</h3>
-      As a link, as text or as an image card. The calculation and its note travel inside the link: nothing is stored on a server.
+      As a link, as text or as an image card. The calculation and its note travel inside the link: nothing is stored on a server. In a chat, the preview of the link titles it with its calculation.
     </td>
   </tr>
   <tr>

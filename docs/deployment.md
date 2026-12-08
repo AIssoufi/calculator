@@ -13,17 +13,32 @@ Until the owner moves the domain to the Worker ([Moving from Cloudflare Pages](#
 
 - a path that matches a file gets it, with the headers of [`public/_headers`](../public/_headers);
 - a path that matches no file gets the built `404.html` with a 404 status (`not_found_handling`), such as a chunk removed by a later deployment;
-- only the paths of `run_worker_first` reach the code of the Worker: `/api/*`, `/session/*` and `/s/*`.
+- only the paths of `run_worker_first` reach the code of the Worker: `/api/*`, `/session/*`, `/s/*` and `/`. A pattern matches the path alone, never the query.
 
 The code of the Worker, in [`worker/`](../worker/index.ts), answers those paths:
 
+- `/`, the page of the app, gets `index.html` with the cache of the page. For a shared link whose calculation reads, it carries the title of the [preview of that link](#the-preview-of-a-shared-link); any other visit gets the page of the static assets as it is, its 304 included;
 - `/s/<id>`, the invitation to a shared session, a route of the app that has no file, gets `index.html` with a 200 status and the cache of the page;
 - any other of its paths gets the 404 page of the static assets, until the API (`/api/*`) and the sessions (`/session/*`) come with their features;
 - a request that fails, when the API or the database fail, gets a 503 status: a navigation gets [`503.html`](../503.html) at the address asked, so that « Réessayer » opens it again, and any other request the status alone.
 
 Cloudflare applies `_headers` to the static assets only, never to a response of the code of the Worker. The Worker sets the same security headers on each response it produces, from [`worker/constants.ts`](../worker/constants.ts), which [`e2e/headers.spec.ts`](../e2e/headers.spec.ts) checks against `_headers`.
 
-The solo calculator sends no request to the code of the Worker: it loads only static files, and a visitor who never signed in makes no request to `/api/*` ([decision 0015](decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md#signed-in-state-without-a-request)).
+The solo calculator sends no request to the API, the sessions or the invitations: besides its page, `/`, which goes through the Worker for the preview of a shared link, it loads only static files, and a visitor who never signed in makes no request to `/api/*` ([decision 0015](decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md#signed-in-state-without-a-request)). Each visit of `/` counts as a request of the Worker, where the static files are free ([CALC-221](https://github.com/AIssoufi/calculator/issues/221)).
+
+### The preview of a shared link
+
+The apps that show a card for a link run no JavaScript, so the Worker writes the title of a shared link into the page it serves ([`worker/linkPreview/`](../worker/linkPreview/page.ts)). For `/?c=1250x12%25&n=TVA+facture+Dupont`:
+
+- `og:title` and `twitter:title` give the calculation, `1 250 × 12 % = 150`, without the note;
+- `og:url` names the link itself, written again as the app writes a link, since Facebook reads the tags of the page that `og:url` names;
+- every other tag stays that of the site, the image, the description, the title of the page and the canonical link included, and so does every header, the Content-Security-Policy included.
+
+A link without `c`, or whose calculation does not read, as the app reads it (too long, cut short, without a result), keeps the card of the site.
+
+The preview keeps the image of the site: drawing the card of the calculation in the Worker costs more CPU than the 10 ms that the Workers Free plan gives a request, and the Worker stays on that plan ([CALC-219](https://github.com/AIssoufi/calculator/issues/219)).
+
+Until the domain moves from Pages ([Moving from Cloudflare Pages](#moving-from-cloudflare-pages)), the production site serves the static files alone: a shared link keeps the card of the site there.
 
 ## The build
 

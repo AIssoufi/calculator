@@ -8,6 +8,7 @@ import {
   SERVICE_UNAVAILABLE_STATUS,
   SERVICE_UNAVAILABLE_TEXT
 } from './constants';
+import { servePage } from './linkPreview/serve';
 import type { Env } from './types';
 import { isAppRoute, isNavigation, withHeaders, withSecurityHeaders } from './utils';
 
@@ -33,13 +34,17 @@ const fetchAsset = ({ request, env, pathname }: FetchAssetParams) =>
   env.ASSETS.fetch(new Request(new URL(pathname, request.url), request));
 
 /**
- * Answers a request that `run_worker_first` sends to the Worker: an app route with the page of
- * the app and a 200 status, any other path as the static assets do, with the 404 page for a path
- * that matches no file. The API (`/api/*`) and the sessions (`/session/*`) come with their
- * features.
+ * Answers a request that `run_worker_first` sends to the Worker: the page of the app at `/`, with
+ * the preview of a shared link it carries, an app route with the page of the app and a 200 status,
+ * any other path as the static assets do, with the 404 page for a path that matches no file. The
+ * API (`/api/*`) and the sessions (`/session/*`) come with their features.
  */
 const serveRequest = async ({ request, env }: ServeParams) => {
   const { pathname } = new URL(request.url);
+
+  if (pathname === INDEX_PATH) {
+    return servePage({ request, env });
+  }
 
   if (!isAppRoute(pathname)) {
     return env.ASSETS.fetch(request);
