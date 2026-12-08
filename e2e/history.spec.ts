@@ -19,6 +19,16 @@ import { getBox, holdsChip, openRowActions, overlap, readTokenColor } from './ut
 /** A version 4 UUID, which `crypto.randomUUID()` makes in the secure context of `localhost`. */
 const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+/**
+ * Rounded results that « Réutiliser » puts back with their full value and their mark, so that the
+ * next calculation gives what the keys typed in a row give (#182): the keys that compute the
+ * result, the result the screen shows, the keys typed after « Réutiliser », and their result.
+ */
+const ROUNDED_REUSES = [
+  { keys: '1/3=', reused: '0,333333333333', next: '*3', expected: '1' },
+  { keys: '1/3=*300000000=', reused: '100 000 000', next: '*1000', expected: '1e+11' }
+];
+
 /** Opens the app and waits until its keys listen to the keyboard (see `smoke.spec.ts`). */
 const openCalculator = async (page: Page) => {
   await page.goto('/');
@@ -423,6 +433,35 @@ test.describe('on a desktop', () => {
 
     await expect(result).toHaveText('30');
   });
+
+  for (const { keys, reused, next, expected } of ROUNDED_REUSES) {
+    test(`reuses ${reused} with its full value, then ${next} gives ${expected} (#182)`, async ({
+      page
+    }) => {
+      const result = await openCalculator(page);
+      const panel = page.getByRole('complementary', { name: 'Historique' });
+      const expression = page
+        .getByRole('region', { name: CALCULATOR_NAME })
+        .locator('.e-screen__expr');
+
+      await page.keyboard.type(keys);
+      await expect(result).toHaveText(reused);
+      // The newest row comes first: the calculation that gave the rounded result.
+      await panel.getByRole('listitem').first().getByRole('button', { expanded: false }).click();
+      await panel.getByRole('button', { name: 'Réutiliser le résultat' }).click();
+
+      // The screen shows the same result before and after « Réutiliser »: the empty expression
+      // and the focus on `=` say that the result is put back.
+      await expect(expression).toHaveText('');
+      await expect(page.getByRole('button', { name: 'Égal' })).toBeFocused();
+      await expect(result).toHaveText(reused);
+
+      await page.keyboard.type(next);
+      await page.keyboard.press('Enter');
+
+      await expect(result).toHaveText(expected);
+    });
+  }
 
   test('adds a note from the chip under the result, which then shows it', async ({ page }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT);

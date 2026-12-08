@@ -44,6 +44,27 @@ const LINK_FIELD_MIN_WIDTH = 160;
 /** Size of the downloaded image (M6). */
 const SHARE_IMAGE_SIZE = { width: 1200, height: 630 };
 
+/**
+ * Rows whose link gives back their result (#182): the keys that compute them, the row as the
+ * screen writes it, the code of its link and its result. The exact integer of 16 digits, which its
+ * writing alone would read as rounded, carries the mark `!`; the full value of a rounded result
+ * travels without a mark, as links did before.
+ */
+const MARKED_LINKS = [
+  {
+    keys: '123456789*10000000=+123456=+1=',
+    expression: '1 234 567 890 123 456 + 1',
+    code: '!1234567890123456+1',
+    result: '1 234 567 890 123 457'
+  },
+  {
+    keys: '9539234.09*562942408=+1=',
+    expression: '5,3700394091e+15 + 1',
+    code: '5370039409100289+1',
+    result: '5,3700394091e+15'
+  }
+];
+
 for (const viewport of VIEWPORTS) {
   test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
     test.use({ viewport });
@@ -131,6 +152,46 @@ test.describe('on the desktop of the captures', () => {
       receiver.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status')
     ).toHaveText('1');
   });
+
+  for (const { keys, expression, code, result } of MARKED_LINKS) {
+    test(`shares ${expression} = with ?c=${code}, which gives ${result} (#182)`, async ({
+      page,
+      context,
+      baseURL
+    }) => {
+      await page.goto('/');
+
+      const status = page.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status');
+
+      await expect(status).toBeVisible();
+      await page.keyboard.type(keys);
+      await expect(status).toHaveText(result);
+
+      // The panel of the desktop is open from the start, with the newest row first.
+      const row = page.locator('.history-row__summary').first();
+
+      await expect(row).toContainText(expression);
+      await row.click();
+      await page.getByRole('button', { name: 'Partager le calcul' }).click();
+
+      const linkField = page
+        .getByRole('dialog', { name: SHARE_DIALOG_NAME })
+        .getByRole('textbox', { name: 'Lien du calcul' });
+
+      await expect(linkField).toHaveValue(new URL(`?c=${code}`, baseURL).href);
+
+      const receiver = await context.newPage();
+
+      await receiver.goto(await linkField.inputValue());
+
+      await expect(receiver.getByRole('region', { name: SHARED_CARD_NAME })).toContainText(
+        `${expression} = ${result}`
+      );
+      await expect(
+        receiver.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status')
+      ).toHaveText(result);
+    });
+  }
 
   test('leaves the note out of the link with « Inclure la note »', async ({ page, baseURL }) => {
     const { dialog } = await openShareDialog(page);
