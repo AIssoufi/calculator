@@ -16,7 +16,8 @@ const setUp = () =>
     participants: [HOST, SARAH, OWN],
     you: OWN.id,
     guestRole: 'calculate',
-    lastKeyBy: null
+    lastKeyBy: null,
+    joinedAt: 0
   });
 
 describe('RemoteCursors', () => {

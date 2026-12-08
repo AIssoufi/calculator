@@ -91,6 +91,11 @@ export type SessionView =
        * connection is lost.
        */
       lastKeyBy: string | null;
+      /**
+       * When this tab first entered the session, in milliseconds since the epoch, kept across a
+       * reload: the panel « Historique de la session » lists the calculations made since.
+       */
+      joinedAt: number;
     }
   /** The page ErrorSession, for the reason the session gave. */
   | {

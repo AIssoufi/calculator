@@ -2,6 +2,7 @@ import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithStore } from '../../../app/testUtils';
+import { stubMatchMedia } from '../../effects/testUtils';
 import { createSessionController } from '../client/controller';
 import {
   EMPTY_CALCULATOR,
@@ -26,7 +27,8 @@ const LIVE_VIEW = {
   participants: [HOST, OWN],
   you: OWN_ID,
   guestRole: 'calculate',
-  lastKeyBy: null
+  lastKeyBy: null,
+  joinedAt: 0
 } as const satisfies SessionView;
 
 /** The view of a session that this browser prepares as its host. */
@@ -57,6 +59,10 @@ const renderPage = (view: SessionView, { startsHosting = false } = {}) => {
 const getInvite = () => screen.getByRole('dialog', { name: 'Calculer à plusieurs' });
 
 describe('SessionPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('shows Connecting while it looks at the session', () => {
     renderPage({ screen: 'connecting', hostName: null, isSlow: false, isPeeking: true });
 
@@ -125,6 +131,17 @@ describe('SessionPage', () => {
 
     expect(cursor).toHaveTextContent('Adam');
     expect(cursor).toHaveClass('is-ink');
+  });
+
+  it('shows « Historique de la session » in place of the history panel of the desktop', () => {
+    stubMatchMedia(true);
+    renderPage({ ...LIVE_VIEW, connection: 'lost', retryAt: Date.now() + 5_000 });
+
+    const panel = screen.getByRole('complementary', { name: 'Historique de la session' });
+
+    expect(panel).toHaveTextContent('Hors ligne');
+    expect(panel).toHaveTextContent("Les invités peuvent calculer, au choix d'Adam.");
+    expect(screen.queryByRole('complementary', { name: 'Historique' })).toBeNull();
   });
 
   it('names who pressed the last key in the corner of the screen', () => {

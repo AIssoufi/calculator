@@ -77,6 +77,37 @@ describe('readSeat', () => {
     });
   });
 
+  it('reads when the tab entered the session', () => {
+    const storage = createSeatStorage({
+      [STORAGE_KEY]: JSON.stringify({ secret: SECRET, name: 'Karim', hostName: null, joinedAt: 0 })
+    });
+
+    expect(readSeat({ storage, sessionId: SESSION_ID })).toEqual({
+      secret: SECRET,
+      name: 'Karim',
+      hostName: null,
+      joinedAt: 0
+    });
+  });
+
+  it.each([
+    ['a negative time', -1],
+    ['a time with a fraction', 1.5],
+    ['a time past the safe integers', Number.MAX_SAFE_INTEGER + 2],
+    ['a text', '1765000000000'],
+    ['null', null]
+  ])('reads a seat without its time of arrival from %s', (_, joinedAt) => {
+    const storage = createSeatStorage({
+      [STORAGE_KEY]: JSON.stringify({ secret: SECRET, name: 'Karim', joinedAt })
+    });
+
+    expect(readSeat({ storage, sessionId: SESSION_ID })).toEqual({
+      secret: SECRET,
+      name: 'Karim',
+      hostName: null
+    });
+  });
+
   it('reads nothing for another session', () => {
     const storage = createSeatStorage({ [STORAGE_KEY]: JSON.stringify({ secret: SECRET }) });
 

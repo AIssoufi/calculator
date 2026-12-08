@@ -12,6 +12,11 @@ export interface StoredSeat {
   name: string | null;
   /** First name of the host, which the page « Connexion à la session d'Adam… » names, if known. */
   hostName: string | null;
+  /**
+   * When the tab first entered the session, in milliseconds since the epoch: the panel « Historique
+   * de la session » lists the calculations made since. Left out before the tab entered.
+   */
+  joinedAt?: number;
 }
 
 /** Parameters of {@link readSeat}. */
@@ -50,8 +55,12 @@ export const createRandomId = (): string =>
 /** Tells whether a stored value is an object with a secret, whatever its type. */
 const hasSecret = (
   value: unknown
-): value is { secret: unknown; name?: unknown; hostName?: unknown } =>
+): value is { secret: unknown; name?: unknown; hostName?: unknown; joinedAt?: unknown } =>
   typeof value === 'object' && value !== null && 'secret' in value;
+
+/** Tells whether a stored value is a time: a whole number of milliseconds since the epoch. */
+const isTime = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 
 /**
  * Reads the seat that the tab keeps in a session.
@@ -77,7 +86,8 @@ export const readSeat = ({ storage, sessionId }: ReadSeatParams): StoredSeat | n
     return {
       secret,
       name: normalizeName(value.name),
-      hostName: normalizeName(value.hostName)
+      hostName: normalizeName(value.hostName),
+      ...(isTime(value.joinedAt) ? { joinedAt: value.joinedAt } : {})
     };
   } catch {
     return null;

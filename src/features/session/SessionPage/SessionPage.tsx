@@ -21,6 +21,7 @@ import { SessionAnnouncer } from './SessionAnnouncer';
 import { SessionErrorScreen } from './SessionErrorScreen';
 import { SessionFooterTools } from './SessionFooterTools';
 import { SessionFrame } from './SessionFrame';
+import { SessionHistoryPanel } from './SessionHistoryPanel';
 import { SessionSummary } from './SessionSummary';
 import { SessionTools } from './SessionTools';
 import { createBrowserSessionController, toInvitationLink } from './utils';
@@ -207,6 +208,15 @@ export function SessionPage({
               participants={view.participants}
               you={view.you}
               participantId={view.lastKeyBy}
+            />
+          }
+          historyPanel={
+            <SessionHistoryPanel
+              joinedAt={view.joinedAt}
+              connection={view.connection}
+              participants={view.participants}
+              you={view.you}
+              guestRole={view.guestRole}
             />
           }
         />

@@ -1,0 +1,9 @@
+/* « Historique de la session » (Collab mockup): its heading stays on one line beside its pill, and
+   the reminder keeps to the bottom of the panel, even under a short list. */
+.session-history .history__title {
+  white-space: nowrap;
+}
+
+.session-history .history__footer {
+  margin-top: auto;
+}
