@@ -1,10 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CALCULATOR_NAME,
+  EMPTY_SESSION_CALCULATOR,
   NOT_FOUND_PATH,
   SERVICE_UNAVAILABLE_PATH,
   SESSION_ADDRESS,
   SESSION_HOST,
+  SESSION_GUEST,
   SHARE_CAPTURE_VIEWPORT,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS
@@ -12,6 +14,8 @@ import {
 import {
   answerAsHostedSession,
   answerAsRunningSession,
+  buildSessionCalculator,
+  buildSessionResult,
   createSessionAsAdam,
   getBox,
   openSettingsPanel,
@@ -1256,6 +1260,114 @@ const openEndedSessionScreen = async (page: Page) => {
   await title.blur();
 };
 
+/** The calculator of a session after `1 800 ÷ 8`, as CollabMobile shows it. */
+const DIVISION_PENDING_CALCULATOR = {
+  engine: {
+    ...EMPTY_SESSION_CALCULATOR.engine,
+    accumulator: '1800',
+    pendingOperator: '/',
+    entry: '8'
+  },
+  expression: {
+    terms: [
+      { type: 'number', value: '1800' },
+      { type: 'operator', operator: '/' }
+    ],
+    percentOf: null
+  }
+};
+
+/** When Sarah pressed `=` for `35 × 4` on the Collab capture: 11:02 of a day. */
+const COLLAB_FIRST_RESULT_AT = new Date(2026, 11, 8, 11, 2);
+
+/** When Adam pressed `=` for `2 400 ÷ 12` on the Collab capture: 11:05 of the same day. */
+const COLLAB_SECOND_RESULT_AT = new Date(2026, 11, 8, 11, 5);
+
+/**
+ * Time given to a key lit by another participant to go dark, and to its particles to go: longer
+ * than `dur-release`.
+ */
+const PEER_KEY_REST_MS = 2_000;
+
+/** Share of the width of a key where the Collab mockup puts the cursor of Sarah, from its left. */
+const COLLAB_CURSOR_KEY_X = 0.55;
+
+/**
+ * Opens the shared calculator of Adam as the Collab capture shows it: Sarah typed 1800, her cursor
+ * on ÷, after `35 × 4` by Sarah at 11:02 and `2 400 ÷ 12` by Adam at 11:05, Inviter closed.
+ */
+const openCollabScreen = async (page: Page) => {
+  await page.clock.install({ time: COLLAB_FIRST_RESULT_AT });
+
+  const session = await routeSession({ page, answer: answerAsHostedSession });
+
+  await page.goto('/');
+  await (await createSessionAsAdam(page)).getByRole('button', { name: 'Fermer' }).click();
+  session.send(
+    buildSessionResult({
+      operands: ['35', '4'],
+      operator: '*',
+      result: '140',
+      by: SESSION_GUEST.id
+    })
+  );
+  await page.clock.setSystemTime(COLLAB_SECOND_RESULT_AT);
+  session.send(
+    buildSessionResult({
+      operands: ['2400', '12'],
+      operator: '/',
+      result: '200',
+      by: SESSION_HOST.id
+    })
+  );
+  session.send({
+    type: 'state',
+    calculator: buildSessionCalculator('1800'),
+    key: 'digit-0',
+    by: SESSION_GUEST.id
+  });
+  await expect(page.locator('.key-author')).toHaveText('SSarah');
+  await page.clock.runFor(PEER_KEY_REST_MS);
+
+  const body = await getBox(page.getByRole('region', { name: CALCULATOR_NAME }));
+  const key = await getBox(page.locator('[data-key-id="operator-/"]'));
+
+  session.send({
+    type: 'cursor',
+    participantId: SESSION_GUEST.id,
+    position: {
+      x: (key.x + key.width * COLLAB_CURSOR_KEY_X - body.x) / body.width,
+      y: (key.y + key.height / 2 - body.y) / body.height
+    }
+  });
+  await expect(page.locator('.e-cursor')).toHaveText('Sarah');
+};
+
+/**
+ * Opens the shared calculator of Adam on a phone as the CollabMobile capture shows it: Sarah typed
+ * `1 800 ÷ 8`, her 8 lit with her initial, the clock stopped while it shows.
+ */
+const openCollabMobileScreen = async (page: Page) => {
+  await page.clock.install();
+
+  const session = await routeSession({ page, answer: answerAsHostedSession });
+
+  await page.goto('/');
+  await (await createSessionAsAdam(page)).getByRole('button', { name: 'Fermer' }).click();
+  await page.clock.pauseAt(Date.now() + PEER_KEY_REST_MS);
+  session.send({
+    type: 'state',
+    calculator: DIVISION_PENDING_CALCULATOR,
+    key: 'digit-8',
+    by: SESSION_GUEST.id
+  });
+  await expect(page.locator('.e-key__peer-initial')).toHaveText('S');
+  // The clock stops the timers only: the key reaches its lit state through a CSS transition.
+  await page
+    .locator('[data-key-id="digit-8"]')
+    .evaluate(key => Promise.all(key.getAnimations().map(animation => animation.finished)));
+};
+
 /**
  * Rows between the parts of « Rejoindre » and the same parts on its capture: the page leaves out
  * « Me connecter d'abord » until the accounts come (deviation CALC-235), so its column, 58px
@@ -1279,6 +1391,13 @@ const JOIN_SENTENCE_INK_WIDTH_TOLERANCE = 10;
  *
  * On ErrorSession, the title takes the heading style of a page on a phone, as on ErrorServer
  * (deviation CALC-113-E2), and is left out.
+ *
+ * On Collab, the header keeps « Raccourcis clavier » and « Historique », and the spacing of the
+ * solo screen, where the capture has neither (deviation CALC-296): only its logo is compared. The
+ * panel is checked from its edges, and its parts one by one.
+ *
+ * On CollabMobile, key 8 of Sarah is compared with the keys, her initial space-1 past its corner,
+ * the 6px of the mockup rounded (journal J24), 2px nearer.
  */
 const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
   {
@@ -1435,6 +1554,164 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
         masksLabel: true
       }
     ]
+  },
+  {
+    name: 'Collab',
+    address: '/',
+    open: openCollabScreen,
+    viewport: { width: 1440, height: 900 },
+    logoDotCenter: { x: 53, y: 46 },
+    githubLogoCenterY: 854,
+    parts: [
+      {
+        name: 'body',
+        selector: '.e-calc',
+        captureBox: { x: 302, y: 132, width: 424, height: 636 },
+        checkedEdges: ['x', 'y', 'right', 'bottom']
+      },
+      {
+        // The label stands space-3 from the top of the screen, the 14px of the mockup rounded,
+        // 2px higher, and its name space-2 from the avatar, 2px further than the 6px of the
+        // mockup (journal J24): it is checked from its left, and its ink from its own box.
+        name: 'author of the last key',
+        selector: '.key-author',
+        captureBox: { x: 342, y: 170, width: 63, height: 20 },
+        comparison: 'ink',
+        checkedEdges: ['x']
+      },
+      {
+        name: 'arrow of the cursor of Sarah',
+        selector: '.e-cursor',
+        captureBox: { x: 664, y: 372, width: 20, height: 20 },
+        checkedEdges: ['x', 'y']
+      },
+      {
+        // Filled with the color of Sarah, the tag is all ink: its ink box is its frame, whose
+        // width follows the name, which Linux writes its own way (5.8 % of the pixels of the
+        // cursor differ there, 1.5 % on macOS).
+        name: 'name tag of the cursor of Sarah',
+        selector: '.e-cursor__flag',
+        captureBox: { x: 680, y: 388, width: 51, height: 19 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'y']
+      },
+      {
+        name: 'panel',
+        selector: '.session-history',
+        captureBox: { x: 758, y: 130, width: 380, height: 640 },
+        comparison: 'place',
+        checkedEdges: ['x', 'y', 'right', 'bottom']
+      },
+      {
+        name: 'title of the panel',
+        selector: '.session-history .history__title',
+        captureBox: { x: 782, y: 156, width: 221, height: 24 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'y']
+      },
+      {
+        // The pill follows the title, which Linux writes 2px wider than macOS and the capture:
+        // its top is checked, and its dot and label from its own left.
+        name: 'pill « Synchronisé »',
+        selector: '.session-history .e-pill',
+        captureBox: { x: 1003, y: 154, width: 117, height: 28 },
+        comparison: 'ink',
+        checkedEdges: ['y']
+      },
+      {
+        // The expression writes the thousands of 2 400 with the narrow space of Q27, where the
+        // capture writes a space: the rest of the line stands further left, and 2.4 % of the
+        // pixels differ on macOS, 2.5 % on Linux.
+        name: 'row of Adam',
+        selector: '.session-history .history-row:first-child',
+        captureBox: { x: 782, y: 198, width: 332, height: 86 },
+        checkedEdges: ['x', 'y', 'right'],
+        maxDifferingRatio: 0.03
+      },
+      {
+        // The rows stand space-3 apart, the 10px of the mockup rounded (journal J72): 2px lower.
+        name: 'row of Sarah',
+        selector: '.session-history .history-row:nth-child(2)',
+        captureBox: { x: 782, y: 294, width: 332, height: 86 },
+        checkedEdges: ['x', 'right']
+      },
+      {
+        // The reminder names the guests, where the capture names Sarah (deviation CALC-294).
+        name: 'reminder',
+        selector: '.session-history .history__footer',
+        captureBox: { x: 782, y: 698, width: 332, height: 48 },
+        comparison: 'place',
+        checkedEdges: ['x', 'right', 'bottom']
+      }
+    ]
+  },
+  {
+    name: 'CollabMobile',
+    address: '/',
+    open: openCollabMobileScreen,
+    viewport: { width: 390, height: 844 },
+    logoDotCenter: { x: 20, y: 36 },
+    githubLogoCenterY: 813.5,
+    parts: [
+      {
+        // Linux writes the label a pixel narrower, which moves the frame of the pill by a pixel:
+        // its dot and label are compared from its own left.
+        name: 'pill « En direct »',
+        selector: '.header .e-pill',
+        captureBox: { x: 167, y: 22, width: 95, height: 28 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'y', 'right']
+      },
+      {
+        // The initials are drawn their own way: 3 % of the pixels differ on macOS, 2.3 % on Linux.
+        name: 'avatars',
+        selector: '.e-presence',
+        captureBox: { x: 270, y: 22, width: 52, height: 28 },
+        checkedEdges: ['x', 'y', 'right'],
+        maxDifferingRatio: 0.035
+      },
+      {
+        name: 'button « Historique »',
+        selector: '.history-button',
+        captureBox: { x: 330, y: 14, width: 44, height: 44 },
+        checkedEdges: ['x', 'y', 'right', 'bottom']
+      },
+      {
+        // The label writes « Sarah », where the capture writes « Sarah tape » (deviation
+        // CALC-289): its place is checked, and its pixels with the screen.
+        name: 'author of the last key',
+        selector: '.key-author',
+        captureBox: { x: 24, y: 80, width: 63, height: 20 },
+        comparison: 'place',
+        checkedEdges: ['x', 'y']
+      },
+      {
+        name: 'screen',
+        selector: '.e-screen',
+        captureBox: { x: 16, y: 72, width: 358, height: 292 },
+        checkedEdges: ['x', 'y', 'right', 'bottom']
+      },
+      {
+        name: 'keys',
+        selector: '.e-keys',
+        captureBox: { x: 16, y: 380, width: 358, height: 368 },
+        checkedEdges: ['x', 'y', 'right', 'bottom']
+      },
+      {
+        name: 'button « Quitter »',
+        selector: '.session-footer-tools__button:not(.session-footer-tools__button--invite)',
+        captureBox: { x: 46, y: 749, width: 88, height: 44 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right']
+      },
+      {
+        name: "button « Inviter quelqu'un d'autre »",
+        selector: '.session-footer-tools__button--invite',
+        captureBox: { x: 142, y: 749, width: 201, height: 44 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right']
+      }
+    ]
   }
 ];
 
@@ -1453,7 +1730,10 @@ for (const capture of [...ERROR_PAGE_CAPTURES, ...SESSION_CAPTURES]) {
       await openAsCaptured(page);
 
       const dot = await getBox(page.locator('.header__dot'));
-      const githubLogo = await getBox(page.getByRole('contentinfo').locator('svg'));
+      // The footer of a shared session holds its tools, with their own icons, on a phone.
+      const githubLogo = await getBox(
+        page.getByRole('contentinfo').getByRole('link').locator('svg')
+      );
 
       expect(
         Math.abs(dot.x + dot.width / 2 - capture.logoDotCenter.x),
