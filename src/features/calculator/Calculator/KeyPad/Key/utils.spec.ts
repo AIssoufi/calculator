@@ -1,4 +1,4 @@
-import { getKeyClassName } from './utils';
+import { getKeyAriaPressed, getKeyClassName } from './utils';
 
 describe('getKeyClassName', () => {
   it.each([
@@ -29,5 +29,34 @@ describe('getKeyClassName', () => {
 
   it.each(['digit', 'fn', 'eq'])('never shows a %s key armed, only an operator', family => {
     expect(getKeyClassName({ family, isArmed: true })).toBe(`e-key e-key--${family}`);
+  });
+});
+
+describe('getKeyAriaPressed', () => {
+  it('presses an armed operator', () => {
+    expect(getKeyAriaPressed({ family: 'op', isArmed: true })).toBe(true);
+  });
+
+  it('leaves an operator that is not armed unpressed, but still a toggle button', () => {
+    expect(getKeyAriaPressed({ family: 'op', isArmed: false })).toBe(false);
+    expect(getKeyAriaPressed({ family: 'op' })).toBe(false);
+  });
+
+  it.each([undefined, null, 1, 'true', {}])(
+    'presses an operator only for true, not for %j',
+    isArmed => {
+      expect(getKeyAriaPressed({ family: 'op', isArmed })).toBe(false);
+    }
+  );
+
+  it.each(['digit', 'fn', 'eq', undefined, null, '', 'operator', 12])(
+    'gives the %j key no state, even armed',
+    family => {
+      expect(getKeyAriaPressed({ family, isArmed: true })).toBeUndefined();
+    }
+  );
+
+  it('gives a key with no parameters no state', () => {
+    expect(getKeyAriaPressed()).toBeUndefined();
   });
 });

@@ -61,6 +61,13 @@ const renderKeyPad = () => {
 
 const getKey = (name: string) => screen.getByRole('button', { name });
 
+/** Accessible names of the operator keys in reading order, the only toggle buttons. */
+const OPERATOR_NAMES = ['Diviser', 'Multiplier', 'Moins', 'Plus'];
+
+/** Gives the names of the keys that screen readers read as pressed, in reading order. */
+const getPressedOperators = () =>
+  screen.queryAllByRole('button', { pressed: true }).map(key => key.getAttribute('aria-label'));
+
 describe('KeyPad', () => {
   it('renders the 19 keys in reading order, with their names and labels', () => {
     renderKeyPad();
@@ -138,15 +145,44 @@ describe('KeyPad', () => {
 
     expect(getKey('Plus')).toHaveClass('is-armed');
     expect(getKey('Moins')).not.toHaveClass('is-armed');
+    expect(getPressedOperators()).toEqual(['Plus']);
 
     await user.click(getKey('Moins'));
 
     expect(getKey('Moins')).toHaveClass('is-armed');
     expect(getKey('Plus')).not.toHaveClass('is-armed');
+    expect(getPressedOperators()).toEqual(['Moins']);
 
     await user.click(getKey('3'));
 
     expect(getKey('Moins')).not.toHaveClass('is-armed');
+    expect(getPressedOperators()).toEqual([]);
+  });
+
+  it('makes the four operators, and them alone, toggle buttons, none pressed at first', () => {
+    renderKeyPad();
+    const toggleKeys = screen
+      .getAllByRole('button')
+      .filter(key => key.hasAttribute('aria-pressed'));
+
+    expect(toggleKeys.map(key => key.getAttribute('aria-label'))).toEqual(OPERATOR_NAMES);
+    expect(getPressedOperators()).toEqual([]);
+  });
+
+  it('presses no operator once = computes, nor during an error', async () => {
+    const { user } = renderKeyPad();
+
+    for (const name of ['2', 'Plus', 'Égal']) {
+      await user.click(getKey(name));
+    }
+
+    expect(getPressedOperators()).toEqual([]);
+
+    for (const name of ['6', 'Diviser', '0', 'Égal', 'Plus']) {
+      await user.click(getKey(name));
+    }
+
+    expect(getPressedOperators()).toEqual([]);
   });
 
   it('computes with the keys of every family', async () => {
