@@ -66,6 +66,27 @@ describe('parseCalculationCode', () => {
     expect(parseCalculationCode('50%x4')).toEqual([percent('50'), operator('*'), number('4')]);
   });
 
+  it('reads a number past 12 significant digits as a full value (Q59)', () => {
+    expect(parseCalculationCode('0.3333333333333333x3')).toEqual([
+      { ...number('0.333333333333'), fullValue: '0.3333333333333333' },
+      operator('*'),
+      number('3')
+    ]);
+    expect(parseCalculationCode('-0.3333333333333333%x15241578750190520')).toEqual([
+      { ...percent('-0.333333333333'), fullValue: '-0.3333333333333333' },
+      operator('*'),
+      { ...number('1.52415787502e+16'), fullValue: '15241578750190520' }
+    ]);
+  });
+
+  it('keeps a number up to 12 significant digits as it is written', () => {
+    expect(parseCalculationCode('0.333333333333x1.50')).toEqual([
+      number('0.333333333333'),
+      operator('*'),
+      number('1.50')
+    ]);
+  });
+
   it(`reads a code of ${MAX_CALCULATION_CODE_LENGTH} characters, and refuses a longer one`, () => {
     expect(LONGEST_CODE).toHaveLength(MAX_CALCULATION_CODE_LENGTH);
     expect(parseCalculationCode(LONGEST_CODE)?.at(-1)).toEqual(number('1'));
@@ -122,6 +143,17 @@ describe('formatCalculationCode', () => {
       percent('0.5')
     ];
 
+    expect(parseCalculationCode(formatCalculationCode(terms))).toEqual(terms);
+  });
+
+  it('writes the full value of a number taken from a result, which reads back the same', () => {
+    const terms = [
+      { ...number('0.333333333333'), fullValue: '0.3333333333333333' },
+      operator('*'),
+      { ...percent('-0.333333333333'), fullValue: '-0.3333333333333333' }
+    ];
+
+    expect(formatCalculationCode(terms)).toBe('0.3333333333333333x-0.3333333333333333%');
     expect(parseCalculationCode(formatCalculationCode(terms))).toEqual(terms);
   });
 

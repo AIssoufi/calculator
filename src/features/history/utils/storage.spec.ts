@@ -7,7 +7,7 @@ import {
   MAX_NOTE_LENGTH
 } from '../constants';
 import { createMemoryStorage, createTestEntries, createTestEntry, TEST_NOW } from '../testUtils';
-import type { HistoryEntry } from '../types';
+import type { HistoryEntry, HistoryTerm } from '../types';
 import {
   getLocalStorage,
   isNewerHistoryFormat,
@@ -50,6 +50,51 @@ describe('toHistoryEntry', () => {
     ];
 
     expect(toHistoryEntry({ ...createTestEntry(), expression })?.expression).toEqual(expression);
+  });
+
+  it('reads the full value of a number taken from a rounded result (Q59)', () => {
+    const expression = [
+      { type: 'number', value: '0.333333333333', fullValue: '0.3333333333333333' },
+      { type: 'operator', operator: '*' },
+      { type: 'percent', value: '1.52415787502e+16', fullValue: '15241578750190520' }
+    ];
+    const entry = createTestEntry({ expression: expression as HistoryTerm[], result: '1' });
+
+    expect(toHistoryEntry(JSON.parse(JSON.stringify(entry)))).toEqual(entry);
+  });
+
+  it('reads an entry stored before #149, whose numbers have no full value', () => {
+    const stored = {
+      ...createTestEntry(),
+      expression: [
+        { type: 'number', value: '0.333333333333' },
+        { type: 'operator', operator: '*' },
+        { type: 'number', value: '3' }
+      ],
+      result: '1'
+    };
+
+    expect(toHistoryEntry(stored)?.expression).toEqual(stored.expression);
+    expect(toHistoryEntry(stored)?.expression[0]).not.toHaveProperty('fullValue');
+  });
+
+  it.each([
+    ['null', null],
+    ['a number, not a text', 1 / 3],
+    ['an empty text', ''],
+    ['written with a decimal comma', '0,3333333333333333'],
+    ['not finite', '1e+400'],
+    ['shown otherwise by the screen', '0.5'],
+    ['an object', { value: '0.3333333333333333' }]
+  ])('keeps the term without a full value that is %s', (_case, fullValue) => {
+    const expression = [
+      { type: 'number', value: '0.333333333333', fullValue },
+      { type: 'operator', operator: '*' },
+      { type: 'number', value: '3' }
+    ];
+    const entry = toHistoryEntry({ ...createTestEntry(), expression, result: '1' });
+
+    expect(entry?.expression[0]).toStrictEqual({ type: 'number', value: '0.333333333333' });
   });
 
   it('cuts a note longer than 60 characters, as one altered by hand', () => {
@@ -95,6 +140,45 @@ describe('parseHistory', () => {
     expect(parseHistory({ text: toStoredText([oldest, newest]), now: TEST_NOW })).toEqual([
       newest,
       oldest
+    ]);
+  });
+
+  it('reads a history stored before #149, in the same version of the format', () => {
+    const text = JSON.stringify({
+      version: 1,
+      entries: [
+        {
+          id: '0b9f3c1e-2d4a-4f6b-8c7d-9e0f1a2b3c4d',
+          expression: [
+            { type: 'number', value: '0.333333333333' },
+            { type: 'operator', operator: '*' },
+            { type: 'number', value: '3' }
+          ],
+          result: '1',
+          note: 'Tiers',
+          pinned: true,
+          createdAt: TEST_NOW,
+          updatedAt: TEST_NOW,
+          deletedAt: null
+        }
+      ]
+    });
+
+    expect(parseHistory({ text, now: TEST_NOW })).toEqual([
+      {
+        id: '0b9f3c1e-2d4a-4f6b-8c7d-9e0f1a2b3c4d',
+        expression: [
+          { type: 'number', value: '0.333333333333' },
+          { type: 'operator', operator: '*' },
+          { type: 'number', value: '3' }
+        ],
+        result: '1',
+        note: 'Tiers',
+        pinned: true,
+        createdAt: TEST_NOW,
+        updatedAt: TEST_NOW,
+        deletedAt: null
+      }
     ]);
   });
 

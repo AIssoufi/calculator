@@ -84,6 +84,20 @@ describe('filterEntries', () => {
     expect(filterEntries({ entries, query: '12' })).toEqual(entries);
   });
 
+  it('finds a number taken from a result as shown, not by its full value', () => {
+    const entry = createTestEntry({
+      expression: [
+        { type: 'number', value: '0.333333333333', fullValue: '0.3333333333333333' },
+        { type: 'operator', operator: '*' },
+        { type: 'number', value: '3' }
+      ],
+      result: '1'
+    });
+
+    expect(filterEntries({ entries: [entry], query: '0,333333333333 × 3' })).toEqual([entry]);
+    expect(filterEntries({ entries: [entry], query: '0.3333333333333333' })).toEqual([]);
+  });
+
   it('finds nothing for a text no entry holds', () => {
     expect(filterEntries({ entries, query: '9999' })).toEqual([]);
   });

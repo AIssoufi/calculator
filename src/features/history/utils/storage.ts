@@ -1,4 +1,5 @@
 import { ENGINE_NUMBER_PATTERN } from '../../calculator/constants';
+import { readFullValue } from '../../calculator/fullValue';
 import { isOperator } from '../../calculator/utils';
 import {
   CLOSED_PANEL_VALUE,
@@ -52,7 +53,11 @@ const isEngineNumber = (value: unknown): value is string =>
 const isTimestamp = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
-/** Reads a term of an expression; `null` for anything else, an `=` included. */
+/**
+ * Reads a term of an expression; `null` for anything else, an `=` included. A number keeps its
+ * full value only when it is one the screen shows rounded as the number: a term kept before #149
+ * has none, and stays as it is.
+ */
 const toHistoryTerm = (value: unknown): HistoryTerm | null => {
   if (!isRecord(value)) {
     return null;
@@ -68,7 +73,12 @@ const toHistoryTerm = (value: unknown): HistoryTerm | null => {
     return null;
   }
 
-  return { type: value.type === 'percent' ? 'percent' : 'number', value: value.value };
+  const type = value.type === 'percent' ? 'percent' : 'number';
+  const fullValue = readFullValue({ value: value.value, fullValue: value.fullValue });
+
+  return fullValue === undefined
+    ? { type, value: value.value }
+    : { type, value: value.value, fullValue };
 };
 
 /** Reads the terms of an expression; `null` unless it is a list of valid terms, at least one. */

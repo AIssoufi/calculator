@@ -82,6 +82,9 @@ export const ERROR_MESSAGE = 'Erreur';
 export const ENGINE_NUMBER_PATTERN =
   /^(?<sign>-?)(?<integer>[0-9]+)(?:\.(?<fraction>[0-9]*))?(?:e(?<exponentSign>[+-])(?<exponent>[0-9]+))?$/;
 
+/** The zeros that start the digits of a number, which are not significant, as in `0.0012`. */
+export const LEADING_ZEROS_PATTERN = /^0+/;
+
 /** Each place of an integer part where a thousands separator goes, counted from its last digit. */
 export const THOUSANDS_GROUP_PATTERN = /\B(?=(?:[0-9]{3})+$)/g;
 

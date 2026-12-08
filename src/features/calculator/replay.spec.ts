@@ -90,10 +90,56 @@ describe('replayCalculation', () => {
     expect(replayCalculation([number('1e-7'), operator('*'), number('2')])?.result).toBe('2e-7');
   });
 
-  it('computes from the rounded numbers of the expression, not from an unrounded result', () => {
+  it('computes from a rounded number that has no full value, as a row kept before #149', () => {
     const terms = [number('0.333333333333'), operator('*'), number('3')];
 
     expect(replayCalculation(terms)?.result).toBe('0.999999999999');
+  });
+
+  it('computes with the full value of a number taken from a result, as the keys did (Q59)', () => {
+    const third: ReplayedTerm = {
+      type: 'number',
+      value: '0.333333333333',
+      fullValue: '0.3333333333333333'
+    };
+    const replayed = replayCalculation([third, operator('*'), number('3')]);
+
+    expect(replayed?.result).toBe('1');
+    expect(formatTerms(replayed?.expression.terms)).toBe('0,333333333333 × 3 =');
+    expect({ engine: replayed?.engine, expression: replayed?.expression }).toEqual(
+      pressKeys([
+        pressDigit('1'),
+        pressOperator('/'),
+        pressDigit('3'),
+        pressEquals(),
+        pressOperator('*'),
+        pressDigit('3'),
+        pressEquals()
+      ])
+    );
+  });
+
+  it('computes a percent with the full value of the number it was applied to', () => {
+    const third: ReplayedTerm = {
+      type: 'percent',
+      value: '0.333333333333',
+      fullValue: '0.3333333333333333'
+    };
+    const replayed = replayCalculation([third, operator('*'), number('3')]);
+
+    expect(replayed?.result).toBe('0.01');
+    expect(replayed?.expression.terms[0]).toEqual(third);
+  });
+
+  it.each([
+    ['text', 'abc'],
+    ['an empty number', ''],
+    ['an infinite number', '1e999'],
+    ['a number with a comma', '0,3333333333333333']
+  ])('gives null for a full value that is %s', (_case, fullValue) => {
+    const third: ReplayedTerm = { type: 'number', value: '0.333333333333', fullValue };
+
+    expect(replayCalculation([third, operator('*'), number('3')])).toBeNull();
   });
 
   it('leaves the engine ready to repeat the last operation with =', () => {

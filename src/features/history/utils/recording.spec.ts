@@ -8,7 +8,8 @@ import calculatorReducer, {
   pressEquals,
   pressOperator,
   pressPercent,
-  pressToggleSign
+  pressToggleSign,
+  reuseResult
 } from '../../calculator/calculatorSlice';
 import { OPERATORS } from '../../calculator/constants';
 import { getRecordedCalculation } from './recording';
@@ -120,5 +121,176 @@ describe('getRecordedCalculation', () => {
     const actions = [...type('1'), pressOperator(OPERATORS.DIVIDE), ...type('0'), pressEquals()];
 
     expect(recordAfter(actions)).toBeNull();
+  });
+
+  describe('with a number taken from a result (Q59)', () => {
+    /** The keys of `1 ÷ 3 =`, whose result the screen rounds to 12 digits. */
+    const ONE_THIRD = [...type('1'), pressOperator(OPERATORS.DIVIDE), ...type('3'), pressEquals()];
+
+    /** A third as the screen shows it, with its full value. */
+    const THIRD = { value: '0.333333333333', fullValue: '0.3333333333333333' };
+
+    it('keeps its full value: 1 ÷ 3 = then × 3 = records 0,333333333333 × 3 = 1', () => {
+      const actions = [...ONE_THIRD, pressOperator(OPERATORS.MULTIPLY), ...type('3')];
+
+      expect(recordAfter(actions)).toEqual({
+        expression: [
+          { type: 'number', ...THIRD },
+          { type: 'operator', operator: '*' },
+          { type: 'number', value: '3' }
+        ],
+        result: '1'
+      });
+    });
+
+    it('keeps the full value of a result % was applied to', () => {
+      const actions = [
+        ...ONE_THIRD,
+        pressPercent(),
+        pressOperator(OPERATORS.MULTIPLY),
+        ...type('3')
+      ];
+
+      expect(recordAfter(actions)).toEqual({
+        expression: [
+          { type: 'percent', ...THIRD },
+          { type: 'operator', operator: '*' },
+          { type: 'number', value: '3' }
+        ],
+        result: '0.01'
+      });
+    });
+
+    it('keeps the full value of a result whose sign ± flipped', () => {
+      const actions = [
+        ...ONE_THIRD,
+        pressToggleSign(),
+        pressOperator(OPERATORS.MULTIPLY),
+        ...type('3')
+      ];
+
+      expect(recordAfter(actions)).toEqual({
+        expression: [
+          { type: 'number', value: '-0.333333333333', fullValue: '-0.3333333333333333' },
+          { type: 'operator', operator: '*' },
+          { type: 'number', value: '3' }
+        ],
+        result: '-1'
+      });
+    });
+
+    it('keeps the full value of a negative result', () => {
+      const actions = [
+        ...type('1'),
+        pressToggleSign(),
+        pressOperator(OPERATORS.DIVIDE),
+        ...type('3'),
+        pressEquals(),
+        pressOperator(OPERATORS.MULTIPLY),
+        ...type('3')
+      ];
+
+      expect(recordAfter(actions)?.expression[0]).toEqual({
+        type: 'number',
+        value: '-0.333333333333',
+        fullValue: '-0.3333333333333333'
+      });
+      expect(recordAfter(actions)?.result).toBe('-1');
+    });
+
+    it('keeps the full values of a repeated =: the result and the operand', () => {
+      const thirdOfNine = [
+        ...type('1'),
+        pressOperator(OPERATORS.DIVIDE),
+        ...type('9'),
+        pressEquals(),
+        pressOperator(OPERATORS.MULTIPLY),
+        ...type('3'),
+        pressEquals()
+      ];
+      const percentOperand = [
+        ...type('2'),
+        pressOperator(OPERATORS.MULTIPLY),
+        ...type('1.1'),
+        pressPercent(),
+        pressEquals()
+      ];
+
+      expect(recordAfter(thirdOfNine)).toEqual({
+        expression: [
+          { type: 'number', ...THIRD },
+          { type: 'operator', operator: '*' },
+          { type: 'number', value: '3' }
+        ],
+        result: '1'
+      });
+      expect(recordAfter(percentOperand)?.expression).toEqual([
+        { type: 'number', value: '0.022', fullValue: '0.022000000000000002' },
+        { type: 'operator', operator: '*' },
+        { type: 'number', value: '0.011', fullValue: '0.011000000000000001' }
+      ]);
+    });
+
+    it('keeps the full value of a large result past the safe integers', () => {
+      const actions = [
+        ...type('123456789'),
+        pressOperator(OPERATORS.MULTIPLY),
+        ...type('123456789'),
+        pressEquals(),
+        pressOperator(OPERATORS.DIVIDE),
+        ...type('123456789')
+      ];
+
+      expect(recordAfter(actions)).toEqual({
+        expression: [
+          { type: 'number', value: '1.52415787502e+16', fullValue: '15241578750190520' },
+          { type: 'operator', operator: '/' },
+          { type: 'number', value: '123456789' }
+        ],
+        result: '123456789'
+      });
+    });
+
+    it('keeps no full value for a typed number, or a result the screen shows in full', () => {
+      const actions = [
+        ...type('2.50'),
+        pressOperator(OPERATORS.ADD),
+        ...type('3'),
+        pressEquals(),
+        pressOperator(OPERATORS.MULTIPLY),
+        ...type('2')
+      ];
+
+      expect(recordAfter(actions)?.expression).toEqual([
+        { type: 'number', value: '5.5' },
+        { type: 'operator', operator: '*' },
+        { type: 'number', value: '2' }
+      ]);
+      expect(recordAfter([...type('2.50'), pressOperator(OPERATORS.ADD), ...type('3')])).toEqual({
+        expression: [
+          { type: 'number', value: '2.50' },
+          { type: 'operator', operator: '+' },
+          { type: 'number', value: '3' }
+        ],
+        result: '5.5'
+      });
+    });
+
+    it('keeps no full value for a row reused from the history, whose result is rounded', () => {
+      const actions = [
+        reuseResult('0.333333333333'),
+        pressOperator(OPERATORS.MULTIPLY),
+        ...type('3')
+      ];
+
+      expect(recordAfter(actions)).toEqual({
+        expression: [
+          { type: 'number', value: '0.333333333333' },
+          { type: 'operator', operator: '*' },
+          { type: 'number', value: '3' }
+        ],
+        result: '0.999999999999'
+      });
+    });
   });
 });
