@@ -130,6 +130,19 @@ describe('planEffects', () => {
       expect(recipesOf(pressDigit('8'), action)).toEqual(['wave', 'spark']);
     });
 
+    it('throw shards too when percent causes an error', () => {
+      // `+ 999999999 %` takes a share of about 9.99999966e305, beyond the largest finite number.
+      const nines = Array.from({ length: 9 }, () => pressDigit('9'));
+      const hugeTotal = [...nines, pressOperator(OPERATORS.MULTIPLY), ...nines];
+      const equals = Array.from({ length: 33 }, () => pressEquals());
+
+      expect(recipesOf(...hugeTotal, ...equals, ADD, ...nines, pressPercent())).toEqual([
+        'wave',
+        'spark',
+        'shards'
+      ]);
+    });
+
     it('only send their wave when the engine ignores them', () => {
       expect(recipesOf(pressPercent())).toEqual(['wave']);
       expect(

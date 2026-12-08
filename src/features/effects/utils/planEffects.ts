@@ -85,7 +85,9 @@ const planKeyEffects = ({ action, before, after }: PlanEffectsParams): PlannedEf
     return [SPARK];
   }
 
-  return hasChanged ? [SPARK] : [];
+  const spark = hasChanged ? [SPARK] : [];
+
+  return hasNewError ? [...spark, SHARDS] : spark;
 };
 
 /**

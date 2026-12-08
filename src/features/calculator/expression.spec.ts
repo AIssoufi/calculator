@@ -164,6 +164,41 @@ describe('followKey', () => {
     });
   });
 
+  describe('a share of a total too large for it', () => {
+    // About 9.99999966e305: `=` pressed 33 times in all, the sequence of the bug report.
+    const hugeTotal = `999999999 * 999999999 ${'='.repeat(33)}`;
+    const huge = '9,99999966e+305';
+    const nines = `999${NNBSP}999${NNBSP}999`;
+
+    it.each([
+      [`${hugeTotal} + 999999999 %`, `${huge} + ${nines} % =`],
+      [`${hugeTotal} - 999999999 %`, `${huge} ${MINUS} ${nines} % =`],
+      [`${hugeTotal} + 999999999 % %`, `${huge} + ${nines} % =`],
+      [`${hugeTotal} + 999999999 % +`, `${huge} + ${nines} % =`],
+      [`${hugeTotal} + 999999999 % =`, `${huge} + ${nines} % =`]
+    ])('completes %j as %j, with the error', (keys, settled) => {
+      expect(show(keys)).toEqual({
+        settled,
+        pendingOperator: '',
+        isComplete: true,
+        result: 'Erreur'
+      });
+    });
+
+    it('starts a new expression with the next digit', () => {
+      expect(show(`${hugeTotal} + 999999999 % 7 +`)).toEqual({
+        settled: '7',
+        pendingOperator: '+',
+        isComplete: false,
+        result: '7'
+      });
+    });
+
+    it('keeps the number % was applied to while the share is finite', () => {
+      expect(show(`${hugeTotal} + 1 % +`).settled).toBe(`${huge} + 1 %`);
+    });
+  });
+
   it('starts from the empty expression and the initial state', () => {
     expect(followKey()).toBe(EMPTY_EXPRESSION);
     expect(followKey({ key: { type: 'clearAll' } })).toBe(EMPTY_EXPRESSION);
