@@ -39,6 +39,29 @@ const FORMATTED_EXTRA_LINE = 'const two = 2;\n';
 /** JavaScript that Prettier cannot parse. */
 const INVALID_CODE = 'const = ;\n';
 
+/** Default `maxBuffer` of `execFileSync`, 1 MiB: the hook once crashed on a larger staged file. */
+const DEFAULT_MAX_BUFFER = 1024 * 1024;
+
+/** Size of a large file, over the default `maxBuffer` of `execFileSync`. */
+const LARGE_FILE_SIZE = 2 * DEFAULT_MAX_BUFFER;
+
+/** A byte that is not valid UTF-8, which fills a large binary file. */
+const BINARY_BYTE = 0xff;
+
+/** Most bytes the tests read from git: no limit, so they read back the large files they commit. */
+const GIT_MAX_BUFFER = Infinity;
+
+/** A large binary file, of a type Prettier does not know. */
+const LARGE_BINARY = Buffer.alloc(LARGE_FILE_SIZE, BINARY_BYTE);
+
+/**
+ * A large JavaScript file that Prettier would format, and the same file formatted: its string,
+ * too long for a line, moves to the next one.
+ */
+const LONG_STRING = 'a'.repeat(LARGE_FILE_SIZE);
+const UNFORMATTED_LARGE_CODE = `const   long="${LONG_STRING}"\n`;
+const FORMATTED_LARGE_CODE = `const long =\n  "${LONG_STRING}";\n`;
+
 const repositories = [];
 
 after(() => {
@@ -50,6 +73,7 @@ const git = ({ cwd, args }) =>
     cwd,
     encoding: 'utf8',
     env: GIT_ENV,
+    maxBuffer: GIT_MAX_BUFFER,
     stdio: ['ignore', 'pipe', 'pipe']
   });
 
@@ -72,8 +96,8 @@ const createRepository = () => {
 /**
  * Writes files in a repository.
  *
- * @param {{ repository: string, files: Record<string, string> }} params - Repository, and the
- * content of each file by its path.
+ * @param {{ repository: string, files: Record<string, string | Buffer> }} params - Repository,
+ * and the content of each file by its path.
  */
 const writeFiles = ({ repository, files }) => {
   Object.entries(files).forEach(([filePath, content]) =>
@@ -107,6 +131,16 @@ const readCommitted = ({ repository, filePath }) =>
  * @param {{ repository: string, filePath: string }} params - Repository and path of the file.
  */
 const readOnDisk = ({ repository, filePath }) => readFileSync(join(repository, filePath), 'utf8');
+
+/**
+ * Gives the blob of a file, in the index or in the last commit, which tells two versions of a
+ * binary file apart without reading them as text.
+ *
+ * @param {{ repository: string, filePath: string, revision?: string }} params - Repository, path
+ * of the file, and `HEAD` for the last commit, or nothing for the index.
+ */
+const getBlob = ({ repository, filePath, revision = '' }) =>
+  git({ cwd: repository, args: ['rev-parse', `${revision}:${filePath}`] }).trim();
 
 /** Gives `git status --short` without the hooks folder, which is never committed. */
 const getStatus = repository =>
@@ -283,5 +317,45 @@ describe('pre-commit.mjs', () => {
     commit({ repository });
 
     assert.equal(readCommitted({ repository, filePath: 'generated.js' }), UNFORMATTED_CODE);
+  });
+
+  it('leaves a large binary file whose type Prettier does not know as it is', () => {
+    const repository = createRepository();
+
+    writeFiles({ repository, files: { 'picture.png': LARGE_BINARY } });
+    git({ cwd: repository, args: ['add', 'picture.png'] });
+    const stagedBlob = getBlob({ repository, filePath: 'picture.png' });
+    commit({ repository });
+
+    assert.equal(getBlob({ repository, filePath: 'picture.png', revision: 'HEAD' }), stagedBlob);
+    assert.ok(readFileSync(join(repository, 'picture.png')).equals(LARGE_BINARY));
+    assert.equal(getStatus(repository), '');
+  });
+
+  it('leaves a large file that .prettierignore lists as it is', () => {
+    const repository = createRepository();
+
+    writeFiles({
+      repository,
+      files: { '.prettierignore': 'ignored.js\n', 'ignored.js': UNFORMATTED_LARGE_CODE }
+    });
+    git({ cwd: repository, args: ['add', '.prettierignore', 'ignored.js'] });
+    commit({ repository });
+
+    assert.equal(readCommitted({ repository, filePath: 'ignored.js' }), UNFORMATTED_LARGE_CODE);
+    assert.equal(readOnDisk({ repository, filePath: 'ignored.js' }), UNFORMATTED_LARGE_CODE);
+    assert.equal(getStatus(repository), '');
+  });
+
+  it('formats a large staged file in the commit and on disk', () => {
+    const repository = createRepository();
+
+    writeFiles({ repository, files: { 'long.js': UNFORMATTED_LARGE_CODE } });
+    git({ cwd: repository, args: ['add', 'long.js'] });
+    commit({ repository });
+
+    assert.equal(readCommitted({ repository, filePath: 'long.js' }), FORMATTED_LARGE_CODE);
+    assert.equal(readOnDisk({ repository, filePath: 'long.js' }), FORMATTED_LARGE_CODE);
+    assert.equal(getStatus(repository), '');
   });
 });

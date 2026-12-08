@@ -56,6 +56,13 @@ export const DEPENDABOT_SIGN_OFF_PATTERN = /^Signed-off-by: dependabot\[bot\]/m;
 /** Modes of the index entries that the pre-commit hook leaves out: symbolic links and submodules. */
 export const UNFORMATTED_INDEX_MODES = Object.freeze(['120000', '160000']);
 
+/**
+ * Most bytes the pre-commit hook reads from a git command: no limit, so it reads whole a staged
+ * file of any size that Prettier formats. The default of `execFileSync`, 1 MiB, made it crash
+ * (`ENOBUFS`) on a larger file.
+ */
+export const GIT_OUTPUT_MAX_BUFFER = Infinity;
+
 /** Files that list what Prettier skips, as its command line reads them by default. */
 export const PRETTIER_IGNORE_FILES = Object.freeze(['.gitignore', '.prettierignore']);
 
