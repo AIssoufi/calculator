@@ -91,7 +91,9 @@ export function HistoryRow({
   const pinLabels = entry.pinned ? ROW_ACTION_LABELS.unpin : ROW_ACTION_LABELS.pin;
 
   const reuse = () => {
-    dispatch(reuseHistoryEntry({ id: entry.id, result: entry.result }));
+    const { id, resultFullValue, isResultRounded } = entry;
+
+    dispatch(reuseHistoryEntry({ id, result: entry.result, resultFullValue, isResultRounded }));
   };
 
   // The row shows the result in French, and copies it as a spreadsheet reads it back (Q45).

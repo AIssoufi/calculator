@@ -100,7 +100,8 @@ describe('replayCalculation', () => {
     const third: ReplayedTerm = {
       type: 'number',
       value: '0.333333333333',
-      fullValue: '0.3333333333333333'
+      fullValue: '0.3333333333333333',
+      isRounded: true
     };
     const replayed = replayCalculation([third, operator('*'), number('3')]);
 
@@ -123,7 +124,8 @@ describe('replayCalculation', () => {
     const rounded: ReplayedTerm = {
       type: 'number',
       value: '5.3700394091e+15',
-      fullValue: '5370039409100289'
+      fullValue: '5370039409100289',
+      isRounded: true
     };
     const replayed = replayCalculation([rounded, operator('+'), number('1')]);
 
@@ -149,10 +151,32 @@ describe('replayCalculation', () => {
     expect(replayed?.result).toBe('10000000000000');
   });
 
-  it('keeps a number written in exponent notation without a full value rounded', () => {
-    const replayed = replayCalculation([number('1.23456789013e+11'), operator('*'), number('1')]);
+  it('keeps a number written in exponent notation without a full value rounded by its mark', () => {
+    const rounded: ReplayedTerm = { type: 'number', value: '1.23456789013e+11', isRounded: true };
+    const replayed = replayCalculation([rounded, operator('*'), number('1')]);
 
     expect(replayed?.result).toBe('1.23456789013e+11');
+  });
+
+  it('computes with a number without its mark as exact, whatever its writing (#182)', () => {
+    const exponent = replayCalculation([number('1.23456789013e+11'), operator('*'), number('1')]);
+    const sixteenDigits = replayCalculation([
+      number('1234567890123456'),
+      operator('+'),
+      number('1')
+    ]);
+
+    expect(exponent?.result).toBe('123456789013');
+    expect(sixteenDigits?.result).toBe('1234567890123457');
+    expect(sixteenDigits?.engine).toMatchObject({ isResultRounded: false });
+  });
+
+  it('keeps rounded, by its mark, an integer the screen shows in full, as the keys did', () => {
+    const rounded: ReplayedTerm = { type: 'number', value: '100000000', isRounded: true };
+    const replayed = replayCalculation([rounded, operator('*'), number('1000')]);
+
+    expect(replayed?.result).toBe('1e+11');
+    expect(replayed?.expression.terms[0]).toEqual(rounded);
   });
 
   it('computes an exact integer product without its float noise', () => {
@@ -165,7 +189,8 @@ describe('replayCalculation', () => {
     const third: ReplayedTerm = {
       type: 'percent',
       value: '0.333333333333',
-      fullValue: '0.3333333333333333'
+      fullValue: '0.3333333333333333',
+      isRounded: true
     };
     const replayed = replayCalculation([third, operator('*'), number('3')]);
 

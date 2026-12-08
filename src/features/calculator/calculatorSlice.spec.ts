@@ -168,7 +168,11 @@ describe('calculatorSlice', () => {
   });
 
   it('puts a result of the history back on the screen, with an empty expression (M4)', () => {
-    const state = reduce([pressDigit('5'), pressOperator(OPERATORS.ADD), reuseResult('-7.25')]);
+    const state = reduce([
+      pressDigit('5'),
+      pressOperator(OPERATORS.ADD),
+      reuseResult({ value: '-7.25' })
+    ]);
 
     expect(selectDisplayValue(state)).toBe('-7.25');
     expect(selectExpression(state)).toEqual(EMPTY_EXPRESSION);
@@ -177,7 +181,7 @@ describe('calculatorSlice', () => {
 
   it('continues the calculation from a reused result', () => {
     const state = reduce([
-      reuseResult('150'),
+      reuseResult({ value: '150' }),
       pressOperator(OPERATORS.MULTIPLY),
       pressDigit('2'),
       pressEquals()
@@ -187,10 +191,41 @@ describe('calculatorSlice', () => {
     expect(formatTerms(selectExpression(state).terms)).toBe('150 × 2 =');
   });
 
+  it('computes with the full value and the mark of a reused result, as keys typed in a row', () => {
+    const third = { value: '0.333333333333', fullValue: '0.3333333333333333', isRounded: true };
+    const timesThree = reduce([
+      reuseResult(third),
+      pressOperator(OPERATORS.MULTIPLY),
+      pressDigit('3'),
+      pressEquals()
+    ]);
+    const timesThousand = reduce([
+      reuseResult({ value: '100000000', isRounded: true }),
+      pressOperator(OPERATORS.MULTIPLY),
+      ...['1', '0', '0', '0'].map(digit => pressDigit(digit)),
+      pressEquals()
+    ]);
+
+    expect(selectDisplayValue(timesThree)).toBe('1');
+    expect(formatTerms(selectExpression(timesThree).terms)).toBe('0,333333333333 × 3 =');
+    expect(selectDisplayValue(timesThousand)).toBe('1e+11');
+  });
+
   it('leaves the whole state as it is for a value that is not a number', () => {
     const { calculator: state } = reduce([pressDigit('7')]);
 
-    expect(calculatorReducer(state, reuseResult('Erreur'))).toBe(state);
+    expect(calculatorReducer(state, reuseResult({ value: 'Erreur' }))).toBe(state);
+  });
+
+  it.each([
+    ['no payload', undefined],
+    ['a text payload, as before #182', '150'],
+    ['an empty object', {}]
+  ])('leaves the whole state as it is for %s', (_case, payload) => {
+    const { calculator: state } = reduce([pressDigit('7')]);
+
+    // @ts-expect-error -- a payload of another type can still reach the reducer at run time
+    expect(calculatorReducer(state, reuseResult(payload))).toBe(state);
   });
 
   describe('showCalculation', () => {
@@ -247,7 +282,7 @@ describe('isCalculatorAction', () => {
     ['a digit', pressDigit('7')],
     ['an operator', pressOperator(OPERATORS.ADD)],
     ['=', pressEquals()],
-    ['a reused result', reuseResult('15')],
+    ['a reused result', reuseResult({ value: '15' })],
     [
       'a calculation shown',
       showCalculation({ engine: INITIAL_STATE, expression: EMPTY_EXPRESSION })

@@ -4,7 +4,7 @@ import { useAppSelector } from '../../../../../app/hooks';
 import { renderWithStore } from '../../../../../app/testUtils';
 import { selectShownEntries } from '../../../historySlice';
 import { selectEditingNoteId } from '../../../viewSlice';
-import { createTestEntry } from '../../../testUtils';
+import { createOldTestEntry, createTestEntry } from '../../../testUtils';
 import { HistoryRow } from './HistoryRow';
 
 /** The narrow no-break space U+202F of the screen, between the thousands. */
@@ -156,6 +156,37 @@ describe('HistoryRow', () => {
 
     expect(store.getState().calculator.engine).toMatchObject({ entry: '-7.25', result: -7.25 });
     expect(store.getState().calculator.expression.terms).toEqual([]);
+  });
+
+  it('puts back the full value and the rounded mark of the result (#182)', async () => {
+    const { user, store } = renderRow({
+      entry: createTestEntry({
+        result: '0.333333333333',
+        resultFullValue: '0.3333333333333333',
+        isResultRounded: true
+      })
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Réutiliser le résultat' }));
+
+    expect(store.getState().calculator.engine).toMatchObject({
+      entry: '0.333333333333',
+      result: 1 / 3,
+      isResultRounded: true
+    });
+  });
+
+  it('reads the result of a row kept before #182 from its writing', async () => {
+    const { user, store } = renderRow({
+      entry: createOldTestEntry({ result: '1.23456789013e+11' })
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Réutiliser le résultat' }));
+
+    expect(store.getState().calculator.engine).toMatchObject({
+      result: 123456789013,
+      isResultRounded: true
+    });
   });
 
   it.each([

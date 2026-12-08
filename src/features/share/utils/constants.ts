@@ -13,7 +13,7 @@ export const PERCENT_CODE = '%';
 
 /**
  * Escape of {@link PERCENT_CODE} in the address, `%25`: the only character of a code that a link
- * escapes, since `+`, `-`, `x`, `/`, `.`, `e` and the digits are allowed in a query.
+ * escapes, since `+`, `-`, `x`, `/`, `.`, `e`, `~`, `!` and the digits are allowed in a query.
  */
 export const ESCAPED_PERCENT_CODE = encodeURIComponent(PERCENT_CODE);
 
@@ -31,13 +31,34 @@ export const CODED_OPERATORS: ReadonlyMap<string, Operator> = new Map(
 );
 
 /**
+ * Mark of a rounded number in the code of a calculation, before the number, as in
+ * `~100000000x1000`: the number is rounded, though its writing alone reads as exact (#182).
+ */
+export const ROUNDED_MARK = '~';
+
+/**
+ * Mark of an exact number in the code of a calculation, before the number, as in
+ * `!1234567890123456+1`: the number is exact, though its writing alone reads as rounded (#182).
+ */
+export const EXACT_MARK = '!';
+
+/** Whether a number is rounded, by the mark that comes before it in the code of a calculation. */
+export const ROUNDED_BY_MARK: ReadonlyMap<string, boolean> = new Map([
+  [ROUNDED_MARK, true],
+  [EXACT_MARK, false]
+]);
+
+/** The rounded mark of a number, `~` or `!`, which a code writes only when it is needed. */
+const MARK_SOURCE = `[${ROUNDED_MARK}${EXACT_MARK}]`;
+
+/**
  * A number of a code, as the engine writes it: an optional `-`, an integer part without a leading
  * zero, an optional decimal part, possibly empty (`0.`), and an optional exponent (`1.5e+16`).
  */
 const NUMBER_SOURCE = String.raw`-?(?:0|[1-9][0-9]*)(?:\.[0-9]*)?(?:e[+-][0-9]+)?`;
 
-/** An operand of a code: a number, then `%` when the percent was applied to it. */
-const OPERAND_SOURCE = `${NUMBER_SOURCE}${PERCENT_CODE}?`;
+/** An operand of a code: an optional mark, a number, then `%` when the percent applies to it. */
+const OPERAND_SOURCE = `${MARK_SOURCE}?${NUMBER_SOURCE}${PERCENT_CODE}?`;
 
 /** An operator of a code: `+`, `-`, `x` or `/`. */
 const OPERATOR_SOURCE = '[-+x/]';
@@ -51,11 +72,12 @@ export const CALCULATION_CODE_PATTERN = new RegExp(
 );
 
 /**
- * A term of a valid code, with its groups: the number, `%` when the percent applies to it, and the
- * operator that follows it, if any.
+ * A term of a valid code, with its groups: the rounded mark of the number, if any, the number,
+ * `%` when the percent applies to it, and the operator that follows it, if any.
  */
 export const CODED_TERM_PATTERN = new RegExp(
-  `(?<number>${NUMBER_SOURCE})(?<percent>${PERCENT_CODE}?)(?<operator>${OPERATOR_SOURCE})?`,
+  `(?<mark>${MARK_SOURCE}?)(?<number>${NUMBER_SOURCE})(?<percent>${PERCENT_CODE}?)` +
+    `(?<operator>${OPERATOR_SOURCE})?`,
   'g'
 );
 

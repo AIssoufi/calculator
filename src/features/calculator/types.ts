@@ -104,6 +104,29 @@ export interface ExpressionNumber {
    * shows in full.
    */
   fullValue?: string;
+  /**
+   * `true` for a number the engine knows to be rounded, as {@link ComputedNumber.isRounded} says,
+   * such as the `0.333333333333` of `1 ÷ 3 =` or the `100000000` of `1 ÷ 3 = × 300000000 =`: the
+   * history and a shared link keep it, so that the engine that reads the number again computes
+   * the same result. Left out for an exact number.
+   */
+  isRounded?: boolean;
+}
+
+/** A result of the history that « Réutiliser » puts back on the screen. */
+export interface ReusedResult {
+  /** Result as the screen shows it, as the engine writes it, such as `'0.333333333333'`. */
+  value: string;
+  /**
+   * Full value of the result when the screen rounds it, as {@link ExpressionNumber.fullValue}
+   * writes it; left out otherwise.
+   */
+  fullValue?: string;
+  /**
+   * Whether the result is rounded, as {@link ComputedNumber.isRounded} says. Left out for a result
+   * kept before #182, without its mark: the engine then reads it from its writing, as it did.
+   */
+  isRounded?: boolean;
 }
 
 /** A term of the expression above the result. */

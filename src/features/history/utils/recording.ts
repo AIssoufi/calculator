@@ -1,3 +1,4 @@
+import { toExpressionNumber } from '../../calculator/fullValue';
 import type { CalculatorState, Expression } from '../../calculator/types';
 import type { HistoryTerm, RecordedCalculation } from '../types';
 
@@ -20,8 +21,9 @@ const isHistoryTerm = (term: Expression['terms'][number]): term is HistoryTerm =
  * operator, a repeated `=` included, and none for `5 =`, `2 + =`, an ignored `=` or an error (M5
  * in `REPONSES.md`).
  *
- * @returns The terms of the calculation without its `=`, and its result as the engine writes it;
- * `null` when the press records nothing.
+ * @returns The terms of the calculation without its `=`, and its result as the engine writes it,
+ * with its full value when the text rounds it and whether it is rounded (#182); `null` when the
+ * press records nothing.
  * @example getRecordedCalculation({ before, after, expression }) // after 48 × 3 + 12 =: { expression: [48, ×, 3, +, 12], result: '156' }
  */
 export const getRecordedCalculation = ({
@@ -42,5 +44,12 @@ export const getRecordedCalculation = ({
     return null;
   }
 
-  return { expression: terms, result: after.entry };
+  const { fullValue } = toExpressionNumber({ text: after.entry, value: after.result });
+  const calculation = {
+    expression: terms,
+    result: after.entry,
+    isResultRounded: after.isResultRounded
+  };
+
+  return fullValue === undefined ? calculation : { ...calculation, resultFullValue: fullValue };
 };

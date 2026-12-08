@@ -17,7 +17,8 @@ let nextId = 0;
 
 /**
  * Creates an entry of the history for a test: `1250 × 12 % = 150`, made at {@link TEST_NOW},
- * shown, unpinned and without note, with a new identifier, unless the overrides say otherwise.
+ * with an exact result, shown, unpinned and without note, with a new identifier, unless the
+ * overrides say otherwise.
  *
  * @param overrides - Fields to change.
  * @returns The entry.
@@ -29,6 +30,7 @@ export const createTestEntry = (overrides: Partial<HistoryEntry> = {}): HistoryE
     id: `entry-${nextId}`,
     expression: PERCENT_EXPRESSION,
     result: '150',
+    isResultRounded: false,
     note: '',
     pinned: false,
     createdAt: TEST_NOW,
@@ -36,6 +38,21 @@ export const createTestEntry = (overrides: Partial<HistoryEntry> = {}): HistoryE
     deletedAt: null,
     ...overrides
   };
+};
+
+/**
+ * Creates an entry as the history kept it before #182, without the rounded mark of its result:
+ * `1250 × 12 % = 150` unless the overrides say otherwise.
+ *
+ * @param overrides - Fields to change.
+ * @returns The entry, without `isResultRounded`.
+ */
+export const createOldTestEntry = (overrides: Partial<HistoryEntry> = {}): HistoryEntry => {
+  const entry = createTestEntry(overrides);
+
+  delete entry.isResultRounded;
+
+  return entry;
 };
 
 /**

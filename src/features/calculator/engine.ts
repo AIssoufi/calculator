@@ -1,15 +1,12 @@
 import {
   DECIMAL_POINT,
-  DISPLAY_PRECISION_DIGITS,
   EMPTY_ENTRY,
   ERROR_MESSAGE,
-  EXPONENT_MARKER,
   INITIAL_STATE,
   MAX_ENTRY_DIGITS,
   MINUS_SIGN,
   OPERATORS,
   PERCENT_DIVISOR_NUMBER,
-  POSITIVE_EXPONENT_MARKER,
   SHARE_OF_TOTAL_OPERATORS,
   ZERO_ENTRY
 } from './constants';
@@ -21,7 +18,14 @@ import type {
   RepeatableOperation
 } from './types';
 import { computeOperation } from './operation';
-import { countDigits, formatComputedNumber, isDigit, isOperator, parseEntry } from './utils';
+import {
+  countDigits,
+  formatComputedNumber,
+  isDigit,
+  isOperator,
+  isWrittenAsRounded,
+  parseEntry
+} from './utils';
 
 /** Parameters of {@link inputDigit}. */
 interface InputDigitParams {
@@ -86,37 +90,17 @@ const getEditableState = (state: CalculatorState): CalculatorState => {
 const readEntry = (state: CalculatorState): number => state.result ?? parseEntry(state.entry);
 
 /**
- * Tells whether a number written with an exponent keeps every digit the screen shows, as
- * `1.52415787502e+16`, so that the screen may have rounded a longer value to it.
- */
-const fillsDisplayPrecision = (entry: string): boolean => {
-  const [mantissa = EMPTY_ENTRY] = entry.split(EXPONENT_MARKER);
-
-  return countDigits(mantissa) >= DISPLAY_PRECISION_DIGITS;
-};
-
-/**
- * Tells whether a typed entry is rounded: a number written with a positive exponent, which the
- * screen writes for a rounded value, such as a result put back by « Réutiliser ». Past `2^53 - 1`
- * the engine writes exact values that way too, such as `1e+21`: there, only a number whose
- * mantissa keeps every digit the screen shows, as `1.52415787502e+16`, counts as rounded.
- */
-const isTypedEntryRounded = (entry: string): boolean => {
-  if (!entry.includes(POSITIVE_EXPONENT_MARKER)) {
-    return false;
-  }
-
-  const isSafeMagnitude = Math.abs(parseEntry(entry)) <= Number.MAX_SAFE_INTEGER;
-
-  return isSafeMagnitude || fillsDisplayPrecision(entry);
-};
-
-/**
  * Tells whether the value of the entry is rounded: a computed result the engine knows to be, or a
- * typed entry that {@link isTypedEntryRounded} reads as such.
+ * typed entry whose writing reads as rounded, as {@link isWrittenAsRounded} says, such as a result
+ * of the history kept without its rounded mark, before #182, that « Réutiliser » put back.
+ *
+ * @param state - Current state. Defaults to the initial state.
+ * @returns Whether the value the next operation reads from the entry is rounded; `false` for an
+ * empty entry.
+ * @example isEntryRounded(stateAfter1Divided3) // true
  */
-const isEntryRounded = (state: CalculatorState): boolean =>
-  state.result === null ? isTypedEntryRounded(state.entry) : state.isResultRounded;
+export const isEntryRounded = (state: CalculatorState = INITIAL_STATE): boolean =>
+  state.result === null ? isWrittenAsRounded(state.entry) : state.isResultRounded;
 
 /** Reads the entry as a number the engine computed with, with whether it is rounded. */
 const readEntryNumber = (state: CalculatorState): ComputedNumber => ({
