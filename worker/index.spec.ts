@@ -11,7 +11,7 @@ const SITE = 'https://calculator.issoufi.fr';
 
 // The pages of the build, as the static assets serve them: `/` for index.html, `/503` for
 // 503.html, and 404.html for any path that matches no file.
-const INDEX_HTML = '<title>Calculatrice</title>';
+const INDEX_HTML = '<head><title>Calculatrice</title></head>';
 const SERVICE_UNAVAILABLE_HTML = '<title>Service indisponible | Calculatrice</title>';
 const NOT_FOUND_HTML = '<title>Page introuvable | Calculatrice</title>';
 const HTML_TYPE = 'text/html; charset=utf-8';
@@ -123,6 +123,39 @@ describe('an app route', () => {
     expect(response.status).toBe(304);
     expectSecurityHeaders(response);
   });
+});
+
+describe('the page of the app', () => {
+  it('gets the title of the calculation of a valid link, with the security headers', async () => {
+    const { env } = createEnv();
+
+    const response = await fetchFromWorker({
+      pathname: '/?c=2x3',
+      env,
+      init: { headers: NAVIGATION_HEADERS }
+    });
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(html).toContain('<meta property="og:title" content="2 × 3 = 6" />');
+    expect(html).toContain(`<meta property="og:url" content="${SITE}/?c=2x3" />`);
+    expect(response.headers.get('Cache-Control')).toBe(PAGE_CACHE_CONTROL);
+    expectSecurityHeaders(response);
+  });
+
+  for (const pathname of ['/', '/?c=2x', '/?n=TVA']) {
+    it(`gets the page of the static assets, without cache, at ${pathname}`, async () => {
+      const { env } = createEnv();
+
+      const response = await fetchFromWorker({ pathname, env });
+
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe(INDEX_HTML);
+      expect(response.headers.get('ETag')).toBe('"index"');
+      expect(response.headers.get('Cache-Control')).toBe(PAGE_CACHE_CONTROL);
+      expectSecurityHeaders(response);
+    });
+  }
 });
 
 describe('another path of the Worker', () => {
