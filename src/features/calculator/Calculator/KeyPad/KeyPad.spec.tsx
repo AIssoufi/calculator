@@ -169,6 +169,25 @@ describe('KeyPad', () => {
     expect(selectDisplayValue(store.getState())).toBe('1.5');
   });
 
+  it.each([
+    { equalsKeyName: 'the key of its label', equalsKey: '=' },
+    { equalsKeyName: 'Enter', equalsKey: '{Enter}' }
+  ])('presses the percent key with its label and = with $equalsKeyName', async ({ equalsKey }) => {
+    const { store, user } = renderKeyPad();
+
+    await user.keyboard(`7+5%${equalsKey}`);
+
+    expect(selectDisplayValue(store.getState())).toBe('7.35');
+  });
+
+  it('does nothing on a % typed before any number', async () => {
+    const { store, user } = renderKeyPad();
+
+    await user.keyboard('%');
+
+    expect(selectDisplayValue(store.getState())).toBe('0');
+  });
+
   it('ignores a tenth digit', async () => {
     const { store, user } = renderKeyPad();
 
