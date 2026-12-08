@@ -354,7 +354,7 @@ export class CalculatorSession extends DurableObject<Env> {
 
     await this.saveSession(outcome.session);
     await this.saveActivity(now);
-    await this.scheduleAlarm();
+    await this.scheduleAlarm(now);
 
     if (outcome.closing.length > 0) {
       await this.reconcile({ now });
@@ -396,15 +396,19 @@ export class CalculatorSession extends DurableObject<Env> {
 
   /**
    * Sets the alarm for the next deadline of the session, unless one rings sooner: a sooner alarm
-   * only finds nothing due and sets the next one, which spares a write on each key.
+   * only finds nothing due and sets the next one, which spares a write on each key. An alarm due
+   * now is the one that rings, which does not count.
    */
-  private async scheduleAlarm(): Promise<void> {
+  private async scheduleAlarm(now: number): Promise<void> {
     const nextAlarmAt = getNextAlarmAt({
       session: this.session,
       lastActivityAt: this.lastActivityAt
     });
     const isSetSooner =
-      this.alarmAt !== null && nextAlarmAt !== null && this.alarmAt <= nextAlarmAt;
+      this.alarmAt !== null &&
+      this.alarmAt > now &&
+      nextAlarmAt !== null &&
+      this.alarmAt <= nextAlarmAt;
 
     if (nextAlarmAt === null || isSetSooner) {
       return;

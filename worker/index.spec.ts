@@ -42,13 +42,25 @@ const serveBuild: ServeAsset = request => {
   return new Response(NOT_FOUND_HTML, { status: 404, headers: htmlHeaders });
 };
 
-/** Bindings of the Worker whose static assets answer with `serveAsset`, and record each request. */
-const createEnv = (serveAsset: ServeAsset = serveBuild) => {
+/** What the fake Durable Object of a session answers. */
+type ServeSession = (request: Request) => Response | Promise<Response>;
+
+/** A session that accepts the WebSocket, with a 200 status in place of the 101 of the runtime. */
+const acceptSession: ServeSession = () => new Response('session');
+
+/**
+ * Bindings of the Worker whose static assets answer with `serveAsset` and whose sessions with
+ * `serveSession`, and record each request.
+ */
+const createEnv = (serveAsset: ServeAsset = serveBuild, serveSession = acceptSession) => {
   const fetchAsset = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
     serveAsset(new Request(input, init))
   );
+  const fetchSession = vi.fn(async (request: Request) => serveSession(request));
+  const getSession = vi.fn(() => ({ fetch: fetchSession }));
+  const env = { ASSETS: { fetch: fetchAsset }, SESSIONS: { getByName: getSession } };
 
-  return { env: { ASSETS: { fetch: fetchAsset } } as unknown as Env, fetchAsset };
+  return { env: env as unknown as Env, fetchAsset, getSession };
 };
 
 /** Static assets that fail, as a service that the Worker needs might. */
@@ -156,6 +168,56 @@ describe('the page of the app', () => {
       expectSecurityHeaders(response);
     });
   }
+});
+
+describe('the WebSocket of a session', () => {
+  const SESSION_ID = 'q7Hk2Lm9Xa4TbN8vRc3PwE';
+  const WEBSOCKET_HEADERS = { Upgrade: 'websocket', Origin: SITE };
+
+  it('goes to the Durable Object of the session, whose answer goes as it is', async () => {
+    const { env, fetchAsset, getSession } = createEnv();
+
+    const response = await fetchFromWorker({
+      pathname: `/session/${SESSION_ID}`,
+      env,
+      init: { headers: WEBSOCKET_HEADERS }
+    });
+
+    expect(await response.text()).toBe('session');
+    expect(response.headers.get('Content-Security-Policy')).toBeNull();
+    expect(getSession).toHaveBeenCalledWith(SESSION_ID);
+    expect(fetchAsset).not.toHaveBeenCalled();
+  });
+
+  it('gets a 426 status with the security headers when it opens no WebSocket', async () => {
+    const { env, getSession } = createEnv();
+
+    const response = await fetchFromWorker({ pathname: `/session/${SESSION_ID}`, env });
+
+    expect(response.status).toBe(426);
+    expectSecurityHeaders(response);
+    expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it('gets a 503 status alone when the session fails', async () => {
+    const { env } = createEnv(serveBuild, () => {
+      throw new Error('The Durable Object failed.');
+    });
+
+    const response = await fetchFromWorker({
+      pathname: `/session/${SESSION_ID}`,
+      env,
+      init: { headers: WEBSOCKET_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe('');
+    expectSecurityHeaders(response);
+    expect(console.error).toHaveBeenCalledWith(
+      `GET /session/${SESSION_ID} failed.`,
+      expect.any(Error)
+    );
+  });
 });
 
 describe('another path of the Worker', () => {
