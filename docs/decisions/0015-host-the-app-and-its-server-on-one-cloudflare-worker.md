@@ -1,7 +1,7 @@
 # 0015. Host the app and its server on one Cloudflare Worker
 
 - Date: 2026-12-06
-- Status: Accepted; the Worker, its static assets, its routes, its security headers, its 503 page and its previews are implemented by the pull request of #114, the API, the sessions and the D1 databases come with their features (T10, T11a)
+- Status: Accepted; the Worker, its static assets, its routes, its security headers, its 503 page and its previews are implemented by the pull request of #114, the Durable Objects of the sessions by the pull request of #115, the API and the D1 databases come with the accounts (T11a)
 - Revised: 2026-12-06, after the gap report of the redesign (R11, R12); 2026-12-08, the page of the app reaches the Worker for the preview of a shared link ([#221](https://github.com/AIssoufi/calculator/issues/221))
 
 ## Context

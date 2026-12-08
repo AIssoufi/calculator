@@ -43,6 +43,9 @@ export const INDEX_PATH = '/';
  */
 export const SERVICE_UNAVAILABLE_PAGE_PATH = '/503';
 
+/** The status of a request that the Worker refuses, such as a session opened by another site. */
+export const FORBIDDEN_STATUS = 403;
+
 /** The status of a service unavailable. */
 export const SERVICE_UNAVAILABLE_STATUS = 503;
 

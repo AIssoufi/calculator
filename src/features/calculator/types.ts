@@ -164,6 +164,20 @@ export interface ScreenPoint {
   y: number;
 }
 
+/**
+ * Identifier of a key of the keypad in the page (`data-key-id`), which a shared session also sends
+ * for a key press: `digit-7`, `operator-+`, `decimal-point`, `equals`, `toggle-sign`, `percent`,
+ * or `clear` for the key that reads C or AC.
+ */
+export type KeyId =
+  | `digit-${Digit}`
+  | `operator-${Operator}`
+  | 'decimal-point'
+  | 'equals'
+  | 'toggle-sign'
+  | 'percent'
+  | 'clear';
+
 /** A key press, as the expression follows it. */
 export type ExpressionKey =
   /** A digit or the decimal point. */
