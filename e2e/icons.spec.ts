@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { readImageSize } from './utils';
 
 // The sizes of the icons that Chrome needs to install the app and to draw it on a home screen.
 const INSTALL_ICON_SIZES = ['192x192', '512x512'];
@@ -102,13 +103,6 @@ interface ReadManifestParams {
   request: APIRequestContext;
 }
 
-interface ReadImageSizeParams {
-  /** The page of the test, which decodes the image. */
-  page: Page;
-  /** Absolute URL of the image. */
-  url: string;
-}
-
 interface ReadCornerColorParams {
   /** The page of the test, which decodes the image and draws it on a canvas. */
   page: Page;
@@ -162,17 +156,6 @@ const readManifestIcons = async (params: ReadManifestParams): Promise<ManifestIc
 
   return manifest.icons.map(icon => ({ ...icon, url: new URL(icon.src, manifestUrl).href }));
 };
-
-// Decodes the image in the page and returns its size as the manifest writes it.
-const readImageSize = ({ page, url }: ReadImageSizeParams) =>
-  page.evaluate(async imageUrl => {
-    const image = new Image();
-
-    image.src = imageUrl;
-    await image.decode();
-
-    return `${image.naturalWidth}x${image.naturalHeight}`;
-  }, url);
 
 // Decodes the image in the page and returns the color of its top left pixel.
 const readCornerColor = ({ page, url }: ReadCornerColorParams) =>
