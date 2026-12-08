@@ -28,8 +28,10 @@ const PENDING_EXPRESSION = '5 +';
 const PENDING_OPERATOR = '+';
 const SECOND_OPERAND = '5';
 
-// The paths that reach the code of the Worker, `run_worker_first` of wrangler.jsonc: the API, the
-// sessions and the invitations. The solo calculator requests none of them (decision 0015, R12).
+// The paths of the API, the sessions and the invitations, which `run_worker_first` of wrangler.jsonc
+// sends to the code of the Worker. The solo calculator requests none of them (decision 0015, R12):
+// besides its page, `/`, which the Worker serves for the preview of a shared link, it loads static
+// files only.
 const WORKER_PATH_PATTERN = /^\/(api|session|s)\//;
 
 // Opens the app and waits until React has rendered the screen, right after which the keys attach
@@ -104,9 +106,7 @@ test('shows the pending operator on its key and on the screen, and tells screen 
   await expect(operator).not.toHaveClass(/is-armed/);
 });
 
-test('requests only static files of the site, nothing from the code of the Worker', async ({
-  page
-}) => {
+test('requests its page and static files only, no other path of the Worker', async ({ page }) => {
   const requestedPaths: string[] = [];
 
   page.on('request', request => requestedPaths.push(new URL(request.url()).pathname));
@@ -121,6 +121,6 @@ test('requests only static files of the site, nothing from the code of the Worke
   expect(requestedPaths, 'the requests of the page').toContain('/');
   expect(
     requestedPaths.filter(requestedPath => WORKER_PATH_PATTERN.test(requestedPath)),
-    'the requests to the code of the Worker'
+    'the requests to the other paths of the Worker'
   ).toEqual([]);
 });
