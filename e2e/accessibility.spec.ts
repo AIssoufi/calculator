@@ -5,6 +5,7 @@ import {
   NOT_FOUND_PATH,
   SERVICE_UNAVAILABLE_PATH,
   SESSION_ADDRESS,
+  SESSION_HISTORY_ENTRIES,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS,
   VIEWPORTS
@@ -15,6 +16,7 @@ import {
   openSettingsPanel,
   openShareDialog,
   routeSession,
+  seedHistoryEntries,
   stubSystemShare
 } from './utils';
 
@@ -178,6 +180,29 @@ for (const viewport of VIEWPORTS) {
         withField: [],
         withNote: []
       });
+    });
+  });
+}
+
+// The history with calculations of a shared session, each row with the initial of who pressed `=`:
+// a guest's, filled with their color, and the one of this browser, outlined.
+for (const viewport of VIEWPORTS) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the history of a shared session has no axe violation', async ({ page }) => {
+      await seedHistoryEntries({ page, entries: SESSION_HISTORY_ENTRIES });
+      await page.goto('/');
+
+      const historyButton = page.getByRole('button', { name: 'Historique' });
+
+      await expect(historyButton).toBeVisible();
+      if ((await historyButton.getAttribute('aria-pressed')) === 'false') {
+        await historyButton.click();
+      }
+      await expect(page.locator('.history-row .e-avatar')).toHaveCount(2);
+
+      expect(await readViolations(page), 'the axe violations of the history').toEqual([]);
     });
   });
 }
