@@ -1,7 +1,7 @@
 # 0016. Run each shared session in a Durable Object, with the same engine as the browser
 
 - Date: 2026-12-06
-- Status: Accepted; the Durable Object of a session, its rules and the protocol it shares with the browser are implemented by the pull request of #115, the screens of the sessions come with the rest of T10
+- Status: Accepted; the Durable Object of a session, its rules and the protocol it shares with the browser are implemented by the pull request of #115, the screens of the sessions come with T10b, T10c and T10d (#235, #236, #237)
 - Revised: 2026-12-06, after the gap report of the redesign (Q5, Q6, Q17, M11, R16)
 
 ## Context

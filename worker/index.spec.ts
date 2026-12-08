@@ -5,6 +5,7 @@ import {
   SERVICE_UNAVAILABLE_TEXT
 } from './constants';
 import worker from './index';
+import { stubWebSocketRuntime, type UpgradedResponse } from './testing/webSocketRuntime';
 import type { Env } from './types';
 
 const SITE = 'https://calculator.issoufi.fr';
@@ -93,6 +94,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -199,23 +201,28 @@ describe('the WebSocket of a session', () => {
     expect(getSession).not.toHaveBeenCalled();
   });
 
-  it('gets a 503 status alone when the session fails', async () => {
+  it('tells the browser that the sessions are unavailable when the session fails', async () => {
+    const failure = new Error('The Durable Object failed.');
     const { env } = createEnv(serveBuild, () => {
-      throw new Error('The Durable Object failed.');
+      throw failure;
     });
+    const runtime = stubWebSocketRuntime();
 
-    const response = await fetchFromWorker({
+    const response = (await fetchFromWorker({
       pathname: `/session/${SESSION_ID}`,
       env,
       init: { headers: WEBSOCKET_HEADERS }
-    });
+    })) as UpgradedResponse;
 
-    expect(response.status).toBe(503);
-    expect(await response.text()).toBe('');
-    expectSecurityHeaders(response);
+    expect(response.upgradedStatus).toBe(101);
+    expect(runtime.lastServerSocket?.sent).toEqual([{ type: 'closed', reason: 'unavailable' }]);
     expect(console.error).toHaveBeenCalledWith(
+      'The Durable Object of a session could not be reached.',
+      failure
+    );
+    expect(console.error).not.toHaveBeenCalledWith(
       `GET /session/${SESSION_ID} failed.`,
-      expect.any(Error)
+      expect.anything()
     );
   });
 });

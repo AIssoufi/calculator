@@ -3,9 +3,15 @@ import type {
   ClientMessage,
   JoinIntent,
   ParticipantsMessage,
-  ServerMessage,
   WelcomeMessage
 } from '../../src/features/session/types';
+import {
+  FakeSocket,
+  SOCKET_CLOSED,
+  stubWebSocketRuntime,
+  type UpgradedResponse,
+  type WebSocketRuntime
+} from '../testing/webSocketRuntime';
 import type { Env } from '../types';
 import { CalculatorSession } from './CalculatorSession';
 import {
@@ -17,59 +23,24 @@ import {
 import { SECRETS } from './testUtils';
 
 const START = Date.UTC(2026, 11, 8, 10);
-const OPEN = 1;
-const CLOSING = 2;
-const CLOSED = 3;
-
-/** A WebSocket of the runtime, as the session sees it, which records what it sends. */
-class FakeSocket {
-  readyState = OPEN;
-  /** Messages sent to the browser, read back from JSON. */
-  sent: ServerMessage[] = [];
-  /** How the session closed the connection, or `null` while it is open. */
-  closedWith: { code: number; reason: string } | null = null;
-  /** Whether a send throws, as for a connection that broke. */
-  isBroken = false;
-  private attachment: unknown = null;
-
-  send(text: string) {
-    if (this.isBroken) {
-      throw new Error('The connection broke.');
-    }
-
-    this.sent.push(JSON.parse(text) as ServerMessage);
-  }
-
-  close(code: number, reason: string) {
-    this.closedWith = { code, reason };
-    this.readyState = CLOSING;
-  }
-
-  serializeAttachment(value: unknown) {
-    this.attachment = structuredClone(value);
-  }
-
-  deserializeAttachment() {
-    return structuredClone(this.attachment);
-  }
-
-  /** The last message sent. */
-  get last() {
-    return this.sent.at(-1);
-  }
-}
 
 /** The storage of a Durable Object, in memory, which counts its writes. */
 class FakeStorage {
   values = new Map<string, unknown>();
   alarm: number | null = null;
   writes: string[] = [];
+  /** What a write throws, as past the daily rows of the Workers Free plan, or `null`. */
+  failure: Error | null = null;
 
   async get(key: string) {
     return structuredClone(this.values.get(key));
   }
 
   async put(key: string, value: unknown) {
+    if (this.failure) {
+      throw this.failure;
+    }
+
     this.writes.push(key);
     this.values.set(key, structuredClone(value));
   }
@@ -121,8 +92,8 @@ const startSession = async (state: FakeState = createState()) => {
   return session;
 };
 
-/** The end of the last pair of WebSockets that a session accepted, the one of the server. */
-let lastServerSocket: FakeSocket | null = null;
+/** The WebSockets that the session opened. */
+let runtime: WebSocketRuntime;
 
 /** Opens a WebSocket to the session, as a browser does through the Worker. */
 const connect = async (session: CalculatorSession) => {
@@ -132,11 +103,11 @@ const connect = async (session: CalculatorSession) => {
     })
   );
 
-  if (!lastServerSocket) {
+  if (!runtime.lastServerSocket) {
     throw new Error('The session opened no WebSocket.');
   }
 
-  return { socket: lastServerSocket };
+  return { socket: runtime.lastServerSocket };
 };
 
 /** Parameters of {@link drop}. */
@@ -149,7 +120,7 @@ interface DropParams {
 
 /** Drops a connection, as a browser that loses its network does. */
 const drop = async ({ session, socket }: DropParams) => {
-  socket.readyState = CLOSED;
+  socket.readyState = SOCKET_CLOSED;
   await session.webSocketClose(socket as unknown as WebSocket);
 };
 
@@ -206,46 +177,7 @@ const advance = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: START });
-  lastServerSocket = null;
-  vi.stubGlobal(
-    'WebSocketPair',
-    class {
-      0 = new FakeSocket();
-      1 = new FakeSocket();
-
-      constructor() {
-        lastServerSocket = this[1];
-      }
-    }
-  );
-  vi.stubGlobal(
-    'WebSocketRequestResponsePair',
-    class {
-      constructor(
-        readonly request: string,
-        readonly response: string
-      ) {}
-    }
-  );
-  // Node.js refuses a response of status 101, which only the runtime of Cloudflare builds.
-  vi.stubGlobal(
-    'Response',
-    class extends Response {
-      readonly upgradedSocket?: FakeSocket;
-      readonly upgradedStatus?: number;
-
-      constructor(body: BodyInit | null, init: ResponseInit & { webSocket?: FakeSocket } = {}) {
-        const isUpgrade = init.status === 101;
-
-        super(body, isUpgrade ? { ...init, status: 200 } : init);
-
-        if (isUpgrade) {
-          this.upgradedStatus = 101;
-          this.upgradedSocket = init.webSocket;
-        }
-      }
-    }
-  );
+  runtime = stubWebSocketRuntime();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -276,7 +208,7 @@ describe('CalculatorSession', () => {
         new Request('https://calculator.issoufi.fr/session/q7Hk2Lm9Xa4TbN8vRc3PwE', {
           headers: { Upgrade: 'WebSocket' }
         })
-      )) as Response & { upgradedStatus: number; upgradedSocket: FakeSocket };
+      )) as UpgradedResponse;
 
       expect(response.upgradedStatus).toBe(101);
       expect(response.upgradedSocket).toBeInstanceOf(FakeSocket);
@@ -525,6 +457,44 @@ describe('CalculatorSession', () => {
     });
   });
 
+  describe('a message that cannot be handled', () => {
+    it('closes every connection as unavailable until 00:00 UTC past the free daily rows', async () => {
+      const { state, session, adam, sarah } = await startWithGuest();
+      const failure = new Error('Daily rows written of the Durable Objects free tier used up');
+
+      state.storage.failure = failure;
+      await say({ session, socket: sarah, message: { type: 'key', key: 'digit-8' } });
+
+      for (const socket of [adam, sarah]) {
+        expect(socket.last).toEqual({
+          type: 'closed',
+          reason: 'unavailable',
+          retryAt: Date.UTC(2026, 11, 9)
+        });
+        expect(socket.closedWith).toEqual({ code: 1000, reason: 'Session closed' });
+      }
+
+      expect(console.error).toHaveBeenCalledWith(
+        'A message of the session could not be handled.',
+        failure
+      );
+    });
+
+    it('says no time for another failure, and comes back with the last state it kept', async () => {
+      const { state, session, adam } = await startWithGuest();
+
+      await say({ session, socket: adam, message: { type: 'key', key: 'digit-7' } });
+      state.storage.failure = new Error('Network connection lost.');
+      await say({ session, socket: adam, message: { type: 'key', key: 'digit-8' } });
+      state.storage.failure = null;
+      const again = await enter({ session, secret: SECRETS.adam, name: 'Adam', intent: 'resume' });
+
+      expect(adam.last).toEqual({ type: 'closed', reason: 'unavailable' });
+      expect(welcomeOf(again)?.calculator).toMatchObject({ engine: { entry: '7' } });
+      expect(welcomeOf(again)?.you).toBe(welcomeOf(adam)?.you);
+    });
+  });
+
   describe('a dropped connection', () => {
     it('keeps the seat 60 seconds, then frees it', async () => {
       const { state, session, adam, sarah } = await startWithGuest();
@@ -547,7 +517,7 @@ describe('CalculatorSession', () => {
     it('gives the seat back with its color within 60 seconds', async () => {
       const { session, sarah } = await startWithGuest();
 
-      sarah.readyState = CLOSED;
+      sarah.readyState = SOCKET_CLOSED;
       await session.webSocketError(sarah as unknown as WebSocket);
       advance(SEAT_KEPT_MS - 1);
       const back = await enter({ session, secret: SECRETS.sarah, name: 'Sarah', intent: 'resume' });

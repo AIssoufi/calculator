@@ -36,6 +36,18 @@ export const REPLACED_REASON = 'Replaced by a newer connection';
 /** Reason of the closing of a connection after a message of type `closed`. */
 export const SESSION_CLOSED_REASON = 'Session closed';
 
+/**
+ * Matches the error of an operation of a Durable Object past a daily limit of the Workers Free
+ * plan. Cloudflare documents that such an operation "will fail with an error" until 00:00 UTC,
+ * but not the text of that error, so this pattern guesses it from the words "free tier". An error
+ * without them still tells the browsers that the sessions are unavailable, without the time when
+ * they come back.
+ */
+export const FREE_TIER_ERROR_PATTERN = /free tier/i;
+
+/** Length of a day in UTC, after which the daily limits of the Workers Free plan start again. */
+export const UTC_DAY_MS = 24 * 60 * 60_000;
+
 /** Status of an answer to a request that should have opened a WebSocket. */
 export const UPGRADE_REQUIRED_STATUS = 426;
 

@@ -21,6 +21,7 @@ import type { Outcome, StoredSession } from './types';
 import { applyCommand, type Command } from './utils/commands';
 import { joinSession } from './utils/join';
 import { expireSession, getNextAlarmAt, reconcileConnections } from './utils/timers';
+import { createUnavailableMessage } from './utils/unavailable';
 
 /**
  * What a connection keeps through the hibernation of the session: the participant it carries,
@@ -42,6 +43,14 @@ interface CloseSocketParams {
   code: number;
   /** Its close reason, for the logs of the browser. */
   reason: string;
+}
+
+/** Parameters of {@link CalculatorSession.handleMessage}. */
+interface HandleMessageParams {
+  /** The connection that sent the message. */
+  socket: WebSocket;
+  /** The message, as the runtime gives it. */
+  data: string | ArrayBuffer;
 }
 
 /** Parameters of {@link CalculatorSession.join}. */
@@ -181,9 +190,20 @@ export class CalculatorSession extends DurableObject<Env> {
 
   /**
    * Handles a message of a browser: its hello first, then its commands. A message that is not
-   * valid, a second hello or a command before the hello closes the connection.
+   * valid, a second hello or a command before the hello closes the connection. A message that
+   * cannot be handled, such as a key whose state cannot be written past the daily rows of the
+   * Workers Free plan, closes every connection with the reason `unavailable`.
    */
   async webSocketMessage(socket: WebSocket, data: string | ArrayBuffer): Promise<void> {
+    try {
+      await this.handleMessage({ socket, data });
+    } catch (error) {
+      await this.closeAsUnavailable(error);
+    }
+  }
+
+  /** Handles a message of a browser, which {@link webSocketMessage} describes. */
+  private async handleMessage({ socket, data }: HandleMessageParams): Promise<void> {
     const message = parseClientMessage(data);
     const { participantId } = readAttachment(socket);
     const now = Date.now();
@@ -430,6 +450,24 @@ export class CalculatorSession extends DurableObject<Env> {
       isOpen(socket) && readAttachment(socket).participantId === participantId;
 
     return this.ctx.getWebSockets().filter(carriesParticipant);
+  }
+
+  /**
+   * Tells every browser that the session cannot run for now, and until when if a daily limit of
+   * the Workers Free plan is the cause, then closes their connections. The session then reads its
+   * storage again, which holds the last state it could keep, so that it never shows a state it
+   * could not write.
+   */
+  private async closeAsUnavailable(error: unknown): Promise<void> {
+    console.error('A message of the session could not be handled.', error);
+
+    const message = createUnavailableMessage({ error, now: Date.now() });
+
+    for (const socket of this.ctx.getWebSockets().filter(isOpen)) {
+      this.closeWithMessage({ socket, message });
+    }
+
+    await this.load();
   }
 
   /** Sends a browser why the session refused or closed it, then closes its connection. */

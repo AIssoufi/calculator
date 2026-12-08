@@ -1,10 +1,19 @@
 import { SECURITY_HEADERS } from '../constants';
+import {
+  FakeSocket,
+  stubWebSocketRuntime,
+  type UpgradedResponse
+} from '../testing/webSocketRuntime';
 import type { Env } from '../types';
 import { connectToSession, getSessionId } from './connect';
 
 const SESSION_ID = 'q7Hk2Lm9Xa4TbN8vRc3PwE';
 const SITE = 'https://calculator.issoufi.fr';
 const SESSION_URL = `${SITE}/session/${SESSION_ID}`;
+
+/** Bindings whose session cannot be named or reached, as `getSession` fails. */
+const createFailingEnv = (getSession: () => { fetch: () => Promise<Response> }) =>
+  ({ SESSIONS: { getByName: getSession } }) as unknown as Env;
 
 /** Bindings whose sessions answer each request with a 200 status, and record their names. */
 const createEnv = () => {
@@ -88,5 +97,69 @@ describe('connectToSession', () => {
       SECURITY_HEADERS['Strict-Transport-Security']
     );
     expect(getByName).not.toHaveBeenCalled();
+  });
+
+  describe('when the Durable Object cannot be reached', () => {
+    const WEBSOCKET_HEADERS = { Upgrade: 'websocket', Origin: SITE };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 8, 22, 40) });
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it('tells the browser, over a WebSocket of the Worker, to come back at 00:00 UTC past the free daily quota', async () => {
+      const failure = new Error('Daily requests of the Durable Objects free tier used up');
+      const env = createFailingEnv(() => ({
+        fetch: async () => {
+          throw failure;
+        }
+      }));
+      const request = new Request(SESSION_URL, { headers: WEBSOCKET_HEADERS });
+      const runtime = stubWebSocketRuntime();
+
+      const response = (await connectToSession({
+        request,
+        env,
+        sessionId: SESSION_ID
+      })) as UpgradedResponse;
+      const server = runtime.lastServerSocket;
+
+      expect(response.upgradedStatus).toBe(101);
+      expect(response.upgradedSocket).toBeInstanceOf(FakeSocket);
+      expect(response.upgradedSocket).not.toBe(server);
+      expect(server?.isAccepted).toBe(true);
+      expect(server?.sent).toEqual([
+        { type: 'closed', reason: 'unavailable', retryAt: Date.UTC(2026, 11, 9) }
+      ]);
+      expect(server?.closedWith).toEqual({ code: 1000, reason: 'Session closed' });
+      expect(console.error).toHaveBeenCalledWith(
+        'The Durable Object of a session could not be reached.',
+        failure
+      );
+    });
+
+    it('tells the browser that the sessions are unavailable, without a time, for another failure', async () => {
+      const env = createFailingEnv(() => {
+        throw new Error('The namespace of the sessions is missing.');
+      });
+      const request = new Request(SESSION_URL, { headers: WEBSOCKET_HEADERS });
+      const runtime = stubWebSocketRuntime();
+
+      const response = (await connectToSession({
+        request,
+        env,
+        sessionId: SESSION_ID
+      })) as UpgradedResponse;
+
+      expect(response.upgradedStatus).toBe(101);
+      expect(runtime.lastServerSocket?.sent).toEqual([{ type: 'closed', reason: 'unavailable' }]);
+      expect(runtime.lastServerSocket?.closedWith?.code).toBe(1000);
+    });
   });
 });

@@ -30,10 +30,12 @@ export type JoinIntent = 'create' | 'join' | 'resume';
  * - `inactive`: closed after 30 minutes without a key or a cursor (« Cette session s'est fermée »);
  * - `removed`: the host removed this participant (« Adam vous a retiré de la session »);
  * - `disconnected`: the seat of this browser was given up, 60 seconds after its connection
- *   dropped (« Vous avez été déconnecté de la session »).
+ *   dropped (« Vous avez été déconnecté de la session »);
+ * - `unavailable`: the sessions cannot run for now, such as when the Durable Objects used up a
+ *   daily limit of the Workers Free plan, until `retryAt` when it is known.
  */
 export type SessionClosedReason =
-  'unknown' | 'full' | 'ended' | 'inactive' | 'removed' | 'disconnected';
+  'unknown' | 'full' | 'ended' | 'inactive' | 'removed' | 'disconnected' | 'unavailable';
 
 /**
  * Where the pointer of a participant is over the calculator, in fractions of its width and its
@@ -207,6 +209,12 @@ export interface ClosedMessage {
   reason: SessionClosedReason;
   /** First name of the host, which the page names (« Adam a terminé la session »), when known. */
   hostName?: string;
+  /**
+   * When the sessions should run again, in milliseconds since 1970 UTC, for the reason
+   * `unavailable`: the next 00:00 UTC once a daily limit of the Workers Free plan is used up.
+   * Absent when nobody knows.
+   */
+  retryAt?: number;
 }
 
 /** A message that a session sends to a browser. */
