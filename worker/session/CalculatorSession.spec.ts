@@ -300,6 +300,66 @@ describe('CalculatorSession', () => {
     });
   });
 
+  describe('a peek', () => {
+    it('shows the participants, takes no seat, then lets the same connection say hello', async () => {
+      const { state, session, adam } = await startWithGuest();
+      const sentToAdam = adam.sent.length;
+      const writes = state.storage.writes.length;
+      const { socket } = await connect(session);
+
+      await say({ session, socket, message: { type: 'peek' } });
+
+      expect(socket.sent).toEqual([
+        {
+          type: 'preview',
+          participants: [
+            expect.objectContaining({ name: 'Adam', color: 'ink', isHost: true }),
+            expect.objectContaining({ name: 'Sarah', color: 'peer-1', isConnected: true })
+          ]
+        }
+      ]);
+      expect(socket.closedWith).toBeNull();
+      expect(adam.sent.length).toBe(sentToAdam);
+      expect(state.storage.writes.length).toBe(writes);
+
+      await say({
+        session,
+        socket,
+        message: { type: 'hello', intent: 'join', secret: SECRETS.leo, name: 'Léo' }
+      });
+
+      expect(socket.last).toMatchObject({ type: 'welcome' });
+    });
+
+    it('tells a browser that no session runs at the link, and closes it', async () => {
+      const session = await startSession();
+      const { socket } = await connect(session);
+
+      await say({ session, socket, message: { type: 'peek' } });
+
+      expect(socket.sent).toEqual([{ type: 'closed', reason: 'unknown' }]);
+      expect(socket.closedWith).toEqual({ code: 1000, reason: 'Session closed' });
+    });
+
+    it('tells a browser that the session ended, with the first name of its host', async () => {
+      const { session, adam } = await startWithGuest();
+
+      await say({ session, socket: adam, message: { type: 'end' } });
+      const { socket } = await connect(session);
+      await say({ session, socket, message: { type: 'peek' } });
+
+      expect(socket.sent).toEqual([{ type: 'closed', reason: 'ended', hostName: 'Adam' }]);
+    });
+
+    it('closes a connection that peeks after its hello', async () => {
+      const { session, sarah } = await startWithGuest();
+
+      await say({ session, socket: sarah, message: { type: 'peek' } });
+
+      expect(sarah.closedWith?.code).toBe(1008);
+    });
+  });
+
   describe('a message that the session does not accept', () => {
     it.each([
       ['invalid JSON', '{"type":'],

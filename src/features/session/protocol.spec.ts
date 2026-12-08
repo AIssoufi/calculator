@@ -203,6 +203,19 @@ describe('parseClientMessage', () => {
     });
   });
 
+  describe('a peek', () => {
+    it('reads a peek and drops any other field', () => {
+      expect(parseClientMessage(toText({ type: 'peek' }))).toEqual({ type: 'peek' });
+      expect(parseClientMessage(toText({ type: 'peek', secret: 'x', name: 'Zoé' }))).toEqual({
+        type: 'peek'
+      });
+    });
+
+    it('refuses a peek written in another case', () => {
+      expect(parseClientMessage(toText({ type: 'Peek' }))).toBeNull();
+    });
+  });
+
   describe('anything else', () => {
     it.each([
       ['an unknown type', toText({ type: 'state' })],

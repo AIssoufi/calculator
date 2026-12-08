@@ -1,7 +1,7 @@
 import { calculatorSlice } from '../../../src/features/calculator/calculatorSlice';
 import type { ClosedSession, OpenSession } from '../types';
 import { createHello, createOpenSession, HOST, LEO, MIA, SARAH, SECRETS } from '../testUtils';
-import { joinSession } from './join';
+import { joinSession, peekSession } from './join';
 
 const NEW_ID = 'p-new';
 
@@ -230,5 +230,43 @@ describe('joinSession', () => {
         refusal: { reason: 'disconnected' }
       });
     });
+  });
+});
+
+describe('peekSession', () => {
+  it('tells a browser that no session runs at the link', () => {
+    expect(peekSession(null)).toEqual({ type: 'closed', reason: 'unknown' });
+  });
+
+  it.each(['ended', 'inactive'] as const)(
+    'tells why a session closed (%s), with the first name of its host',
+    reason => {
+      const session: ClosedSession = { status: 'closed', reason, hostName: 'Adam', closedAt: 1 };
+
+      expect(peekSession(session)).toEqual({ type: 'closed', reason, hostName: 'Adam' });
+    }
+  );
+
+  it('shows the participants of a running session, without their secrets', () => {
+    const session = createOpenSession({ seats: [HOST, { ...SARAH, disconnectedAt: 5 }] });
+
+    expect(peekSession(session)).toEqual({
+      type: 'preview',
+      participants: [
+        { id: HOST.id, name: 'Adam', color: 'ink', isHost: true, isConnected: true },
+        { id: SARAH.id, name: 'Sarah', color: 'peer-1', isHost: false, isConnected: false }
+      ]
+    });
+  });
+
+  it('shows the four participants of a full session, and changes nothing', () => {
+    const session = createOpenSession({ seats: [HOST, SARAH, LEO, MIA] });
+    const before = structuredClone(session);
+
+    const preview = peekSession(session);
+
+    expect(preview).toMatchObject({ type: 'preview' });
+    expect(preview.type === 'preview' && preview.participants).toHaveLength(4);
+    expect(session).toEqual(before);
   });
 });
