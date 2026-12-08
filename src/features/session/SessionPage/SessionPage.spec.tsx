@@ -111,6 +111,15 @@ describe('SessionPage', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('announces the results and the errors of the session only, not the result of the screen', () => {
+    const { container } = renderPage({ screen: 'live', connection: 'online', retryAt: null });
+    const regions = screen.getAllByRole('status');
+
+    expect(regions).toHaveLength(1);
+    expect(regions[0]).toHaveClass('visually-hidden');
+    expect(container.querySelector('.e-screen__result')).not.toHaveAttribute('role');
+  });
+
   it('shows the pill and the banner of a lost connection, and tries again', async () => {
     const { user, controller } = renderPage({
       screen: 'live',

@@ -23,6 +23,13 @@ interface CalculatorPageProps {
    * guideline). Nothing by default.
    */
   banner?: ReactNode;
+  /**
+   * Whether the result of the screen is a polite live region, which screen readers announce at
+   * each change. A shared session turns it off and announces its results and errors itself, so
+   * that the keys of the others are not read one by one (R16).
+   * @default true
+   */
+  isResultLive?: boolean;
 }
 
 /**
@@ -33,13 +40,13 @@ interface CalculatorPageProps {
  * listener of its keyboard shortcuts. A shared session renders it too, with the state of its
  * connection. Must be rendered inside a react-redux `<Provider>`.
  */
-export function CalculatorPage({ status, banner }: CalculatorPageProps) {
+export function CalculatorPage({ status, banner, isResultLive = true }: CalculatorPageProps) {
   return (
     <div className="app">
       <Effects />
       <Header status={status} />
       {banner}
-      <Calculator />
+      <Calculator isResultLive={isResultLive} />
       <History />
       <Footer />
       <ShareDialogHost />

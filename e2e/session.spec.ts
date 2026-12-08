@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
-import { CALCULATOR_NAME } from './constants';
+import { CALCULATOR_NAME, RESULT_SELECTOR } from './constants';
 
 // This spec runs shared sessions through the Worker and its Durable Object (decision 0016), from
 // two browser contexts, as two people would: each page opens the WebSocket of the session under
@@ -309,7 +309,7 @@ test.describe('a shared session', () => {
     await expect.poll(() => lastOf({ page: adam.page, type: 'welcome' })).toBeTruthy();
 
     const karim = await openPage(browser);
-    const display = karim.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status');
+    const display = karim.getByRole('region', { name: CALCULATOR_NAME }).locator(RESULT_SELECTOR);
 
     await karim.goto(`/s/${sessionId}`);
     await expect(karim.getByRole('heading', { level: 1 })).toHaveText(

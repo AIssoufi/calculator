@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   CALCULATOR_NAME,
   EMPTY_SESSION_CALCULATOR,
+  RESULT_SELECTOR,
   SESSION_ADDRESS,
   SESSION_CHUNK_PATTERN,
   SESSION_GUEST,
@@ -32,6 +33,12 @@ const getKey = ({ page, keyId }: { page: Page; keyId: string }) =>
 
 /** The calculator of the page. */
 const getCalculator = (page: Page) => page.getByRole('region', { name: CALCULATOR_NAME });
+
+/**
+ * The result of the screen, which a shared session keeps out of the live regions: its own region
+ * announces only the results and the errors (R16).
+ */
+const getResult = (page: Page) => getCalculator(page).locator(RESULT_SELECTOR);
 
 /** Opens the invitation link, enters as Karim and waits for the shared calculator. */
 const enterAsKarim = async (page: Page) => {
@@ -100,7 +107,7 @@ test.describe('the page of a shared session', () => {
 
     session.send({ ...SESSION_WELCOME, calculator: calculatorAt('42') });
 
-    await expect(getCalculator(page).getByRole('status')).toContainText('42');
+    await expect(getResult(page)).toContainText('42');
     expect(new URL(page.url()).pathname).toBe(SESSION_ADDRESS);
   });
 
@@ -118,7 +125,7 @@ test.describe('the page of a shared session', () => {
         type: 'key',
         key: 'digit-7'
       });
-    await expect(getCalculator(page).getByRole('status')).toContainText('7');
+    await expect(getResult(page)).toContainText('7');
 
     const sarahsKey = getKey({ page, keyId: 'digit-4' });
 
@@ -139,7 +146,24 @@ test.describe('the page of a shared session', () => {
     expect(await sarahsKey.evaluate(key => key.style.getPropertyValue('--peer'))).toBe(
       'var(--peer-1)'
     );
-    await expect(getCalculator(page).getByRole('status')).toContainText('74');
+    await expect(getResult(page)).toContainText('74');
+  });
+
+  test('announces the results only, not the numbers typed', async ({ page }) => {
+    await routeSession({ page, answer: answerAsRunningSession });
+
+    await enterAsKarim(page);
+
+    for (const keyId of ['digit-6', 'operator-*', 'digit-7']) {
+      await getKey({ page, keyId }).click();
+    }
+
+    await expect(getResult(page)).toContainText('7');
+    await expect(page.getByRole('status').filter({ hasText: '7' })).toHaveCount(0);
+
+    await getKey({ page, keyId: 'equals' }).click();
+
+    await expect(page.getByRole('status').filter({ hasText: '42' })).toHaveCount(1);
   });
 
   test('says when the session refuses a key', async ({ page }) => {

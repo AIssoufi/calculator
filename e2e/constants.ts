@@ -264,3 +264,6 @@ export const SESSION_WELCOME = {
   participants: [SESSION_HOST, SESSION_GUEST, SESSION_SELF],
   guestRole: 'calculate'
 };
+
+/** The result of the screen, which a shared session keeps out of the live regions (R16). */
+export const RESULT_SELECTOR = '.e-screen__result';

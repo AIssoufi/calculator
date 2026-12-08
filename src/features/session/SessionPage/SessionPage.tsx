@@ -11,6 +11,7 @@ import { ConnectionPill } from './ConnectionPill';
 import { useSessionController } from './hooks/useSessionController';
 import { JoinScreen } from './JoinScreen';
 import { LostConnectionBanner } from './LostConnectionBanner';
+import { SessionAnnouncer } from './SessionAnnouncer';
 import { SessionErrorScreen } from './SessionErrorScreen';
 import { SessionFrame } from './SessionFrame';
 import { createBrowserSessionController } from './utils';
@@ -35,9 +36,9 @@ const createDefaultController = (store: AppStore): SessionController =>
  * Renders the page of a shared session at its invitation link, `/s/<id>` (decision 0016), from
  * the chunk of the sessions: Connecting while the browser looks at the session, the page
  * « Rejoindre », Connecting again while it enters, then the calculator of the app, shared, with
- * the pill and the banner of a lost connection; or the page ErrorSession for a session it cannot
- * enter or had to leave; or the solo calculator once the participant left. Must be rendered inside
- * a react-redux `<Provider>`.
+ * the pill and the banner of a lost connection, which announces only its results and errors (R16);
+ * or the page ErrorSession for a session it cannot enter or had to leave; or the solo calculator
+ * once the participant left. Must be rendered inside a react-redux `<Provider>`.
  */
 export function SessionPage({ createController = createDefaultController }: SessionPageProps) {
   const store = useAppStore();
@@ -70,12 +71,16 @@ export function SessionPage({ createController = createDefaultController }: Sess
         <CalculatorPage
           status={<ConnectionPill connection={view.connection} />}
           banner={
-            <LostConnectionBanner
-              connection={view.connection}
-              retryAt={view.retryAt}
-              onRetry={retry}
-            />
+            <>
+              <LostConnectionBanner
+                connection={view.connection}
+                retryAt={view.retryAt}
+                onRetry={retry}
+              />
+              <SessionAnnouncer />
+            </>
           }
+          isResultLive={false}
         />
       );
     case 'solo':

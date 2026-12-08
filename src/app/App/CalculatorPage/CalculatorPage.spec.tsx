@@ -30,4 +30,19 @@ describe('CalculatorPage', () => {
       'Connexion perdue.'
     );
   });
+
+  it('makes the result a live region, unless a shared session announces it itself', () => {
+    const { unmount } = renderWithStore({ ui: <CalculatorPage /> });
+
+    expect(
+      screen.getByRole('region', { name: 'Calculatrice' }).querySelector('[role="status"]')
+    ).not.toBeNull();
+
+    unmount();
+    renderWithStore({ ui: <CalculatorPage isResultLive={false} /> });
+
+    expect(
+      screen.getByRole('region', { name: 'Calculatrice' }).querySelector('[role="status"]')
+    ).toBeNull();
+  });
 });
