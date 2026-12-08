@@ -12,27 +12,44 @@ function HeaderAccountMenuButton() {
   return <LazyAccountMenuButton placement="below" />;
 }
 
+/** The part of the account that a place of the header shows. */
+export type AccountEntryPart = 'signIn' | 'avatar';
+
+/** Props of {@link AccountEntry}. */
+export interface AccountEntryProps {
+  /**
+   * The part this place shows: « Se connecter », first of the tools for a visitor (Main mockup), or
+   * the avatar, last of them once signed in (MainSignedIn mockup). Both when missing.
+   */
+  part?: AccountEntryPart;
+}
+
 /**
- * Renders the account in the header, first of the tools: « Se connecter » for a visitor (Main
- * mockup), the avatar and its menu once the Worker said the user signed in (MainSignedIn mockup),
- * loaded on demand, and nothing while the app asks. A phone, upright or in landscape, shows neither
- * in its header: the history sheet holds them (M12). An avatar that fails to load says so with the
- * toast « Compte indisponible · Recharger ». Must be rendered inside a react-redux `<Provider>`.
+ * Renders the account in the header: « Se connecter » for a visitor, the avatar and its menu once
+ * the Worker said the user signed in, loaded on demand, and nothing while the app asks. The header
+ * renders it twice, once per part, since the mockups place them at both ends of the tools. A phone,
+ * upright or in landscape, shows neither in its header: the history sheet holds them (M12). An
+ * avatar that fails to load says so with the toast « Compte indisponible · Recharger ». Must be
+ * rendered inside a react-redux `<Provider>`.
  */
-export function AccountEntry() {
+export function AccountEntry({ part }: AccountEntryProps) {
   const dispatch = useAppDispatch();
   const status = useAppSelector(selectAccountStatus);
   const isCompact = useMediaQuery(COMPACT_LAYOUT_QUERY);
+  const showsSignIn = part !== 'avatar';
+  const showsAvatar = part !== 'signIn';
 
   if (isCompact) {
     return null;
   }
 
   if (status === 'signedOut') {
-    return <SignInButton />;
+    return showsSignIn ? <SignInButton /> : null;
   }
 
-  if (status === 'checking') {
+  const isAvatarHidden = status === 'checking' || !showsAvatar;
+
+  if (isAvatarHidden) {
     return null;
   }
 

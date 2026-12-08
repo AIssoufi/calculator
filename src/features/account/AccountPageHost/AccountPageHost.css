@@ -12,8 +12,9 @@
   padding: calc(var(--space-8) + var(--space-2));
 }
 
-/* The card and the footer above the dust of the particles. */
-.account-app > :not(canvas) {
+/* The card and the footer above the dust of the particles. The region of the toasts keeps its
+   fixed place at the bottom of the window. */
+.account-app > :not(canvas, .toast-region) {
   position: relative;
   z-index: var(--z-content);
 }
