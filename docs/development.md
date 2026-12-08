@@ -61,7 +61,7 @@ pnpm format:check  # Prettier: fails on a file that is not formatted, as in the 
 pnpm typecheck     # TypeScript, as in the CI
 pnpm test          # a single run of the unit tests, as in the CI
 pnpm test:watch    # watch mode: re-runs the tests of the changed files
-pnpm test:e2e      # the smoke tests of the production build in Chromium, as in the CI
+pnpm test:e2e      # the end-to-end tests of the production build in Chromium, as in the CI
 ```
 
 [ESLint](https://eslint.org/) applies its recommended rules, the [typescript-eslint](https://typescript-eslint.io/) rules to `src/` and `e2e/`, and to `src/` the React rules of [`@eslint-react/eslint-plugin`](https://eslint-react.xyz/) and the Rules of Hooks of [`eslint-plugin-react-hooks`](https://react.dev/reference/eslint-plugin-react-hooks); its settings are in [`eslint.config.js`](../eslint.config.js).
@@ -90,9 +90,9 @@ The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and ev
 5. it checks the types;
 6. it runs the tests once;
 7. it builds the app;
-8. it runs the smoke tests in Chromium, which it caches between runs until Playwright changes.
+8. it runs the end-to-end tests in Chromium: the smoke, visual, security header and accessibility tests; it caches Chromium between runs until Playwright changes.
 
-A moderate or higher advisory against the lockfile, a lint error, a file that Prettier would format, a type error, a failing test or a failed build fails the check. On a pull request, a second job checks the commit messages and the title (see [Commit messages](#commit-messages)).
+A moderate or higher advisory against the lockfile, a lint error, a file that Prettier would format, a type error, a failing unit test, a failed build or a failing smoke, visual, security header or accessibility test in Chromium fails the check. On a pull request, a second job checks the commit messages and the title (see [Commit messages](#commit-messages)).
 
 The [Audit workflow](../.github/workflows/audit.yml) runs the same `pnpm audit --audit-level=moderate` on `master` every Monday, and on demand from the Actions tab, so an advisory published against an unchanged lockfile fails a run. Like the [Live check](deployment.md), GitHub turns it off after 60 days without activity: turn it back on with `gh workflow enable audit.yml`. Run the same command locally: it reads the lockfile and needs no install.
 
