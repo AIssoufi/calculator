@@ -36,6 +36,11 @@ A pull request of #112 (T6) loads the particle engine on demand, to keep the mai
 - `useEffectsRuntime` loads `createEffectsRuntime` with `import()` once the canvases are mounted, then creates the engines and applies the intensity chosen meanwhile. The registry stays empty until then, and the listeners play no effect, as they already did without a canvas. A chunk that does not load, offline after a deployment, leaves the page without effects.
 - The main script shrinks from 96,105 to 92,383 bytes gzipped; the engine forms a chunk of 4,403 bytes. The reading of the tokens stays in the main script, which the toast also uses.
 
+A pull request of #204 loads the registration of the service worker on demand too, since the worker (#174) had taken the first page over the budget:
+
+- `loadAndRegisterServiceWorker` loads `registerServiceWorker` with `import()` once the page has loaded, then registers the worker. A chunk that does not load, offline or after a deployment, leaves the app working online until the next visit, silently, as the particle engine does.
+- The entry script shrinks from 83,721 to 83,529 bytes gzipped (−192); the registration forms a chunk of 374 bytes, which the worker caches with the rest of the build. The first page, the entry script and `Icon-*.js` together, measures 97,296 bytes, still 905 over the budget: #263 lightens `Icon-*.js` and adds the measure to the CI.
+
 ## Consequences
 
 - The Content-Security-Policy stays as strict as today; `connect-src`, which `default-src 'self'` covers, allows the WebSocket of a session on the same origin. WebKit, the engine of Safari, accepts it too (Q19): the session specs passed in Playwright WebKit against the https preview of #255, its `wss:` WebSocket included, so the policy names no `wss:` source.
