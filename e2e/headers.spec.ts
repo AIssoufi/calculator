@@ -2,7 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PAGE_CACHE_CONTROL, SECURITY_HEADERS } from '../worker/constants';
-import { NESTED_UNKNOWN_PATH, NOT_FOUND_PATH, SERVICE_UNAVAILABLE_PATH } from './constants';
+import {
+  NESTED_UNKNOWN_PATH,
+  NOT_FOUND_PATH,
+  PRIVACY_PATH,
+  SERVICE_UNAVAILABLE_PATH
+} from './constants';
 
 // The headers file of the static assets, which the build copies from public/. Cloudflare keeps it
 // private, so the tests read the source, and check that the site sends what it says.
@@ -69,10 +74,14 @@ const HASHED_SCRIPT_PATTERN = /\/assets\/index-[\w-]+\.js/;
 // How long the service worker may take to cache the build and control the page.
 const CONTROL_TIMEOUT_MS = 15_000;
 
-// The static error pages, as `vite preview` serves their files, and a rule of their stylesheet:
-// only the stylesheet lays the page out as a grid.
-const ERROR_PAGE_PATHS = [NOT_FOUND_PATH, SERVICE_UNAVAILABLE_PATH];
+// The static pages, as `vite preview` serves their files, and a rule of their stylesheet: only
+// the stylesheet lays an error page out as a grid, and the privacy policy as a column.
 const ERROR_PAGE_DISPLAY = 'grid';
+const STATIC_PAGES = [
+  { pathname: NOT_FOUND_PATH, display: ERROR_PAGE_DISPLAY },
+  { pathname: SERVICE_UNAVAILABLE_PATH, display: ERROR_PAGE_DISPLAY },
+  { pathname: PRIVACY_PATH, display: 'flex' }
+];
 
 // The example of "How it computes" in docs/engine.md, as the smoke tests type it.
 const TYPED_KEYS = '2+3*4=';
@@ -212,7 +221,7 @@ test('allows the styles of the site only, none inline nor by its hash', async ()
   expect(styleSources, `the ${STYLE_DIRECTIVE} of the policy`).toEqual(SITE_SOURCES);
 });
 
-for (const pathname of ERROR_PAGE_PATHS) {
+for (const { pathname } of STATIC_PAGES) {
   test(`keeps every style of ${pathname} in its stylesheet`, async ({ page }) => {
     await page.goto(pathname);
 
@@ -328,11 +337,11 @@ test.describe('with service workers', () => {
   });
 });
 
-for (const pathname of ERROR_PAGE_PATHS) {
+for (const { pathname, display } of STATIC_PAGES) {
   test(`styles ${pathname} under these headers`, async ({ page }) => {
     const { consoleErrors } = await openUnderHeaders({ page, pathname });
 
-    await expect(page.locator('body')).toHaveCSS('display', ERROR_PAGE_DISPLAY);
+    await expect(page.locator('body')).toHaveCSS('display', display);
     await page.evaluate(() => document.fonts.ready);
     expect(consoleErrors, 'the console errors').toEqual([]);
   });

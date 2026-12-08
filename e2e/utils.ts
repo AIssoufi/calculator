@@ -1,9 +1,11 @@
 import { expect, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
 import {
+  AUTH_PATHS,
   BP_COMPACT,
   BP_TALL,
   BP_TALL_PHONE,
   HISTORY_STORAGE_KEY,
+  MOCKUP_SESSION,
   NESTED_UNKNOWN_PATH,
   EMPTY_SESSION_CALCULATOR,
   SESSION_GUEST,
@@ -13,6 +15,7 @@ import {
   SETTINGS_NAME,
   SETTLING_FRAME_COUNT,
   SHARE_DIALOG_NAME,
+  SIGNED_IN_FLAG_KEY,
   UNKNOWN_ROOT_FOLDER,
   VAT_ENTRY
 } from './constants';
@@ -632,3 +635,54 @@ export const buildSessionResult = ({
   },
   by
 });
+
+/** What {@link signInAsMockupUser} records of the requests that the app sends to the Worker. */
+export interface AccountRequests {
+  /** The path of each request to `/api`, in order. */
+  paths: string[];
+  /** The JSON body of each POST, by path. */
+  bodies: Record<string, unknown>;
+}
+
+/**
+ * Signs the page in as the user of the Account and MainSignedIn mockups, before it loads: it sets
+ * the flag of a signed-in browser once, and answers the routes of the Worker that the app calls
+ * after a sign-in, as Better Auth does. A real session takes a sign-in with Google or GitHub,
+ * which a test cannot do.
+ *
+ * @param page - The page of the test, before its first `goto`.
+ * @returns What the app sent to the Worker, filled in as the page runs.
+ */
+export const signInAsMockupUser = async (page: Page): Promise<AccountRequests> => {
+  const requests: AccountRequests = { paths: [], bodies: {} };
+
+  await page.addInitScript(key => {
+    if (window.sessionStorage.getItem('e2e.signedIn') === null) {
+      window.sessionStorage.setItem('e2e.signedIn', '1');
+      window.localStorage.setItem(key, '1');
+    }
+  }, SIGNED_IN_FLAG_KEY);
+  await page.route('**/api/**', async route => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+
+    requests.paths.push(pathname);
+
+    if (request.method() === 'POST') {
+      requests.bodies[pathname] = request.postDataJSON();
+    }
+
+    const answers: Record<string, unknown> = {
+      [AUTH_PATHS.session]: MOCKUP_SESSION,
+      [AUTH_PATHS.signOut]: { success: true },
+      [AUTH_PATHS.updateUser]: { status: true },
+      [AUTH_PATHS.deleteUser]: { success: true, message: 'User deleted' }
+    };
+
+    await (pathname in answers
+      ? route.fulfill({ json: answers[pathname] })
+      : route.fulfill({ status: 404, json: { message: 'Not found' } }));
+  });
+
+  return requests;
+};
