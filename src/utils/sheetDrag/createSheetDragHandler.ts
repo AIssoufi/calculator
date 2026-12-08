@@ -1,12 +1,10 @@
-import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 
 import { SHEET_DRAGGING_CLASS } from './constants';
 import { getDragOffset, isBackdropPress, isDragStart, shouldCloseSheet } from './utils';
 
-/** Parameters of {@link useSheetDrag}. */
-interface UseSheetDragParams {
-  /** The sheet that follows the drag. */
-  sheetRef: RefObject<HTMLElement | null>;
+/** Parameters of {@link createSheetDragHandler}. */
+interface CreateSheetDragHandlerParams {
   /** Closes the sheet, once it is dragged far enough. */
   onClose: () => void;
   /**
@@ -22,14 +20,24 @@ interface UseSheetDragParams {
  * A press on a control or on the part that scrolls never drags it. The drag moves the sheet
  * without rendering again.
  *
- * @returns The `pointerdown` handler of the sheet.
- * @example const startDrag = useSheetDrag({ sheetRef, onClose, scrollerSelector: '.history__list' });
+ * A plain function rather than a hook, since it calls no hook: a component may create the handler
+ * on every render. The handler goes on the sheet itself, which it drags as the `currentTarget` of
+ * the press, so that no ref is read during the render.
+ *
+ * @returns The `pointerdown` handler of the sheet, which does nothing outside an element.
+ * @example
+ * const startDrag = createSheetDragHandler({ onClose, scrollerSelector: '.history__list' });
+ * <dialog onPointerDown={startDrag}>…</dialog>
  */
-export const useSheetDrag = ({ sheetRef, onClose, scrollerSelector }: UseSheetDragParams) => {
+export const createSheetDragHandler = ({
+  onClose,
+  scrollerSelector
+}: CreateSheetDragHandlerParams) => {
   return (event: ReactPointerEvent<HTMLElement>) => {
-    const sheet = sheetRef.current;
+    const sheet: unknown = event.currentTarget;
+    const isOnElement = sheet instanceof HTMLElement;
 
-    if (!sheet || !isDragStart({ event, scrollerSelector })) {
+    if (!isOnElement || !isDragStart({ event, scrollerSelector })) {
       return;
     }
 
