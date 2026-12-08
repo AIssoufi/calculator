@@ -12,7 +12,7 @@ The neon redesign (`docs/design/refonte-neon/`) adds three features that need a 
 
 The app moves from Cloudflare Pages to a single Cloudflare Worker, at the same domain:
 
-- the Worker serves the Vite build as static assets, with `not_found_handling = "404-page"`, so an unknown path still gets `public/404.html` with a 404 status;
+- the Worker serves the Vite build as static assets, with `not_found_handling = "404-page"`, so an unknown path still gets the built `404.html` with a 404 status;
 - `run_worker_first` sends only `/api/*`, `/session/*` and the app routes that have no file (`/s/<id>` for an invitation) to the Worker code; for an app route, the Worker answers with `index.html` and a 200 status;
 - `public/_headers` applies to static assets only: Cloudflare does not apply it to responses produced by Worker code. The Worker sets the same security headers on every response it produces (API, WebSocket upgrade, app routes, the 503 page), from one module that `e2e/headers.spec.ts` checks against `_headers`;
 - the code stays in one project: the front end in `src/`, the Worker in `worker/`, built together by Vite with the Cloudflare plugin. The calculator engine and the number formatter are imported by both, so they stay free of DOM, React and Redux code;

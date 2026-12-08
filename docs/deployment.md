@@ -16,9 +16,9 @@ The Cloudflare Pages project uses these build settings:
 
 The build image installs the dependencies with pnpm, since it finds `pnpm-lock.yaml`, but it reads the pnpm version from `PNPM_VERSION` only: update the variable whenever `packageManager` changes.
 
-Three files make the build fit Cloudflare Pages:
+Three kinds of files make the build fit Cloudflare Pages:
 
-- [`vite.config.js`](../vite.config.js) sets `base` to `./`: the built `index.html` loads its assets with relative paths, so the app works from the root of any domain, previews included.
+- [`vite.config.js`](../vite.config.js) sets `base` to `./`: the built `index.html` loads its assets with relative paths, so the app works from the root of any domain, previews included. It builds the two error pages too, whose paths it writes from the root instead.
 - [`public/_headers`](../public/_headers) is copied into `build/` and sets the cache and security headers:
   - the hashed files under `/assets/` are cached for a year;
   - the page is revalidated on every visit, so a new deployment shows at once;
@@ -26,9 +26,10 @@ Three files make the build fit Cloudflare Pages:
     - a Content-Security-Policy that loads only the files of the site, forbids any frame around the page and, with Trusted Types, keeps the scripts from writing strings into the page as HTML or code;
     - HSTS, which keeps the browsers on HTTPS for a year;
     - a Permissions-Policy that turns off the camera, the microphone and the geolocation.
-- [`public/404.html`](../public/404.html) is the page of every path that matches no file of the build, such as a chunk removed by a later deployment:
-  - Pages serves it with a 404 status; without it, Pages would answer such paths with `index.html` and a 200;
-  - it loads only absolute paths, since it answers at any depth, as [`e2e/not-found.spec.ts`](../e2e/not-found.spec.ts) checks.
+- [`404.html`](../404.html) and [`503.html`](../503.html) are the static error pages of the neon redesign, built by Vite next to `index.html`, with no script and one stylesheet, [`src/error-pages/error-pages.css`](../src/error-pages/error-pages.css), built from the tokens:
+  - `404.html` is the page of every path that matches no file of the build, such as a chunk removed by a later deployment. Pages serves it with a 404 status; without it, Pages would answer such paths with `index.html` and a 200;
+  - `503.html` is the page of a service unavailable, which the Worker will serve with a 503 status when the API or the database fail on a navigation ([0015](decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md)). Until then, Pages serves it at `/503`;
+  - both load their files from the root, since they answer at any depth, as [`e2e/not-found.spec.ts`](../e2e/not-found.spec.ts) and [`e2e/service-unavailable.spec.ts`](../e2e/service-unavailable.spec.ts) check.
 
 The build also writes `sw.js`, the service worker that opens the app offline ([decision 0026](decisions/0026-open-the-app-offline-with-a-service-worker.md)), at the root of `build/`, so that it controls every page of the site. Each deployment that changes a file of the app changes `sw.js`, which the browsers check on each visit: the visitors get the new deployment at their next visit, as before, and the new worker replaces the cache of the previous one. Never delete `sw.js` from a deployment: the installed workers would keep answering from their caches. To remove the worker, deploy a `sw.js` that deletes the `calculator-precache-` caches and unregisters itself, and keep serving it.
 

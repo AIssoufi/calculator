@@ -14,13 +14,15 @@ How the app applies the design system of [`refonte-neon/`](design/refonte-neon/)
 
 Each component keeps its own stylesheet in its folder, under [`src/features/`](../src/features/) ([0019](decisions/0019-organize-the-app-by-feature-and-self-host-the-fonts.md)).
 
+The static error pages, [`404.html`](../404.html) and [`503.html`](../503.html), run no script: they load [`src/error-pages/error-pages.css`](../src/error-pages/error-pages.css), which imports the three global stylesheets, the header, footer and screen of the calculator, and adds the buttons and the pill of the design system.
+
 ## Values written by hand
 
 [`check-hard-coded-values.mjs`](../scripts/design-system/check-hard-coded-values.mjs) reads:
 
 - the stylesheets of `src/`;
 - the inline styles of its components: `style` attributes, SVG color attributes, and writes to `element.style`;
-- the style blocks and attributes of `index.html` and `public/404.html`.
+- the style blocks and attributes of `index.html`, `404.html` and `503.html`.
 
 It refuses each color, length or duration written by hand, with its file and line. It allows:
 
@@ -32,7 +34,7 @@ It refuses each color, length or duration written by hand, with its file and lin
 | A unitless number                           | A `line-height`, a `z-index` or a factor                                                                 |
 | A breakpoint token's value in a media query | A query cannot read a variable (J1)                                                                      |
 
-`LEGACY_FILES`, in [`constants.mjs`](../scripts/design-system/constants.mjs), lists the files of the former design, each with the ticket that rewrites it. The check leaves them aside, and fails once one of them is clean or gone, so that it leaves the list.
+`LEGACY_FILES`, in [`constants.mjs`](../scripts/design-system/constants.mjs), listed the files of the former design, each with the ticket that rewrites it. The check left them aside, and failed once one of them was clean or gone, so that it left the list. The list is empty since CALC-113 rewrote the last of them, the former `public/404.html`: every file of the app takes its values from the tokens.
 
 ## Fonts
 

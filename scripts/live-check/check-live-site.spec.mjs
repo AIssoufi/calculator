@@ -22,7 +22,7 @@ const HOME_PAGE = `<!doctype html>
   <body></body>
 </html>`;
 
-/** Answer of every path that the fake site does not list, as public/404.html gives it. */
+/** Answer of every path that the fake site does not list, as the built 404.html gives it. */
 const NOT_FOUND = { status: 404, body: '<!doctype html><title>Page introuvable</title>' };
 
 /** Answers of a healthy deployment, by path; the status defaults to 200. */
