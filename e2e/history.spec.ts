@@ -143,8 +143,11 @@ const DRAG_STEPS = 10;
 /** Accessible name of the key `=`. */
 const EQUALS_NAME = 'Égal';
 
-/** Requests of a chunk loaded on demand: the preload of the build, then the import. */
-const CHUNK_REQUESTS = 2;
+/**
+ * Requests of a chunk loaded on demand: the preload of the build, then the import. Chromium sends
+ * the import apart only when the preload has already failed: otherwise both wait on one request.
+ */
+const CHUNK_REQUESTS = [1, 2];
 
 /** Token of the background of a row of the history at rest. */
 const ROW_BACKGROUND_TOKEN = '--bg-200';
@@ -292,9 +295,10 @@ test.describe('on a desktop', () => {
     const historyButton = page.getByRole('button', { name: 'Historique' });
     const toast = page.locator('.e-toast');
 
-    // The build preloads the chunk, then imports it: the import fails with the second request.
-    await expect.poll(() => failures).toBe(CHUNK_REQUESTS);
+    // The build preloads the chunk, then imports it: the import fails with the preload, or with a
+    // second request when it starts once the preload has failed.
     await expect(toast).toHaveText(UNAVAILABLE_TOAST_TEXT);
+    expect(CHUNK_REQUESTS, 'the requests of the chunk').toContain(failures);
     await expect(toast).toHaveClass(/e-toast--error/);
     await page.keyboard.type('12+3=');
 
