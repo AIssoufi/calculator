@@ -7,16 +7,20 @@
   "name": "calculator",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-20",
+  // Better Auth keeps the context of each request in the AsyncLocalStorage of Node.js, which the
+  // runtime gives with this flag (decision 0017).
+  "compatibility_flags": ["nodejs_compat"],
   "assets": {
     // The files of `build/`, which the Vite plugin gives to the Worker, served before its code.
     "binding": "ASSETS",
     // A path that matches no file gets the built 404.html, with a 404 status.
     "not_found_handling": "404-page",
     // The paths that reach the code of the Worker before any file: the API, the sessions, the
-    // routes of the app that have no file, `/s/<id>` for an invitation (worker/constants.ts), and
-    // the page of the app, whose preview a shared link `/?c=…` titles with its calculation
-    // (worker/linkPreview/). A pattern matches the path only, never the query.
-    "run_worker_first": ["/api/*", "/session/*", "/s/*", "/"]
+    // routes of the app that have no file, `/s/<id>` for an invitation and `/compte` for « Mon
+    // compte » (worker/constants.ts), and the page of the app, whose preview a shared link `/?c=…`
+    // titles with its calculation (worker/linkPreview/). A pattern matches the path only, never the
+    // query.
+    "run_worker_first": ["/api/*", "/session/*", "/s/*", "/", "/compte"]
   },
   // The shared sessions: one Durable Object of the class `CalculatorSession` for each, named by
   // the identifier of its invitation link (decision 0016), which the Worker reaches as `SESSIONS`.
@@ -28,15 +32,40 @@
   // that is deployed never changes; a new class or a rename takes a new tag.
   // Reference: https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CalculatorSession"] }],
+  // The D1 database of the accounts (decision 0017), which the owner creates (docs/deployment.md,
+  // « Accounts »). `wrangler d1 migrations apply DB` applies the files of `migrations/` to it, and
+  // with `--preview` to the database of the previews, which `preview_database_id` names for that
+  // command only: the `previews` block below binds it to each Worker Preview.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "calculator",
+      "database_id": "@@PRODUCTION_DATABASE_ID@@",
+      "preview_database_id": "@@PREVIEW_DATABASE_ID@@",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Each Worker Preview answers at `<branch>-calculator.<subdomain>.workers.dev`: the branch
+  // `accounts` is the fixed alias registered with Google and GitHub (docs/deployment.md).
+  "preview_urls": true,
   // The settings that `wrangler preview` gives the Worker Preview of each branch, over those above:
   // the command refuses a configuration without this block, even an empty one. A preview gets its
-  // own Durable Objects, but only for the bindings declared again here; without it, `SESSIONS`
-  // would not exist in the preview. The previews will bind the D1 database `calculator-preview`
-  // here, never the production one (docs/deployment.md).
+  // own Durable Objects and databases, but only for the bindings declared again here: without
+  // them, `SESSIONS` and `DB` would not exist in the preview. The previews share the D1 database
+  // `calculator-preview`, never the production one. Their secrets are set apart, with
+  // `wrangler preview base-config secret put` (docs/deployment.md).
   // Reference: https://developers.cloudflare.com/workers/previews/resources/
   "previews": {
     "durable_objects": {
       "bindings": [{ "name": "SESSIONS", "class_name": "CalculatorSession" }]
-    }
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "calculator-preview",
+        "database_id": "@@PREVIEW_DATABASE_ID@@",
+        "migrations_dir": "migrations"
+      }
+    ]
   }
 }

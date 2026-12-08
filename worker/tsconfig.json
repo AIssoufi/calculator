@@ -1,12 +1,15 @@
 // TypeScript checks the Worker of `worker/` with `pnpm typecheck`, with the settings of the app but
 // the runtime of Cloudflare Workers instead of the browser: its globals, such as `Fetcher` and
-// `ExportedHandler`, and no DOM. Its specs, which Vitest runs in Node.js, get the Vitest globals.
-// The types of Vite declare the `?raw` imports, with which the specs read the real `index.html`.
+// `ExportedHandler`, and no DOM. The types of Vite declare `import.meta.env`, which Vite fills in
+// when it builds the Worker. Its specs and their helpers (`testUtils.ts`, `testing/`), which Vitest
+// runs in Node.js, have their own project, `tsconfig.spec.json`, with the types of Node.js, which
+// the code of the Worker must not use.
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "lib": ["ES2022"],
-    "types": ["@cloudflare/workers-types", "vitest/globals", "vite/client"]
+    "types": ["@cloudflare/workers-types", "vite/client"]
   },
-  "include": ["."]
+  "include": ["."],
+  "exclude": ["**/*.spec.ts", "**/testUtils.ts", "testing"]
 }

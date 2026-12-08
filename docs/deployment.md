@@ -13,15 +13,16 @@ The Worker has served `calculator.issoufi.fr` since 2026-12-08, when the owner m
 
 - a path that matches a file gets it, with the headers of [`public/_headers`](../public/_headers);
 - a path that matches no file gets the built `404.html` with a 404 status (`not_found_handling`), such as a chunk removed by a later deployment;
-- only the paths of `run_worker_first` reach the code of the Worker: `/api/*`, `/session/*`, `/s/*` and `/`. A pattern matches the path alone, never the query.
+- only the paths of `run_worker_first` reach the code of the Worker: `/api/*`, `/session/*`, `/s/*`, `/` and `/compte`. A pattern matches the path alone, never the query.
 
 The code of the Worker, in [`worker/`](../worker/index.ts), answers those paths:
 
 - `/`, the page of the app, gets `index.html` with the cache of the page. For a shared link whose calculation reads, it carries the title of the [preview of that link](#the-preview-of-a-shared-link); any other visit gets the page of the static assets as it is, its 304 included;
-- `/s/<id>`, the invitation to a shared session, a route of the app that has no file, gets `index.html` with a 200 status and the cache of the page;
+- `/s/<id>`, the invitation to a shared session, and `/compte`, « Mon compte », routes of the app that have no file, get `index.html` with a 200 status and the cache of the page;
+- `/api/auth/*`, the accounts, gets the answer of Better Auth ([Accounts](#accounts));
 - `/session/<id>`, where a browser opens the WebSocket of a shared session, goes to the Durable Object of that session ([The shared sessions](#the-shared-sessions)), whose answer goes as it is; a request that opens no WebSocket gets a 426 status, and one sent by a page of another site a 403 status. When the Durable Object cannot be reached, such as past a daily limit of the Workers Free plan, the Worker opens the WebSocket itself, only to tell the browser that the sessions are unavailable, and until when, then closes it: a browser reads nothing of a refused WebSocket but a failure;
 - `/session/0000000000000000000000/status`, where the [uptime monitor](#uptime-monitor) asks whether the sessions run, reads the storage of the Durable Object of that session, made of zeros, and writes nothing: a 200 status when it answers, a 503 status when the object or its storage fails, such as past a daily limit of the Workers Free plan, and a 405 status to any method but `GET` and `HEAD`. Its answers have no body and no cache. No browser opens that session: its WebSocket gets the 404 page, so its object never holds one ([#286](https://github.com/AIssoufi/calculator/issues/286));
-- any other of its paths, such as a session identifier that is not one of 128 bits or the status of another session, gets the 404 page of the static assets, until the API (`/api/*`) comes with the accounts;
+- any other of its paths, such as a session identifier that is not one of 128 bits or the status of another session, gets the 404 page of the static assets, until the rest of the API (`/api/*`) comes with its features;
 - a request that fails, when the API or the database fail, gets a 503 status: a navigation gets [`503.html`](../503.html) at the address asked, so that « Réessayer » opens it again, and any other request the status alone.
 
 Cloudflare applies `_headers` to the static assets only, never to a response of the code of the Worker. The Worker sets the same security headers on each response it produces, from [`worker/constants.ts`](../worker/constants.ts), which [`e2e/headers.spec.ts`](../e2e/headers.spec.ts) checks against `_headers`.
@@ -83,21 +84,80 @@ Three kinds of files of the build matter to the Worker:
 
 The Worker is connected to the repository in the Cloudflare dashboard (Workers & Pages, `calculator`, Settings, Build), with these settings:
 
-| Setting                     | Value                                                                                         |
-| --------------------------- | --------------------------------------------------------------------------------------------- |
-| Git repository              | `AIssoufi/calculator`                                                                         |
-| Production branch           | `master`                                                                                      |
-| Build command               | `pnpm build`                                                                                  |
-| Deploy command              | `npx wrangler deploy`                                                                         |
-| Enable Preview Builds       | on                                                                                            |
-| Preview command             | `npx wrangler preview`                                                                        |
-| Root directory              | `/`                                                                                           |
-| Node.js and pnpm versions   | read from `.nvmrc` and from `packageManager` in `package.json`, through Corepack: no variable |
-| Build variables and secrets | none                                                                                          |
+| Setting                     | Value                                                                                          |
+| --------------------------- | ---------------------------------------------------------------------------------------------- |
+| Git repository              | `AIssoufi/calculator`                                                                          |
+| Production branch           | `master`                                                                                       |
+| Build command               | `pnpm build`                                                                                   |
+| Deploy command              | `pnpm run deploy:production`, which applies the migrations of D1 first ([Accounts](#accounts)) |
+| Enable Preview Builds       | on                                                                                             |
+| Preview command             | `pnpm run deploy:preview`, which applies the migrations of D1 first                            |
+| Root directory              | `/`                                                                                            |
+| Node.js and pnpm versions   | read from `.nvmrc` and from `packageManager` in `package.json`, through Corepack: no variable  |
+| Build variables and secrets | none                                                                                           |
 
 The build image installs the dependencies itself, with the pnpm version of `packageManager`. Wrangler is a development dependency of the project, so `npx wrangler` runs the version of the lockfile, which supports Worker Previews. `npx wrangler preview` refuses a configuration without a `previews` block, so `wrangler.jsonc` holds one, empty until the previews need a setting of their own.
 
-A preview gets its own Durable Objects, but shares a D1 database with every Worker bound to the same `database_id`: the previews bind `calculator-preview` in the `previews` block of `wrangler.jsonc`, never the production database, once the accounts need one ([decision 0017](decisions/0017-accounts-with-better-auth-and-d1.md)).
+A preview gets its own Durable Objects, but shares a D1 database with every Worker bound to the same `database_id`: the previews bind `calculator-preview` in the `previews` block of `wrangler.jsonc`, never the production database ([Accounts](#accounts)).
+
+## Accounts
+
+The accounts of [decision 0017](decisions/0017-accounts-with-better-auth-and-d1.md) run [Better Auth](https://www.better-auth.com/) in the Worker, on a D1 database, under `/api/auth/*` ([`worker/auth/`](../worker/auth/createAuth.ts)). Better Auth 1.7 reads D1 itself, so no ORM sits between them. Sign-in goes through Google and GitHub only: Facebook waits for its app review, and the e-mail link for a way to send e-mail.
+
+### Databases
+
+| Database             | Bound to                                                   |
+| -------------------- | ---------------------------------------------------------- |
+| `calculator`         | the production Worker, as `DB`                             |
+| `calculator-preview` | every Worker Preview, as `DB`, in the `previews` block too |
+
+The owner creates both once, `npx wrangler d1 create calculator` and `npx wrangler d1 create calculator-preview`, and their ids go into `wrangler.jsonc`: `database_id` and `preview_database_id` of the binding, and `database_id` of the `previews` block.
+
+The tables are the SQL files of [`migrations/`](../migrations/), which Wrangler applies in order and records in the table `d1_migrations`: never change a file once applied, add the next one. Workers Builds applies them before each deployment, through the two scripts of `package.json` that its commands run:
+
+| Workers Builds command | Script                       | Runs                                                                          |
+| ---------------------- | ---------------------------- | ----------------------------------------------------------------------------- |
+| Deploy command         | `pnpm run deploy:production` | `wrangler d1 migrations apply DB --remote`, then `wrangler deploy`            |
+| Preview command        | `pnpm run deploy:preview`    | `wrangler d1 migrations apply DB --remote --preview`, then `wrangler preview` |
+
+A migration that fails stops the deployment, and the Worker keeps serving its previous version. Every preview shares `calculator-preview`, so the migrations of a branch apply to it as soon as the branch builds: keep them additive until the branch merges.
+
+What the tables keep is what [the privacy page](../confidentialite.html) promises, and no more: the name and the e-mail address of the user, the first name shown in the shared sessions, and for each session its token, its expiry and the service it was opened with. The photo of the profile, the IP address and the browser of a session, and the tokens of Google and GitHub have columns, since Better Auth reads them, but a `CHECK` refuses any value in them, and the hooks of `createAuth` drop them before each write: a write that would keep one fails instead. [`worker/auth/schema.spec.ts`](../worker/auth/schema.spec.ts) checks the schema against both; check it again before changing the privacy page, or after an upgrade of Better Auth. Deleting an account deletes its rows at once; the privacy page promises erasure within 30 days, which covers the 30 days of [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) of D1.
+
+### Sign-in services
+
+Each service sends the user back to a callback URL of the site, registered with it. Sign-in works on the production domain and on one fixed preview alias, the Worker Preview of the branch `accounts`; the other previews test the app signed out ([decision 0017](decisions/0017-accounts-with-better-auth-and-d1.md)).
+
+| Service | App, in the account of the owner                                                  | Callback URLs                                                                                                                                |
+| ------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google  | one OAuth client « Calculatrice », Web application, scopes `openid email profile` | `https://calculator.issoufi.fr/api/auth/callback/google`<br>`https://accounts-calculator.issoufi-adam1.workers.dev/api/auth/callback/google` |
+| GitHub  | OAuth app « Calculatrice »                                                        | `https://calculator.issoufi.fr/api/auth/callback/github`                                                                                     |
+| GitHub  | OAuth app « Calculatrice (aperçu) »: a GitHub OAuth app takes one callback URL    | `https://accounts-calculator.issoufi-adam1.workers.dev/api/auth/callback/github`                                                             |
+
+To test sign-in on the alias, push the commit to test to the branch `accounts` (`git push --force origin HEAD:accounts`): its preview answers at `https://accounts-calculator.issoufi-adam1.workers.dev`.
+
+### Secrets
+
+The Worker reads five secrets, never written in the repository. A Worker Preview inherits none of the production Worker: the previews have their own, set once in the base configuration that each new preview copies.
+
+| Secret                 | Value                                                                    |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `BETTER_AUTH_SECRET`   | a long random value, `openssl rand -base64 32`, one per Worker           |
+| `GOOGLE_CLIENT_ID`     | the id of the Google client                                              |
+| `GOOGLE_CLIENT_SECRET` | its secret                                                               |
+| `GITHUB_CLIENT_ID`     | the id of « Calculatrice », or of « Calculatrice (aperçu) » for previews |
+| `GITHUB_CLIENT_SECRET` | its secret                                                               |
+
+```bash
+npx wrangler secret put BETTER_AUTH_SECRET                    # production
+npx wrangler preview base-config secret put BETTER_AUTH_SECRET  # every new preview
+```
+
+A Worker without `BETTER_AUTH_SECRET` or without its database, such as a preview created before the base configuration, keeps the accounts off: it serves the app, and answers `/api/auth/*` with a 503. A service without its id or its secret is left out of Better Auth, which then refuses to sign in with it.
+
+### Session and cookies
+
+The session lives in the cookie `__Secure-better-auth.session_token`, `HttpOnly`, `Secure` and `SameSite=Lax`, on the origin of the app, for 7 days, renewed each day of use. The sign-in with a service adds the short-lived cookies of the OAuth exchange. A visitor who never signed in gets no cookie and sends no request to `/api/auth/*`: the app asks for the session only after a sign-in on the device ([decision 0015](decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md#signed-in-state-without-a-request)). The answers of `/api/auth/*` carry `Cache-Control: no-store` and the security headers of the Worker, and a failure of Better Auth or of D1 gets a 503, as any request of the Worker.
 
 ## Moving from Cloudflare Pages
 

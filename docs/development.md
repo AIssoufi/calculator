@@ -18,6 +18,16 @@ The scripts that the first page loads, the entry script and the chunk it preload
 
 [Vite](https://vite.dev/) serves and builds the app from [`index.html`](../index.html), with the settings of [`vite.config.js`](../vite.config.js). The files of `public/` are copied as they are to `build/`. The Cloudflare plugin of Vite builds the Worker of [`worker/`](../worker/index.ts) with the settings of [`wrangler.jsonc`](../wrangler.jsonc), and runs it under `pnpm start` and `pnpm preview` in workerd, the runtime of Cloudflare, with the app as its static assets (see [Deployment](deployment.md)). Under `pnpm start`, the Worker leaves the Content-Security-Policy out, which would block the script that Vite writes into the page there; a build sends it whole.
 
+### Accounts on a local Worker
+
+The accounts of [decision 0017](decisions/0017-accounts-with-better-auth-and-d1.md) need a D1 database and secrets, which a fresh checkout has not: `pnpm start` and `pnpm preview` then serve the app signed out, and the Worker answers `/api/auth/*` with a 503. To sign in locally:
+
+```bash
+pnpm db:migrate:local  # creates the tables of migrations/ in the local D1 database, under .wrangler/
+```
+
+and write the secrets in `.dev.vars`, at the root, which git ignores: `BETTER_AUTH_SECRET` (any long random value, `openssl rand -base64 32`), and the client of a sign-in service that accepts `http://localhost:5173/api/auth/callback/<service>` as its callback URL, such as a GitHub OAuth app of your own (`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`). The tests need none of this: those of the Worker run Better Auth on a `node:sqlite` database in memory, with a fake GitHub, and the end-to-end tests answer the routes of the accounts in the browser.
+
 [`pnpm-workspace.yaml`](../pnpm-workspace.yaml) holds the pnpm settings: pnpm only installs versions published at least 7 days ago, refuses a Node.js that the `engines` field does not allow (`engineStrict`), and runs no install script of a dependency unless `allowBuilds` allows it: none is allowed, since Wrangler finds the binaries of esbuild and workerd in their platform packages. Its `overrides` replace a vulnerable version that a dependency pins, `ws` under Miniflare, until the dependency moves on.
 
 ## Styles and fonts
@@ -73,7 +83,7 @@ pnpm test:e2e      # the end-to-end tests of the production build in Chromium, a
 
 [Prettier](https://prettier.io/) owns the layout of the code and the docs: two-space indents, single quotes in the scripts and double quotes in JSX, semicolons and lines of 100 characters, set in [`prettier.config.mjs`](../prettier.config.mjs). `eslint-config-prettier` turns off the ESLint rules that would disagree with it. The `pre-commit` hook formats the staged files with Prettier and leaves their unstaged changes out of the commit; `pnpm format` formats every file at once, and your editor can format on save with the Prettier extension. The commit that formatted the whole repository is listed in [`.git-blame-ignore-revs`](../.git-blame-ignore-revs): `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes `git blame` skip it, as GitHub does.
 
-The app is written in [TypeScript](https://www.typescriptlang.org/), in strict mode. Vite and Vitest strip the types without checking them, so `pnpm typecheck` runs `tsc` on `src/`, with the settings of [`tsconfig.json`](../tsconfig.json), then on `e2e/`, with those of [`e2e/tsconfig.json`](../e2e/tsconfig.json), then on the Worker, `worker/`, with the types of the Workers runtime of [`worker/tsconfig.json`](../worker/tsconfig.json), and fails on any type error. The configuration files and the scripts of `scripts/` stay in JavaScript.
+The app is written in [TypeScript](https://www.typescriptlang.org/), in strict mode. Vite and Vitest strip the types without checking them, so `pnpm typecheck` runs `tsc` on `src/`, with the settings of [`tsconfig.json`](../tsconfig.json), then on `e2e/`, with those of [`e2e/tsconfig.json`](../e2e/tsconfig.json), then on the Worker, `worker/`, with the types of the Workers runtime of [`worker/tsconfig.json`](../worker/tsconfig.json), then on the specs of the Worker, which Vitest runs in Node.js, with the types of Node.js too, of [`worker/tsconfig.spec.json`](../worker/tsconfig.spec.json), and fails on any type error. The configuration files and the scripts of `scripts/` stay in JavaScript.
 
 Unit tests sit next to the code they cover and are named `*.spec.ts`, `*.spec.tsx` or, for the scripts of [`scripts/`](../scripts/), `*.spec.mjs`:
 

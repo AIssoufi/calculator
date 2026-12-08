@@ -1,0 +1,12 @@
+// TypeScript checks the specs of the Worker and their helpers with `pnpm typecheck`: Vitest runs
+// them in Node.js, whose modules they use (`node:sqlite` for the database of the accounts), with
+// the globals of Vitest and the types of the Workers runtime that the code under test uses. The
+// types of Vite declare the `?raw` imports, with which the specs read the real `index.html`.
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types", "node", "vitest/globals", "vite/client"]
+  },
+  "include": ["."]
+}

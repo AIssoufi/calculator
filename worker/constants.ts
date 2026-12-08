@@ -41,11 +41,18 @@ export const PAGE_CACHE_CONTROL = 'no-cache';
 export const SERVICE_UNAVAILABLE_CACHE_CONTROL = 'no-store';
 
 /**
- * The routes of the app that have no file, which the Worker answers with the page of the app and
- * a 200 status: `/s/<id>`, the invitation to a shared session (decision 0016). `run_worker_first`
- * of `wrangler.jsonc` sends their paths to the Worker.
+ * The cache header of the answers of the accounts: each one belongs to one user, at one moment, so
+ * no cache keeps a copy.
  */
-export const APP_ROUTE_PATTERNS = [/^\/s\/[^/]+$/];
+export const NO_STORE_CACHE_CONTROL = 'no-store';
+
+/**
+ * The routes of the app that have no file, which the Worker answers with the page of the app and
+ * a 200 status: `/s/<id>`, the invitation to a shared session (decision 0016), and `/compte`,
+ * « Mon compte » (journal J12). `run_worker_first` of `wrangler.jsonc` sends their paths to the
+ * Worker.
+ */
+export const APP_ROUTE_PATTERNS = [/^\/s\/[^/]+$/, /^\/compte$/];
 
 /**
  * Where the static assets serve the page of the app: they redirect `/index.html` to `/`.
@@ -63,6 +70,9 @@ export const FORBIDDEN_STATUS = 403;
 
 /** The status of a service unavailable. */
 export const SERVICE_UNAVAILABLE_STATUS = 503;
+
+/** The lowest status of a failure of the server, such as a 500 of Better Auth. */
+export const INTERNAL_ERROR_STATUS = 500;
 
 /**
  * The answer to a navigation when even the page of a service unavailable cannot be read: its
