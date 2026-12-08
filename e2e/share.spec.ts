@@ -20,7 +20,7 @@ import {
   SWEEP_WATCH_MS,
   VIEWPORTS
 } from './constants';
-import { getBox, overlap, watchCanvas } from './utils';
+import { getBox, overlap, waitForStableLayout, watchCanvas } from './utils';
 
 // This spec opens calculations received by link (`SharedCard` guideline, Shared mockup): the card
 // above the body or over the top of its screen, the calculation on the screen, ready to go on,
@@ -264,7 +264,12 @@ for (const viewport of CARD_VIEWPORTS.filter(isCardAbove)) {
     test('shows the card above the body, its keys whole in the window (Q56, Q74)', async ({
       page
     }) => {
-      const card = await getBox(await openSharedLink({ page }));
+      const cardLocator = await openSharedLink({ page });
+
+      // Measured in the layout that stays, with no tolerance: in a fallback font, before
+      // JetBrains Mono loads, the calculation of the card pushes the keys a pixel lower (#245).
+      await waitForStableLayout(page);
+      const card = await getBox(cardLocator);
       const body = page.getByRole('region', { name: CALCULATOR_NAME });
       const bodyBox = await getBox(body);
       const screen = await getBox(body.locator('.e-screen'));
@@ -301,7 +306,11 @@ for (const viewport of CARD_VIEWPORTS.filter(size => !isCardAbove(size))) {
 
       await page.goto('/');
       const withoutCard = [await getBox(keys.first()), await getBox(keys.last())];
-      const card = await getBox(await openSharedLink({ page }));
+      const cardLocator = await openSharedLink({ page });
+
+      // Measured once its font has loaded and the card has been placed for its final height.
+      await waitForStableLayout(page);
+      const card = await getBox(cardLocator);
       const banner = page.getByRole('banner');
       const header = await getBox(banner);
       const body = page.getByRole('region', { name: CALCULATOR_NAME });

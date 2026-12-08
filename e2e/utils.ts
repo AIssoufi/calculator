@@ -10,6 +10,7 @@ import {
   SESSION_SOCKET_PATTERN,
   SESSION_WELCOME,
   SETTINGS_NAME,
+  SETTLING_FRAME_COUNT,
   SHARE_DIALOG_NAME,
   UNKNOWN_ROOT_FOLDER,
   VAT_ENTRY
@@ -63,6 +64,35 @@ export const getBox = async (locator: Locator): Promise<Box> => {
   expect(box, 'the box of the element').not.toBeNull();
 
   return box as Box;
+};
+
+/**
+ * Waits until the layout of the page stays put, before a test measures it: the fonts that the
+ * page asked for have loaded, the browser has drawn {@link SETTLING_FRAME_COUNT} more frames, so
+ * that what reacts to the new sizes of the text, such as a `ResizeObserver` and the render it
+ * starts, has run, and every animation and transition of the page has finished. Until its fonts
+ * load, a page lays its text out in a fallback font, whose lines can be a pixel higher: the card
+ * of a shared link, its calculation in JetBrains Mono, pushed the keys one pixel past the window
+ * at 768 × 870 and 1280 × 870 (#245). An animation that never ends, such as a spinner, is not
+ * waited for.
+ *
+ * @param page - The page to measure, which must have laid out the text it shows.
+ */
+export const waitForStableLayout = async (page: Page) => {
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(async frameCount => {
+    for (let frame = 0; frame < frameCount; frame += 1) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+  }, SETTLING_FRAME_COUNT);
+  await page.evaluate(async () => {
+    const hasEnd = (animation: Animation) =>
+      animation.effect?.getComputedTiming().endTime !== Infinity;
+    // A canceled animation, such as a transition that another one replaced, is over too.
+    const waitForEnd = (animation: Animation) => animation.finished.catch(() => animation);
+
+    await Promise.all(document.getAnimations().filter(hasEnd).map(waitForEnd));
+  });
 };
 
 /** Parameters of {@link readImageSize}. */

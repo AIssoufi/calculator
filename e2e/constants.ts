@@ -174,6 +174,12 @@ export const BURST_WATCH_MS = 300;
  */
 export const SWEEP_WATCH_MS = 1700;
 
+/**
+ * How many frames a test lets the browser draw once the fonts have loaded, before it measures the
+ * page: one for a `ResizeObserver` to see the new sizes, one more for the render that it starts.
+ */
+export const SETTLING_FRAME_COUNT = 2;
+
 /** Selector of the canvas of the bursts, above the calculator. */
 export const FX_CANVAS_SELECTOR = '.e-particles--fx';
 
