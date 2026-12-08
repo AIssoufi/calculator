@@ -37,7 +37,9 @@ describe('getSessionId', () => {
     ['the path of the invitation', `/s/${SESSION_ID}`],
     ['the API', `/api/${SESSION_ID}`],
     ['the page of the app', '/'],
-    ['an empty path', '']
+    ['an empty path', ''],
+    ['the session of the uptime monitor', '/session/0000000000000000000000'],
+    ['the status of the uptime monitor', '/session/0000000000000000000000/status']
   ])('reads none from %s', (_, pathname) => {
     expect(getSessionId(pathname)).toBeNull();
   });

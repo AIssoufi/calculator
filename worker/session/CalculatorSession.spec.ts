@@ -230,6 +230,61 @@ describe('CalculatorSession', () => {
     });
   });
 
+  describe('the check of the uptime monitor', () => {
+    /** Spies on every method of the storage that writes. */
+    const spyOnWrites = (storage: FakeStorage) => [
+      vi.spyOn(storage, 'put'),
+      vi.spyOn(storage, 'deleteAll'),
+      vi.spyOn(storage, 'setAlarm'),
+      vi.spyOn(storage, 'deleteAlarm')
+    ];
+
+    it('reads the state of an empty session and writes nothing', async () => {
+      const storage = new FakeStorage();
+      const session = await startSession(createState({ storage }));
+      const read = vi.spyOn(storage, 'get');
+      const writes = spyOnWrites(storage);
+
+      await expect(session.checkStorage()).resolves.toBeUndefined();
+
+      expect(read).toHaveBeenCalledExactlyOnceWith(SESSION_STORAGE_KEY);
+      for (const write of writes) {
+        expect(write).not.toHaveBeenCalled();
+      }
+      expect(storage.values.size).toBe(0);
+      expect(storage.alarm).toBeNull();
+    });
+
+    it('leaves a session that the object holds as it is', async () => {
+      const { state, adam } = await startWithGuest();
+      const valuesBefore = structuredClone(state.storage.values);
+      const alarmBefore = state.storage.alarm;
+      const sentBefore = adam.sent.length;
+      const writes = spyOnWrites(state.storage);
+      const restarted = await startSession(state);
+
+      await restarted.checkStorage();
+
+      for (const write of writes) {
+        expect(write).not.toHaveBeenCalled();
+      }
+      expect(state.storage.values).toEqual(valuesBefore);
+      expect(state.storage.alarm).toBe(alarmBefore);
+      expect(adam.sent).toHaveLength(sentBefore);
+      expect(adam.closedWith).toBeNull();
+    });
+
+    it('fails as the storage does, such as past the daily rows read of the free plan', async () => {
+      const storage = new FakeStorage();
+      const session = await startSession(createState({ storage }));
+      const failure = new Error('Exceeded allowed rows read in Durable Objects free tier.');
+
+      vi.spyOn(storage, 'get').mockRejectedValue(failure);
+
+      await expect(session.checkStorage()).rejects.toBe(failure);
+    });
+  });
+
   describe('a hello', () => {
     it('creates the session, sets its alarm and keeps it in the storage', async () => {
       const state = createState();

@@ -189,6 +189,16 @@ export class CalculatorSession extends DurableObject<Env> {
   }
 
   /**
+   * Reads the state of the session from its storage, without writing anything, so that the uptime
+   * monitor learns that the sessions run (`status.ts`). It fails as the storage does, such as past
+   * a daily limit of the Workers Free plan; a session that the object holds or not changes nothing.
+   * The Worker calls it over RPC, on the session of the monitor only.
+   */
+  async checkStorage(): Promise<void> {
+    await this.ctx.storage.get(SESSION_STORAGE_KEY);
+  }
+
+  /**
    * Handles a message of a browser: a peek or its hello first, then its commands. A message that
    * is not valid, a peek or a second hello after the hello, or a command before it closes the
    * connection. A message that cannot be handled, such as a key whose state cannot be written past
