@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+import { accountDeletionRequested } from './actions';
 import type { AccountStatus, AccountUser, SocialProvider } from './types';
 
 /** State of the sign-in dialog. */
@@ -20,8 +21,8 @@ export interface AccountSliceState {
   user: AccountUser | null;
   /** The sign-in dialog. */
   signIn: SignInState;
-  /** Whether the account menu of the avatar is open. */
-  isMenuOpen: boolean;
+  /** Whether the Worker is deleting the account, which keeps « Supprimer définitivement » waiting. */
+  isDeletionPending: boolean;
 }
 
 /** Part of the root state that the selectors of this slice read. */
@@ -48,19 +49,19 @@ export const createAccountState = (): AccountSliceState => ({
   status: 'signedOut',
   user: null,
   signIn: { ...CLOSED_SIGN_IN },
-  isMenuOpen: false
+  isDeletionPending: false
 });
 
 /** Leaves the account: the state of a visitor, after a sign-out or a deletion. */
 const leaveAccount = (state: AccountSliceState) => {
   state.status = 'signedOut';
   state.user = null;
-  state.isMenuOpen = false;
+  state.isDeletionPending = false;
 };
 
 /**
- * Redux slice of the account (decision 0017): whether the user is signed in and who, the sign-in
- * dialog and the account menu. The listeners of `listeners.ts` talk to the Worker, keep the flag of
+ * Redux slice of the account (decision 0017): whether the user is signed in and who, and the
+ * sign-in dialog. The listeners of `listeners.ts` talk to the Worker, keep the flag of
  * the sign-in and navigate; this slice only records what happened.
  */
 export const accountSlice = createSlice({
@@ -102,35 +103,31 @@ export const accountSlice = createSlice({
     signInFailed: (state, action: PayloadAction<SocialProvider>) => {
       state.signIn = { isOpen: true, failedProvider: action.payload, pendingProvider: null };
     },
-    /** Opens the account menu, or closes it. */
-    accountMenuToggled: state => {
-      state.isMenuOpen = !state.isMenuOpen;
-    },
-    /** Closes the account menu. */
-    accountMenuClosed: state => {
-      state.isMenuOpen = false;
-    },
-    /** « Se déconnecter » was chosen: a listener asks the Worker. */
-    signOutRequested: state => {
-      state.isMenuOpen = false;
-    },
     /** The Worker ended the session. */
     signedOut: leaveAccount,
     /** The Worker deleted the account. */
     accountDeleted: leaveAccount,
+    /** The Worker refused or could not receive the deletion: the account stays. */
+    accountDeletionFailed: state => {
+      state.isDeletionPending = false;
+    },
     /** The Worker kept the new first name. */
     displayNameChanged: (state, action: PayloadAction<string>) => {
       if (state.user) {
         state.user.displayName = action.payload;
       }
     }
+  },
+  extraReducers: builder => {
+    builder.addCase(accountDeletionRequested, state => {
+      state.isDeletionPending = true;
+    });
   }
 });
 
 export const {
   accountDeleted,
-  accountMenuClosed,
-  accountMenuToggled,
+  accountDeletionFailed,
   displayNameChanged,
   sessionCheckFailed,
   sessionCheckStarted,
@@ -139,7 +136,6 @@ export const {
   signInFailed,
   signInOpened,
   signInRequested,
-  signOutRequested,
   signedOut
 } = accountSlice.actions;
 
@@ -168,12 +164,12 @@ export const selectAccountUser = (state: AccountRootState) => state.account.user
 export const selectSignIn = (state: AccountRootState) => state.account.signIn;
 
 /**
- * Selects whether the account menu is open.
+ * Selects whether the Worker is deleting the account.
  *
  * @param state - Root state of the store.
- * @returns Whether the menu is open.
+ * @returns Whether the deletion waits for the Worker.
  */
-export const selectIsAccountMenuOpen = (state: AccountRootState) => state.account.isMenuOpen;
+export const selectIsDeletionPending = (state: AccountRootState) => state.account.isDeletionPending;
 
 /** Reducer of the account slice, which the store holds under the `account` key. */
 export default accountSlice.reducer;

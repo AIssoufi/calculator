@@ -1,13 +1,18 @@
 import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 
 import toastReducer from '../toast/toastSlice';
-import { accountDeletionRequested, displayNameSubmitted } from './actions';
+import { reloadPage } from '../history/actions';
+import {
+  accountDeletionRequested,
+  displayNameSubmitted,
+  reportAccountUnavailable,
+  signOutRequested
+} from './actions';
 import accountReducer, {
-  accountMenuToggled,
   sessionCheckStarted,
   sessionChecked,
-  signInRequested,
-  signOutRequested
+  signInOpened,
+  signInRequested
 } from './accountSlice';
 import { SIGNED_IN_FLAG_KEY } from './constants';
 import { addAccountListeners, type AccountApi, type AccountListenerState } from './listeners';
@@ -159,16 +164,11 @@ describe('the sign-out', () => {
       isFlagSet: true
     });
     store.dispatch(sessionChecked(ADA));
-    store.dispatch(accountMenuToggled());
 
     store.dispatch(signOutRequested());
     await settle();
 
-    expect(store.getState().account).toMatchObject({
-      status: 'signedOut',
-      user: null,
-      isMenuOpen: false
-    });
+    expect(store.getState().account).toMatchObject({ status: 'signedOut', user: null });
     expect(storage.has(SIGNED_IN_FLAG_KEY)).toBe(false);
     expect(page.assign).not.toHaveBeenCalled();
   });
@@ -232,6 +232,7 @@ describe('the deletion', () => {
     await settle();
 
     expect(store.getState().account.user).toEqual(ADA);
+    expect(store.getState().account.isDeletionPending).toBe(false);
     expect(store.getState().toast.shown?.message).toBe('Suppression impossible');
     expect(page.assign).not.toHaveBeenCalled();
   });
@@ -248,6 +249,10 @@ describe('the first name of the sessions', () => {
 
     expect(requestDisplayNameChange).toHaveBeenCalledWith({ displayName: 'Grace' });
     expect(store.getState().account.user?.displayName).toBe('Grace');
+    expect(store.getState().toast.shown).toMatchObject({
+      message: 'Prénom enregistré',
+      tone: 'success'
+    });
   });
 
   it('says so and keeps the former first name when the Worker refuses', async () => {
@@ -259,6 +264,22 @@ describe('the first name of the sessions', () => {
 
     expect(store.getState().account.user?.displayName).toBe('Ada');
     expect(store.getState().toast.shown?.message).toBe('Prénom non enregistré');
+  });
+});
+
+describe('a part of the account that fails to load', () => {
+  it('closes the sign-in dialog and offers to reload the page', () => {
+    const { store } = createTestStore({});
+    store.dispatch(signInOpened());
+
+    store.dispatch(reportAccountUnavailable());
+
+    expect(store.getState().account.signIn.isOpen).toBe(false);
+    expect(store.getState().toast.shown).toMatchObject({
+      message: 'Compte indisponible',
+      tone: 'error',
+      action: { label: 'Recharger', dispatched: reloadPage() }
+    });
   });
 });
 

@@ -1,0 +1,72 @@
+/* The sign-in dialog (SignIn mockup), on the modal of src/styles/dialogs.css and a native dialog
+   whose look of the browser it drops, above the scrim: 440px wide, modal-width less two space-5,
+   in the middle of the window at every size, space-4 away from its edges at least. */
+.sign-in {
+  z-index: var(--z-modal);
+  width: min(100%, calc(var(--modal-width) - 2 * var(--space-5)));
+  max-width: calc(100% - 2 * var(--space-4));
+  max-height: calc(100% - 2 * var(--space-4));
+  margin: auto;
+  border: 0;
+  color: var(--ink);
+  overflow-y: auto;
+}
+
+/* The scrim, e-scrim of the design system, as the backdrop of the dialog. */
+.sign-in::backdrop {
+  background: var(--scrim);
+}
+
+.sign-in__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sign-in__title {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-title);
+}
+
+.sign-in__text {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink-muted);
+}
+
+/* The buttons of the services, space-3 apart, the nearest token to the 10px of the mockup. */
+.sign-in__providers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The logos keep their own size, that of icon-md, and their own colors. */
+.sign-in__providers svg {
+  stroke-width: 0;
+}
+
+.sign-in__terms {
+  margin: 0;
+  font-size: var(--fs-mono-sm);
+  line-height: var(--lh-mono-sm);
+  color: var(--ink-faint);
+}
+
+.sign-in__terms a {
+  color: var(--ink-muted);
+}
+
+.sign-in__terms a:hover {
+  color: var(--ink);
+}
+
+.sign-in__terms a:focus-visible {
+  outline: 2px solid var(--neon-cyan);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}

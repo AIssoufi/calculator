@@ -25,3 +25,6 @@ export type AccountStatus = 'signedOut' | 'checking' | 'signedIn';
  */
 export type AccountStorage = Pick<Storage, 'getItem' | 'setItem'> &
   Partial<Pick<Storage, 'removeItem'>>;
+
+/** The item of the account menu that takes the focus as it opens. */
+export type MenuFocus = 'first' | 'last';

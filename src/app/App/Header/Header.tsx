@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { AccountEntry } from '../../../features/account/AccountEntry';
 import { HistoryButton } from '../../../features/history/HistoryButton';
 import { SettingsButton } from '../../../features/settings/SettingsButton';
 import { APP_TITLE, TOOLS_LABEL } from './constants';
@@ -26,12 +27,11 @@ interface HeaderProps {
 
 /**
  * Renders the header of the page: the logo, a cyan dot and the title « Calculatrice », the heading
- * of the page, the state of the connection when one is given, then the tools, as the Main mockup
- * orders them: the tools it is given, such as « Calculer à plusieurs », then « Raccourcis
- * clavier », hidden on a phone, « Réglages », which a shared session hides there too, and
- * « Historique ». The button of the account joins
- * the tools with its ticket, so that none leads to a screen not delivered yet. Must be rendered
- * inside a react-redux `<Provider>`.
+ * of the page, the state of the connection when one is given, then the tools, as the Main and
+ * MainSignedIn mockups order them: « Se connecter », or the avatar and its menu once signed in, both
+ * left to the history sheet on a phone (M12), the tools it is given, such as « Calculer à
+ * plusieurs », then « Raccourcis clavier », hidden on a phone, « Réglages », which a shared session
+ * hides there too, and « Historique ». Must be rendered inside a react-redux `<Provider>`.
  */
 export function Header({ status, tools, hidesSettingsOnPhone = false }: HeaderProps) {
   return (
@@ -40,6 +40,7 @@ export function Header({ status, tools, hidesSettingsOnPhone = false }: HeaderPr
       <h1 className="e-logo">{APP_TITLE}</h1>
       {status}
       <nav className="header__tools" aria-label={TOOLS_LABEL}>
+        <AccountEntry />
         {tools}
         <SettingsButton section="shortcuts" />
         <SettingsButton section="effects" />

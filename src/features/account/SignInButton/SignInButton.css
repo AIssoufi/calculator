@@ -1,0 +1,6 @@
+/* « Se connecter » in the header: a chip as high as the buttons beside it, hit-min, as in the Main
+   mockup. */
+.sign-in-button {
+  min-height: var(--hit-min);
+  white-space: nowrap;
+}

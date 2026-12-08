@@ -1,0 +1,112 @@
+/* « Mon compte » (Account mockup): a card of the modal of src/styles/dialogs.css, space-5 between
+   its parts, as wide as the page allows up to the 640px of the card of the mockup, modal-width-wide
+   with two space-8 and two space-2. */
+.account {
+  width: 100%;
+  max-width: calc(var(--modal-width-wide) + 2 * var(--space-8) + 2 * var(--space-2));
+  margin-inline: auto;
+  gap: var(--space-5);
+}
+
+.account__back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-2);
+  min-height: var(--hit-min);
+  font-size: var(--fs-label);
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.account__back:hover {
+  color: var(--ink);
+}
+
+.account__back:focus-visible {
+  outline: 2px solid var(--neon-cyan);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+.account__back svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+.account__identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.account__who {
+  min-width: 0;
+}
+
+.account__name {
+  margin: 0;
+  font-size: var(--fs-heading);
+  line-height: var(--lh-heading);
+  font-weight: var(--fw-heading);
+  overflow-wrap: anywhere;
+}
+
+.account__details,
+.account__note {
+  margin: 0;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The field of the design system, copied from components.css with its names and values. */
+.e-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.e-field > label {
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-label);
+  color: var(--ink-muted);
+}
+
+/* The fields of the page take the height of a target, hit-min, as in the mockup. */
+.account__input {
+  height: var(--hit-min);
+}
+
+.account__rule {
+  flex: none;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.account__deletion,
+.account__deletion-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.account__deletion-title {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-title);
+  color: var(--neon-red);
+}
+
+@media (forced-colors: active) {
+  .account__back:focus-visible {
+    outline-color: Highlight;
+  }
+}

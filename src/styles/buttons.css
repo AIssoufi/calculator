@@ -1,6 +1,8 @@
 /* The full-width buttons of the design system, copied from
    docs/design/refonte-neon/design-system/components.css with their names and values (journal J3),
-   which the error pages and the pages of a shared session use. */
+   which the error pages, the pages of a shared session, the sign-in dialog and « Mon compte » use.
+   Each stylesheet or component that uses them imports this file, so that a page loads them only
+   once it shows one. */
 .e-btn {
   min-height: var(--control-lg);
   width: 100%;
@@ -25,6 +27,7 @@
 }
 
 .e-btn svg {
+  flex: none;
   width: var(--icon-md);
   height: var(--icon-md);
   stroke-width: var(--icon-stroke);
@@ -38,6 +41,8 @@
   box-shadow: var(--glow-cyan);
 }
 
+/* A button that waits or cannot act yet keeps its focus, and the contrast of its text through the
+   opacity of the design system. */
 .e-btn:disabled,
 .e-btn[aria-disabled='true'] {
   opacity: var(--opacity-disabled);
@@ -52,4 +57,32 @@
 
 .e-btn--primary:hover {
   background: var(--neon-amber);
+}
+
+.e-btn--danger {
+  background: var(--red-soft);
+  color: var(--neon-red);
+  box-shadow: inset 0 0 0 1px var(--neon-red);
+}
+
+.e-btn--danger:hover {
+  background: var(--red-soft);
+}
+
+.e-btn--danger:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--neon-red),
+    var(--glow-cyan);
+}
+
+/* Forced colors drop the shadows: an outline draws each button, and its focus in Highlight,
+   thicker, which the transparent outline alone would not tell apart. */
+@media (forced-colors: active) {
+  .e-btn {
+    outline: 1px solid CanvasText;
+  }
+
+  .e-btn:focus-visible {
+    outline: 2px solid Highlight;
+  }
 }

@@ -1,11 +1,11 @@
+import { SOCIAL_PROVIDERS } from '../constants';
 import {
   ACCOUNT_BUTTON_LABEL_PREFIXES,
   CONNECTED_WITH_PREFIX,
   DETAILS_SEPARATOR,
   ELIDING_INITIAL,
-  PROVIDER_NAMES,
-  SOCIAL_PROVIDERS
-} from '../constants';
+  PROVIDER_NAMES
+} from '../lazyConstants';
 import type { AccountUser, SocialProvider } from '../types';
 
 /** The locale of the texts of the app, for the capital of an initial. */

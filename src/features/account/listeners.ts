@@ -1,20 +1,34 @@
 import type { TypedStartListening } from '@reduxjs/toolkit';
 
+import { reloadPage } from '../history/actions';
+import { RELOAD_LABEL } from '../history/constants';
 import { showToast, type ToastSliceState } from '../toast/toastSlice';
-import { accountDeletionRequested, displayNameSubmitted } from './actions';
+import {
+  accountDeletionRequested,
+  displayNameSubmitted,
+  reportAccountUnavailable,
+  signOutRequested
+} from './actions';
 import {
   accountDeleted,
+  accountDeletionFailed,
   type AccountSliceState,
   displayNameChanged,
   sessionCheckFailed,
   sessionCheckStarted,
   sessionChecked,
+  signInClosed,
   signInFailed,
   signInRequested,
-  signOutRequested,
   signedOut
 } from './accountSlice';
-import { ACCOUNT_FAILURE_TOASTS, ACCOUNT_PATH, HOME_PATH } from './constants';
+import {
+  ACCOUNT_FAILURE_TOASTS,
+  ACCOUNT_PATH,
+  ACCOUNT_UNAVAILABLE_TOAST,
+  DISPLAY_NAME_SAVED_TOAST,
+  HOME_PATH
+} from './constants';
 import type { AccountStorage } from './types';
 import { clearSignedInFlag, writeSignedInFlag } from './utils/storage';
 
@@ -63,7 +77,8 @@ const loadAccountApi = () => import('./api');
  *   banner when the Worker cannot start it;
  * - the sign-out and the deletion, which take the flag away, and leave « Mon compte » for the
  *   calculator;
- * - the first name of the sessions, kept by the Worker.
+ * - the first name of the sessions, kept by the Worker, which a toast confirms;
+ * - a part of the account that fails to load, which closes the sign-in dialog and offers to reload.
  * A failure of the Worker shows a toast, and leaves the account as it was.
  *
  * @returns A function that removes the listeners.
@@ -137,6 +152,7 @@ export const addAccountListeners = ({
 
         await requestAccountDeletion();
       } catch {
+        listenerApi.dispatch(accountDeletionFailed());
         listenerApi.dispatch(
           showToast({ message: ACCOUNT_FAILURE_TOASTS.deletion, tone: 'error' })
         );
@@ -158,6 +174,7 @@ export const addAccountListeners = ({
 
         await requestDisplayNameChange({ displayName });
         listenerApi.dispatch(displayNameChanged(displayName));
+        listenerApi.dispatch(showToast({ message: DISPLAY_NAME_SAVED_TOAST }));
       } catch {
         listenerApi.dispatch(
           showToast({ message: ACCOUNT_FAILURE_TOASTS.displayName, tone: 'error' })
@@ -166,7 +183,22 @@ export const addAccountListeners = ({
     }
   });
 
+  const removeUnavailable = startListening({
+    actionCreator: reportAccountUnavailable,
+    effect: (_action, listenerApi) => {
+      listenerApi.dispatch(signInClosed());
+      listenerApi.dispatch(
+        showToast({
+          message: ACCOUNT_UNAVAILABLE_TOAST,
+          tone: 'error',
+          action: { label: RELOAD_LABEL, dispatched: reloadPage() }
+        })
+      );
+    }
+  });
+
   return () => {
+    removeUnavailable();
     removeSessionCheck();
     removeSignIn();
     removeSignOut();

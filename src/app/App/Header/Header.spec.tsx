@@ -33,10 +33,11 @@ describe('Header', () => {
     expect(container.querySelector('.header__dot')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('holds the shortcuts, the settings and the history in its tools, and no feature not delivered yet', () => {
+  it('holds the sign-in, the shortcuts, the settings and the history in its tools, and no feature not delivered yet', () => {
     renderHeader();
     const tools = screen.getByRole('navigation', { name: 'Outils' });
     const buttons = [
+      screen.getByRole('button', { name: 'Se connecter' }),
       screen.getByRole('button', { name: 'Raccourcis clavier' }),
       screen.getByRole('button', { name: 'Réglages' }),
       screen.getByRole('button', { name: 'Historique' })

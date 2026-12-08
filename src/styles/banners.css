@@ -1,0 +1,56 @@
+/* The status banners of the design system, copied from
+   docs/design/refonte-neon/design-system/components.css with their names and values (journal J3):
+   the slow and the lost connection of a shared session, the refused sign-in and the confirmation
+   of a deletion. Each stylesheet or component that shows one imports this file. */
+.e-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-100);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+}
+
+.e-banner svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex: none;
+  color: var(--ink-muted);
+  stroke-width: var(--icon-stroke);
+}
+
+.e-banner strong {
+  font-weight: var(--fw-title);
+}
+
+.e-banner__action {
+  flex: none;
+  margin-left: auto;
+}
+
+.e-banner__action svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  color: currentColor;
+}
+
+.e-banner--lost {
+  background: var(--red-soft);
+  box-shadow: inset 0 0 0 1px var(--neon-red);
+}
+
+.e-banner--lost > svg {
+  color: var(--neon-red);
+}
+
+/* Forced colors drop the shadows: an outline draws the banner. */
+@media (forced-colors: active) {
+  .e-banner {
+    outline: 1px solid CanvasText;
+  }
+}

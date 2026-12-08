@@ -1,4 +1,4 @@
-import { AUTH_PATHS } from './constants';
+import { AUTH_PATHS } from './lazyConstants';
 import type { AccountUser, SocialProvider } from './types';
 import { buildSignInAddresses } from './utils/signInReturn';
 import { parseSession } from './utils/user';

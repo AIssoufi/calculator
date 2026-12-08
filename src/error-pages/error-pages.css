@@ -199,8 +199,8 @@
 }
 
 /* Forced colors drop the glows and the tinted backgrounds: the screen and the tile keep a line in
-   the color of the text, as the pill does (pills.css). The buttons keep their transparent outline,
-   which forced colors draw. */
+   the color of the text, as the pill does (pills.css), and the buttons an outline of their own
+   (buttons.css). */
 @media (forced-colors: active) {
   .error-page__screen,
   .error-page__icon {

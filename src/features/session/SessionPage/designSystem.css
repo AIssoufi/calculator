@@ -3,6 +3,7 @@
    J3): they load with the chunk of the sessions, never with the solo calculator. */
 
 @import '../../../styles/buttons.css';
+@import '../../../styles/banners.css';
 @import '../../../styles/pills.css';
 @import '../../../styles/segmented.css';
 
@@ -25,70 +26,6 @@
   font-size: var(--fs-mono-sm);
   line-height: var(--lh-mono-sm);
   color: var(--ink-muted);
-}
-
-/* Banners: the slow connection of Connecting, and the lost connection of a session. */
-.e-banner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--bg-100);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  font-family: var(--font-sans);
-  font-size: var(--fs-label);
-  line-height: var(--lh-label);
-}
-
-.e-banner svg {
-  width: var(--icon-md);
-  height: var(--icon-md);
-  flex: none;
-  color: var(--ink-muted);
-  stroke-width: var(--icon-stroke);
-}
-
-.e-banner strong {
-  font-weight: var(--fw-title);
-}
-
-.e-banner__action {
-  flex: none;
-  margin-left: auto;
-}
-
-.e-banner__action svg {
-  width: var(--icon-sm);
-  height: var(--icon-sm);
-  color: currentColor;
-}
-
-.e-banner--lost {
-  background: var(--red-soft);
-  box-shadow: inset 0 0 0 1px var(--neon-red);
-}
-
-.e-banner--lost > svg {
-  color: var(--neon-red);
-}
-
-/* The button of a destructive action, « Terminer la session pour tout le monde » in Inviter. */
-.e-btn--danger {
-  background: var(--red-soft);
-  color: var(--neon-red);
-  box-shadow: inset 0 0 0 1px var(--neon-red);
-}
-
-.e-btn--danger:hover {
-  background: var(--red-soft);
-}
-
-.e-btn--danger:focus-visible {
-  box-shadow:
-    inset 0 0 0 1px var(--neon-red),
-    var(--glow-cyan);
 }
 
 /* Spinner, which stops turning when the system asks for less motion. */
@@ -156,10 +93,6 @@
 /* Forced colors drop the glows: the outlines take over, dashed for a key of another participant
    or a refused one, so that neither passes for the focused key. */
 @media (forced-colors: active) {
-  .e-banner {
-    outline: 1px solid CanvasText;
-  }
-
   .e-key.is-peer,
   .e-key.is-refused {
     outline: 2px dashed Highlight;

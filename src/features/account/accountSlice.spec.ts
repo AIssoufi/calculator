@@ -1,12 +1,12 @@
+import { accountDeletionRequested } from './actions';
 import reducer, {
   accountDeleted,
-  accountMenuClosed,
-  accountMenuToggled,
+  accountDeletionFailed,
   createAccountState,
   displayNameChanged,
   selectAccountStatus,
   selectAccountUser,
-  selectIsAccountMenuOpen,
+  selectIsDeletionPending,
   selectSignIn,
   sessionCheckFailed,
   sessionCheckStarted,
@@ -15,7 +15,6 @@ import reducer, {
   signInFailed,
   signInOpened,
   signInRequested,
-  signOutRequested,
   signedOut
 } from './accountSlice';
 import type { AccountUser } from './types';
@@ -27,9 +26,8 @@ const ADA: AccountUser = {
   provider: 'github'
 };
 
-/** The state of a signed-in user whose menu is open. */
-const signedInWithMenu = () =>
-  reducer(reducer(createAccountState(), sessionChecked(ADA)), accountMenuToggled());
+/** The state of a signed-in user. */
+const signedIn = () => reducer(createAccountState(), sessionChecked(ADA));
 
 describe('accountSlice', () => {
   it('starts signed out, everything closed', () => {
@@ -37,7 +35,7 @@ describe('accountSlice', () => {
       status: 'signedOut',
       user: null,
       signIn: { isOpen: false, failedProvider: null, pendingProvider: null },
-      isMenuOpen: false
+      isDeletionPending: false
     });
   });
 
@@ -95,42 +93,37 @@ describe('accountSlice', () => {
     expect(closed.signIn).toEqual({ isOpen: false, failedProvider: null, pendingProvider: null });
   });
 
-  it('opens and closes the account menu', () => {
-    const open = signedInWithMenu();
-
-    expect(open.isMenuOpen).toBe(true);
-    expect(reducer(open, accountMenuToggled()).isMenuOpen).toBe(false);
-    expect(reducer(open, accountMenuClosed()).isMenuOpen).toBe(false);
-    expect(reducer(open, signOutRequested())).toMatchObject({
-      isMenuOpen: false,
-      status: 'signedIn'
-    });
-  });
-
   it.each([
     ['a sign-out', signedOut()],
     ['a deletion', accountDeleted()]
   ])('leaves the account after %s', (_name, action) => {
-    expect(reducer(signedInWithMenu(), action)).toMatchObject({
-      status: 'signedOut',
-      user: null,
-      isMenuOpen: false
+    expect(reducer(signedIn(), action)).toMatchObject({ status: 'signedOut', user: null });
+  });
+
+  it('waits for the deletion until the Worker deleted the account or refused', () => {
+    const pending = reducer(signedIn(), accountDeletionRequested());
+
+    expect(selectIsDeletionPending({ account: pending })).toBe(true);
+    expect(reducer(pending, accountDeletionFailed())).toMatchObject({
+      isDeletionPending: false,
+      status: 'signedIn'
+    });
+    expect(reducer(pending, accountDeleted())).toMatchObject({
+      isDeletionPending: false,
+      status: 'signedOut'
     });
   });
 
   it('changes the first name of the user, and nothing while signed out', () => {
-    const signedIn = reducer(undefined, sessionChecked(ADA));
-
-    expect(reducer(signedIn, displayNameChanged('Grace')).user?.displayName).toBe('Grace');
+    expect(reducer(signedIn(), displayNameChanged('Grace')).user?.displayName).toBe('Grace');
     expect(reducer(undefined, displayNameChanged('Grace')).user).toBeNull();
   });
 
   it('selects its parts', () => {
-    const account = signedInWithMenu();
+    const account = signedIn();
 
     expect(selectAccountStatus({ account })).toBe('signedIn');
     expect(selectAccountUser({ account })).toEqual(ADA);
-    expect(selectIsAccountMenuOpen({ account })).toBe(true);
     expect(selectSignIn({ account }).isOpen).toBe(false);
   });
 });
