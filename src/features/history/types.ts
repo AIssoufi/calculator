@@ -53,8 +53,16 @@ export interface HistoryEntry {
   deletedAt: number | null;
 }
 
-/** The methods of the Web Storage API that the history uses. */
-export type HistoryStorage = Pick<Storage, 'getItem' | 'setItem'>;
+/**
+ * The methods of the Web Storage API that the history uses, written out rather than picked from
+ * `Storage`, so that the Worker, which has no DOM, can read the types of the history.
+ */
+export interface HistoryStorage {
+  /** Reads the value of a key, `null` when the storage holds none. */
+  getItem(key: string): string | null;
+  /** Writes the value of a key. */
+  setItem(key: string, value: string): void;
+}
 
 /** A calculation to add to the history, before it gets its identifier and its dates. */
 export interface RecordedCalculation {

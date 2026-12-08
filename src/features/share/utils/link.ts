@@ -31,11 +31,22 @@ interface CreateSharedSearchParams {
   note?: string;
 }
 
-/** The parts of `window.location` that {@link removeSharedLinkParams} reads. */
-type SharedLinkLocation = Pick<Location, 'href'>;
+/**
+ * The parts of `window.location` that {@link removeSharedLinkParams} reads, written out rather than
+ * picked from `Location`, so that the Worker, which has no DOM, can import this module.
+ */
+interface SharedLinkLocation {
+  /** Address of the page. */
+  href: string;
+}
 
-/** The parts of `window.history` that {@link removeSharedLinkParams} uses. */
-type SharedLinkHistory = Pick<History, 'state' | 'replaceState'>;
+/** The parts of `window.history` that {@link removeSharedLinkParams} uses, as `History` has them. */
+interface SharedLinkHistory {
+  /** State of the current entry. */
+  state: unknown;
+  /** Replaces the current entry with another address. */
+  replaceState(data: unknown, unused: string, url?: string | URL | null): void;
+}
 
 /** Parameters of {@link removeSharedLinkParams}. */
 interface RemoveSharedLinkParamsParams {
