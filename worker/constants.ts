@@ -13,6 +13,21 @@ export const SECURITY_HEADERS = {
 } as const;
 
 /**
+ * The mode of Vite under its dev server, `pnpm start`, which replaces `import.meta.env.MODE` with
+ * it in the code of the Worker: `vite build` runs in `production`, and Vitest in `test`.
+ * Reference: https://vite.dev/guide/env-and-mode#modes
+ */
+export const DEV_SERVER_MODE = 'development';
+
+/**
+ * The security header that the Worker leaves out under the dev server (#243). There, Vite writes
+ * the preamble of React Refresh into the page as an inline script, which this policy blocks, so
+ * that React never starts and the page stays blank. A build writes no inline script into the
+ * page: `vite build`, `vite preview` and the site send the whole policy.
+ */
+export const DEV_SERVER_OMITTED_HEADER = 'Content-Security-Policy';
+
+/**
  * The cache header of the page of the app, as `public/_headers` sets it on `/`: revalidated on
  * every visit, so that a deployment shows at once. The Worker sends it with the page it serves at
  * an app route.

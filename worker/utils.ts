@@ -1,5 +1,7 @@
 import {
   APP_ROUTE_PATTERNS,
+  DEV_SERVER_MODE,
+  DEV_SERVER_OMITTED_HEADER,
   HTML_CONTENT_TYPE,
   NAVIGATE_FETCH_MODE,
   SECURITY_HEADERS
@@ -72,11 +74,35 @@ export const withHeaders = ({ response, headers }: WithHeadersParams) => {
 };
 
 /**
+ * Gives the security headers that the Worker sends in a mode of Vite: every header of
+ * `public/_headers`, but the Content-Security-Policy under the dev server, which would block the
+ * preamble of React Refresh (#243). Any other mode, a missing one included, gets them all.
+ *
+ * @param mode - The mode of Vite, `import.meta.env.MODE`.
+ * @returns The security headers, by name.
+ * @example
+ * getSecurityHeaders('production'); // SECURITY_HEADERS
+ * getSecurityHeaders('development'); // SECURITY_HEADERS without the Content-Security-Policy
+ */
+export const getSecurityHeaders = (mode: string | undefined): Record<string, string> => {
+  const isDevServer = mode === DEV_SERVER_MODE;
+
+  if (!isDevServer) {
+    return SECURITY_HEADERS;
+  }
+
+  return Object.fromEntries(
+    Object.entries(SECURITY_HEADERS).filter(([name]) => name !== DEV_SERVER_OMITTED_HEADER)
+  );
+};
+
+/**
  * Sets the security headers of `public/_headers` on a response that the code of the Worker
- * produces, which Cloudflare sends without the headers of that file.
+ * produces, which Cloudflare sends without the headers of that file. Under the dev server, it
+ * leaves out the Content-Security-Policy (see {@link getSecurityHeaders}).
  *
  * @param response - The response to send.
  * @returns The response with the security headers.
  */
 export const withSecurityHeaders = (response: Response) =>
-  withHeaders({ response, headers: SECURITY_HEADERS });
+  withHeaders({ response, headers: getSecurityHeaders(import.meta.env.MODE) });
