@@ -154,10 +154,10 @@ The calculator started in 2018 as a Create React App. Each migration since then 
 ### Built by AI agents, steered by a human
 
 <p align="center">
-  <img src="docs/readme/workflow.png" alt="Workflow: the owner directs a master agent, which gives each ticket to a worker agent in its own worktree; reviewers check the work, a CI gate runs the tests, and a designer agent answers the gaps listed by the workers" width="100%">
+  <img src="docs/readme/workflow.png" alt="Workflow: the owner directs a master session, which starts one session per ticket in its own worktree; each session checks its change in a browser, passes the CI gate and merges its pull request, and a designer agent answers the deviations the sessions note" width="100%">
 </p>
 
-Most issues and pull requests are written by Claude Code agents. A master agent keeps the board and merges, one worker agent per ticket works in its own Git worktree, read-only sub-agents review and test in a browser, and a designer agent answers every gap the code finds between the mockups and reality. I set the direction, decide, and keep the last word. See [AI workflow](docs/ai-workflow/overview.md).
+Most issues and pull requests are written by Claude Code sessions. A master session starts one session per ticket, which works in its own Git worktree, checks its change in a browser, writes the tests and merges its pull request once the CI is green, and a designer agent answers every gap the code finds between the mockups and reality. I set the direction, decide, and keep the last word. See [AI workflow](docs/ai-workflow/overview.md).
 
 ## Tech stack
 
