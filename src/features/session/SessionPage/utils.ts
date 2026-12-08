@@ -10,6 +10,7 @@ import type { SessionController, SessionStore } from '../client/types';
 import { SESSION_SOCKET_PATH_PREFIX } from '../constants';
 import {
   ELISION_PATTERN,
+  HOVER_QUERY,
   SECURE_PROTOCOL,
   SESSION_PAGE_PREFIX,
   SLOW_NETWORK_TOKEN
@@ -183,9 +184,19 @@ export const createBrowserSessionController = ({
     openHistory: () => {
       openHistory({ store, isPanelLayout: isPanelLayout() });
     },
-    network: window
+    network: window,
+    canShowCursors: canHover
   });
 };
+
+/**
+ * Tells whether the main pointer of the device hovers, as a mouse does and a finger does not: such
+ * a screen draws the cursors of the others (`Presence` guideline, « Sur mobile »).
+ *
+ * @returns `false` where the browser cannot tell.
+ */
+export const canHover = (): boolean =>
+  typeof window.matchMedia === 'function' && window.matchMedia(HOVER_QUERY).matches;
 
 /**
  * Puts « de » before a first name, elided before a vowel or an « h », as French writes it.

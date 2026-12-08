@@ -102,6 +102,24 @@ describe('Screen', () => {
     expect(document.querySelector('.e-screen__result')).toHaveTextContent(/^0$/);
   });
 
+  it('shows what it is given for its corner first, and nothing without it', () => {
+    const { container, rerender } = render(
+      <Provider store={setupStore()}>
+        <Screen corner={<span className="corner">Sarah</span>} />
+      </Provider>
+    );
+
+    expect(container.querySelector('.e-screen')?.firstElementChild).toHaveTextContent('Sarah');
+
+    rerender(
+      <Provider store={setupStore()}>
+        <Screen corner={undefined} />
+      </Provider>
+    );
+
+    expect(container.querySelector('.corner')).toBeNull();
+  });
+
   it('shows the pending operator apart, in magenta', () => {
     const { expression } = renderScreen('48 *');
 

@@ -50,4 +50,18 @@ describe('Calculator', () => {
     expect(main).not.toContainElement(ghost as HTMLElement);
     expect(ghost?.nextElementSibling).toBe(main);
   });
+
+  it('draws its overlay over the body, after the keypad, and its corner in the screen', () => {
+    render(
+      <Provider store={setupStore()}>
+        <Calculator
+          overlay={<div className="overlay" />}
+          screenCorner={<span className="corner">Sarah</span>}
+        />
+      </Provider>
+    );
+
+    expect(getBody().lastElementChild).toHaveClass('overlay');
+    expect(getBody().querySelector('.e-screen > .corner')).toHaveTextContent('Sarah');
+  });
 });

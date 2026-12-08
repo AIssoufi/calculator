@@ -10,10 +10,13 @@ import type { SessionController } from '../client/types';
 import { ConnectingScreen } from './ConnectingScreen';
 import { InviteButton } from '../InviteButton';
 import { ConnectionPill } from './ConnectionPill';
+import { useCursorRelay } from './hooks/useCursorRelay';
 import { useSessionController } from './hooks/useSessionController';
 import { InviteDialog } from './InviteDialog';
 import { JoinScreen } from './JoinScreen';
+import { KeyAuthor } from './KeyAuthor';
 import { LostConnectionBanner } from './LostConnectionBanner';
+import { RemoteCursors } from './RemoteCursors';
 import { SessionAnnouncer } from './SessionAnnouncer';
 import { SessionErrorScreen } from './SessionErrorScreen';
 import { SessionFooterTools } from './SessionFooterTools';
@@ -57,7 +60,9 @@ const createDefaultController = ({ store, startsHosting }: CreateControllerParam
  * « Rejoindre », Connecting again while it enters, then the calculator of the app, shared, with
  * « En direct », whose session it is, the participants, « Inviter » and « Quitter la session » in
  * its header (those two buttons under the keys of a phone, where « Réglages » leaves the header),
- * the banner of a lost connection, and only its results and errors announced (R16); or the page
+ * the banner of a lost connection, the cursors of the others over the calculator while this one
+ * sends its own, who pressed the last key on the screen, and only its results and errors announced
+ * (R16); or the page
  * ErrorSession for a session it cannot enter or had to leave; or the solo calculator once the
  * participant left. From « Calculer à plusieurs », the solo calculator with Inviter open, until
  * the link of the new session first goes out. Inviter closes on the solo calculator, and closing it
@@ -75,6 +80,11 @@ export function SessionPage({
   const [isInviteOpen, setIsInviteOpen] = useState(startsHosting);
   const leave = () => controller.leave();
   const retry = () => controller.retry();
+
+  useCursorRelay({
+    isEnabled: view.screen === 'live',
+    onMove: position => controller.moveCursor(position)
+  });
 
   const openInvite = () => {
     setIsInviteOpen(true);
@@ -191,6 +201,14 @@ export function SessionPage({
             </>
           }
           isResultLive={false}
+          calculatorOverlay={<RemoteCursors source={controller} participants={view.participants} />}
+          screenCorner={
+            <KeyAuthor
+              participants={view.participants}
+              you={view.you}
+              participantId={view.lastKeyBy}
+            />
+          }
         />
       );
     }

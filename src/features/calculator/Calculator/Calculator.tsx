@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { SharedLink } from '../../share/SharedLink';
 import { CALCULATOR_LABEL } from './constants';
 import { Ghost } from './Ghost';
@@ -12,22 +14,33 @@ interface CalculatorProps {
    * (R16). @default true
    */
   isResultLive?: boolean;
+  /**
+   * Drawn over the body, after the keypad, such as the cursors of the others in a shared session.
+   * Nothing by default.
+   */
+  overlay?: ReactNode;
+  /**
+   * Shown in the top left corner of the screen, such as who pressed the last key of a shared
+   * session. Nothing by default.
+   */
+  screenCorner?: ReactNode;
 }
 
 /**
  * Renders the calculator as the main landmark of the page: the card of a calculation received by
  * link, if the address carries one, then its body, a region named « Calculatrice » that holds the
- * screen above the keypad, and the ghost digit behind it. Must be rendered inside a react-redux
- * `<Provider>`, in the grid of the page (`App`).
+ * screen above the keypad, and what is drawn over the body, and the ghost digit behind it. Must be
+ * rendered inside a react-redux `<Provider>`, in the grid of the page (`App`).
  */
-const Calculator = ({ isResultLive = true }: CalculatorProps) => (
+const Calculator = ({ isResultLive = true, overlay, screenCorner }: CalculatorProps) => (
   <>
     <Ghost />
     <main className="calculator">
       <SharedLink />
       <section className="e-calc" aria-label={CALCULATOR_LABEL}>
-        <Screen isResultLive={isResultLive} />
+        <Screen isResultLive={isResultLive} corner={screenCorner} />
         <KeyPad />
+        {overlay}
       </section>
     </main>
   </>

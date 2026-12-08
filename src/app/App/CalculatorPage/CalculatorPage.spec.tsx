@@ -51,6 +51,22 @@ describe('CalculatorPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('gives the calculator its overlay and the corner of its screen', () => {
+    renderWithStore({
+      ui: (
+        <CalculatorPage
+          calculatorOverlay={<div className="overlay" />}
+          screenCorner={<span className="corner">Sarah</span>}
+        />
+      )
+    });
+
+    const body = screen.getByRole('region', { name: 'Calculatrice' });
+
+    expect(body.querySelector('.overlay')).not.toBeNull();
+    expect(body.querySelector('.e-screen .corner')).toHaveTextContent('Sarah');
+  });
+
   it('makes the result a live region, unless a shared session announces it itself', () => {
     const { unmount } = renderWithStore({ ui: <CalculatorPage /> });
 

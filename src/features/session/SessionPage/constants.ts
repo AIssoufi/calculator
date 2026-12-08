@@ -21,3 +21,9 @@ export const LEAVE_SESSION_LABEL = 'Quitter la session';
 
 /** Outline of the icon of « Quitter la session », Lucide « log-out », as in the Collab mockup. */
 export const LOG_OUT_ICON_PATH = 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9';
+
+/**
+ * Media query of a device whose main pointer hovers, such as a mouse: its screen draws the cursors
+ * of the others, which `RemoteCursors.css` hides elsewhere with `(hover: none)`.
+ */
+export const HOVER_QUERY = '(hover: hover)';

@@ -1,0 +1,92 @@
+/* The remote cursor of the design system, copied from
+   docs/design/refonte-neon/design-system/components.css with its names and values (journal J3),
+   and the color of each participant as a class, as for the avatars. The layer covers the body of
+   the calculator, whose box the positions measure from. */
+
+.e-calc:has(> .remote-cursors) {
+  position: relative;
+}
+
+.remote-cursors {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-cursor);
+  pointer-events: none;
+}
+
+.e-cursor {
+  position: absolute;
+  z-index: var(--z-cursor);
+  pointer-events: none;
+  transition:
+    left var(--dur-cursor) linear,
+    top var(--dur-cursor) linear;
+}
+
+.e-cursor svg {
+  display: block;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  filter: drop-shadow(0 0 var(--space-1) var(--peer));
+}
+
+.e-cursor path {
+  fill: var(--peer);
+  stroke: var(--bg-000);
+}
+
+.e-cursor__flag {
+  position: absolute;
+  left: var(--space-4);
+  top: var(--space-4);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--peer);
+  color: var(--on-neon);
+  font-family: var(--font-sans);
+  font-size: var(--fs-mono-sm);
+  font-weight: var(--fw-title);
+  white-space: nowrap;
+}
+
+.e-cursor.is-away svg,
+.e-cursor.is-away .e-cursor__flag {
+  filter: saturate(0);
+}
+
+.e-cursor.is-ink {
+  --peer: var(--ink);
+}
+
+.e-cursor.is-peer-1 {
+  --peer: var(--peer-1);
+}
+
+.e-cursor.is-peer-2 {
+  --peer: var(--peer-2);
+}
+
+.e-cursor.is-peer-3 {
+  --peer: var(--peer-3);
+}
+
+/* A pointer that does not hover, such as a finger, draws no cursor: the initial of the others
+   shows on the keys they press instead (`Presence` guideline, « Sur mobile »). */
+@media (hover: none) {
+  .remote-cursors {
+    display: none;
+  }
+}
+
+/* Forced colors drop the colors of the participants: the arrow takes the color of the text, its
+   label an outline. */
+@media (forced-colors: active) {
+  .e-cursor path {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+
+  .e-cursor__flag {
+    outline: 1px solid CanvasText;
+  }
+}

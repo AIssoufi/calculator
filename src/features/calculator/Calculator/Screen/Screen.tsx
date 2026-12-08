@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEvent } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../../app/hooks';
 import { LastNote } from '../../../history/LastNote';
@@ -18,6 +18,11 @@ interface ScreenProps {
    * shared session turns it off and announces its results and errors itself (R16). @default true
    */
   isResultLive?: boolean;
+  /**
+   * Shown in the top left corner of the screen, such as who pressed the last key of a shared
+   * session (Collab mockup). Nothing by default.
+   */
+  corner?: ReactNode;
 }
 
 /**
@@ -43,10 +48,11 @@ const giveFocusToEqualsOnRemoval = (button: HTMLButtonElement | null) => () => {
  * announce each new result but not the expression. Under the result of a `=`, the chip
  * « Ajouter une note », or the note of the calculation. A button over the result copies it, outside
  * the live region, with a small cyan burst; a click with a pointer then gives the focus back to the
- * page, so that Enter means `=`. During an error, the screen turns red, with nothing to copy.
- * Must be rendered inside a react-redux `<Provider>`.
+ * page, so that Enter means `=`. During an error, the screen turns red, with nothing to copy. What
+ * it is given for its corner shows in the top left, such as who pressed the last key of a shared
+ * session. Must be rendered inside a react-redux `<Provider>`.
  */
-export function Screen({ isResultLive = true }: ScreenProps) {
+export function Screen({ isResultLive = true, corner }: ScreenProps) {
   const dispatch = useAppDispatch();
   const displayValue = useAppSelector(selectDisplayValue);
   const expression = useAppSelector(selectExpression);
@@ -69,6 +75,7 @@ export function Screen({ isResultLive = true }: ScreenProps) {
 
   return (
     <div className={getScreenClassName(hasError)}>
+      {corner}
       <div className="e-screen__expr">
         {hasExpression && (
           <bdi>
