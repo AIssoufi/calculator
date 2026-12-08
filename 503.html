@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#05060d" />
+    <!--
+      The page of a service unavailable (ErrorServer mockup), which the Worker serves with a 503
+      status when the API or the database fail on a navigation (answer to M16). It may answer any
+      address, so the build writes the paths of its files from the root (vite.config.js), and
+      « Réessayer » links to the address it answers, whatever it is. It runs no script and holds no
+      inline style: its stylesheet, src/error-pages/error-pages.css, is built from the tokens.
+    -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/error-pages/error-pages.css" />
+    <title>Service indisponible | Calculatrice</title>
+  </head>
+  <body class="error-page">
+    <header class="error-page__header">
+      <span class="header__dot" aria-hidden="true"></span>
+      <p class="e-logo">Calculatrice</p>
+      <span class="e-pill e-pill--offline">Hors ligne</span>
+    </header>
+    <main class="error-page__main">
+      <div class="error-page__content error-page__content--server">
+        <div class="error-page__icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+          </svg>
+        </div>
+        <h1 class="error-page__title">Le service est momentanément indisponible</h1>
+        <p class="error-page__text">
+          La calculatrice fonctionne quand même. Vos nouveaux calculs sont gardés sur cet appareil
+          et rejoindront votre compte dès que le service revient.
+        </p>
+        <div class="error-page__actions">
+          <a class="e-btn e-btn--primary" href="/">Continuer hors ligne</a>
+          <!-- An empty address is the one of the page: the same request again (journal J7). -->
+          <a class="e-btn" href="">Réessayer</a>
+        </div>
+        <!-- Prettier would split the closing tag of the link from its period. -->
+        <!-- prettier-ignore -->
+        <p class="error-page__code">
+          Code d'erreur 503 · à donner si vous
+          <a href="https://github.com/AIssoufi/calculator/issues">signalez le problème sur GitHub</a>.
+        </p>
+      </div>
+    </main>
+    <footer class="footer">
+      <a class="footer__link" href="https://github.com/AIssoufi/calculator">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+          <path
+            d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.03 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+          />
+        </svg>
+        Code source sur GitHub
+      </a>
+    </footer>
+  </body>
+</html>

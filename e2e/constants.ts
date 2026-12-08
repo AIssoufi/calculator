@@ -66,6 +66,28 @@ export const SMALL_LANDSCAPE_VIEWPORT = { width: 667, height: 375 };
 /** Accessible name of the region of the calculator, its body. */
 export const CALCULATOR_NAME = 'Calculatrice';
 
+/**
+ * The not found page, which Cloudflare serves with a 404 status for every path that matches no
+ * file. `vite preview` has no such fallback, so the tests open the file itself.
+ */
+export const NOT_FOUND_PATH = '/404.html';
+
+/**
+ * The page of a service unavailable, which the Worker serves with a 503 status when the API or the
+ * database fail on a navigation (answer to M16). The tests open the file itself.
+ */
+export const SERVICE_UNAVAILABLE_PATH = '/503.html';
+
+/**
+ * An unknown path a few levels deep, at which Cloudflare would answer with an error page, and its
+ * first folder: a path of the page relative to itself, `../` included, would resolve inside it.
+ */
+export const NESTED_UNKNOWN_PATH = '/a/b/c';
+export const UNKNOWN_ROOT_FOLDER = '/a/';
+
+/** The repository of the app, which the link « Code source sur GitHub » of each page opens. */
+export const SOURCE_CODE_URL = 'https://github.com/AIssoufi/calculator';
+
 /** `bp-compact` of the tokens: from this width down, the page takes the layout of a phone. */
 export const BP_COMPACT = 600;
 

@@ -4,8 +4,10 @@ import {
   BP_TALL,
   BP_TALL_PHONE,
   HISTORY_STORAGE_KEY,
+  NESTED_UNKNOWN_PATH,
   SETTINGS_NAME,
   SHARE_DIALOG_NAME,
+  UNKNOWN_ROOT_FOLDER,
   VAT_ENTRY
 } from './constants';
 
@@ -315,3 +317,76 @@ export const watchCanvas = ({
       channels: { count: RGBA_CHANNEL_COUNT, alpha: ALPHA_CHANNEL }
     }
   );
+
+/** Parameters of {@link openErrorPageAtNestedPath}. */
+interface OpenErrorPageAtNestedPathParams {
+  /** The page of the test. */
+  page: Page;
+  /** Built file of the error page, from the root of the repository, such as `build/404.html`. */
+  builtFile: string;
+  /** HTTP status that the error page answers with. */
+  status: number;
+}
+
+/** What an error page loaded, and would load, at an unknown path. */
+export interface ErrorPageFiles {
+  /** URL of every file that the page requested, but the page itself. */
+  requestedUrls: URL[];
+  /** URL of every `<link>` of the page, such as the favicons that headless Chromium never asks. */
+  linkedUrls: URL[];
+}
+
+/**
+ * Serves a built error page at {@link NESTED_UNKNOWN_PATH}, as Cloudflare answers an unknown path
+ * a few levels deep, and gives the files that the page requested and links to once its fonts are
+ * loaded. `vite preview` answers a missing file with `index.html` and a 200, so a test reads the
+ * paths requested rather than their status.
+ *
+ * @param params - The page of the test, the built file and its status.
+ * @returns The URLs of its files.
+ */
+export const openErrorPageAtNestedPath = async ({
+  page,
+  builtFile,
+  status
+}: OpenErrorPageAtNestedPathParams): Promise<ErrorPageFiles> => {
+  const requestedUrls: URL[] = [];
+
+  await page.route(`**${NESTED_UNKNOWN_PATH}`, route => route.fulfill({ status, path: builtFile }));
+  page.on('request', request => requestedUrls.push(new URL(request.url())));
+
+  const response = await page.goto(NESTED_UNKNOWN_PATH, { waitUntil: 'load' });
+
+  expect(response?.status(), `the status of ${NESTED_UNKNOWN_PATH}`).toBe(status);
+  await page.evaluate(() => document.fonts.ready);
+
+  const linkedHrefs = await page
+    .locator('link[href]')
+    .evaluateAll(links => links.map(link => (link as HTMLLinkElement).href));
+  const isPageItself = (url: URL) => url.pathname === NESTED_UNKNOWN_PATH;
+
+  return {
+    requestedUrls: requestedUrls.filter(url => !isPageItself(url)),
+    linkedUrls: linkedHrefs.map(href => new URL(href))
+  };
+};
+
+/** Parameters of {@link findMisplacedUrls}. */
+interface FindMisplacedUrlsParams {
+  /** URLs of the files of the page. */
+  urls: URL[];
+  /** Origin of the page, such as `http://localhost:4173`. */
+  origin: string;
+}
+
+/**
+ * Lists the URLs of an error page that leave its origin, or that resolve inside the unknown
+ * folders of {@link NESTED_UNKNOWN_PATH}, as a relative path would: none should.
+ *
+ * @param params - The URLs of the files of the page, and its origin.
+ * @returns The URLs at fault, as text.
+ */
+export const findMisplacedUrls = ({ urls, origin }: FindMisplacedUrlsParams): string[] =>
+  urls
+    .filter(url => url.origin !== origin || url.pathname.startsWith(UNKNOWN_ROOT_FOLDER))
+    .map(url => url.href);

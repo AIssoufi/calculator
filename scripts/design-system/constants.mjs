@@ -8,7 +8,7 @@ export const HANDOFF_TOKENS_STYLESHEET = 'docs/design/refonte-neon/design-system
 export const SOURCE_DIRECTORY = 'src';
 
 /** Pages outside `SOURCE_DIRECTORY` whose style blocks and attributes the check reads. */
-export const PAGE_FILES = Object.freeze(['index.html', 'public/404.html']);
+export const PAGE_FILES = Object.freeze(['index.html', '404.html', '503.html']);
 
 /** Extension of the stylesheets of the app, which the check reads as CSS. */
 export const STYLESHEET_EXTENSION = '.css';
@@ -39,10 +39,11 @@ export const BREAKPOINT_TOKENS = Object.freeze([
 
 /**
  * Files written before the neon redesign, which still hold values written by hand: the check
- * allows them until the ticket that rewrites each one, which takes it off this list. T8, the last
- * of them, empties it. The check fails on a listed file that holds no such value any more, so that
- * the list only shrinks.
+ * allows them until the ticket that rewrites each one, which takes it off this list. T8 (#113)
+ * emptied it with the last of them, the former `public/404.html`: every file of the app now takes
+ * its values from the tokens. The check fails on a listed file that holds no such value any more,
+ * so that the list only shrinks.
  *
  * @type {readonly LegacyFile[]}
  */
-export const LEGACY_FILES = Object.freeze([{ path: 'public/404.html', ticket: 'T8 (#113)' }]);
+export const LEGACY_FILES = Object.freeze([]);
