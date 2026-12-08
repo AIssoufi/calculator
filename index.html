@@ -14,7 +14,9 @@
       (https://ogp.me/), which X reads too when its own tags are missing, and the large image card of
       X. The URLs are absolute, as the crawlers need, and name the production site, previews
       included, which the canonical link keeps out of the search results. The image comes from
-      scripts/og-image/capture-og-image.mjs, at the size its tags declare.
+      scripts/og-image/capture-og-image.mjs, at the size its tags declare. Its text alternative
+      writes the numbers as the screen does, the thousands apart with the narrow no-break space
+      U+202F (&#x202F;).
     -->
     <link rel="canonical" href="https://calculator.issoufi.fr/" />
     <meta property="og:type" content="website" />
@@ -31,7 +33,7 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="La calculatrice néon affiche 1250 × 12 % = 150, et son historique garde le calcul."
+      content="La calculatrice néon affiche 1&#x202F;250 × 12 % = 150, et son historique garde le calcul."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <!--
