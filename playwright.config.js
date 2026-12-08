@@ -7,6 +7,18 @@ const PORT = process.env.E2E_PORT || '4173';
 const LOCAL_URL = `http://localhost:${PORT}/`;
 
 /**
+ * Port of the dev server of Vite, `pnpm start`: the one after the port of `vite preview`, unless a
+ * non-empty `E2E_DEV_PORT` gives a free one.
+ */
+const DEV_PORT = process.env.E2E_DEV_PORT || String(Number(PORT) + 1);
+
+/** Address of the app served by the dev server. */
+const DEV_URL = `http://localhost:${DEV_PORT}/`;
+
+/** The spec that opens the dev server rather than the build: it checks that React starts there. */
+const DEV_SERVER_SPEC = 'dev-server.spec.ts';
+
+/**
  * Address of a deployment to test instead of the local build, such as the Worker Preview of a
  * pull request, from a non-empty `E2E_BASE_URL`.
  */
@@ -15,11 +27,14 @@ const DEPLOYMENT_URL = process.env.E2E_BASE_URL || undefined;
 /**
  * Playwright runs the end-to-end tests of `e2e/` in Chromium, against the production build served
  * by `vite preview`, which runs the Cloudflare Worker with it, and which Playwright builds and
- * starts before the tests and stops after them. A port already taken fails the run, rather than
- * testing whatever app answers on it. With `E2E_BASE_URL`, the tests run against that deployment
- * instead, and start no server: the few that read the build, such as the test of a new deployment
- * of the service worker, read the local one, which `pnpm build` writes first. On the CI, a
- * `test.only` left in a spec fails the run too.
+ * starts before the tests and stops after them. The spec of the dev server runs alone in its own
+ * project, against the dev server of Vite, which Playwright starts too: the page that it serves
+ * holds an inline script, which the Worker must leave unblocked there (#243). A port already taken
+ * fails the run, rather than testing whatever app answers on it. With `E2E_BASE_URL`, the tests run
+ * against that deployment instead, without the spec of the dev server, and start no server: the
+ * few that read the build, such as the test of a new deployment of the service worker, read the
+ * local one, which `pnpm build` writes first. On the CI, a `test.only` left in a spec fails the run
+ * too.
  *
  * A failed test leaves its trace and a screenshot of its page in `test-results/`, which the CI
  * uploads; a passed test leaves nothing. The trace keeps the page before and after each action,
@@ -44,13 +59,29 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] }
-    }
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: DEV_SERVER_SPEC
+    },
+    ...(DEPLOYMENT_URL
+      ? []
+      : [
+          {
+            name: 'dev-server',
+            use: { ...devices['Desktop Chrome'], baseURL: DEV_URL },
+            testMatch: DEV_SERVER_SPEC
+          }
+        ])
   ],
   webServer: DEPLOYMENT_URL
     ? undefined
-    : {
-        command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
-        url: LOCAL_URL
-      }
+    : [
+        {
+          command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
+          url: LOCAL_URL
+        },
+        {
+          command: `pnpm start --port ${DEV_PORT} --strictPort`,
+          url: DEV_URL
+        }
+      ]
 });
