@@ -8,7 +8,7 @@ The ticket reference ties everything together:
 
 - the branch is named `CALC-<n>`;
 - every commit has a `Refs: CALC-<n>` trailer, required since [#19](https://github.com/AIssoufi/calculator/pull/19) (see [Commit messages](../development.md#commit-messages));
-- the pull request closes the issue, and its body records the test plan and the deviations.
+- the pull request closes the issue, and its body records the test plan and lists the deviations, each an issue of its own.
 
 To read the history of a ticket:
 
@@ -21,9 +21,19 @@ gh pr list --state merged       # the merged pull requests and their branches
 
 ## Deviations
 
-What a ticket session decided alone is in `docs/deviations/CALC-<n>.md`: what it found, the provisional choice it built, its question, and the designer's answer. Since 2026-12-08, on the owner's decision, this holds for the neon redesign too: a new gap between its design package and the code, the README included, goes there, never to `ECARTS.md`.
+What a ticket session decided alone is a GitHub issue labelled `deviation`, a sub-issue of its ticket: what it found, the provisional choice it built, its question, the `Décision :` of the designer or the owner, and the pull request that applied it. Its labels, `needs-designer`, `needs-owner` and `blocks-merge`, say who it waits for and whether it holds the merge (see [Deviations](ticket-lifecycle.md#deviations)). The `deviation` label stays on the closed issues, so they record every choice made alone:
 
-The gaps found until then are in the journal of [`ECARTS.md`](../design/refonte-neon/ECARTS.md#journal-de-limplémentation), answered in [`REPONSES.md`](../design/refonte-neon/REPONSES.md). Both stay as the history of the redesign, which the code and the docs still cite by entry (J11, J28…). The entries still open there, J135 and J137 to J141 with the questions Q70 to Q75, are answered there as before.
+```bash
+gh issue list --label deviation --state all              # every deviation
+gh issue list --label deviation --label needs-designer   # those waiting for the designer
+gh issue list --label deviation --label needs-owner      # those waiting for the owner
+```
+
+Since 2026-12-08, on the owner's decision, this holds for the neon redesign too: a new gap between its design package and the code, the README included, is a deviation issue, never an entry of `ECARTS.md`.
+
+Earlier on 2026-12-08, before the issues, the deviations were entries of `docs/deviations/CALC-<n>.md`, one file per ticket, answered on a « Réponse » line. These files stay as an archive: nothing is written or answered there any more, and the entries nobody had answered became issues, which quote the identifier of their entry (`CALC-81-E2`). The designer's guide to the issues, in French, is [`docs/deviations/README.md`](../deviations/README.md).
+
+The gaps found before them are in the journal of [`ECARTS.md`](../design/refonte-neon/ECARTS.md#journal-de-limplémentation), answered in [`REPONSES.md`](../design/refonte-neon/REPONSES.md). Both stay as the history of the redesign, which the code and the docs still cite by entry (J11, J28…). Their last open entries, J135 and J137 to J141 with the questions Q70 to Q75, were all decided on 2026-12-08.
 
 ## On the owner's machine
 

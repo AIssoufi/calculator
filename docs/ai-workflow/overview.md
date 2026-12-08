@@ -4,7 +4,7 @@ Most issues and pull requests of this repository are written by [Claude Code](ht
 
 - **One master session** starts one ticket session per open issue, most urgent first, relays the answers to the deviations and removes the finished worktrees. It never writes code and never merges.
 - **One ticket session per ticket** works alone in its own Git worktree, on a branch named after the ticket (`CALC-8`): it implements the ticket, checks it in a browser, writes the tests, opens the pull request and merges it once every check is green.
-- **The designer** answers the deviations: what a ticket session had to decide alone, such as a state or a text that no mockup shows. No session waits for an answer.
+- **The designer** answers the deviations: what a ticket session had to decide alone, such as a state or a text that no mockup shows, each a GitHub issue labelled `deviation`. No session waits for an answer.
 
 Several ticket sessions run at the same time, so each one rebases its branch on `master` before it merges.
 
