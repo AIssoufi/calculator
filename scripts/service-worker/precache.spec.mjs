@@ -102,7 +102,7 @@ describe('isPrecached', () => {
 });
 
 describe('toPrecachePath', () => {
-  it('caches the page of the app under the root, which Cloudflare Pages serves without a redirect', () => {
+  it('caches the page of the app under the root, which Cloudflare serves without a redirect', () => {
     assert.equal(toPrecachePath('index.html'), INDEX_URL_PATH);
   });
 

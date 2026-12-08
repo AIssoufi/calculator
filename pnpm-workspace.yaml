@@ -9,3 +9,9 @@ minimumReleaseAgeExclude:
 # Fails the install on a Node.js that the engines field of package.json does not allow, which pnpm
 # would otherwise accept without a warning
 engineStrict: true
+# Install scripts that may run. Wrangler, Miniflare and the Cloudflare plugin of Vite find the
+# binaries of esbuild and workerd in their optional platform packages, so neither needs its own
+# install script.
+allowBuilds:
+  esbuild: false
+  workerd: false

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
-import { SERVICE_WORKER_FILE_NAME } from './constants.mjs';
+import { CLIENT_ENVIRONMENT_NAME, SERVICE_WORKER_FILE_NAME } from './constants.mjs';
 import { listPrecacheEntries, renderServiceWorker } from './precache.mjs';
 import { serviceWorkerPlugin } from './vite-plugin.mjs';
 
@@ -23,12 +23,14 @@ describe('serviceWorkerPlugin', () => {
   let buildDirectory;
   let info;
 
-  /** Runs the hooks of the plugin as `vite build` does, once the bundle is written. */
+  /**
+   * Runs the hook of the plugin as `vite build` does once the bundle of the app is written, with
+   * the environment of the app as `this`.
+   */
   const runBuild = async () => {
-    const plugin = serviceWorkerPlugin();
+    const environment = { config: { root, build: { outDir: OUT_DIR } }, logger: { info } };
 
-    plugin.configResolved({ root, build: { outDir: OUT_DIR }, logger: { info } });
-    await plugin.writeBundle();
+    await serviceWorkerPlugin().writeBundle.call({ environment });
 
     return readFile(path.join(buildDirectory, SERVICE_WORKER_FILE_NAME), 'utf8');
   };
@@ -50,6 +52,16 @@ describe('serviceWorkerPlugin', () => {
 
   it('runs on the build only, not on the dev server nor in the tests', () => {
     assert.equal(serviceWorkerPlugin().apply, 'build');
+  });
+
+  it('runs for the app only, not for the Cloudflare Worker nor an unnamed environment', () => {
+    const { applyToEnvironment } = serviceWorkerPlugin();
+
+    assert.equal(applyToEnvironment({ name: CLIENT_ENVIRONMENT_NAME }), true);
+
+    for (const name of ['calculator', 'ssr', '', undefined]) {
+      assert.equal(applyToEnvironment({ name }), false, `the environment ${name}`);
+    }
   });
 
   it('writes the service worker of the build at its root, and says how many files it caches', async () => {

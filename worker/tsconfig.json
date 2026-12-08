@@ -1,0 +1,11 @@
+// TypeScript checks the Worker of `worker/` with `pnpm typecheck`, with the settings of the app but
+// the runtime of Cloudflare Workers instead of the browser: its globals, such as `Fetcher` and
+// `ExportedHandler`, and no DOM. Its specs, which Vitest runs in Node.js, get the Vitest globals.
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types", "vitest/globals"]
+  },
+  "include": ["."]
+}

@@ -11,6 +11,9 @@ const APP_FILES = ['src/**/*.{ts,tsx}'];
 /** TypeScript files of the end-to-end tests of the production build. */
 const E2E_FILES = ['e2e/**/*.ts'];
 
+/** TypeScript files of the Cloudflare Worker, the specs included. */
+const WORKER_FILES = ['worker/**/*.ts'];
+
 /**
  * The @eslint-react rules that port a rule of eslint-plugin-react-hooks, such as
  * `rules-of-hooks` or `exhaustive-deps`: turned off, since the plugin of the React team keeps
@@ -43,20 +46,22 @@ const RULES_OF_ESLINT_PLUGIN_REACT = {
 
 /**
  * ESLint checks the code of the repository: the recommended rules everywhere, plus the
- * typescript-eslint rules for the app and its end-to-end tests, which are written in TypeScript,
- * and the React rules of @eslint-react and the Rules of Hooks of eslint-plugin-react-hooks for the
- * app. The app runs in the browser; its specs also get the Vitest globals. The end-to-end tests,
- * which Playwright runs, and the configuration files and the commit tooling, still in JavaScript,
- * run in Node.js. eslint-config-prettier comes last: it turns off the rules that only check the
- * layout, which Prettier owns.
+ * typescript-eslint rules for the app, its end-to-end tests and the Worker, which are written in
+ * TypeScript, and the React rules of @eslint-react and the Rules of Hooks of
+ * eslint-plugin-react-hooks for the app. The app runs in the browser; its specs also get the Vitest
+ * globals. The end-to-end tests, which Playwright runs, and the configuration files and the commit
+ * tooling, still in JavaScript, run in Node.js. The Worker runs on Cloudflare, with the globals of
+ * a service worker, and its specs in Node.js. eslint-config-prettier comes last: it turns off the
+ * rules that only check the layout, which Prettier owns.
  */
 export default [
-  // The design handoff holds a reference script for the browser, not code of the app.
-  { ignores: ['build/', 'docs/design/'] },
+  // The builds, and the design handoff, which holds a reference script for the browser, not code
+  // of the app.
+  { ignores: ['build/', 'build-worker/', '.wrangler/', 'docs/design/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended.map(config => ({
     ...config,
-    files: [...APP_FILES, ...E2E_FILES]
+    files: [...APP_FILES, ...E2E_FILES, ...WORKER_FILES]
   })),
   {
     files: APP_FILES,
@@ -81,6 +86,14 @@ export default [
   {
     files: [...E2E_FILES, '*.{js,mjs}', 'scripts/**/*.mjs'],
     languageOptions: { globals: globals.node }
+  },
+  {
+    files: WORKER_FILES,
+    languageOptions: { globals: globals.serviceworker }
+  },
+  {
+    files: ['worker/**/*.spec.ts'],
+    languageOptions: { globals: { ...globals.node, ...globals.vitest } }
   },
   prettier
 ];

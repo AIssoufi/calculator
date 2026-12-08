@@ -8,13 +8,12 @@ import {
 } from './constants';
 import { findMisplacedUrls, openErrorPageAtNestedPath } from './utils';
 
-// The page that Cloudflare serves, with a 404 status, for every path that matches no file of the
+// The page that the Worker serves, with a 404 status, for every path that matches no file of the
 // build (Error404 mockup, design system README « Erreurs »): the screen of the calculator in
-// error, a title, a sentence and a way back. `vite preview` has no such fallback, so most tests
-// open the file itself, and one serves it at a nested unknown path.
+// error, a title, a sentence and a way back. Most tests open the file itself, and one an unknown
+// path a few levels deep.
 
-// The built page, which Cloudflare serves at any depth of path.
-const BUILT_NOT_FOUND_FILE = 'build/404.html';
+// The status of an unknown path.
 const NOT_FOUND_STATUS = 404;
 
 // The texts of the mockup, with the sentence of the answer to I21.
@@ -92,7 +91,6 @@ test('runs no script and loads its files from the root of the site at a nested u
 }) => {
   const { requestedUrls, linkedUrls } = await openErrorPageAtNestedPath({
     page,
-    builtFile: BUILT_NOT_FOUND_FILE,
     status: NOT_FOUND_STATUS
   });
   const { origin } = new URL(page.url());

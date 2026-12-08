@@ -322,8 +322,13 @@ export const watchCanvas = ({
 interface OpenErrorPageAtNestedPathParams {
   /** The page of the test. */
   page: Page;
-  /** Built file of the error page, from the root of the repository, such as `build/404.html`. */
-  builtFile: string;
+  /**
+   * Built file of the error page, from the root of the repository, such as `build/503.html`,
+   * which the test serves itself.
+   *
+   * @default none: the site of the tests answers, with its 404 page
+   */
+  builtFile?: string;
   /** HTTP status that the error page answers with. */
   status: number;
 }
@@ -337,10 +342,10 @@ export interface ErrorPageFiles {
 }
 
 /**
- * Serves a built error page at {@link NESTED_UNKNOWN_PATH}, as Cloudflare answers an unknown path
- * a few levels deep, and gives the files that the page requested and links to once its fonts are
- * loaded. `vite preview` answers a missing file with `index.html` and a 200, so a test reads the
- * paths requested rather than their status.
+ * Opens {@link NESTED_UNKNOWN_PATH}, an unknown path a few levels deep, and gives the files that
+ * the error page requested and links to once its fonts are loaded. The Worker answers it with its
+ * 404 page; a test of another error page, which the Worker serves only when a service fails, serves
+ * the built file there itself.
  *
  * @param params - The page of the test, the built file and its status.
  * @returns The URLs of its files.
@@ -352,7 +357,11 @@ export const openErrorPageAtNestedPath = async ({
 }: OpenErrorPageAtNestedPathParams): Promise<ErrorPageFiles> => {
   const requestedUrls: URL[] = [];
 
-  await page.route(`**${NESTED_UNKNOWN_PATH}`, route => route.fulfill({ status, path: builtFile }));
+  if (builtFile) {
+    await page.route(`**${NESTED_UNKNOWN_PATH}`, route =>
+      route.fulfill({ status, path: builtFile })
+    );
+  }
   page.on('request', request => requestedUrls.push(new URL(request.url())));
 
   const response = await page.goto(NESTED_UNKNOWN_PATH, { waitUntil: 'load' });

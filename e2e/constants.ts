@@ -67,20 +67,22 @@ export const SMALL_LANDSCAPE_VIEWPORT = { width: 667, height: 375 };
 export const CALCULATOR_NAME = 'Calculatrice';
 
 /**
- * The not found page, which Cloudflare serves with a 404 status for every path that matches no
- * file. `vite preview` has no such fallback, so the tests open the file itself.
+ * The not found page, which the Worker serves with a 404 status for every path that matches no
+ * file. The tests open the file itself, where the static assets serve it with a 200 status: they
+ * redirect `/404.html` to this path.
  */
-export const NOT_FOUND_PATH = '/404.html';
+export const NOT_FOUND_PATH = '/404';
 
 /**
  * The page of a service unavailable, which the Worker serves with a 503 status when the API or the
- * database fail on a navigation (answer to M16). The tests open the file itself.
+ * database fail on a navigation (answer to M16). The tests open the file itself, where the static
+ * assets serve it: they redirect `/503.html` to this path.
  */
-export const SERVICE_UNAVAILABLE_PATH = '/503.html';
+export const SERVICE_UNAVAILABLE_PATH = '/503';
 
 /**
- * An unknown path a few levels deep, at which Cloudflare would answer with an error page, and its
- * first folder: a path of the page relative to itself, `../` included, would resolve inside it.
+ * An unknown path a few levels deep, at which the Worker answers with an error page, and its first
+ * folder: a path of the page relative to itself, `../` included, would resolve inside it.
  */
 export const NESTED_UNKNOWN_PATH = '/a/b/c';
 export const UNKNOWN_ROOT_FOLDER = '/a/';

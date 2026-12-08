@@ -1,4 +1,8 @@
-# Cloudflare Pages response headers: https://developers.cloudflare.com/pages/configuration/headers/
+# Response headers of the static assets of the Worker:
+# https://developers.cloudflare.com/workers/static-assets/headers/
+# Cloudflare applies them to the files of the build only, never to a response of the code of the
+# Worker: the Worker sets the security headers of `/*` and the cache of `/` from
+# worker/constants.ts, which e2e/headers.spec.ts checks against this file.
 
 # Every response, the error pages included, gets the security headers:
 # - the Content-Security-Policy loads scripts, styles, fonts, images and the manifest from the site
@@ -16,7 +20,7 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# The page is revalidated on every visit, so a deploy shows at once. Pages redirects `/index.html`
-# to `/`, so this rule is the only one the page needs.
+# The page is revalidated on every visit, so a deploy shows at once. The static assets redirect
+# `/index.html` to `/`, so this rule is the only one the page needs.
 /
   Cache-Control: no-cache

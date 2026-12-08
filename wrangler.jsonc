@@ -1,0 +1,19 @@
+// The Cloudflare Worker that serves the app at https://calculator.issoufi.fr (decision 0015).
+// `vite build` builds it with the Cloudflare plugin of Vite and writes the configuration that
+// `wrangler deploy` and `wrangler preview` read; docs/deployment.md tells how Workers Builds runs
+// them. Reference: https://developers.cloudflare.com/workers/wrangler/configuration/
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "calculator",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-20",
+  "assets": {
+    // The files of `build/`, which the Vite plugin gives to the Worker, served before its code.
+    "binding": "ASSETS",
+    // A path that matches no file gets the built 404.html, with a 404 status.
+    "not_found_handling": "404-page",
+    // The paths that reach the code of the Worker before any file: the API, the sessions and the
+    // routes of the app that have no file, `/s/<id>` for an invitation (worker/constants.ts).
+    "run_worker_first": ["/api/*", "/session/*", "/s/*"]
+  }
+}
