@@ -15,3 +15,8 @@ engineStrict: true
 allowBuilds:
   esbuild: false
   workerd: false
+# Miniflare and the Cloudflare plugin of Vite pin ws 8.21.0 and 8.22.0, both open to a denial of
+# service by unbounded pong responses (GHSA-37g9-w4hg-h9qr): the patched release of the same
+# major replaces them. Remove this override once they depend on ws 8.23.0 or later.
+overrides:
+  ws: ^8.23.1

@@ -15,7 +15,7 @@ pnpm preview  # runs the production build and its Worker on http://localhost:417
 
 [Vite](https://vite.dev/) serves and builds the app from [`index.html`](../index.html), with the settings of [`vite.config.js`](../vite.config.js). The files of `public/` are copied as they are to `build/`. The Cloudflare plugin of Vite builds the Worker of [`worker/`](../worker/index.ts) with the settings of [`wrangler.jsonc`](../wrangler.jsonc), and runs it under `pnpm start` and `pnpm preview` in workerd, the runtime of Cloudflare, with the app as its static assets (see [Deployment](deployment.md)).
 
-[`pnpm-workspace.yaml`](../pnpm-workspace.yaml) holds the pnpm settings: pnpm only installs versions published at least 7 days ago, refuses a Node.js that the `engines` field does not allow (`engineStrict`), and runs no install script of a dependency unless `allowBuilds` allows it: none is allowed, since Wrangler finds the binaries of esbuild and workerd in their platform packages.
+[`pnpm-workspace.yaml`](../pnpm-workspace.yaml) holds the pnpm settings: pnpm only installs versions published at least 7 days ago, refuses a Node.js that the `engines` field does not allow (`engineStrict`), and runs no install script of a dependency unless `allowBuilds` allows it: none is allowed, since Wrangler finds the binaries of esbuild and workerd in their platform packages. Its `overrides` replace a vulnerable version that a dependency pins, `ws` under Miniflare, until the dependency moves on.
 
 ## Styles and fonts
 
