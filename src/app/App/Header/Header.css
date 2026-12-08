@@ -8,18 +8,18 @@
   min-height: var(--hit-min);
 }
 
-/* The parts of the header take the level of the content, above the ghost digit, and its tools one
-   more: where the card of a shared calculation rises over the header, the tools stay above it,
-   visible and pressable, their focus in sight, while the card covers the logo (journal J139,
-   question Q73). The header makes no stacking context of its own, which would keep its tools
-   under the card. */
+/* The parts of the header take the level of the content, above the ghost digit, and its tools
+   z-header, above z-shared-card: where the card of a shared calculation rises over the header,
+   the tools stay above it, visible and pressable, their focus in sight, while the card covers the
+   logo (answer to Q73). The header makes no stacking context of its own, which would keep its
+   tools under the card. */
 .header > * {
   position: relative;
   z-index: var(--z-content);
 }
 
 .header > .header__tools {
-  z-index: calc(var(--z-content) + 1);
+  z-index: var(--z-header);
 }
 
 .header__tools {
