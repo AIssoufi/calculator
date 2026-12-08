@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
-import { CALCULATOR_NAME, RESULT_SELECTOR } from './constants';
+import { CALCULATOR_NAME, HISTORY_STORAGE_KEY, RESULT_SELECTOR } from './constants';
 
 // This spec runs shared sessions through the Worker and its Durable Object (decision 0016), from
 // two browser contexts, as two people would: each page opens the WebSocket of the session under
@@ -330,6 +330,68 @@ test.describe('a shared session', () => {
     await sendMessage({ page: adam.page, message: { type: 'key', key: 'digit-9' } });
 
     await expect(display).toContainText('69');
+  });
+
+  test('writes each result into the history with the initial of who pressed =', async ({
+    browser
+  }) => {
+    const sessionId = randomId();
+    const adam = await enterSession({
+      page: await openPage(browser),
+      sessionId,
+      name: 'Adam',
+      intent: 'create'
+    });
+
+    await expect.poll(() => lastOf({ page: adam.page, type: 'welcome' })).toBeTruthy();
+
+    const karim = await openPage(browser);
+    const display = karim.getByRole('region', { name: CALCULATOR_NAME }).locator(RESULT_SELECTOR);
+
+    await karim.goto(`/s/${sessionId}`);
+    await karim.getByRole('textbox', { name: 'Votre prénom' }).fill('Karim');
+    await karim.getByRole('button', { name: 'Rejoindre la session' }).click();
+    await expect(display).toBeVisible();
+
+    for (const key of ['digit-7', 'operator-+', 'digit-2', 'equals']) {
+      await sendMessage({ page: adam.page, message: { type: 'key', key } });
+    }
+    await expect(display).toHaveText('9');
+
+    for (const key of ['operator-+', 'digit-1', 'equals']) {
+      await karim.locator(`[data-key-id="${key}"]`).click();
+    }
+    await expect(display).toHaveText('10');
+
+    const historyButton = karim.getByRole('button', { name: 'Historique' });
+
+    if ((await historyButton.getAttribute('aria-pressed')) === 'false') {
+      await historyButton.click();
+    }
+
+    const rows = karim.locator('.history-row__summary');
+
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toHaveAccessibleName(/^Vous,\s*9 \+ 1/);
+    await expect(rows.nth(0).locator('.e-avatar')).toHaveText('K');
+    await expect(rows.nth(0).locator('.e-avatar')).toHaveClass(/e-avatar--me/);
+    await expect(rows.nth(1)).toHaveAccessibleName(/^Adam,\s*7 \+ 2/);
+    await expect(rows.nth(1).locator('.e-avatar')).toHaveText('A');
+    await expect(rows.nth(1).locator('.e-avatar')).toHaveClass(/is-ink/);
+
+    // After a reload, the history keeps the initial only, never the first name of another
+    // participant (écart #269).
+    await karim.reload();
+    await expect(display).toBeVisible();
+    if ((await historyButton.getAttribute('aria-pressed')) === 'false') {
+      await historyButton.click();
+    }
+    await expect(rows.nth(1)).toHaveAccessibleName(/^Participant A,\s*7 \+ 2/);
+    await expect(rows.nth(1).locator('[title]')).toHaveAttribute('title', 'Participant A');
+    await expect(rows.nth(0)).toHaveAccessibleName(/^Vous,\s*9 \+ 1/);
+    expect(
+      await karim.evaluate(key => window.localStorage.getItem(key), HISTORY_STORAGE_KEY)
+    ).not.toContain('Adam');
   });
 
   test('closes the connection of a browser that sends an invalid message', async ({ browser }) => {

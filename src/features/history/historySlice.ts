@@ -1,6 +1,6 @@
 import { createSlice, current, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { HistoryEntry, RecordedCalculation } from './types';
+import type { HistoryEntry, NewHistoryEntry, SessionRecording } from './types';
 import {
   capEntries,
   cleanNote,
@@ -19,6 +19,14 @@ export interface HistorySliceState {
    * « Annuler » puts back; `null` when there is nothing to put back.
    */
   lastRemoved: HistoryEntry[] | null;
+  /** How this browser records its calculations in a shared session; `null` outside a session. */
+  sessionRecording: SessionRecording | null;
+  /**
+   * First names of who pressed `=`, by identifier of the entries recorded from the session that
+   * lives, which the screen shows: kept in memory only, never in the storage, and forgotten when
+   * the session ends (écart #269).
+   */
+  sessionAuthorNames: Record<string, string>;
 }
 
 /** Part of the root state that the selectors of this slice read. */
@@ -45,6 +53,15 @@ interface TimedPayload {
 interface EntryChangePayload extends TimedPayload {
   /** Identifier of the entry; an unknown or deleted entry is left as it is. */
   id: string;
+}
+
+/**
+ * Meta of {@link addHistoryEntry}: what the screen shows of the entry, which the storage never
+ * keeps.
+ */
+interface AddedEntryMeta {
+  /** First name of who pressed `=` in a shared session; `null` when none was given. */
+  authorName: string | null;
 }
 
 /** Payload of {@link saveHistoryNote}. */
@@ -84,7 +101,9 @@ type PinChangePayload = EntryChangePayload & Pick<PinHistoryEntryParams, 'pinned
  */
 export const createHistoryState = (entries: readonly HistoryEntry[] = []): HistorySliceState => ({
   entries: [...entries],
-  lastRemoved: null
+  lastRemoved: null,
+  sessionRecording: null,
+  sessionAuthorNames: {}
 });
 
 /** Gives the time of a change. */
@@ -116,21 +135,30 @@ export const historySlice = createSlice({
   reducers: {
     /**
      * Adds a calculation at the top of the history, with the full value and the rounded mark of
-     * its result and its note cleaned as a typed one, then keeps the 500 newest shown entries.
+     * its result and its note cleaned as a typed one, then keeps the 500 newest shown entries. The
+     * first name of its author, from a shared session, goes in the meta, which the storage never
+     * receives, and stays in memory with the identifier of the entry.
      */
     addHistoryEntry: {
-      reducer: (state, action: PayloadAction<HistoryEntry>) => {
+      reducer: (state, action: PayloadAction<HistoryEntry, string, AddedEntryMeta>) => {
+        const authorName = action.meta?.authorName;
+
         state.entries = [...capEntries({ entries: [action.payload, ...state.entries] })];
+
+        if (authorName) {
+          state.sessionAuthorNames[action.payload.id] = authorName;
+        }
       },
-      prepare: (calculation: RecordedCalculation) => {
+      prepare: (calculation: NewHistoryEntry) => {
         const at = Date.now();
-        const { resultFullValue } = calculation;
+        const { resultFullValue, author, authorName } = calculation;
         const entry: HistoryEntry = {
           id: createEntryId(),
           expression: calculation.expression,
           result: calculation.result,
           ...(resultFullValue === undefined ? {} : { resultFullValue }),
           isResultRounded: calculation.isResultRounded === true,
+          ...(author === undefined ? {} : { author }),
           note: cleanNote(calculation.note),
           pinned: false,
           createdAt: at,
@@ -138,7 +166,21 @@ export const historySlice = createSlice({
           deletedAt: null
         };
 
-        return { payload: entry };
+        const meta: AddedEntryMeta = { authorName: authorName?.trim() || null };
+
+        return { payload: entry, meta };
+      }
+    },
+    /**
+     * Sets how this browser records its calculations, as a shared session goes online, loses its
+     * connection or ends: `null` records them alone again, and forgets the first names of the
+     * authors.
+     */
+    setSessionRecording: (state, action: PayloadAction<SessionRecording | null>) => {
+      state.sessionRecording = action.payload ?? null;
+
+      if (state.sessionRecording === null) {
+        state.sessionAuthorNames = {};
       }
     },
     /** Saves the note of an entry, trimmed and cut to 60 characters; `''` removes it. */
@@ -250,9 +292,20 @@ export const {
   deleteHistoryEntry,
   replaceHistoryEntries,
   saveHistoryNote,
+  setSessionRecording,
   pinHistoryEntry,
   undoHistoryRemoval
 } = historySlice.actions;
+
+/**
+ * Selects the first names of who pressed `=`, by identifier of the entries recorded from the
+ * session that lives (écart #269).
+ *
+ * @param state - Root state of the store.
+ * @returns The first names, by identifier of entry.
+ */
+export const selectSessionAuthorNames = (state: HistoryRootState): Record<string, string> =>
+  state.history.sessionAuthorNames;
 
 /**
  * Selects every entry of the history, deletion marks included, as the storage keeps them.

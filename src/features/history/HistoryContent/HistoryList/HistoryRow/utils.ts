@@ -1,3 +1,5 @@
+import type { HistoryAuthor } from '../../../types';
+
 /** Parameters of {@link getRowClassName}. */
 interface GetRowClassNameParams {
   /** Whether the row is selected, cyan with its actions shown. @default false */
@@ -30,3 +32,38 @@ export const getPinButtonClassName = (isPinned = false): string =>
   isPinned
     ? 'e-iconbtn e-iconbtn--ghost history-row__pin is-pinned'
     : 'e-iconbtn e-iconbtn--ghost history-row__pin';
+
+/**
+ * Gives the classes of the expression of a row: the expression of the design system, which lines
+ * up the initial of its author before it for a calculation of a shared session.
+ *
+ * @param author - Who pressed `=`, for a calculation of a shared session.
+ * @returns The classes of the expression.
+ */
+export const getExpressionClassName = (author?: HistoryAuthor | null): string =>
+  author ? 'e-hist-item__expr history-row__expr--authored' : 'e-hist-item__expr';
+
+/** Parameters of {@link getSessionAuthorName}. */
+interface GetSessionAuthorNameParams {
+  /** First names of who pressed `=`, by identifier of entry, as the history slice keeps them. */
+  names?: Readonly<Record<string, string>> | null;
+  /** Identifier of the entry. */
+  id?: string;
+}
+
+/**
+ * Gives the first name of who pressed `=` for an entry recorded from the session that lives, which
+ * only the memory of the page keeps (écart #269).
+ *
+ * @returns The first name, or `null` for an entry made alone, before a reload or in another
+ * session; never a value that the record inherits, such as for the identifier `constructor`.
+ * @example
+ * getSessionAuthorName({ names: { a1: 'Sarah' }, id: 'a1' }); // 'Sarah'
+ * getSessionAuthorName({ names: {}, id: 'constructor' }); // null
+ */
+export const getSessionAuthorName = ({ names, id }: GetSessionAuthorNameParams): string | null => {
+  const isKnownEntry = names != null && id !== undefined && Object.hasOwn(names, id);
+  const name = isKnownEntry ? names[id] : null;
+
+  return typeof name === 'string' && name !== '' ? name : null;
+};

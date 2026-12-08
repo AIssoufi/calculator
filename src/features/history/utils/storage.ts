@@ -9,7 +9,14 @@ import {
   HISTORY_STORAGE_VERSION,
   OPEN_PANEL_VALUE
 } from '../constants';
-import type { HistoryEntry, HistoryStorage, HistoryTerm, StoredHistory } from '../types';
+import type {
+  HistoryEntry,
+  HistoryStorage,
+  HistoryTerm,
+  RecordedCalculation,
+  StoredHistory
+} from '../types';
+import { toHistoryAuthor } from './author';
 import {
   capEntries,
   cleanNote,
@@ -158,11 +165,46 @@ const toStoredResult = ({
 };
 
 /**
+ * Reads a calculation as JSON gives it, from the storage or from a shared session: its terms, its
+ * result, and the full value and the rounded mark of its result. A calculation without the mark,
+ * kept before #182, reads as it did then (see {@link toStoredResult}).
+ *
+ * @param value - Any value, from parsed JSON.
+ * @returns The calculation, without note nor author; `null` when a term or the result is invalid.
+ * @example
+ * toRecordedCalculation({ expression: [{ type: 'number', value: '12' }], result: '12' });
+ * // { expression: [{ type: 'number', value: '12' }], result: '12' }
+ * toRecordedCalculation({ expression: [], result: '12' }); // null
+ */
+export const toRecordedCalculation = (value: unknown): RecordedCalculation | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const { result } = value;
+  const expression = toExpression(value.expression);
+
+  if (expression === null || !isEngineNumber(result)) {
+    return null;
+  }
+
+  const storedResult = toStoredResult({
+    result,
+    resultFullValue: value.resultFullValue,
+    isResultRounded: value.isResultRounded,
+    expression
+  });
+
+  return { result, ...storedResult };
+};
+
+/**
  * Reads an entry of the history from the storage, written by this app or altered by hand.
  *
  * A deletion mark is read with its identifier and its dates only, whatever else it holds. An entry
  * kept before #182, without the rounded mark of its result, reads as it did then (see
- * {@link toStoredResult}).
+ * {@link toStoredResult}). An author that does not read is left out, the
+ * calculation kept.
  *
  * @param value - Any value, from the parsed JSON of the storage.
  * @returns The entry, its note cut to 60 characters; `null` when a field is missing or invalid.
@@ -172,7 +214,7 @@ export const toHistoryEntry = (value: unknown): HistoryEntry | null => {
     return null;
   }
 
-  const { id, result, note, pinned, createdAt, updatedAt, deletedAt } = value;
+  const { id, note, pinned, createdAt, updatedAt, deletedAt } = value;
   const hasValidIdentity =
     typeof id === 'string' && id !== '' && isTimestamp(createdAt) && isTimestamp(updatedAt);
 
@@ -184,11 +226,10 @@ export const toHistoryEntry = (value: unknown): HistoryEntry | null => {
     return createDeletionMark({ id, createdAt, deletedAt });
   }
 
-  const expression = toExpression(value.expression);
+  const calculation = toRecordedCalculation(value);
   const hasValidCalculation =
     deletedAt === null &&
-    expression !== null &&
-    isEngineNumber(result) &&
+    calculation !== null &&
     typeof note === 'string' &&
     typeof pinned === 'boolean';
 
@@ -196,17 +237,12 @@ export const toHistoryEntry = (value: unknown): HistoryEntry | null => {
     return null;
   }
 
-  const storedResult = toStoredResult({
-    result,
-    resultFullValue: value.resultFullValue,
-    isResultRounded: value.isResultRounded,
-    expression
-  });
+  const author = toHistoryAuthor(value.author);
 
   return {
     id,
-    result,
-    ...storedResult,
+    ...calculation,
+    ...(author === null ? {} : { author }),
     note: cleanNote(note),
     pinned,
     createdAt,

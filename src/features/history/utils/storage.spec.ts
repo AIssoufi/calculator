@@ -11,6 +11,7 @@ import {
   createOldTestEntry,
   createTestEntries,
   createTestEntry,
+  TEST_AUTHOR,
   TEST_NOW
 } from '../testUtils';
 import type { HistoryEntry, HistoryTerm } from '../types';
@@ -46,6 +47,28 @@ describe('toHistoryEntry', () => {
     expect(toHistoryEntry(entry)).toEqual(mark);
     expect(toHistoryEntry({ ...entry, result: 'Erreur', expression: 'x', note: 1 })).toEqual(mark);
     expect(toHistoryEntry(mark)).toEqual(mark);
+  });
+
+  it('reads who pressed `=` in a shared session', () => {
+    const entry = createTestEntry({ author: TEST_AUTHOR });
+
+    expect(toHistoryEntry(JSON.parse(JSON.stringify(entry)))).toEqual(entry);
+  });
+
+  it.each([
+    ['a color no participant has', { ...TEST_AUTHOR, color: 'red' }],
+    ['a first name instead of an initial', { ...TEST_AUTHOR, initial: 'Sarah' }],
+    ['a text', 'S']
+  ])('keeps the calculation and leaves out an author with %s', (_case, author) => {
+    const entry = createTestEntry();
+
+    expect(toHistoryEntry({ ...entry, author })).toEqual(entry);
+  });
+
+  it('keeps no author in a deletion mark', () => {
+    const entry = createTestEntry({ author: TEST_AUTHOR, deletedAt: TEST_NOW });
+
+    expect(toHistoryEntry(entry)).not.toHaveProperty('author');
   });
 
   it('reads every kind of term, a negative number and an exponent included', () => {

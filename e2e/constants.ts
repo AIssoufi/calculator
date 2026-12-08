@@ -196,6 +196,22 @@ export const VAT_ENTRY = {
 };
 
 /**
+ * Two calculations of a shared session as the history keeps them (T10b): one of Sarah, a guest, and
+ * one of the person of this browser, Karim, each with the initial of who pressed `=`.
+ */
+export const SESSION_HISTORY_ENTRIES = [
+  {
+    ...VAT_ENTRY,
+    id: '1c7e8d2f-3b2a-4d5e-8e4c-2a8b2d3c4e5f',
+    note: '',
+    author: { initial: 'K', color: 'peer-2', isSelf: true },
+    createdAt: Date.UTC(2026, 11, 7, 11),
+    updatedAt: Date.UTC(2026, 11, 7, 11)
+  },
+  { ...VAT_ENTRY, author: { initial: 'S', color: 'peer-1', isSelf: false } }
+];
+
+/**
  * The keys of the keypad, among the buttons of the body, which also holds « Copier le résultat »
  * over the result.
  */

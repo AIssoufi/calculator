@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 
-import { useAppDispatch } from '../../../../../app/hooks';
+import { useAppDispatch, useAppSelector } from '../../../../../app/hooks';
 import { Icon } from '../../../../../components/Icon';
 import { formatTerms } from '../../../../calculator/expression';
 import { formatCopiedNumber, formatFrenchNumber } from '../../../../calculator/format';
@@ -8,7 +8,12 @@ import { copyText } from '../../../../clipboard/actions';
 import { COPIED_TOAST } from '../../../../clipboard/constants';
 import { reuseHistoryEntry } from '../../../actions';
 import { NOTE_ICON_PATH } from '../../../constants';
-import { deleteHistoryEntry, pinHistoryEntry, saveHistoryNote } from '../../../historySlice';
+import {
+  deleteHistoryEntry,
+  pinHistoryEntry,
+  saveHistoryNote,
+  selectSessionAuthorNames
+} from '../../../historySlice';
 import type { HistoryEntry } from '../../../types';
 import { formatTime } from '../../../utils/days';
 import { closeNoteEditor, editHistoryNote } from '../../../viewSlice';
@@ -25,7 +30,13 @@ import {
   TRASH_ICON_PATH
 } from './constants';
 import { NoteEditor } from './NoteEditor';
-import { getPinButtonClassName, getRowClassName } from './utils';
+import { RowAuthor } from './RowAuthor';
+import {
+  getExpressionClassName,
+  getPinButtonClassName,
+  getRowClassName,
+  getSessionAuthorName
+} from './utils';
 import './HistoryRow.css';
 
 /** Props of {@link HistoryRow}. */
@@ -71,6 +82,7 @@ export function HistoryRow({
   onPin
 }: HistoryRowProps) {
   const dispatch = useAppDispatch();
+  const sessionAuthorNames = useAppSelector(selectSessionAuthorNames);
   const noteButtonRef = useRef<HTMLButtonElement>(null);
   const shouldFocusNoteRef = useRef(false);
 
@@ -139,7 +151,13 @@ export function HistoryRow({
         aria-expanded={isOpen}
         onClick={() => onSelect?.(entry.id)}
       >
-        <span className="e-hist-item__expr">{formatTerms(entry.expression)}</span>
+        <span className={getExpressionClassName(entry.author)}>
+          <RowAuthor
+            author={entry.author}
+            name={getSessionAuthorName({ names: sessionAuthorNames, id: entry.id })}
+          />
+          {formatTerms(entry.expression)}
+        </span>
         <span className="e-hist-item__time">{formatTime(entry.createdAt)}</span>
         <span className="e-hist-item__result">
           {RESULT_PREFIX}

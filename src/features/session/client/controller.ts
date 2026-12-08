@@ -1,5 +1,6 @@
 import { applySessionState, type CalculatorSliceState } from '../../calculator/calculatorSlice';
 import type { KeyId } from '../../calculator/types';
+import { addHistoryEntry, setSessionRecording } from '../../history/historySlice';
 import { showToast } from '../../toast/toastSlice';
 import { HOST_COLOR, MAX_PARTICIPANTS } from '../constants';
 import { isRandomId, normalizeName } from '../protocol';
@@ -9,6 +10,7 @@ import type {
   Participant,
   PreviewMessage,
   RefusedMessage,
+  ResultMessage,
   ServerMessage,
   StateMessage,
   WelcomeMessage
@@ -19,6 +21,7 @@ import {
   REFUSED_KEY_TOAST,
   RETRY_DELAY_MS
 } from './constants';
+import { findAuthor } from './authors';
 import { listenToLocalKeys } from './keyRelay';
 import { isSameState, predictState } from './prediction';
 import { findHostName } from '../utils';
@@ -47,6 +50,8 @@ const endsTheSeat = ({ reason }: ClosedMessage): boolean => reason !== 'unavaila
  * once and goes to the session; the keys of the others light up and play in their color, and a
  * refused key shakes. When the connection drops, the calculator stays usable on its own, the banner
  * counts down to a new attempt every 5 s, and the session's state comes back with nothing replayed.
+ * Each result of the session goes to the history with the initial of who pressed `=`; while the
+ * connection is lost, the calculations made here go there with the initial of this browser.
  *
  * @returns The client, which does nothing before {@link SessionController.start}, and can start again
  * after {@link SessionController.stop}.
@@ -149,10 +154,18 @@ export const createSessionController = ({
     }
   };
 
+  /** Tells the history how to record the calculations, as the session is online or not. */
+  const recordCalculations = (isOnline: boolean) => {
+    const found = findAuthor({ participants, participantId: you, you });
+
+    store.dispatch(setSessionRecording(found === null ? null : { author: found.author, isOnline }));
+  };
+
   const stopLive = () => {
     stopLocalKeys?.();
     stopLocalKeys = null;
     pendingKeys = [];
+    store.dispatch(setSessionRecording(null));
   };
 
   const showClosed = ({ reason, hostName, retryAt }: ClosedMessage) => {
@@ -212,6 +225,7 @@ export const createSessionController = ({
     saveSeat();
     showState();
     stopLocalKeys ??= listenToLocalKeys({ dispatch: store.dispatch, onKey: sendLocalKey });
+    recordCalculations(true);
     socket?.startHeartbeat();
     setView({ screen: 'live', connection: 'online', retryAt: null });
 
@@ -255,6 +269,24 @@ export const createSessionController = ({
     store.dispatch(showToast({ message: REFUSED_KEY_TOAST, tone: 'error' }));
   };
 
+  /**
+   * Keeps a result of the session in the history, with the initial of who pressed `=`, and their
+   * first name for the screen only.
+   */
+  const handleResult = ({ calculation, by }: ResultMessage) => {
+    if (phase !== 'live') {
+      return;
+    }
+
+    const found = findAuthor({ participants, participantId: by, you });
+    const entry =
+      found === null
+        ? calculation
+        : { ...calculation, author: found.author, authorName: found.name };
+
+    store.dispatch(addHistoryEntry(entry));
+  };
+
   const handleClosed = (message: ClosedMessage) => {
     closeSocket();
     stopLive();
@@ -277,6 +309,9 @@ export const createSessionController = ({
       case 'state':
         handleState(message);
         break;
+      case 'result':
+        handleResult(message);
+        break;
       case 'refused':
         handleRefused(message);
         break;
@@ -293,6 +328,7 @@ export const createSessionController = ({
   const showLost = () => {
     closeSocket();
     pendingKeys = [];
+    recordCalculations(false);
     setView({ screen: 'live', connection: 'lost', retryAt: now() + RETRY_DELAY_MS });
     scheduleRetry({ delayMs: RETRY_DELAY_MS, run: reconnect });
   };

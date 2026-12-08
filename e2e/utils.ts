@@ -135,17 +135,32 @@ export const holdsChip = ({ width, height }: { width: number; height: number }):
   return !isTooLow && !isTightenedWindow;
 };
 
-/** Puts the calculation of the Share mockup in the history, before the page loads, once. */
-export const seedHistory = async (page: Page) => {
+/** Parameters of {@link seedHistoryEntries}. */
+interface SeedHistoryEntriesParams {
+  /** The page, before it loads. */
+  page: Page;
+  /** The entries, as the storage keeps them, newest first. */
+  entries: readonly Record<string, unknown>[];
+}
+
+/** Puts entries in the history, before the page loads, once. */
+export const seedHistoryEntries = async ({ page, entries }: SeedHistoryEntriesParams) => {
   await page.addInitScript(
-    ({ key, entry }) => {
+    ({ key, storedEntries }) => {
       if (window.localStorage.getItem(key) === null) {
-        window.localStorage.setItem(key, JSON.stringify({ version: 1, entries: [entry] }));
+        window.localStorage.setItem(key, JSON.stringify({ version: 1, entries: storedEntries }));
       }
     },
-    { key: HISTORY_STORAGE_KEY, entry: VAT_ENTRY }
+    { key: HISTORY_STORAGE_KEY, storedEntries: entries }
   );
 };
+
+/**
+ * Puts the calculation of the Share mockup in the history, before the page loads, once.
+ *
+ * @param page - The page, before it loads.
+ */
+export const seedHistory = (page: Page) => seedHistoryEntries({ page, entries: [VAT_ENTRY] });
 
 /** Gives the browser a share menu that records what it receives, as a phone has. */
 export const stubSystemShare = async (page: Page) => {

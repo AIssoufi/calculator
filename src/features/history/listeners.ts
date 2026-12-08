@@ -69,16 +69,23 @@ const applyToStoredHistory = ({
   lastRemoved
 }: ApplyToStoredHistoryParams): HistoryEntry[] =>
   historyReducer(
-    { entries: parseHistory({ text: storedText, now: Date.now() }), lastRemoved },
+    {
+      entries: parseHistory({ text: storedText, now: Date.now() }),
+      lastRemoved,
+      sessionRecording: null,
+      sessionAuthorNames: {}
+    },
     action
   ).entries;
 
 /**
  * Adds the listeners of the history to the store (decision 0019): each `=` that applies an
- * operator adds its calculation to the history, and each change of the history is written to the
- * storage. When another tab wrote the storage since this one last read or wrote it, the change
- * applies to what that tab stored. A storage that is full or refused keeps the history of the
- * visit in memory, and a history stored in a newer format is never written over.
+ * operator adds its calculation to the history, with the author of this browser in a shared
+ * session whose connection is lost, and none while the session is online, which records its
+ * results itself; each change of the history is written to the storage. When another tab wrote
+ * the storage since this one last read or wrote it, the change applies to what that tab stored. A
+ * storage that is full or refused keeps the history of the visit in memory, and a history stored
+ * in a newer format is never written over.
  *
  * @returns A function that removes the listeners.
  */
@@ -99,9 +106,20 @@ export const addHistoryListeners = ({
         expression: listenerApi.getState().calculator.expression
       });
 
-      if (calculation) {
-        listenerApi.dispatch(addHistoryEntry(calculation));
+      const { sessionRecording } = listenerApi.getState().history;
+      const isRecordedBySession = sessionRecording?.isOnline === true;
+
+      if (calculation === null || isRecordedBySession) {
+        return;
       }
+
+      listenerApi.dispatch(
+        addHistoryEntry(
+          sessionRecording === null
+            ? calculation
+            : { ...calculation, author: sessionRecording.author }
+        )
+      );
     }
   });
   const removeSaving = startListening({

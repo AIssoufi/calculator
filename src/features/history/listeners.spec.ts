@@ -8,14 +8,16 @@ import calculatorReducer, {
 import { OPERATORS } from '../calculator/constants';
 import { HISTORY_STORAGE_KEY, HISTORY_STORAGE_VERSION } from './constants';
 import historyReducer, {
+  addHistoryEntry,
   clearHistory,
   deleteHistoryEntry,
   saveHistoryNote,
   pinHistoryEntry,
+  setSessionRecording,
   undoHistoryRemoval
 } from './historySlice';
 import { addHistoryListeners, type HistoryListenerState } from './listeners';
-import { createMemoryStorage, createTestEntry } from './testUtils';
+import { createMemoryStorage, createTestEntry, TEST_AUTHOR } from './testUtils';
 import type { HistoryEntry, HistoryStorage } from './types';
 import { createDeletionMark } from './utils/entries';
 
@@ -74,6 +76,60 @@ describe('addHistoryListeners', () => {
     store.dispatch(pressEquals());
 
     expect(store.getState().history.entries).toEqual([]);
+  });
+
+  describe('in a shared session', () => {
+    const self = { ...TEST_AUTHOR, isSelf: true };
+
+    it('records nothing while the session is online, which sends its results itself', () => {
+      const storage = createMemoryStorage();
+      const { store } = setup(storage);
+
+      store.dispatch(setSessionRecording({ author: self, isOnline: true }));
+      computeTwelvePlusThree(store);
+
+      expect(store.getState().history.entries).toEqual([]);
+      expect(storage.items.has(HISTORY_STORAGE_KEY)).toBe(false);
+    });
+
+    it('records the calculations made here as this browser once the connection is lost', () => {
+      const storage = createMemoryStorage();
+      const { store } = setup(storage);
+
+      store.dispatch(setSessionRecording({ author: self, isOnline: false }));
+      computeTwelvePlusThree(store);
+
+      expect(store.getState().history.entries).toMatchObject([{ result: '15', author: self }]);
+      expect(readStored(storage)).toMatchObject([{ result: '15', author: self }]);
+    });
+
+    it('writes the initial of the author to the storage, never their first name', () => {
+      const storage = createMemoryStorage();
+      const { store } = setup(storage);
+
+      store.dispatch(
+        addHistoryEntry({
+          expression: [{ type: 'number', value: '15' }],
+          result: '15',
+          author: TEST_AUTHOR,
+          authorName: 'Sarah'
+        })
+      );
+
+      expect(readStored(storage)).toMatchObject([{ author: TEST_AUTHOR }]);
+      expect(storage.items.get(HISTORY_STORAGE_KEY)).not.toContain('Sarah');
+    });
+
+    it('records without author again once the session ends', () => {
+      const { store } = setup();
+
+      store.dispatch(setSessionRecording({ author: self, isOnline: true }));
+      store.dispatch(setSessionRecording(null));
+      computeTwelvePlusThree(store);
+
+      expect(store.getState().history.entries).toHaveLength(1);
+      expect(store.getState().history.entries[0]).not.toHaveProperty('author');
+    });
   });
 
   it('writes the history to the storage after each change', () => {

@@ -1,10 +1,15 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 
 import { useAppSelector } from '../../../../../app/hooks';
 import { renderWithStore } from '../../../../../app/testUtils';
-import { selectShownEntries } from '../../../historySlice';
+import { addHistoryEntry, selectShownEntries } from '../../../historySlice';
 import { selectEditingNoteId } from '../../../viewSlice';
-import { createOldTestEntry, createTestEntry } from '../../../testUtils';
+import {
+  createOldTestEntry,
+  createTestEntry,
+  PERCENT_EXPRESSION,
+  TEST_AUTHOR
+} from '../../../testUtils';
 import { HistoryRow } from './HistoryRow';
 
 /** The narrow no-break space U+202F of the screen, between the thousands. */
@@ -75,6 +80,45 @@ describe('HistoryRow', () => {
     expect(summary.querySelector('.e-hist-item__expr')).toHaveTextContent(/^1.250 × 12 %$/);
     expect(summary.querySelector('.e-hist-item__time')).toHaveTextContent('14:08');
     expect(summary.querySelector('.e-hist-item__result')).toHaveTextContent('= 150');
+  });
+
+  it('shows the initial of who pressed = in a shared session before the expression', () => {
+    renderRow({ entry: createTestEntry({ author: TEST_AUTHOR }) });
+    const summary = screen.getByRole('button', { expanded: false });
+    const expression = summary.querySelector('.e-hist-item__expr');
+
+    expect(expression).toHaveClass('history-row__expr--authored');
+    expect(expression?.firstElementChild).toHaveTextContent('S');
+    expect(summary).toHaveAccessibleName(/^Participant S,\s*1.250 × 12 %/);
+  });
+
+  it('names the author of a result of the session that lives, from the memory of the page', () => {
+    const { store } = renderWithStore({ ui: <EditableRow /> });
+
+    act(() => {
+      store.dispatch(
+        addHistoryEntry({
+          expression: PERCENT_EXPRESSION,
+          result: '150',
+          author: TEST_AUTHOR,
+          authorName: 'Sarah'
+        })
+      );
+    });
+
+    expect(screen.getByRole('button', { expanded: true })).toHaveAccessibleName(
+      /^Sarah,\s*1.250 × 12 %/
+    );
+    expect(screen.getByTitle('Sarah')).toHaveTextContent('S');
+  });
+
+  it('shows no initial for a calculation made alone', () => {
+    const { container } = renderRow();
+
+    expect(container.querySelector('.e-avatar')).toBeNull();
+    expect(container.querySelector('.e-hist-item__expr')).not.toHaveClass(
+      'history-row__expr--authored'
+    );
   });
 
   it('shows a number taken from a result rounded, never its full value', async () => {
