@@ -15,6 +15,8 @@ const CACHE_CONTROL_HEADER = 'cache-control';
 const CONTENT_SECURITY_POLICY_HEADER = 'content-security-policy';
 const PERMISSIONS_POLICY_HEADER = 'permissions-policy';
 const STRICT_TRANSPORT_SECURITY_HEADER = 'strict-transport-security';
+const CONTENT_TYPE_OPTIONS_HEADER = 'x-content-type-options';
+const REFERRER_POLICY_HEADER = 'referrer-policy';
 
 // The directives that keep the page to the files of the site, and its scripts from writing strings
 // into it as HTML or code, with their only source.
@@ -42,6 +44,12 @@ const STRICT_TRANSPORT_SECURITY = 'max-age=31536000';
 // The browser features that the page never uses, turned off for it and for any frame.
 const DISABLED_FEATURES = ['camera=()', 'microphone=()', 'geolocation=()'];
 
+// The headers that Cloudflare Pages added by itself, which the Worker sends only when `_headers`
+// sets them (#226): no file of another type runs as a script or a stylesheet, and another site
+// gets the origin of the page only, never its path nor the shared calculation of its query.
+const CONTENT_TYPE_OPTIONS = 'nosniff';
+const REFERRER_POLICY = 'strict-origin-when-cross-origin';
+
 // The page of the app, and a route of the app that has no file, which the Worker answers with it
 // (decision 0015).
 const INDEX_PATH = '/';
@@ -54,6 +62,9 @@ const NOT_FOUND_STATUS = 404;
 
 // A file of the build that the static assets serve with the headers of `_headers`.
 const MANIFEST_PATH = '/manifest.json';
+
+// The hashed script that the page loads, which Vite names after its entry.
+const HASHED_SCRIPT_PATTERN = /\/assets\/index-[\w-]+\.js/;
 
 // How long the service worker may take to cache the build and control the page.
 const CONTROL_TIMEOUT_MS = 15_000;
@@ -186,6 +197,11 @@ test('sends the security headers on every path', async () => {
   for (const feature of DISABLED_FEATURES) {
     expect(disabledFeatures, 'the features of the Permissions-Policy').toContain(feature);
   }
+
+  expect(headers[CONTENT_TYPE_OPTIONS_HEADER], 'the X-Content-Type-Options header').toBe(
+    CONTENT_TYPE_OPTIONS
+  );
+  expect(headers[REFERRER_POLICY_HEADER], 'the Referrer-Policy header').toBe(REFERRER_POLICY);
 });
 
 test('allows the styles of the site only, none inline nor by its hash', async () => {
@@ -221,8 +237,19 @@ test('sets on the responses of the Worker the headers of _headers', async () => 
 
 test('serves the files of the build with the headers of _headers', async ({ request }) => {
   const headersByPattern = await readHeadersByPattern();
+  const hashedScriptPath = (await (await request.get(INDEX_PATH)).text()).match(
+    HASHED_SCRIPT_PATTERN
+  )?.[0];
 
-  for (const pathname of [INDEX_PATH, MANIFEST_PATH, NOT_FOUND_PATH, NESTED_UNKNOWN_PATH]) {
+  expect(hashedScriptPath, 'the hashed script of the page').toBeDefined();
+
+  for (const pathname of [
+    INDEX_PATH,
+    MANIFEST_PATH,
+    hashedScriptPath ?? '',
+    NOT_FOUND_PATH,
+    NESTED_UNKNOWN_PATH
+  ]) {
     const response = await request.get(pathname);
 
     expectHeaders({

@@ -10,11 +10,17 @@
 #   forbids a <base>, any form target and any frame around the page, and, with Trusted Types, any
 #   string that a script writes into the page as HTML or code;
 # - HSTS keeps the browsers on HTTPS for a year;
-# - the Permissions-Policy turns off the camera, the microphone and the geolocation.
+# - the Permissions-Policy turns off the camera, the microphone and the geolocation;
+# - nosniff keeps the browsers from running a file of another type as a script or a stylesheet;
+# - the Referrer-Policy gives another site the origin of the page only, never its path nor its
+#   query, which holds a shared calculation and its note, and nothing to an address over HTTP.
+# Cloudflare Pages added the last two by itself; the Worker sends only what this file sets.
 /*
   Content-Security-Policy: default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
 
 # Hashed build assets never change under the same name.
 /assets/*
