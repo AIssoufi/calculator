@@ -119,6 +119,29 @@ describe('accountSlice', () => {
     expect(reducer(undefined, displayNameChanged('Grace')).user).toBeNull();
   });
 
+  it('gives back the same state when an action changes nothing, so that no selector sees one', () => {
+    const visitor = reducer(undefined, { type: 'init' });
+    const pending = reducer(signedIn(), accountDeletionRequested());
+
+    expect(reducer(visitor, signInClosed())).toBe(visitor);
+    expect(reducer(visitor, signedOut())).toBe(visitor);
+    expect(reducer(visitor, sessionCheckFailed())).toBe(visitor);
+    expect(reducer(visitor, displayNameChanged('Grace'))).toBe(visitor);
+    expect(reducer(pending, accountDeletionRequested())).toBe(pending);
+  });
+
+  it('leaves the state it receives as it was', () => {
+    const account = signedIn();
+    const before = structuredClone(account);
+
+    reducer(account, displayNameChanged('Grace'));
+    reducer(account, signInRequested('google'));
+    reducer(account, signInFailed('github'));
+    reducer(account, accountDeleted());
+
+    expect(account).toEqual(before);
+  });
+
   it('selects its parts', () => {
     const account = signedIn();
 

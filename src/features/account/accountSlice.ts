@@ -1,5 +1,6 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { PayloadAction } from '@reduxjs/toolkit';
 
+import { createPlainSlice, mergeState } from '../../utils/createPlainSlice';
 import { accountDeletionRequested } from './actions';
 import type { AccountStatus, AccountUser, SocialProvider } from './types';
 
@@ -38,89 +39,99 @@ interface SignInOpenedPayload {
 }
 
 /** The sign-in dialog closed, with no failure and nothing pending. */
-const CLOSED_SIGN_IN: SignInState = { isOpen: false, failedProvider: null, pendingProvider: null };
+const CLOSED_SIGN_IN: Readonly<SignInState> = Object.freeze({
+  isOpen: false,
+  failedProvider: null,
+  pendingProvider: null
+});
 
 /**
  * Creates the state of the account slice: signed out, every part of it closed.
+ * The closed dialog is the shared constant, which no reducer changes in place, so that closing a
+ * dialog already closed gives back the same state.
  *
  * @returns A new state.
  */
 export const createAccountState = (): AccountSliceState => ({
   status: 'signedOut',
   user: null,
-  signIn: { ...CLOSED_SIGN_IN },
+  signIn: CLOSED_SIGN_IN,
   isDeletionPending: false
 });
 
-/** Leaves the account: the state of a visitor, after a sign-out or a deletion. */
-const leaveAccount = (state: AccountSliceState) => {
-  state.status = 'signedOut';
-  state.user = null;
-  state.isDeletionPending = false;
-};
+/**
+ * Leaves the account: the state of a visitor, after a sign-out or a deletion.
+ *
+ * @param state - The state of the slice.
+ * @returns The same state when it is already that of a visitor, a new state otherwise.
+ */
+const leaveAccount = (state: Readonly<AccountSliceState>) =>
+  mergeState({ state, changes: { status: 'signedOut', user: null, isDeletionPending: false } });
 
 /**
  * Redux slice of the account (decision 0017): whether the user is signed in and who, and the
  * sign-in dialog. The listeners of `listeners.ts` talk to the Worker, keep the flag of
- * the sign-in and navigate; this slice only records what happened.
+ * the sign-in and navigate; this slice only records what happened. Its reducers return the next
+ * state, without Immer (decision 0027).
  */
-export const accountSlice = createSlice({
+export const accountSlice = createPlainSlice({
   name: 'account',
-  initialState: createAccountState,
+  initialState: createAccountState(),
   reducers: {
     /** The flag of a sign-in is set: the app asks the Worker for the session. */
-    sessionCheckStarted: state => {
-      state.status = 'checking';
-    },
+    sessionCheckStarted: state => mergeState({ state, changes: { status: 'checking' } }),
     /** The Worker gave the session: the user, or `null` when it ended. */
-    sessionChecked: (state, action: PayloadAction<AccountUser | null>) => {
-      state.user = action.payload;
-      state.status = action.payload === null ? 'signedOut' : 'signedIn';
-    },
+    sessionChecked: (state, action: PayloadAction<AccountUser | null>) =>
+      mergeState({
+        state,
+        changes: {
+          user: action.payload,
+          status: action.payload === null ? 'signedOut' : 'signedIn'
+        }
+      }),
     /** The Worker could not be asked, offline or failing: the app shows « Se connecter ». */
-    sessionCheckFailed: state => {
-      state.status = 'signedOut';
-    },
+    sessionCheckFailed: state => mergeState({ state, changes: { status: 'signedOut' } }),
     /** Opens the sign-in dialog, with the refusal banner of a failed sign-in, if any. */
     signInOpened: {
-      reducer: (state, action: PayloadAction<SocialProvider | null>) => {
-        state.signIn = { isOpen: true, failedProvider: action.payload, pendingProvider: null };
-      },
+      reducer: (state, action: PayloadAction<SocialProvider | null>) => ({
+        ...state,
+        signIn: { isOpen: true, failedProvider: action.payload, pendingProvider: null }
+      }),
       prepare: ({ failedProvider = null }: SignInOpenedPayload = {}) => ({
         payload: failedProvider
       })
     },
     /** Closes the sign-in dialog. */
-    signInClosed: state => {
-      state.signIn = { ...CLOSED_SIGN_IN };
-    },
+    signInClosed: state => mergeState({ state, changes: { signIn: CLOSED_SIGN_IN } }),
     /** A button of the sign-in dialog was pressed: the app leaves for the service. */
-    signInRequested: (state, action: PayloadAction<SocialProvider>) => {
-      state.signIn.failedProvider = null;
-      state.signIn.pendingProvider = action.payload;
-    },
+    signInRequested: (state, action: PayloadAction<SocialProvider>) => ({
+      ...state,
+      signIn: { ...state.signIn, failedProvider: null, pendingProvider: action.payload }
+    }),
     /** The sign-in could not start, or the service refused it. */
-    signInFailed: (state, action: PayloadAction<SocialProvider>) => {
-      state.signIn = { isOpen: true, failedProvider: action.payload, pendingProvider: null };
-    },
+    signInFailed: (state, action: PayloadAction<SocialProvider>) => ({
+      ...state,
+      signIn: { isOpen: true, failedProvider: action.payload, pendingProvider: null }
+    }),
     /** The Worker ended the session. */
     signedOut: leaveAccount,
     /** The Worker deleted the account. */
     accountDeleted: leaveAccount,
     /** The Worker refused or could not receive the deletion: the account stays. */
-    accountDeletionFailed: state => {
-      state.isDeletionPending = false;
-    },
-    /** The Worker kept the new first name. */
+    accountDeletionFailed: state => mergeState({ state, changes: { isDeletionPending: false } }),
+    /** The Worker kept the new first name; without a user, nothing changes. */
     displayNameChanged: (state, action: PayloadAction<string>) => {
-      if (state.user) {
-        state.user.displayName = action.payload;
+      if (state.user === null) {
+        return state;
       }
+
+      return { ...state, user: { ...state.user, displayName: action.payload } };
     }
   },
   extraReducers: builder => {
-    builder.addCase(accountDeletionRequested, state => {
-      state.isDeletionPending = true;
+    builder.addCase({
+      actionCreator: accountDeletionRequested,
+      reducer: state => mergeState({ state, changes: { isDeletionPending: true } })
     });
   }
 });
