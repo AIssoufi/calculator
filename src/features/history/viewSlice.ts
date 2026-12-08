@@ -1,5 +1,6 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { PayloadAction } from '@reduxjs/toolkit';
 
+import { createPlainSlice, mergeState } from '../../utils/createPlainSlice';
 import { isCalculatorAction } from '../calculator/calculatorSlice';
 import {
   addHistoryEntry,
@@ -70,87 +71,86 @@ export const createHistoryViewState = ({
 });
 
 /**
+ * Closes the field of the note being typed, if any.
+ *
+ * @param state - State of the slice, which is left as it is.
+ * @returns The state without a note being typed.
+ */
+const closeNoteField = (state: Readonly<HistoryViewSliceState>): HistoryViewSliceState =>
+  mergeState({ state, changes: { editingNoteId: null } });
+
+/**
  * Redux slice of where the history shows (T4): the panel beside the body on desktop, the sheet on
  * a tablet or a phone, and the row whose note is typed. A listener of the store keeps the state of
  * the panel in the storage.
  */
-export const historyViewSlice = createSlice({
+export const historyViewSlice = createPlainSlice({
   name: 'historyView',
   initialState: createHistoryViewState(),
   reducers: {
     /** Opens the panel of the desktop, or closes it with the field of a note it showed. */
     toggleHistoryPanel: state => {
-      state.isPanelOpen = !state.isPanelOpen;
+      const isPanelOpen = !state.isPanelOpen;
+      const changes = isPanelOpen ? { isPanelOpen } : { isPanelOpen, editingNoteId: null };
 
-      if (!state.isPanelOpen) {
-        state.editingNoteId = null;
-      }
+      return mergeState({ state, changes });
     },
     /** Opens the sheet of a tablet or a phone. */
-    openHistorySheet: state => {
-      state.isSheetOpen = true;
-    },
+    openHistorySheet: state => mergeState({ state, changes: { isSheetOpen: true } }),
     /** Closes the sheet, with the field of a note it showed. */
-    closeHistorySheet: state => {
-      state.isSheetOpen = false;
-      state.editingNoteId = null;
-    },
+    closeHistorySheet: state =>
+      mergeState({ state, changes: { isSheetOpen: false, editingNoteId: null } }),
     /** Opens the field of the note in the row of a calculation, as « Note » does (`HistRow`). */
-    editHistoryNote: (state, action: PayloadAction<string>) => {
-      state.editingNoteId = action.payload;
-    },
+    editHistoryNote: (state, action: PayloadAction<string>) =>
+      mergeState({ state, changes: { editingNoteId: action.payload } }),
     /** Closes the field of the note without saving it, as Escape does. */
-    closeNoteEditor: state => {
-      state.editingNoteId = null;
-    },
+    closeNoteEditor: closeNoteField,
     /**
      * Opens the history, the panel or the sheet, on the field of the note of the last calculation,
      * as the chip « Ajouter une note » under the result does (Main).
      */
     addLastEntryNote: (state, action: PayloadAction<AddLastEntryNotePayload>) => {
       if (state.lastEntryId === null) {
-        return;
+        return state;
       }
 
-      state.editingNoteId = state.lastEntryId;
+      const openPlace = action.payload.inPanel ? { isPanelOpen: true } : { isSheetOpen: true };
 
-      if (action.payload.inPanel) {
-        state.isPanelOpen = true;
-      } else {
-        state.isSheetOpen = true;
-      }
+      return mergeState({ state, changes: { editingNoteId: state.lastEntryId, ...openPlace } });
     }
   },
   extraReducers: builder => {
     builder
-      .addCase(addHistoryEntry, (state, action) => {
-        state.lastEntryId = action.payload.id;
-        state.editingNoteId = null;
+      .addCase({
+        actionCreator: addHistoryEntry,
+        reducer: (state, action) =>
+          mergeState({ state, changes: { lastEntryId: action.payload.id, editingNoteId: null } })
       })
-      .addCase(saveHistoryNote, state => {
-        state.editingNoteId = null;
-      })
-      .addCase(clearHistory, state => {
-        state.editingNoteId = null;
-      })
-      .addCase(deleteHistoryEntry, (state, action) => {
-        if (action.payload.id === state.editingNoteId) {
-          state.editingNoteId = null;
+      .addCase({ actionCreator: saveHistoryNote, reducer: closeNoteField })
+      .addCase({ actionCreator: clearHistory, reducer: closeNoteField })
+      .addCase({
+        actionCreator: deleteHistoryEntry,
+        reducer: (state, action) => {
+          const isEditedEntry = action.payload.id === state.editingNoteId;
+
+          return isEditedEntry ? closeNoteField(state) : state;
         }
       })
       // Another tab may have deleted the calculation whose note is being typed.
-      .addCase(replaceHistoryEntries, (state, action) => {
-        const isEditedEntryShown = action.payload.some(
-          entry => entry.id === state.editingNoteId && isShownEntry(entry)
-        );
+      .addCase({
+        actionCreator: replaceHistoryEntries,
+        reducer: (state, action) => {
+          const isEditedEntryShown = action.payload.some(
+            entry => entry.id === state.editingNoteId && isShownEntry(entry)
+          );
 
-        if (!isEditedEntryShown) {
-          state.editingNoteId = null;
+          return isEditedEntryShown ? state : closeNoteField(state);
         }
       })
       // Any key, `=` included before it adds its calculation, leaves the result of the last one.
-      .addMatcher(isCalculatorAction, state => {
-        state.lastEntryId = null;
+      .addMatcher({
+        matcher: isCalculatorAction,
+        reducer: state => mergeState({ state, changes: { lastEntryId: null } })
       });
   }
 });

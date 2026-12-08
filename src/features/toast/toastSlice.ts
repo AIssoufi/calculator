@@ -1,5 +1,6 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { PayloadAction } from '@reduxjs/toolkit';
 
+import { createPlainSlice, mergeState } from '../../utils/createPlainSlice';
 import type { ShownToast, ToastAction, ToastTone } from './types';
 
 /** State of the toast slice. */
@@ -31,15 +32,14 @@ let lastToastId = 0;
  * Redux slice of the toast of the page (`Toast` guideline): one at a time, which a listener of the
  * store hides after `dur-toast`, or `dur-undo` when it offers an action, such as « Annuler ».
  */
-export const toastSlice = createSlice({
+export const toastSlice = createPlainSlice({
   name: 'toast',
   initialState: { shown: null } as ToastSliceState,
   reducers: {
     /** Shows a toast, in place of the one on the screen. */
     showToast: {
-      reducer: (state, action: PayloadAction<ShownToast>) => {
-        state.shown = action.payload;
-      },
+      reducer: (state, action: PayloadAction<ShownToast>) =>
+        mergeState({ state, changes: { shown: action.payload } }),
       prepare: ({ message, tone = 'success', action = null }: ShowToastParams) => {
         lastToastId += 1;
 
@@ -48,9 +48,9 @@ export const toastSlice = createSlice({
     },
     /** Hides a toast, unless another one replaced it already. */
     hideToast: (state, action: PayloadAction<number>) => {
-      if (state.shown?.id === action.payload) {
-        state.shown = null;
-      }
+      const isShownToast = state.shown?.id === action.payload;
+
+      return isShownToast ? mergeState({ state, changes: { shown: null } }) : state;
     }
   }
 });

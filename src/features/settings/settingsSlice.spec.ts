@@ -24,6 +24,12 @@ describe('settingsSlice', () => {
     });
   });
 
+  it('gives back the same state when the panel opens on the part it shows', () => {
+    const state = reduce(openSettingsPanel('effects'));
+
+    expect(reducer(state, openSettingsPanel('effects'))).toBe(state);
+  });
+
   it('closes the panel, even a closed one', () => {
     expect(reduce(openSettingsPanel('shortcuts'), closeSettingsPanel())).toEqual({
       openSection: null

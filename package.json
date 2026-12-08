@@ -12,6 +12,7 @@
   "scripts": {
     "start": "vite",
     "build": "vite build",
+    "check:budget": "node scripts/script-budget/check-script-budget.mjs",
     "preview": "vite preview",
     "test": "node --test \"scripts/**/*.spec.mjs\" && vitest run",
     "test:watch": "vitest",
