@@ -41,8 +41,11 @@ describe('SettingsPanelHost', () => {
     act(() => {
       store.dispatch(openSettingsPanel('effects'));
     });
+    // The panel loads its code on demand, which can take over a second on a loaded machine: wait
+    // for that load, after which act lets React render the panel and run the effect that opens it.
+    await act(() => vi.dynamicImportSettled());
 
-    expect(await screen.findByRole('dialog', { name: 'Réglages' })).toBeVisible();
+    expect(screen.getByRole('dialog', { name: 'Réglages' })).toBeVisible();
 
     act(() => {
       store.dispatch(closeSettingsPanel());
