@@ -38,5 +38,5 @@ A pull request of #112 (T6) loads the particle engine on demand, to keep the mai
 
 ## Consequences
 
-- The Content-Security-Policy stays as strict as today; `connect-src`, which `default-src 'self'` covers, allows the WebSocket of a session on the same origin.
+- The Content-Security-Policy stays as strict as today; `connect-src`, which `default-src 'self'` covers, allows the WebSocket of a session on the same origin. WebKit, the engine of Safari, accepts it too (Q19): the session specs passed in Playwright WebKit against the https preview of #255, its `wss:` WebSocket included, so the policy names no `wss:` source.
 - The bundle size and Lighthouse figures of [`docs/evolution.md`](../evolution.md) are measured again after the redesign.
