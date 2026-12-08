@@ -1,8 +1,11 @@
 import {
   DISPLAY_PRECISION_DIGITS,
   ENGINE_NUMBER_PATTERN,
-  LEADING_ZEROS_PATTERN
+  LEADING_ZEROS_PATTERN,
+  MAX_EXACT_SIGNIFICANT_DIGITS,
+  MINUS_SIGN
 } from './constants';
+import { toDecimal } from './decimal';
 import type { ExpressionNumber } from './types';
 import {
   formatComputedNumber,
@@ -113,10 +116,36 @@ export const countSignificantDigits = (text: unknown): number => {
 };
 
 /**
+ * Tells whether a full value read back from a shared link or the history is taken for a rounded
+ * one: read as a JavaScript number, it has more significant digits, trailing zeros left out, than
+ * any decimal keeps through such a number, as `1 ÷ 3` or the float `5370039409100289` of
+ * `9539234.09 × 562942408`, while an exact result such as `123456789012.5` has fewer. The link
+ * does not say which, so this guess may differ from the engine that computed it; the Share dialog
+ * then offers no link (J116).
+ *
+ * @param fullValue - Full value, as the engine writes it.
+ * @returns Whether it is taken for a rounded one; `false` for a value that is not a finite number
+ * as the engine writes it.
+ * @example isRoundedFullValue('0.3333333333333333') // true
+ * @example isRoundedFullValue('123456789012.5') // false
+ */
+export const isRoundedFullValue = (fullValue: unknown): boolean => {
+  const decimal = isFiniteEngineNumber(fullValue) ? toDecimal(Number.parseFloat(fullValue)) : null;
+
+  if (decimal === null) {
+    return false;
+  }
+
+  const digitCount = String(decimal.coefficient).replace(MINUS_SIGN, '').length;
+
+  return digitCount > MAX_EXACT_SIGNIFICANT_DIGITS;
+};
+
+/**
  * Reads a number of a shared link. One with more significant digits than the screen shows is the
  * full value of a result: the expression shows it rounded, as the one who sent the link saw it,
- * and the engine computes with it. Any other number, typed or rounded already, stays as it is
- * written, so that `1.50` keeps its zero.
+ * and the engine computes with it, as rounded when {@link isRoundedFullValue} says so. Any other
+ * number, typed or rounded already, stays as it is written, so that `1.50` keeps its zero.
  *
  * @param text - Number of the code of a calculation, as the engine writes it.
  * @returns The number of the expression; the text alone for a number that is not finite, which
@@ -130,7 +159,14 @@ export const readSharedNumber = (text: string): ExpressionNumber => {
   const isFullValue =
     countSignificantDigits(text) > DISPLAY_PRECISION_DIGITS && isFiniteEngineNumber(text);
 
-  return isFullValue ? toComputedNumber({ value: Number.parseFloat(text) }) : { value: text };
+  if (!isFullValue) {
+    return { value: text };
+  }
+
+  return toComputedNumber({
+    value: Number.parseFloat(text),
+    isRounded: isRoundedFullValue(text)
+  });
 };
 
 /**

@@ -213,14 +213,26 @@ describe('createSharedLink', () => {
     );
   });
 
-  it('writes no link for a rounded integer taken from a result, read back as exact (CALC-88-E2)', () => {
+  it('writes the full value of a rounded integer, which gives back its rounded result', () => {
     const terms: ReplayedTerm[] = [
       { type: 'number', value: '5.3700394091e+15', fullValue: '5370039409100289' },
       { type: 'operator', operator: '+' },
       { type: 'number', value: '1' }
     ];
+    const link = createSharedLink({ terms, result: '5.3700394091e+15', origin: ORIGIN });
 
-    expect(createSharedLink({ terms, result: '5.3700394091e+15', origin: ORIGIN })).toBe('');
+    expect(link).toBe(`${ORIGIN}/?c=5370039409100289+1`);
+    expect(parseSharedLink(new URL(link).search)?.recorded.result).toBe('5.3700394091e+15');
+  });
+
+  it('writes no link for an exact integer of 16 digits taken from a result (CALC-88-E2)', () => {
+    const terms: ReplayedTerm[] = [
+      { type: 'number', value: '1234567890123456' },
+      { type: 'operator', operator: '+' },
+      { type: 'number', value: '1' }
+    ];
+
+    expect(createSharedLink({ terms, result: '1234567890123457', origin: ORIGIN })).toBe('');
   });
 
   it('writes the link of an exact integer product, which gives it back', () => {

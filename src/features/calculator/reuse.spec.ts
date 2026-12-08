@@ -51,6 +51,21 @@ describe('reuseValue', () => {
     }
   );
 
+  it('keeps an exact number past 2^53 written with an exponent as exact', () => {
+    const state = reuseValue({ value: '1e+21' });
+    const divided = evaluate(
+      '100000000'
+        .split('')
+        .reduce(
+          (current, digit) => inputDigit({ state: current, digit }),
+          chooseOperator({ state, operator: '/' })
+        )
+    );
+
+    expect(state.isResultRounded).toBe(false);
+    expect(getDisplayValue(divided)).toBe('10000000000000');
+  });
+
   it('keeps a small number written with a negative exponent as exact', () => {
     expect(reuseValue({ value: '1e-7' })).toMatchObject({ entry: '1e-7', isResultRounded: false });
   });

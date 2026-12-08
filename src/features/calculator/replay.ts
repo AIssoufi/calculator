@@ -1,6 +1,7 @@
 import { EMPTY_EXPRESSION, INITIAL_STATE } from './constants';
 import { applyPercent, chooseOperator, evaluate } from './engine';
 import { followKey } from './expression';
+import { isRoundedFullValue } from './fullValue';
 import type {
   CalculatorState,
   Expression,
@@ -69,7 +70,7 @@ const pressReplayedKey = ({ step, key, apply }: PressReplayedKeyParams): ReplayS
  * at the start or after an operator, so the number is the whole entry. It may hold more digits
  * than a typed entry, since the expression keeps results too, such as `1250000000`. A number with
  * a full value becomes a computed entry, as after `=`: the screen shows it rounded, and the
- * engine computes with its full value.
+ * engine computes with its full value, as a rounded one when {@link isRoundedFullValue} says so.
  */
 const typeNumber = ({ step, number }: TypeNumberParams): ReplayStep => {
   const { value, fullValue } = number;
@@ -78,7 +79,12 @@ const typeNumber = ({ step, number }: TypeNumberParams): ReplayStep => {
   return pressReplayedKey({
     step,
     key: { type: 'digit' },
-    apply: engine => ({ ...engine, entry: value, result, isResultRounded: result !== null })
+    apply: engine => ({
+      ...engine,
+      entry: value,
+      result,
+      isResultRounded: isRoundedFullValue(fullValue)
+    })
   });
 };
 

@@ -90,12 +90,19 @@ const getEditableState = (state: CalculatorState): CalculatorState => {
 const readEntry = (state: CalculatorState): number => state.result ?? parseEntry(state.entry);
 
 /**
+ * Tells whether a typed entry is rounded: a number up to `2^53 - 1` written with a positive
+ * exponent, which only a rounded value is, such as a result put back by « Réutiliser ».
+ */
+const isTypedEntryRounded = (entry: string): boolean =>
+  entry.includes(POSITIVE_EXPONENT_MARKER) &&
+  Math.abs(parseEntry(entry)) <= Number.MAX_SAFE_INTEGER;
+
+/**
  * Tells whether the value of the entry is rounded: a computed result the engine knows to be, or a
- * number written with a positive exponent, which only a rounded value is, such as a result put
- * back by « Réutiliser ».
+ * typed entry that {@link isTypedEntryRounded} reads as such.
  */
 const isEntryRounded = (state: CalculatorState): boolean =>
-  state.result === null ? state.entry.includes(POSITIVE_EXPONENT_MARKER) : state.isResultRounded;
+  state.result === null ? isTypedEntryRounded(state.entry) : state.isResultRounded;
 
 /** Reads the entry as a number the engine computed with, with whether it is rounded. */
 const readEntryNumber = (state: CalculatorState): ComputedNumber => ({

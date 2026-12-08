@@ -1,5 +1,6 @@
 import {
   countSignificantDigits,
+  isRoundedFullValue,
   readFullValue,
   readSharedNumber,
   toComputedNumber,
@@ -136,6 +137,39 @@ describe('countSignificantDigits', () => {
   });
 });
 
+describe('isRoundedFullValue', () => {
+  it.each([
+    '0.3333333333333333',
+    '-0.3333333333333333',
+    '0.30000000000000004',
+    '5370039409100289',
+    '1234567890123456',
+    '15241578750190520',
+    '0.33333333333333333333'
+  ])('takes %j, of more than 15 significant digits, for a rounded value', fullValue => {
+    expect(isRoundedFullValue(fullValue)).toBe(true);
+  });
+
+  it.each([
+    '123456789012.5',
+    '123456789012345',
+    '-123456789012345',
+    '8999999910000000',
+    '12345678.9000001',
+    '1e+21',
+    '0'
+  ])('takes %j, of 15 significant digits or fewer, for an exact value', fullValue => {
+    expect(isRoundedFullValue(fullValue)).toBe(false);
+  });
+
+  it.each([undefined, null, '', 'abc', '1e+400', '0,3333333333333333', 0.3333333333333333])(
+    'reads %j, which is not a number as the engine writes it, as not rounded',
+    fullValue => {
+      expect(isRoundedFullValue(fullValue)).toBe(false);
+    }
+  );
+});
+
 describe('readSharedNumber', () => {
   it('reads a number past 12 significant digits as the full value of a result', () => {
     expect(readSharedNumber('0.3333333333333333')).toEqual({
@@ -160,8 +194,27 @@ describe('readSharedNumber', () => {
   });
 
   it('keeps a number with many digits that the screen shows in full as it is written', () => {
-    expect(readSharedNumber('1234567890123456')).toEqual({ value: '1234567890123456' });
+    expect(readSharedNumber('123456789012345')).toEqual({ value: '123456789012345' });
+    expect(readSharedNumber('8999999910000000')).toEqual({ value: '8999999910000000' });
     expect(readSharedNumber('0.1000000000000000000')).toEqual({ value: '0.1' });
+  });
+
+  it('reads an integer of more than 15 significant digits as rounded, in exponent notation', () => {
+    expect(readSharedNumber('5370039409100289')).toEqual({
+      value: '5.3700394091e+15',
+      fullValue: '5370039409100289'
+    });
+    expect(readSharedNumber('1234567890123456')).toEqual({
+      value: '1.23456789012e+15',
+      fullValue: '1234567890123456'
+    });
+  });
+
+  it('reads an exact full value with a fraction as it shows, with its full value', () => {
+    expect(readSharedNumber('123456789012.5')).toEqual({
+      value: '1.23456789013e+11',
+      fullValue: '123456789012.5'
+    });
   });
 
   it.each([

@@ -84,10 +84,19 @@ export const ZERO_DECIMAL: Readonly<Decimal> = Object.freeze({ coefficient: 0n, 
 export const MAX_SAFE_INTEGER_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
 
 /**
- * Start of a positive exponent, as the engine writes it, such as `1.23456789013e+11`. Below `2^53`,
- * the engine writes one only for a value it rounded, so a number written with it is rounded too.
+ * Start of a positive exponent, as the engine writes it, such as `1.23456789013e+11`. Up to
+ * `2^53 - 1`, the engine writes one only for a value it rounded, so a number up to there written
+ * with it is rounded too; past it, the engine writes exact values that way as well, such as
+ * `1e+21`.
  */
 export const POSITIVE_EXPONENT_MARKER = 'e+';
+
+/**
+ * Most significant digits that any decimal keeps through a JavaScript number. A full value written
+ * with more, such as `0.3333333333333333` or `5370039409100289`, is taken for a rounded one when a
+ * shared link or a replay reads it back, since the link does not say.
+ */
+export const MAX_EXACT_SIGNIFICANT_DIGITS = 15;
 
 /**
  * Pending operators after which `%` takes a share of the running total, so `200 + 10 %` adds `20`;

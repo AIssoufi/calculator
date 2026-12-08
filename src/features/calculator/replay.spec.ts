@@ -131,6 +131,24 @@ describe('replayCalculation', () => {
     expect(replayed?.engine).toMatchObject({ result: 5370039409100290, isResultRounded: true });
   });
 
+  it.each([
+    ['1.23456789013e+11', '123456789012.5', '2', '246913578025'],
+    ['12345678.9', '12345678.9000001', '10000000', '123456789000001']
+  ])(
+    'computes with the exact full value %j (%s), as the keys did',
+    (value, fullValue, factor, result) => {
+      const exact: ReplayedTerm = { type: 'number', value, fullValue };
+
+      expect(replayCalculation([exact, operator('*'), number(factor)])?.result).toBe(result);
+    }
+  );
+
+  it('keeps an exact number past 2^53 written in exponent notation exact', () => {
+    const replayed = replayCalculation([number('1e+21'), operator('/'), number('100000000')]);
+
+    expect(replayed?.result).toBe('10000000000000');
+  });
+
   it('keeps a number written in exponent notation without a full value rounded', () => {
     const replayed = replayCalculation([number('1.23456789013e+11'), operator('*'), number('1')]);
 
