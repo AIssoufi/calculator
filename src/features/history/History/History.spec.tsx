@@ -69,6 +69,34 @@ describe('History', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('shows the panel it is given in place of the history panel, while it is open', () => {
+    stubMatchMedia(true);
+    const panel = <aside aria-label="Historique de la session" />;
+    const { store } = renderWithStore({ ui: <History panel={panel} /> });
+
+    expect(screen.getByRole('complementary')).toHaveAccessibleName('Historique de la session');
+
+    act(() => {
+      store.dispatch(toggleHistoryPanel());
+    });
+
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it('keeps the sheet of the history on a narrow screen, whatever panel it is given', async () => {
+    stubMatchMedia(false);
+    const panel = <aside aria-label="Historique de la session" />;
+    const { store } = renderWithStore({ ui: <History panel={panel} /> });
+
+    act(() => {
+      store.dispatch(openHistorySheet());
+    });
+    await act(() => vi.dynamicImportSettled());
+
+    expect(screen.getByRole('dialog', { name: 'Historique' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
   it('hides the panel once closed', () => {
     stubMatchMedia(true);
     const { store } = renderWithStore({ ui: <History /> });

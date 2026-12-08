@@ -1,10 +1,15 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { stubMatchMedia } from '../../../features/effects/testUtils';
 import { renderWithStore } from '../../testUtils';
 import { CalculatorPage } from './CalculatorPage';
 
 describe('CalculatorPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('shows the header, the calculator and the footer', () => {
     renderWithStore({ ui: <CalculatorPage /> });
 
@@ -65,6 +70,15 @@ describe('CalculatorPage', () => {
 
     expect(body.querySelector('.overlay')).not.toBeNull();
     expect(body.querySelector('.e-screen .corner')).toHaveTextContent('Sarah');
+  });
+
+  it('shows the history panel it is given beside the calculator, on the desktop', () => {
+    stubMatchMedia(true);
+    renderWithStore({
+      ui: <CalculatorPage historyPanel={<aside aria-label="Historique de la session" />} />
+    });
+
+    expect(screen.getByRole('complementary')).toHaveAccessibleName('Historique de la session');
   });
 
   it('makes the result a live region, unless a shared session announces it itself', () => {

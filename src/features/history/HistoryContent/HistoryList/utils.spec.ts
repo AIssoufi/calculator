@@ -1,4 +1,5 @@
-import { canCopyText, getFocusAfterRemoval, getHeldRowId } from './utils';
+import { createTestEntry } from '../../testUtils';
+import { canCopyText, getFocusAfterRemoval, getHeldRowId, listInOneGroup } from './utils';
 
 /** Renders a history of rows, each with its button and its « Supprimer ». */
 const renderRows = (count: number) => {
@@ -34,6 +35,25 @@ describe('getFocusAfterRemoval', () => {
     const [only] = renderRows(1);
 
     expect(getFocusAfterRemoval(only)).toBe(document.querySelector('input'));
+  });
+
+  it('gives the heading of a history without a search field, which takes the focus', () => {
+    document.body.innerHTML =
+      '<div class="history">' +
+      '<h2 class="history__title" tabindex="-1">Historique de la session</h2>' +
+      '<ul><li class="history-row"><button class="delete">Supprimer</button></li></ul></div>';
+
+    expect(getFocusAfterRemoval(document.querySelector('.delete'))).toBe(
+      document.querySelector('h2')
+    );
+  });
+
+  it('gives null once no row is left in a history whose heading takes no focus', () => {
+    document.body.innerHTML =
+      '<div class="history"><h2 class="history__title">Historique</h2>' +
+      '<ul><li class="history-row"><button class="delete">Supprimer</button></li></ul></div>';
+
+    expect(getFocusAfterRemoval(document.querySelector('.delete'))).toBeNull();
   });
 
   it('gives null outside a row of a history, or without element', () => {
@@ -103,5 +123,21 @@ describe('getHeldRowId', () => {
     expect(getHeldRowId({ focused: button })).toBeNull();
     expect(getHeldRowId({ list })).toBeNull();
     expect(getHeldRowId()).toBeNull();
+  });
+});
+
+describe('listInOneGroup', () => {
+  it('puts the calculations in one group without a heading, in their order', () => {
+    const first = createTestEntry({ note: 'Premier' });
+    const second = createTestEntry({ note: 'Second' });
+
+    expect(listInOneGroup([first, second])).toEqual([
+      { id: 'all', label: '', entries: [first, second] }
+    ]);
+  });
+
+  it('gives no group for no calculation, or without a list', () => {
+    expect(listInOneGroup([])).toEqual([]);
+    expect(listInOneGroup()).toEqual([]);
   });
 });
