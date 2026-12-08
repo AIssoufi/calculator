@@ -1,8 +1,8 @@
 # 0016. Run each shared session in a Durable Object, with the same engine as the browser
 
 - Date: 2026-12-06
-- Status: Accepted; the Durable Object of a session, its rules and the protocol it shares with the browser are implemented by the pull request of #115, the screens of the sessions come with T10b, T10c and T10d (#235, #236, #237)
-- Revised: 2026-12-06, after the gap report of the redesign (Q5, Q6, Q17, M11, R16); 2026-12-08, with the peek of a session before its entry (écart #248)
+- Status: Accepted; the Durable Object of a session, its rules and the protocol it shares with the browser are implemented by the pull request of #115, « Rejoindre » and the shared calculator by the pull request of #235, Inviter, the opening of a session from « Calculer à plusieurs » and the message `rename` by the pull request of #236; the panel of the history of the session comes with T10d (#237)
+- Revised: 2026-12-06, after the gap report of the redesign (Q5, Q6, Q17, M11, R16); 2026-12-08, with the peek of a session before its entry (écart #248), then with the message `rename` (#236)
 
 ## Context
 
@@ -18,6 +18,7 @@ A shared session lets up to four people press the keys of one calculator and see
 - Each participant has a random identifier kept in the browser: after a dropped connection, the participant rejoins with the same color and role. The Durable Object keeps the seat for 60 seconds; after that, the page « Vous avez été déconnecté de la session » offers to reopen the link.
 - While the connection is down, the calculator becomes local: the participant keeps calculating on the device, and those results go to their own history. When the connection comes back, the screen takes the state the Durable Object sends; nothing typed during the outage is replayed, since keys replayed after the keys of others would give another result than the one shown.
 - Colors are global to the session: the host in `ink`, guests in `peer-1` to `peer-3` in order of arrival. The host types a first name when creating the session (prefilled from the account).
+- Once in the session, a participant may change their first name with `rename`: the Durable Object cleans it as in `hello`, gives it to their seat and sends the participants to everyone; the same name changes nothing, and an empty, too long or unreadable one closes the connection as an invalid message. The host does it from Inviter. Implemented by the pull request of #236.
 - The Durable Object enforces the limits: four participants, the read-only role, the end of the session by the host. It validates every message against the shared message types and closes the connection on an invalid one.
 - It uses the WebSocket Hibernation API, and an alarm closes a session after 30 minutes without a key or a cursor.
 - When a calculation ends, the Durable Object sends a `result` event; each participant writes it to their own history, local or synced. The Durable Object writes no history: the « Historique de la session » panel shows the results received since the participant arrived.
