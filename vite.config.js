@@ -1,10 +1,13 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { serviceWorkerPlugin } from './scripts/service-worker/vite-plugin.mjs';
 
 /**
  * Vite serves and builds the app from `index.html`. The build goes to `build/`, the output folder
  * of the Cloudflare Pages project, and its page loads the assets with relative paths, so it works
- * from the root of any domain, previews included.
+ * from the root of any domain, previews included. Once the build is written, the plugin of
+ * `scripts/service-worker/` writes the service worker, `sw.js`, at its root, which caches the app
+ * so that it opens offline.
  *
  * Vitest runs the `*.spec.ts` and `*.spec.tsx` files of `src/`, next to the code they cover, in
  * jsdom. The tests of the scripts of `scripts/` use the Node.js test runner instead (see the
@@ -17,7 +20,7 @@ export default defineConfig({
   build: {
     outDir: 'build'
   },
-  plugins: [react()],
+  plugins: [react(), serviceWorkerPlugin()],
   test: {
     environment: 'jsdom',
     globals: true,

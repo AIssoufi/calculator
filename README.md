@@ -102,6 +102,7 @@ A calculator is a small product, so every part of it can be done properly. This 
 | [Better Auth and D1, social sign-in first](docs/decisions/0017-accounts-with-better-auth-and-d1.md)                                                   | No password to store, no third-party auth vendor                                                                              |
 | [History synced entry by entry, last write wins](docs/decisions/0018-sync-the-history-entry-by-entry.md)                                              | Works offline with a simple queue; no merge library for small entries                                                         |
 | [Features in folders, side effects in Redux listeners, self-hosted fonts](docs/decisions/0019-organize-the-app-by-feature-and-self-host-the-fonts.md) | A remote key plays the same effects as a local one, the solo calculator loads no session code, and no request leaves the site |
+| [A service worker written by the build](docs/decisions/0026-open-the-app-offline-with-a-service-worker.md)                                            | Opens offline after one visit, shows each deployment on the next one, with no dependency and under the Trusted Types policy   |
 
 <details>
 <summary>A key pressed by another participant, from their finger to your screen</summary>

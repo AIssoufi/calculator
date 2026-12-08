@@ -32,6 +32,12 @@ const STRICT_TRANSPORT_SECURITY = 'max-age=31536000';
 // The browser features that the page never uses, turned off for it and for any frame.
 const DISABLED_FEATURES = ['camera=()', 'microphone=()', 'geolocation=()'];
 
+// The page of the app.
+const INDEX_PATH = '/';
+
+// How long the service worker may take to cache the build and control the page.
+const CONTROL_TIMEOUT_MS = 15_000;
+
 // The page that Cloudflare Pages serves for every unknown path. `vite preview` has no such
 // fallback, so the tests open the file itself.
 const NOT_FOUND_PATH = '/404.html';
@@ -53,6 +59,12 @@ interface OpenWithHeadersParams {
   pathname: string;
   /** Headers added to every response. */
   headers: HeaderValues;
+  /**
+   * The requests that get the headers, as `page.route` matches them.
+   *
+   * @default every request of the page
+   */
+  routedUrls?: string | ((url: URL) => boolean);
 }
 
 // Reads the headers that `_headers` sets on every path. A line that starts with a space or a tab
@@ -108,7 +120,12 @@ const parseDirectives = (policy = '') =>
 // returns the list that collects the console errors of the page. The page logs each violation of
 // the policy from the standard `securitypolicyviolation` event, rather than rely on the message
 // that Chromium logs for it.
-const openWithHeaders = async ({ page, pathname, headers }: OpenWithHeadersParams) => {
+const openWithHeaders = async ({
+  page,
+  pathname,
+  headers,
+  routedUrls = '**/*'
+}: OpenWithHeadersParams) => {
   const consoleErrors: string[] = [];
 
   page.on('console', message => {
@@ -122,7 +139,7 @@ const openWithHeaders = async ({ page, pathname, headers }: OpenWithHeadersParam
       console.error(`${violationMessage} ${event.violatedDirective} blocks ${event.blockedURI}`)
     );
   }, VIOLATION_MESSAGE);
-  await page.route('**/*', async route => {
+  await page.route(routedUrls, async route => {
     const response = await route.fetch();
 
     await route.fulfill({ response, headers: { ...response.headers(), ...headers } });
@@ -193,6 +210,43 @@ test('runs the calculator under these headers', async ({ page, request }) => {
 
   await expect(calculatorScreen).toHaveText(EXPECTED_RESULT);
   expect(consoleErrors, 'the console errors').toEqual([]);
+});
+
+test.describe('with service workers', () => {
+  // The other tests block them (playwright.config.js).
+  test.use({ serviceWorkers: 'allow' });
+
+  // Trusted Types make `register` refuse a string: the app gives it a script URL of its policy.
+  test('registers the service worker under these headers', async ({ page, request }) => {
+    // The app reports a refused registration with a warning, which names the cause.
+    const consoleWarnings: string[] = [];
+
+    page.on('console', message => {
+      if (message.type() === 'warning') {
+        consoleWarnings.push(message.text());
+      }
+    });
+
+    const headers = await readEveryPathHeaders(request);
+    // The policy of the page is the one that applies to `register`. A route on the other files
+    // would race with the worker, which answers them once it controls the page.
+    const consoleErrors = await openWithHeaders({
+      page,
+      pathname: INDEX_PATH,
+      headers,
+      routedUrls: url => url.pathname === INDEX_PATH
+    });
+
+    await expect(async () => {
+      const isControlled = await page.evaluate(() => navigator.serviceWorker.controller !== null);
+
+      expect(
+        isControlled,
+        `the control of the page, warnings: ${consoleWarnings.join(' | ')}`
+      ).toBe(true);
+    }).toPass({ timeout: CONTROL_TIMEOUT_MS });
+    expect(consoleErrors, 'the console errors').toEqual([]);
+  });
 });
 
 test('styles the 404 page under these headers', async ({ page, request }) => {
