@@ -96,6 +96,13 @@
   line-height: var(--lh-label);
 }
 
+/* The initial of who pressed `=` in a shared session, before the expression (mockup Collab). */
+.history-row__expr--authored {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .history-row .e-hist-item__expr,
 .history-row .e-hist-item__result,
 .history-row .e-hist-item__note {
