@@ -41,6 +41,17 @@ interface PressKeyParams {
   apply: (engine: CalculatorState) => CalculatorState;
 }
 
+/** Puts a whole state of the slice in place; a payload without an engine or an expression is none. */
+const replaceState = (state: CalculatorSliceState, action: PayloadAction<CalculatorSliceState>) => {
+  const { engine, expression }: Partial<CalculatorSliceState> = action.payload ?? {};
+
+  if (!engine || !expression) {
+    return state;
+  }
+
+  return { engine, expression };
+};
+
 /** State of the slice before any key press. */
 const INITIAL_SLICE_STATE: CalculatorSliceState = {
   engine: INITIAL_STATE,
@@ -105,19 +116,18 @@ export const calculatorSlice = createSlice({
      * shows its expression and its result as after `=`, and the next key continues from them. A
      * payload without an engine or an expression changes nothing.
      */
-    showCalculation: (state, action: PayloadAction<CalculatorSliceState>) => {
-      const { engine, expression }: Partial<CalculatorSliceState> = action.payload ?? {};
-
-      if (!engine || !expression) {
-        return state;
-      }
-
-      return { engine, expression };
-    }
+    showCalculation: replaceState,
+    /**
+     * Shows the state of the calculator that a shared session sent (decision 0016), as it is: no
+     * effect plays and no calculation goes to the history, since the session says who pressed
+     * which key. A payload without an engine or an expression changes nothing.
+     */
+    applySessionState: replaceState
   }
 });
 
 export const {
+  applySessionState,
   pressAllClear,
   pressClearEntry,
   pressDecimalPoint,
