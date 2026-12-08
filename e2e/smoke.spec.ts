@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CALCULATOR_NAME } from './constants';
+import { openSettingsPanel } from './utils';
 
 // The example of "How it computes" in docs/engine.md: evaluated from left to right, it gives 20.
 const TYPED_KEYS = '2+3*4=';
@@ -21,6 +22,10 @@ const PENDING_OPERATOR_NAME = 'Plus';
 const PENDING_EXPRESSION = '5 +';
 const PENDING_OPERATOR = '+';
 const SECOND_OPERAND = '5';
+
+// The paths that reach the code of the Worker, `run_worker_first` of wrangler.jsonc: the API, the
+// sessions and the invitations. The solo calculator requests none of them (decision 0015, R12).
+const WORKER_PATH_PATTERN = /^\/(api|session|s)\//;
 
 // Opens the app and waits until React has rendered the screen, right after which the keys attach
 // their keydown listeners in an effect: a key typed before them would be lost (see #36). Returns
@@ -84,4 +89,25 @@ test('shows the pending operator on its key and on the screen, and tells screen 
   await expect(pressedKeys).toHaveCount(0);
   await expect(operator).toHaveAttribute('aria-pressed', 'false');
   await expect(operator).not.toHaveClass(/is-armed/);
+});
+
+test('requests only static files of the site, nothing from the code of the Worker', async ({
+  page
+}) => {
+  const requestedPaths: string[] = [];
+
+  page.on('request', request => requestedPaths.push(new URL(request.url()).pathname));
+
+  const { result } = await openCalculator(page);
+
+  await page.keyboard.type(TYPED_KEYS);
+  await expect(result).toHaveText(EXPECTED_RESULT);
+  await openSettingsPanel(page);
+  await page.waitForLoadState('networkidle');
+
+  expect(requestedPaths, 'the requests of the page').toContain('/');
+  expect(
+    requestedPaths.filter(requestedPath => WORKER_PATH_PATTERN.test(requestedPath)),
+    'the requests to the code of the Worker'
+  ).toEqual([]);
 });
