@@ -119,6 +119,30 @@ describe('replayCalculation', () => {
     );
   });
 
+  it('keeps a rounded integer taken from a result rounded, as the keys did', () => {
+    const rounded: ReplayedTerm = {
+      type: 'number',
+      value: '5.3700394091e+15',
+      fullValue: '5370039409100289'
+    };
+    const replayed = replayCalculation([rounded, operator('+'), number('1')]);
+
+    expect(replayed?.result).toBe('5.3700394091e+15');
+    expect(replayed?.engine).toMatchObject({ result: 5370039409100290, isResultRounded: true });
+  });
+
+  it('keeps a number written in exponent notation without a full value rounded', () => {
+    const replayed = replayCalculation([number('1.23456789013e+11'), operator('*'), number('1')]);
+
+    expect(replayed?.result).toBe('1.23456789013e+11');
+  });
+
+  it('computes an exact integer product without its float noise', () => {
+    const replayed = replayCalculation([number('1234567.1'), operator('*'), number('100000')]);
+
+    expect(replayed?.result).toBe('123456710000');
+  });
+
   it('computes a percent with the full value of the number it was applied to', () => {
     const third: ReplayedTerm = {
       type: 'percent',

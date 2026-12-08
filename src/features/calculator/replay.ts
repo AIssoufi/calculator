@@ -78,7 +78,7 @@ const typeNumber = ({ step, number }: TypeNumberParams): ReplayStep => {
   return pressReplayedKey({
     step,
     key: { type: 'digit' },
-    apply: engine => ({ ...engine, entry: value, result })
+    apply: engine => ({ ...engine, entry: value, result, isResultRounded: result !== null })
   });
 };
 

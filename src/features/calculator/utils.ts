@@ -11,7 +11,8 @@ import {
   SINGLE_DIGIT_PATTERN,
   ZERO_ENTRY
 } from './constants';
-import type { Digit, Operator } from './types';
+import { computeExactResult, matchesDecimal, toSafeInteger } from './decimal';
+import type { ComputedNumber, Digit, Operator } from './types';
 
 /** The two operands of an arithmetic operation. */
 interface Operands {
@@ -21,10 +22,14 @@ interface Operands {
   right: number;
 }
 
-/** Parameters of {@link applyOperator}. */
-interface ApplyOperatorParams extends Operands {
+/** Parameters of {@link computeOperation}. */
+interface ComputeOperationParams {
+  /** Left operand: the running total, or the result a repeated `=` starts from. */
+  left: ComputedNumber;
   /** Operator to apply; an unknown one returns the right operand unchanged. */
   operator: Operator;
+  /** Right operand: the value of the entry. */
+  right: ComputedNumber;
 }
 
 /** Parameters of {@link roundToOperandPrecision}. */
@@ -138,26 +143,20 @@ export const parseEntry = (entry: string): number => {
 };
 
 /**
- * Formats a number for the screen, rounded to {@link DISPLAY_PRECISION_DIGITS} significant digits
- * so float noise does not show. A safe integer is exact, so it is shown in full; a value that
- * rounding leaves without a fraction, or with wrong trailing digits, because its integer part holds
- * all the significant digits, is shown in exponent notation, so a rounded result never looks exact.
+ * Formats a rounded number for the screen, as {@link formatNumber} does a value that is not a safe
+ * integer: an integer from {@link ROUNDED_INTEGER_THRESHOLD} is shown in exponent notation too, so
+ * that a value the engine rounded never looks exact.
  *
  * @param value - Number to show.
- * @returns A safe integer in full; from {@link ROUNDED_INTEGER_THRESHOLD}, the exponent notation
- * without trailing zeros; any other value rounded to {@link DISPLAY_PRECISION_DIGITS} significant
- * digits; or `'0'` for a value that is not a finite number: the engine reports those as an error
- * before it formats anything.
- * @example formatNumber(0.1 + 0.2) // '0.3'
- * @example formatNumber(123456789 * 123456789) // '1.52415787502e+16'
+ * @returns From {@link ROUNDED_INTEGER_THRESHOLD}, the exponent notation without trailing zeros;
+ * any other value rounded to {@link DISPLAY_PRECISION_DIGITS} significant digits; or `'0'` for a
+ * value that is not a finite number.
+ * @example formatRoundedNumber(5370039409100289) // '5.3700394091e+15'
+ * @example formatRoundedNumber(1 / 3) // '0.333333333333'
  */
-export const formatNumber = (value: number): string => {
+export const formatRoundedNumber = (value: number): string => {
   if (!Number.isFinite(value)) {
     return ZERO_ENTRY;
-  }
-
-  if (Number.isSafeInteger(value)) {
-    return String(value);
   }
 
   const rounded = Number(value.toPrecision(DISPLAY_PRECISION_DIGITS));
@@ -173,15 +172,70 @@ export const formatNumber = (value: number): string => {
 };
 
 /**
- * Applies an operator to two operands.
+ * Formats a number for the screen, rounded to {@link DISPLAY_PRECISION_DIGITS} significant digits
+ * so float noise does not show. A safe integer is shown in full, as exact; a value that rounding
+ * leaves without a fraction, or with wrong trailing digits, because its integer part holds all the
+ * significant digits, is shown in exponent notation, so a rounded result never looks exact. A
+ * result the engine knows to be rounded goes to {@link formatComputedNumber} instead.
  *
- * @returns The result, which is `Infinity` or `NaN` for a division by zero: the caller checks it.
- * @example applyOperator({ left: 2, operator: '*', right: 3 }) // 6
+ * @param value - Number to show.
+ * @returns A safe integer in full; any other value as {@link formatRoundedNumber} writes it; or
+ * `'0'` for a value that is not a finite number: the engine reports those as an error before it
+ * formats anything.
+ * @example formatNumber(0.1 + 0.2) // '0.3'
+ * @example formatNumber(123456789 * 123456789) // '1.52415787502e+16'
  */
-export const applyOperator = ({ left, operator, right }: ApplyOperatorParams): number => {
+export const formatNumber = (value: number): string =>
+  Number.isSafeInteger(value) ? String(value) : formatRoundedNumber(value);
+
+/**
+ * Formats a number the engine computed for the screen: with {@link formatRoundedNumber} when it is
+ * rounded, so that it never shows as an exact integer, else with {@link formatNumber}.
+ *
+ * @param computed - Number the engine computed, with whether it is rounded.
+ * @returns The text the screen shows.
+ * @example formatComputedNumber({ value: 5370039409100289, isRounded: true }) // '5.3700394091e+15'
+ * @example formatComputedNumber({ value: 123456710000, isRounded: false }) // '123456710000'
+ */
+export const formatComputedNumber = ({ value, isRounded }: ComputedNumber): string =>
+  isRounded ? formatRoundedNumber(value) : formatNumber(value);
+
+/**
+ * Applies an operator to two numbers the engine computed, and tells whether the result is rounded.
+ * A result whose exact decimal value, the operands read as they were typed, is a safe integer is
+ * that integer, without the float noise: `1234567.1 × 100000` gives `123456710000`, not
+ * `123456710000.00002`. Any other result is the one JavaScript computes, rounded when it is not
+ * that exact value, as `9539234.09 × 562942408`, whose float `5370039409100289` lost the fraction
+ * of `5370039409100288.72`, or `1 ÷ 3`. A result computed from a rounded operand is rounded too.
+ *
+ * @returns The result, whose value is `Infinity` or `NaN` for a division by zero: the caller
+ * checks it.
+ * @example
+ * computeOperation({
+ *   left: { value: 1234567.1, isRounded: false },
+ *   operator: '*',
+ *   right: { value: 100000, isRounded: false }
+ * }) // { value: 123456710000, isRounded: false }
+ */
+export const computeOperation = ({
+  left,
+  operator,
+  right
+}: ComputeOperationParams): ComputedNumber => {
   if (!isOperator(operator)) {
     return right;
   }
 
-  return OPERATIONS[operator]({ left, right });
+  const exactResult = computeExactResult({ left: left.value, operator, right: right.value });
+  const exactInteger = exactResult === null ? null : toSafeInteger(exactResult);
+  const hasRoundedOperand = left.isRounded || right.isRounded;
+
+  if (exactInteger !== null) {
+    return { value: exactInteger, isRounded: hasRoundedOperand };
+  }
+
+  const value = OPERATIONS[operator]({ left: left.value, right: right.value });
+  const isExactValue = matchesDecimal({ value, decimal: exactResult });
+
+  return { value, isRounded: hasRoundedOperand || !isExactValue };
 };

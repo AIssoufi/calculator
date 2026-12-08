@@ -1,4 +1,4 @@
-import type { CalculatorState, Expression, Operator } from './types';
+import type { CalculatorState, ComputedNumber, Decimal, Expression, Operator } from './types';
 
 /** The four arithmetic operators, as the engine and the `pressOperator` action name them. */
 export const OPERATORS = Object.freeze({
@@ -61,6 +61,33 @@ export const ADDITIVE_PRECISION_DIGITS = 15;
 
 /** Divisor of the `%` key: it turns the entry into a fraction of 100. */
 export const PERCENT_DIVISOR = 100;
+
+/** {@link PERCENT_DIVISOR}, as an exact number the engine computes with. */
+export const PERCENT_DIVISOR_NUMBER: Readonly<ComputedNumber> = Object.freeze({
+  value: PERCENT_DIVISOR,
+  isRounded: false
+});
+
+/** Base of the decimal numbers the engine computes exactly, as a `bigint`. */
+export const DECIMAL_BASE = 10n;
+
+/**
+ * Prime factors of {@link DECIMAL_BASE}: a fraction whose divisor has no other one is a finite
+ * decimal, such as `1 / 8 = 0.125`, while `1 / 3` is not.
+ */
+export const DECIMAL_BASE_PRIME_FACTORS: readonly bigint[] = Object.freeze([2n, 5n]);
+
+/** Zero, as an exact decimal. */
+export const ZERO_DECIMAL: Readonly<Decimal> = Object.freeze({ coefficient: 0n, exponent: 0 });
+
+/** Largest integer a number holds exactly, `2^53 - 1`, as a `bigint`. */
+export const MAX_SAFE_INTEGER_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+
+/**
+ * Start of a positive exponent, as the engine writes it, such as `1.23456789013e+11`. Below `2^53`,
+ * the engine writes one only for a value it rounded, so a number written with it is rounded too.
+ */
+export const POSITIVE_EXPONENT_MARKER = 'e+';
 
 /**
  * Pending operators after which `%` takes a share of the running total, so `200 + 10 %` adds `20`;
@@ -129,9 +156,11 @@ export const EMPTY_EXPRESSION: Readonly<Expression> = Object.freeze({
 /** State of the engine before any key press, and after `AC`. */
 export const INITIAL_STATE: Readonly<CalculatorState> = Object.freeze({
   accumulator: null,
+  isAccumulatorRounded: false,
   pendingOperator: null,
   entry: EMPTY_ENTRY,
   result: null,
+  isResultRounded: false,
   justEvaluated: false,
   lastOperation: null,
   hasError: false

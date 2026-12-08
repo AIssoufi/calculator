@@ -12,6 +12,12 @@ const THIRD = 1 / 3;
 /** The square of 123456789, past the safe integers: the screen shows it in exponent notation. */
 const LARGE_SQUARE = 123456789 * 123456789;
 
+/**
+ * `9539234.09 × 562942408` as JavaScript computes it: the float lost the fraction of the exact
+ * `5370039409100288.72`, so the engine knows the integer to be rounded.
+ */
+const ROUNDED_PRODUCT = 9539234.09 * 562942408;
+
 describe('toExpressionNumber', () => {
   it('keeps the full value of a result the text rounds', () => {
     expect(toExpressionNumber({ text: '0.333333333333', value: THIRD })).toEqual({
@@ -48,11 +54,11 @@ describe('toExpressionNumber', () => {
 
 describe('toComputedNumber', () => {
   it('rounds a computed number as the screen does, with its full value', () => {
-    expect(toComputedNumber(THIRD)).toEqual({
+    expect(toComputedNumber({ value: THIRD })).toEqual({
       value: '0.333333333333',
       fullValue: '0.3333333333333333'
     });
-    expect(toComputedNumber(1.1 / 100)).toEqual({
+    expect(toComputedNumber({ value: 1.1 / 100 })).toEqual({
       value: '0.011',
       fullValue: '0.011000000000000001'
     });
@@ -65,15 +71,40 @@ describe('toComputedNumber', () => {
     [1e21, '1e+21'],
     [1e-7, '1e-7']
   ])('gives %d as the screen shows it, in full', (value, text) => {
-    expect(toComputedNumber(value)).toEqual({ value: text });
+    expect(toComputedNumber({ value })).toEqual({ value: text });
   });
 
   it.each([Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NaN])(
     'gives 0 without a full value for %d',
     value => {
-      expect(toComputedNumber(value)).toEqual({ value: '0' });
+      expect(toComputedNumber({ value })).toEqual({ value: '0' });
     }
   );
+
+  it('writes a rounded integer in exponent notation, with its full value', () => {
+    expect(toComputedNumber({ value: ROUNDED_PRODUCT, isRounded: true })).toEqual({
+      value: '5.3700394091e+15',
+      fullValue: '5370039409100289'
+    });
+  });
+
+  it('writes a rounded integer whose notation holds it as the exponent notation alone', () => {
+    expect(toComputedNumber({ value: 100000000000, isRounded: true })).toEqual({ value: '1e+11' });
+  });
+
+  it.each([
+    [150, '150'],
+    [99999999999, '99999999999'],
+    [Number.NaN, '0']
+  ])('gives the rounded number %d as the screen shows it', (value, text) => {
+    expect(toComputedNumber({ value, isRounded: true })).toEqual({ value: text });
+  });
+
+  it('shows an integer the engine did not round in full', () => {
+    expect(toComputedNumber({ value: ROUNDED_PRODUCT, isRounded: false })).toEqual({
+      value: '5370039409100289'
+    });
+  });
 });
 
 describe('countSignificantDigits', () => {
@@ -162,6 +193,15 @@ describe('readFullValue', () => {
     );
     expect(readFullValue({ value: '1.52415787502e+16', fullValue: '15241578750190520' })).toBe(
       '15241578750190520'
+    );
+  });
+
+  it('keeps the full value of a rounded integer the screen shows in exponent notation', () => {
+    expect(readFullValue({ value: '5.3700394091e+15', fullValue: '5370039409100289' })).toBe(
+      '5370039409100289'
+    );
+    expect(readFullValue({ value: '-1.19632196131e+15', fullValue: '-1196321961308535' })).toBe(
+      '-1196321961308535'
     );
   });
 

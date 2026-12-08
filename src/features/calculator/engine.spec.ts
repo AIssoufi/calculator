@@ -339,6 +339,70 @@ describe('engine', () => {
     });
   });
 
+  describe('an integer result, shown in full only when it is exact', () => {
+    it.each([
+      ['1 2 3 4 5 6 7 . 1 * 1 0 0 0 0 0 =', '123456710000'],
+      ['9 8 7 6 5 . 4 3 * 1 0 0 0 0 0 0 0 =', '987654300000'],
+      ['1 2 3 4 5 6 7 8 9 * 1 0 0 0 =', '123456789000'],
+      ['1 2 3 4 5 6 7 . 1 * 1 0 0 0 0 0 +', '123456710000'],
+      ['1 2 3 4 5 6 7 . 1 ± * 1 0 0 0 0 0 =', '-123456710000'],
+      ['1 2 3 4 5 6 7 . 1 * 1 0 0 0 0 0 = + 1 =', '123456710001'],
+      ['1 2 3 4 5 6 7 . 1 + 1 0 0 0 0 0 0 0 %', '123456710000'],
+      ['9 0 0 0 0 0 0 0 * 9 0 0 0 0 0 0 0 =', '8100000000000000'],
+      ['9 8 7 6 5 4 3 2 1 / . 0 0 0 0 0 0 1 7 =', '5809731300000000'],
+      ['. 3 / . 1 =', '3']
+    ])('shows the exact %j in full, as %j', (sequence, expected) => {
+      expect(display(sequence)).toBe(expected);
+    });
+
+    it.each([
+      ['9 5 3 9 2 3 4 . 0 9 * 5 6 2 9 4 2 4 0 8 =', '5.3700394091e+15'],
+      ['1 8 2 2 1 2 4 . 4 2 * 6 5 6 5 5 3 3 8 8 =', '1.19632196131e+15'],
+      ['9 5 3 9 2 3 4 . 0 9 * 5 6 2 9 4 2 4 0 8 +', '5.3700394091e+15'],
+      ['9 5 3 9 2 3 4 . 0 9 * 5 6 2 9 4 2 4 0 8 = ±', '-5.3700394091e+15'],
+      ['9 5 3 9 2 3 4 . 0 9 * 5 6 2 9 4 2 4 0 8 = + 1 =', '5.3700394091e+15'],
+      ['9 5 3 9 2 3 4 . 0 9 * 5 6 2 9 4 2 4 0 8 + 1 =', '5.3700394091e+15'],
+      ['9 5 3 9 2 3 4 . 0 9 * 5 6 2 9 4 2 4 0 8 = ± + 1 =', '-5.3700394091e+15'],
+      ['5 6 2 9 4 2 4 0 8 + 9 5 3 9 2 3 4 0 9 %', '5.3700394091e+15'],
+      ['5 6 2 9 4 2 4 0 8 + 9 5 3 9 2 3 4 0 9 % =', '5.37003997204e+15'],
+      ['9 8 7 6 5 4 3 2 2 / . 0 0 0 0 0 0 1 7 =', '5.80973130588e+15'],
+      ['1 / 3 * 3 0 0 0 0 0 0 0 0 = * 1 0 0 0 =', '1e+11']
+    ])(
+      'shows %j, whose fraction may be lost, in exponent notation, as %j',
+      (sequence, expected) => {
+        expect(display(sequence)).toBe(expected);
+      }
+    );
+
+    it('keeps computing with the float of a rounded result', () => {
+      expect(pressKeys('9 5 3 9 2 3 4 . 0 9 * 5 6 2 9 4 2 4 0 8 =')).toMatchObject({
+        entry: '5.3700394091e+15',
+        result: 5370039409100289,
+        isResultRounded: true
+      });
+      expect(pressKeys('9 5 3 9 2 3 4 . 0 9 * 5 6 2 9 4 2 4 0 8 *')).toMatchObject({
+        accumulator: 5370039409100289,
+        isAccumulatorRounded: true
+      });
+    });
+
+    it('repeats a rounded operand as rounded', () => {
+      expect(pressKeys('5 6 2 9 4 2 4 0 8 + 9 5 3 9 2 3 4 0 9 % =').lastOperation).toEqual({
+        operator: '+',
+        operand: 5370039409100289,
+        isOperandRounded: true
+      });
+    });
+
+    it('starts a new calculation exact after a rounded one', () => {
+      const rounded = '9 5 3 9 2 3 4 . 0 9 * 5 6 2 9 4 2 4 0 8 =';
+
+      expect(display(`${rounded} 1 2 3 4 5 6 7 . 1 * 1 0 0 0 0 0 =`)).toBe('123456710000');
+      expect(display(`${rounded} AC 1 2 3 4 5 6 7 . 1 * 1 0 0 0 0 0 =`)).toBe('123456710000');
+      expect(pressKeys(`${rounded} C`)).toMatchObject({ result: null, isResultRounded: false });
+    });
+  });
+
   describe('canClearEntry', () => {
     it.each([
       ['', false],

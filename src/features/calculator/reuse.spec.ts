@@ -41,6 +41,20 @@ describe('reuseValue', () => {
     expect(reuseValue({ value: '1.52415787502e+16' }).result).toBe(1.52415787502e16);
   });
 
+  it.each(['1.23456789013e+11', '5.3700394091e+15', '-1e+11'])(
+    'keeps the rounded result %j in exponent notation, as rounded',
+    value => {
+      const state = reuseValue({ value });
+
+      expect(getDisplayValue(state)).toBe(value);
+      expect(state.isResultRounded).toBe(true);
+    }
+  );
+
+  it('keeps a small number written with a negative exponent as exact', () => {
+    expect(reuseValue({ value: '1e-7' })).toMatchObject({ entry: '1e-7', isResultRounded: false });
+  });
+
   it('reuses zero, and shows a negative zero as zero', () => {
     expect(getDisplayValue(reuseValue({ value: '0' }))).toBe('0');
     expect(getDisplayValue(reuseValue({ value: '-0' }))).toBe('0');

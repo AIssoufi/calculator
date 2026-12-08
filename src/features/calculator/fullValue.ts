@@ -4,7 +4,12 @@ import {
   LEADING_ZEROS_PATTERN
 } from './constants';
 import type { ExpressionNumber } from './types';
-import { formatNumber, isFiniteEngineNumber } from './utils';
+import {
+  formatComputedNumber,
+  formatNumber,
+  formatRoundedNumber,
+  isFiniteEngineNumber
+} from './utils';
 
 /*
  * The full value of a number of the expression (Q59 of `docs/design/refonte-neon/REPONSES.md`).
@@ -24,6 +29,17 @@ interface ToExpressionNumberParams {
    * for a typed number.
    */
   value?: number | null;
+}
+
+/** Parameters of {@link toComputedNumber}. */
+interface ToComputedNumberParams {
+  /** Number the engine computed. */
+  value: number;
+  /**
+   * Whether the engine knows the number to be rounded, so that the screen never shows it as an
+   * exact integer. Defaults to `false`.
+   */
+  isRounded?: boolean;
 }
 
 /** Parameters of {@link readFullValue}. */
@@ -61,13 +77,20 @@ export const toExpressionNumber = ({
  * as the expression keeps it: rounded as the screen shows it, with its full value when the
  * rounding changed it.
  *
- * @param value - Number the engine computed.
  * @returns The number of the expression; `'0'` without a full value for a value that is not
  * finite, as the screen would show it.
- * @example toComputedNumber(1 / 3) // { value: '0.333333333333', fullValue: '0.3333333333333333' }
+ * @example
+ * toComputedNumber({ value: 1 / 3 })
+ * // { value: '0.333333333333', fullValue: '0.3333333333333333' }
+ * @example
+ * toComputedNumber({ value: 5370039409100289, isRounded: true })
+ * // { value: '5.3700394091e+15', fullValue: '5370039409100289' }
  */
-export const toComputedNumber = (value: number): ExpressionNumber =>
-  toExpressionNumber({ text: formatNumber(value), value });
+export const toComputedNumber = ({
+  value,
+  isRounded = false
+}: ToComputedNumberParams): ExpressionNumber =>
+  toExpressionNumber({ text: formatComputedNumber({ value, isRounded }), value });
 
 /**
  * Counts the significant digits of a number as the engine writes it: those of its mantissa,
@@ -107,7 +130,7 @@ export const readSharedNumber = (text: string): ExpressionNumber => {
   const isFullValue =
     countSignificantDigits(text) > DISPLAY_PRECISION_DIGITS && isFiniteEngineNumber(text);
 
-  return isFullValue ? toComputedNumber(Number.parseFloat(text)) : { value: text };
+  return isFullValue ? toComputedNumber({ value: Number.parseFloat(text) }) : { value: text };
 };
 
 /**
@@ -128,7 +151,8 @@ export const readFullValue = ({ value, fullValue }: ReadFullValueParams): string
   }
 
   const number = Number.parseFloat(fullValue);
-  const isShownAsValue = formatNumber(number) === value;
+  // A rounded integer, such as 5370039409100289, shows in exponent notation.
+  const isShownAsValue = formatNumber(number) === value || formatRoundedNumber(number) === value;
 
   return isShownAsValue ? toExpressionNumber({ text: value, value: number }).fullValue : undefined;
 };
