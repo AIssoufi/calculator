@@ -4,7 +4,7 @@ import { MAX_NAME_LENGTH } from '../../constants';
 import { normalizeName } from '../../protocol';
 import type { Participant } from '../../types';
 import { findHostName } from '../../utils';
-import { Avatar } from '../Avatar';
+import { Avatar } from '../../../../components/Avatar';
 import { useFocusOnMount } from '../hooks/useFocusOnMount';
 import { JOIN_FOOTNOTE, JOIN_LABEL, NAME_HELP, NAME_LABEL, NAME_PLACEHOLDER } from './constants';
 import { describeParticipants, getInvitationTitle } from './utils';

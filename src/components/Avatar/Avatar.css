@@ -26,6 +26,21 @@
   font-size: var(--fs-history-result);
 }
 
+/* The avatar of a row of the history, and the person of this browser, outlined (mockup Collab). */
+.e-avatar--sm {
+  width: var(--avatar-sm);
+  height: var(--avatar-sm);
+  font-size: var(--fs-caption);
+}
+
+.e-avatar--me {
+  background: var(--bg-300);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 2px var(--bg-000),
+    inset 0 0 0 1px var(--line-strong);
+}
+
 .e-avatar.is-ink {
   --peer: var(--ink);
 }

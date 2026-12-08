@@ -18,10 +18,30 @@ describe('Avatar', () => {
     expect(container.firstChild).toHaveClass('e-avatar--lg', 'is-ink');
   });
 
+  it('shows the small avatar of a row of the history', () => {
+    const { container } = render(<Avatar name="Sarah" color="peer-1" size="sm" />);
+
+    expect(container.firstChild).toHaveAttribute('class', 'e-avatar is-peer-1 e-avatar--sm');
+  });
+
+  it('outlines the person of this browser', () => {
+    const { container } = render(<Avatar name="Karim" color="peer-2" size="sm" isSelf />);
+
+    expect(container.firstChild).toHaveTextContent('K');
+    expect(container.firstChild).toHaveClass('e-avatar--me', 'e-avatar--sm', 'is-peer-2');
+  });
+
+  it('keeps the size of the design system for a size it does not know', () => {
+    const { container } = render(<Avatar name="Sarah" size={'xl' as never} />);
+
+    expect(container.firstChild).toHaveAttribute('class', 'e-avatar is-ink');
+  });
+
   it('shows an empty disc in white without a name', () => {
     const { container } = render(<Avatar />);
 
     expect(container.firstChild).toHaveTextContent('');
     expect(container.firstChild).toHaveClass('is-ink');
+    expect(container.firstChild).toHaveAttribute('class', 'e-avatar is-ink');
   });
 });
