@@ -18,9 +18,25 @@
     // (worker/linkPreview/). A pattern matches the path only, never the query.
     "run_worker_first": ["/api/*", "/session/*", "/s/*", "/"]
   },
+  // The shared sessions: one Durable Object of the class `CalculatorSession` for each, named by
+  // the identifier of its invitation link (decision 0016), which the Worker reaches as `SESSIONS`.
+  "durable_objects": {
+    "bindings": [{ "name": "SESSIONS", "class_name": "CalculatorSession" }]
+  },
+  // The classes of Durable Objects, created once by their migration: `new_sqlite_classes` gives
+  // them the storage backed by SQLite, the only one of the Workers Free plan (R15). A migration
+  // that is deployed never changes; a new class or a rename takes a new tag.
+  // Reference: https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CalculatorSession"] }],
   // The settings that `wrangler preview` gives the Worker Preview of each branch, over those above:
-  // the command refuses a configuration without this block, even an empty one. The previews will
-  // bind the D1 database `calculator-preview` here, never the production one (docs/deployment.md).
-  // Reference: https://developers.cloudflare.com/workers/previews/configuration/
-  "previews": {}
+  // the command refuses a configuration without this block, even an empty one. A preview gets its
+  // own Durable Objects, but only for the bindings declared again here; without it, `SESSIONS`
+  // would not exist in the preview. The previews will bind the D1 database `calculator-preview`
+  // here, never the production one (docs/deployment.md).
+  // Reference: https://developers.cloudflare.com/workers/previews/resources/
+  "previews": {
+    "durable_objects": {
+      "bindings": [{ "name": "SESSIONS", "class_name": "CalculatorSession" }]
+    }
+  }
 }

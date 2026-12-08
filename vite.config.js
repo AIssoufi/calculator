@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import { cloudflare } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
@@ -25,6 +27,14 @@ const WORKER_OUT_DIR = 'build-worker';
  * Worker running.
  */
 const isVitest = Boolean(process.env.VITEST);
+
+/**
+ * The module that the tests of the Worker read in place of `cloudflare:workers`, which only the
+ * runtime of Cloudflare provides: the base class of a Durable Object.
+ */
+const CLOUDFLARE_WORKERS_STAND_IN = fileURLToPath(
+  new URL('./worker/testing/cloudflareWorkers.ts', import.meta.url)
+);
 
 /**
  * Vite serves and builds the app from `index.html`, and the error pages from theirs, into `build/`.
@@ -67,6 +77,7 @@ export default defineConfig({
       },
       {
         extends: true,
+        resolve: { alias: { 'cloudflare:workers': CLOUDFLARE_WORKERS_STAND_IN } },
         test: { name: 'worker', environment: 'node', include: ['worker/**/*.spec.ts'] }
       }
     ]

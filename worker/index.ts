@@ -9,8 +9,11 @@ import {
   SERVICE_UNAVAILABLE_TEXT
 } from './constants';
 import { servePage } from './linkPreview/serve';
+import { connectToSession, getSessionId } from './session/connect';
 import type { Env } from './types';
 import { isAppRoute, isNavigation, withHeaders, withSecurityHeaders } from './utils';
+
+export { CalculatorSession } from './session/CalculatorSession';
 
 /** Parameters of {@link serveRequest} and {@link serveServiceUnavailable}. */
 interface ServeParams {
@@ -34,10 +37,10 @@ const fetchAsset = ({ request, env, pathname }: FetchAssetParams) =>
   env.ASSETS.fetch(new Request(new URL(pathname, request.url), request));
 
 /**
- * Answers a request that `run_worker_first` sends to the Worker: the page of the app at `/`, with
- * the preview of a shared link it carries, an app route with the page of the app and a 200 status,
- * any other path as the static assets do, with the 404 page for a path that matches no file. The
- * API (`/api/*`) and the sessions (`/session/*`) come with their features.
+ * Answers a request that `run_worker_first` sends to the Worker, but the WebSocket of a session:
+ * the page of the app at `/`, with the preview of a shared link it carries, an app route with the
+ * page of the app and a 200 status, any other path as the static assets do, with the 404 page for
+ * a path that matches no file. The API (`/api/*`) comes with the accounts.
  */
 const serveRequest = async ({ request, env }: ServeParams) => {
   const { pathname } = new URL(request.url);
@@ -100,12 +103,19 @@ const serveServiceUnavailable = async ({ request, env }: ServeParams) => {
  * The Worker of the app (decision 0015). The static assets answer every path that matches a file
  * of the build, with the headers of `public/_headers`, and every path that matches none with the
  * 404 page; the code below answers only the paths of `run_worker_first` in `wrangler.jsonc`. It
- * sets the security headers of `_headers` on each of its responses, which Cloudflare sends
- * without them, and turns a failure into a 503.
+ * hands the WebSocket of a shared session, `/session/<id>`, to the Durable Object of that session
+ * (decision 0016), whose answer goes as it is, and sets the security headers of `_headers` on each
+ * of its other responses, which Cloudflare sends without them. It turns a failure into a 503.
  */
 export default {
   async fetch(request, env) {
     try {
+      const sessionId = getSessionId(new URL(request.url).pathname);
+
+      if (sessionId !== null) {
+        return await connectToSession({ request, env, sessionId });
+      }
+
       return withSecurityHeaders(await serveRequest({ request, env }));
     } catch (error) {
       console.error(`${request.method} ${new URL(request.url).pathname} failed.`, error);
