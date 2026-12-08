@@ -1,0 +1,221 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createFakeRuntime, readTokenProperty, stubMatchMedia } from '../../effects/testUtils';
+import type { EffectsRuntime } from '../../effects/types';
+import { PEER_COLOR_PROPERTY, PEER_KEY_CLASS, REFUSED_KEY_CLASS } from './constants';
+import { createPeerKeyFeedback, tintRuntime } from './peerFeedback';
+import { EMPTY_CALCULATOR, stateAfter } from './testUtils';
+
+/** The orange of the second guest, `--peer-2`. */
+const PEER_2 = '#ff8a5c';
+
+/** How long a key of another stays lit, `--dur-release`. */
+const RELEASE_MS = 260;
+
+/** Renders the keys of the tests, and gives their container. */
+const renderKeys = () => {
+  const root = document.createElement('div');
+
+  root.innerHTML =
+    '<button data-key-id="digit-7">7</button><button data-key-id="equals">=</button>';
+  document.body.append(root);
+
+  return root;
+};
+
+/** Gives a key of the tests. */
+const getKey = (root: HTMLElement, keyId: string) =>
+  root.querySelector<HTMLElement>(`[data-key-id="${keyId}"]`) as HTMLElement;
+
+/** Creates the feedback of the tests on fake engines. */
+const setup = ({ runtime = createFakeRuntime() as unknown as EffectsRuntime | null } = {}) => {
+  const root = renderKeys();
+  const feedback = createPeerKeyFeedback({
+    root,
+    readProperty: readTokenProperty,
+    getRuntime: () => runtime
+  });
+
+  return { root, feedback, runtime };
+};
+
+describe('tintRuntime', () => {
+  it('paints the colors of the keys in the color of the participant, white and red kept', () => {
+    const runtime = createFakeRuntime() as unknown as EffectsRuntime;
+    const { colors } = tintRuntime({ runtime, color: PEER_2 }).tokens;
+
+    expect(colors).toMatchObject({ cyan: PEER_2, magenta: PEER_2, amber: PEER_2 });
+    expect(colors.ink).toBe(runtime.tokens.colors.ink);
+    expect(colors.red).toBe(runtime.tokens.colors.red);
+  });
+
+  it('gives the ring and the sweep the color of the participant', () => {
+    const runtime = createFakeRuntime() as unknown as EffectsRuntime;
+    const tinted = tintRuntime({ runtime, color: PEER_2 });
+
+    tinted.fx.ring({ x: 1, y: 2 });
+    tinted.fx.lineClear({ x: 0, y: 0, width: 10 } as never);
+
+    expect(runtime.fx.ring).toHaveBeenCalledWith({ x: 1, y: 2, colors: [PEER_2] });
+    expect(runtime.fx.lineClear).toHaveBeenCalledWith(
+      expect.objectContaining({ colors: [PEER_2, PEER_2, runtime.tokens.colors.ink] })
+    );
+  });
+
+  it('leaves the engines of the page as they were', () => {
+    const runtime = createFakeRuntime() as unknown as EffectsRuntime;
+    const cyan = runtime.tokens.colors.cyan;
+
+    tintRuntime({ runtime, color: PEER_2 });
+
+    expect(runtime.tokens.colors.cyan).toBe(cyan);
+  });
+});
+
+describe('createPeerKeyFeedback', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    stubMatchMedia(false);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  describe('a key of another participant', () => {
+    it('lights up in their color for dur-release', () => {
+      const { root, feedback } = setup();
+      const key = getKey(root, 'digit-7');
+
+      feedback.playPeerKey({
+        key: 'digit-7',
+        color: 'peer-2',
+        before: EMPTY_CALCULATOR,
+        after: stateAfter(['digit-7'])
+      });
+
+      expect(key).toHaveClass(PEER_KEY_CLASS);
+      expect(key.style.getPropertyValue(PEER_COLOR_PROPERTY)).toBe('var(--peer-2)');
+
+      vi.advanceTimersByTime(RELEASE_MS);
+
+      expect(key).not.toHaveClass(PEER_KEY_CLASS);
+    });
+
+    it('plays its effects in their color', () => {
+      const { feedback, runtime } = setup();
+
+      feedback.playPeerKey({
+        key: 'digit-7',
+        color: 'peer-2',
+        before: EMPTY_CALCULATOR,
+        after: stateAfter(['digit-7'])
+      });
+
+      expect(runtime?.fx.burst).toHaveBeenCalledWith(
+        expect.objectContaining({ colors: [PEER_2, PEER_2, runtime?.tokens.colors.ink] })
+      );
+    });
+
+    it('lights the key without effects before the engines exist', () => {
+      const { root, feedback } = setup({ runtime: null });
+
+      feedback.playPeerKey({
+        key: 'digit-7',
+        color: 'peer-1',
+        before: EMPTY_CALCULATOR,
+        after: stateAfter(['digit-7'])
+      });
+
+      expect(getKey(root, 'digit-7')).toHaveClass(PEER_KEY_CLASS);
+    });
+
+    it('plays nothing for a key the page does not show', () => {
+      const { feedback, runtime } = setup();
+
+      expect(() =>
+        feedback.playPeerKey({
+          key: 'percent',
+          color: 'peer-1',
+          before: EMPTY_CALCULATOR,
+          after: EMPTY_CALCULATOR
+        })
+      ).not.toThrow();
+      expect(runtime?.fx.burst).not.toHaveBeenCalled();
+    });
+
+    it('plays no effect in a color the page does not define', () => {
+      const root = renderKeys();
+      const runtime = createFakeRuntime() as unknown as EffectsRuntime;
+      const feedback = createPeerKeyFeedback({
+        root,
+        readProperty: () => '',
+        getRuntime: () => runtime
+      });
+
+      feedback.playPeerKey({
+        key: 'digit-7',
+        color: 'peer-3',
+        before: EMPTY_CALCULATOR,
+        after: stateAfter(['digit-7'])
+      });
+
+      expect(runtime.fx.burst).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a refused key', () => {
+    it('shakes', () => {
+      const { root, feedback } = setup();
+      const key = getKey(root, 'equals');
+      const animate = vi.fn();
+
+      key.animate = animate;
+      feedback.shakeKey('equals');
+
+      expect(animate).toHaveBeenCalledOnce();
+      expect(key).not.toHaveClass(REFUSED_KEY_CLASS);
+    });
+
+    it('glows red instead when the system asks for less motion', () => {
+      const { root, feedback, runtime } = setup();
+      const key = getKey(root, 'equals');
+
+      stubMatchMedia(true);
+      key.animate = vi.fn();
+      feedback.shakeKey('equals');
+
+      expect(key.animate).not.toHaveBeenCalled();
+      expect(key).toHaveClass(REFUSED_KEY_CLASS);
+
+      vi.advanceTimersByTime(runtime?.tokens.durations.shake ?? 0);
+
+      expect(key).not.toHaveClass(REFUSED_KEY_CLASS);
+    });
+
+    it('glows red instead when the effects are off', () => {
+      const root = renderKeys();
+      const runtime = createFakeRuntime(0) as unknown as EffectsRuntime;
+      const feedback = createPeerKeyFeedback({
+        root,
+        readProperty: readTokenProperty,
+        getRuntime: () => runtime
+      });
+
+      feedback.shakeKey('digit-7');
+
+      expect(getKey(root, 'digit-7')).toHaveClass(REFUSED_KEY_CLASS);
+    });
+
+    it('does nothing without the key or the engines', () => {
+      const { root, feedback } = setup({ runtime: null });
+
+      feedback.shakeKey('equals');
+      feedback.shakeKey('percent');
+
+      expect(getKey(root, 'equals')).not.toHaveClass(REFUSED_KEY_CLASS);
+    });
+  });
+});

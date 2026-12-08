@@ -1,0 +1,794 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { setupStore } from '../../../app/store';
+import { readTokenProperty } from '../../effects/testUtils';
+import { pressDigit } from '../../calculator/calculatorSlice';
+import { selectShownToast } from '../../toast/toastSlice';
+import { HEARTBEAT_REQUEST } from '../constants';
+import type { Participant } from '../types';
+import {
+  HEARTBEAT_INTERVAL_MS,
+  RECONNECT_TIMEOUT_MS,
+  RECONNECTED_TOAST,
+  REFUSED_KEY_TOAST,
+  RETRY_DELAY_MS,
+  SEAT_STORAGE_KEY_PREFIX
+} from './constants';
+import { createSessionController } from './controller';
+import { readSeat } from './seat';
+import {
+  EMPTY_CALCULATOR,
+  FakeSocket,
+  HOST,
+  OWN,
+  OWN_ID,
+  SECRET,
+  SESSION_ID,
+  buildParticipant,
+  createSeatStorage,
+  stateAfter
+} from './testUtils';
+import type { CreateSessionControllerParams } from './types';
+
+/** How long an attempt waits before it shows as slow, in the tests. */
+const SLOW_DELAY_MS = 2_000;
+
+/** The guest Sarah, already in the session. */
+const SARAH = buildParticipant();
+
+/** Key of the seat of the session of the tests. */
+const STORAGE_KEY = `${SEAT_STORAGE_KEY_PREFIX}${SESSION_ID}`;
+
+/** Builds the welcome of the session for this browser. */
+const buildWelcome = ({
+  calculator = EMPTY_CALCULATOR,
+  participants = [HOST, OWN]
+}: { calculator?: typeof EMPTY_CALCULATOR; participants?: Participant[] } = {}) => ({
+  type: 'welcome',
+  you: OWN_ID,
+  calculator,
+  participants,
+  guestRole: 'calculate'
+});
+
+/** Creates a client of the session of the tests, with its fakes. */
+const setup = (overrides: Partial<CreateSessionControllerParams> = {}) => {
+  const store = setupStore({ readProperty: readTokenProperty });
+  const sockets: FakeSocket[] = [];
+  const storage = createSeatStorage();
+  const feedback = { playPeerKey: vi.fn(), shakeKey: vi.fn() };
+  const goToSolo = vi.fn();
+  const openHistory = vi.fn();
+  const network = new EventTarget();
+  const controller = createSessionController({
+    sessionId: SESSION_ID,
+    store,
+    createSocket: () => {
+      const socket = new FakeSocket();
+
+      sockets.push(socket);
+
+      return socket;
+    },
+    storage,
+    slowDelayMs: SLOW_DELAY_MS,
+    feedback,
+    goToSolo,
+    openHistory,
+    network,
+    ...overrides
+  });
+  const lastSocket = () => {
+    const socket = sockets.at(-1);
+
+    if (!socket) {
+      throw new Error('No socket was opened');
+    }
+
+    return socket;
+  };
+
+  return {
+    controller,
+    store,
+    sockets,
+    lastSocket,
+    storage,
+    feedback,
+    goToSolo,
+    openHistory,
+    network
+  };
+};
+
+/** Starts a client on the page « Rejoindre », the host and Sarah in the session. */
+const setupOnJoin = (overrides: Partial<CreateSessionControllerParams> = {}) => {
+  const context = setup(overrides);
+
+  context.controller.start();
+  context.lastSocket().open();
+  context.lastSocket().receive({ type: 'preview', participants: [HOST, SARAH] });
+
+  return context;
+};
+
+/** Starts a client in the session, with its welcome received. */
+const setupLive = (welcome = buildWelcome()) => {
+  const context = setupOnJoin();
+
+  context.controller.join('Karim');
+  context.lastSocket().receive(welcome);
+
+  return context;
+};
+
+describe('createSessionController', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  describe('looking at the session', () => {
+    it('shows Connecting, looking, before anything is known', () => {
+      const { controller } = setup();
+
+      expect(controller.getSnapshot()).toEqual({
+        screen: 'connecting',
+        hostName: null,
+        isSlow: false,
+        isPeeking: true
+      });
+    });
+
+    it('opens nothing before it starts', () => {
+      const { sockets } = setup();
+
+      expect(sockets).toHaveLength(0);
+    });
+
+    it('looks at the session once the connection opens', () => {
+      const { controller, lastSocket } = setup();
+
+      controller.start();
+      lastSocket().open();
+
+      expect(lastSocket().messages).toEqual([{ type: 'peek' }]);
+    });
+
+    it('shows « Rejoindre » with the participants', () => {
+      const { controller } = setupOnJoin();
+
+      expect(controller.getSnapshot()).toEqual({ screen: 'join', participants: [HOST, SARAH] });
+    });
+
+    it('shows a full session at once', () => {
+      const { controller, lastSocket } = setup();
+      const others = [2, 3, 4].map(rank => buildParticipant({ id: `guest-${rank}` }));
+
+      controller.start();
+      lastSocket().open();
+      lastSocket().receive({ type: 'preview', participants: [HOST, ...others] });
+
+      expect(controller.getSnapshot()).toEqual({
+        screen: 'closed',
+        reason: 'full',
+        hostName: 'Adam',
+        retryAt: null
+      });
+      expect(lastSocket().isClosedByPage).toBe(true);
+    });
+
+    it('shows a session that does not exist, and forgets its seat', () => {
+      const { controller, lastSocket, storage } = setup();
+
+      storage.setItem(STORAGE_KEY, JSON.stringify({ secret: SECRET }));
+      controller.start();
+      lastSocket().open();
+      lastSocket().receive({ type: 'closed', reason: 'unknown' });
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'closed', reason: 'unknown' });
+      expect(storage.getItem(STORAGE_KEY)).toBeNull();
+    });
+
+    it('shows a link that cannot be a session without opening anything', () => {
+      const { controller, sockets } = setup({ sessionId: 'abc' });
+
+      controller.start();
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'closed', reason: 'unknown' });
+      expect(sockets).toHaveLength(0);
+    });
+
+    it('shows a slow attempt after the slow delay', () => {
+      const { controller } = setup();
+
+      controller.start();
+      vi.advanceTimersByTime(SLOW_DELAY_MS - 1);
+
+      expect(controller.getSnapshot()).toMatchObject({ isSlow: false });
+
+      vi.advanceTimersByTime(1);
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'connecting', isSlow: true });
+    });
+
+    it('looks again after a dropped connection, still slow', () => {
+      const { controller, lastSocket, sockets } = setup();
+
+      controller.start();
+      vi.advanceTimersByTime(SLOW_DELAY_MS);
+      lastSocket().disconnect();
+      vi.advanceTimersByTime(RETRY_DELAY_MS);
+      lastSocket().open();
+
+      expect(sockets).toHaveLength(2);
+      expect(lastSocket().messages).toEqual([{ type: 'peek' }]);
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'connecting', isSlow: true });
+    });
+
+    it('reads no preview once it entered', () => {
+      const { controller, lastSocket } = setupLive();
+
+      lastSocket().receive({ type: 'preview', participants: [] });
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'live' });
+    });
+  });
+
+  describe('joining', () => {
+    it('enters with the first name on the same connection', () => {
+      const { controller, lastSocket, sockets } = setupOnJoin();
+
+      expect(controller.join('  Karim ')).toBe(true);
+      expect(sockets).toHaveLength(1);
+      expect(lastSocket().messages.at(-1)).toEqual({
+        type: 'hello',
+        intent: 'join',
+        secret: expect.stringMatching(/^[A-Za-z0-9_-]{22}$/),
+        name: 'Karim'
+      });
+    });
+
+    it('shows Connecting with the first name of the host', () => {
+      const { controller } = setupOnJoin();
+
+      controller.join('Karim');
+
+      expect(controller.getSnapshot()).toEqual({
+        screen: 'connecting',
+        hostName: 'Adam',
+        isSlow: false,
+        isPeeking: false
+      });
+    });
+
+    it('keeps the seat with the first name in the tab', () => {
+      const { controller, storage } = setupOnJoin();
+
+      controller.join('Karim');
+
+      expect(readSeat({ storage, sessionId: SESSION_ID })).toMatchObject({
+        name: 'Karim',
+        hostName: 'Adam'
+      });
+    });
+
+    it.each([
+      ['an empty first name', ''],
+      ['blanks', '   '],
+      ['a first name too long', 'K'.repeat(31)]
+    ])('enters nothing with %s', (_, name) => {
+      const { controller, lastSocket } = setupOnJoin();
+
+      expect(controller.join(name)).toBe(false);
+      expect(lastSocket().messages).toEqual([{ type: 'peek' }]);
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'join' });
+    });
+
+    it('enters nothing before the page « Rejoindre »', () => {
+      const { controller } = setup();
+
+      controller.start();
+
+      expect(controller.join('Karim')).toBe(false);
+    });
+
+    it('opens a new connection when the one of the preview dropped', () => {
+      const { controller, lastSocket, sockets } = setupOnJoin();
+
+      lastSocket().disconnect();
+      controller.join('Karim');
+      lastSocket().open();
+
+      expect(sockets).toHaveLength(2);
+      expect(lastSocket().messages).toEqual([
+        expect.objectContaining({ type: 'hello', name: 'Karim' })
+      ]);
+    });
+
+    it('enters at once with the seat the tab keeps, after a reload', () => {
+      const { controller, lastSocket, storage } = setup();
+
+      storage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ secret: SECRET, name: 'Karim', hostName: 'Adam' })
+      );
+      controller.start();
+      lastSocket().open();
+
+      expect(controller.getSnapshot()).toMatchObject({
+        screen: 'connecting',
+        hostName: 'Adam',
+        isPeeking: false
+      });
+      expect(lastSocket().messages).toEqual([
+        { type: 'hello', intent: 'join', secret: SECRET, name: 'Karim' }
+      ]);
+    });
+
+    it('tries again after a dropped attempt to enter', () => {
+      const { controller, lastSocket, sockets } = setupOnJoin();
+
+      controller.join('Karim');
+      lastSocket().disconnect();
+      vi.advanceTimersByTime(RETRY_DELAY_MS);
+      lastSocket().open();
+
+      expect(sockets).toHaveLength(2);
+      expect(lastSocket().messages).toEqual([
+        expect.objectContaining({ type: 'hello', intent: 'join' })
+      ]);
+    });
+  });
+
+  describe('in the session', () => {
+    it('shows the shared calculator with the state of the session', () => {
+      const calculator = stateAfter(['digit-4', 'digit-2']);
+      const { controller, store } = setupLive(buildWelcome({ calculator }));
+
+      expect(controller.getSnapshot()).toEqual({
+        screen: 'live',
+        connection: 'online',
+        retryAt: null
+      });
+      expect(store.getState().calculator).toEqual(calculator);
+    });
+
+    it('checks that the session still answers', () => {
+      const { lastSocket } = setupLive();
+
+      vi.advanceTimersByTime(HEARTBEAT_INTERVAL_MS);
+
+      expect(lastSocket().sent.at(-1)).toBe(HEARTBEAT_REQUEST);
+    });
+
+    it('shows a key pressed here at once and sends it', () => {
+      const { store, lastSocket } = setupLive();
+
+      store.dispatch(pressDigit('7'));
+
+      expect(store.getState().calculator.engine.entry).toBe('7');
+      expect(lastSocket().messages.at(-1)).toEqual({ type: 'key', key: 'digit-7' });
+    });
+
+    it('keeps the screen as it is when the session confirms the key', () => {
+      const { store, lastSocket, feedback } = setupLive();
+
+      store.dispatch(pressDigit('7'));
+      const shown = store.getState().calculator;
+
+      lastSocket().receive({
+        type: 'state',
+        calculator: stateAfter(['digit-7']),
+        key: 'digit-7',
+        by: OWN_ID
+      });
+
+      expect(store.getState().calculator).toBe(shown);
+      expect(feedback.playPeerKey).not.toHaveBeenCalled();
+    });
+
+    it('shows the key of another in their color', () => {
+      const { store, lastSocket, feedback } = setupLive(
+        buildWelcome({ participants: [HOST, SARAH, OWN] })
+      );
+      const after = stateAfter(['digit-9']);
+
+      lastSocket().receive({ type: 'state', calculator: after, key: 'digit-9', by: SARAH.id });
+
+      expect(store.getState().calculator).toEqual(after);
+      expect(feedback.playPeerKey).toHaveBeenCalledWith({
+        key: 'digit-9',
+        color: 'peer-1',
+        before: EMPTY_CALCULATOR,
+        after
+      });
+    });
+
+    it('shows the key of an unknown participant in the color of the host', () => {
+      const { lastSocket, feedback } = setupLive();
+
+      lastSocket().receive({
+        type: 'state',
+        calculator: stateAfter(['digit-9']),
+        key: 'digit-9',
+        by: 'stranger'
+      });
+
+      expect(feedback.playPeerKey).toHaveBeenCalledWith(expect.objectContaining({ color: 'ink' }));
+    });
+
+    it('takes the colors of the participants who joined since', () => {
+      const { lastSocket, feedback } = setupLive();
+      const karima = buildParticipant({ id: 'karima', color: 'peer-3' });
+
+      lastSocket().receive({
+        type: 'participants',
+        participants: [HOST, OWN, karima],
+        guestRole: 'calculate'
+      });
+      lastSocket().receive({
+        type: 'state',
+        calculator: stateAfter(['digit-1']),
+        key: 'digit-1',
+        by: 'karima'
+      });
+
+      expect(feedback.playPeerKey).toHaveBeenCalledWith(
+        expect.objectContaining({ color: 'peer-3' })
+      );
+    });
+
+    it('keeps a key of this browser on its way over the key of another', () => {
+      const { store, lastSocket } = setupLive();
+
+      store.dispatch(pressDigit('1'));
+      lastSocket().receive({
+        type: 'state',
+        calculator: stateAfter(['digit-9']),
+        key: 'digit-9',
+        by: SARAH.id
+      });
+
+      expect(store.getState().calculator.engine.entry).toBe('91');
+
+      lastSocket().receive({
+        type: 'state',
+        calculator: stateAfter(['digit-9', 'digit-1']),
+        key: 'digit-1',
+        by: OWN_ID
+      });
+
+      expect(store.getState().calculator.engine.entry).toBe('91');
+    });
+
+    it('takes a refused key back, shakes it and says so', () => {
+      const { store, lastSocket, feedback } = setupLive();
+
+      store.dispatch(pressDigit('5'));
+      lastSocket().receive({ type: 'refused', key: 'digit-5' });
+
+      expect(store.getState().calculator).toEqual(EMPTY_CALCULATOR);
+      expect(feedback.shakeKey).toHaveBeenCalledWith('digit-5');
+      expect(selectShownToast(store.getState())).toMatchObject({
+        message: REFUSED_KEY_TOAST,
+        tone: 'error'
+      });
+    });
+
+    it('shows the page of a session that ended, the host named, and forgets the seat', () => {
+      const { controller, lastSocket, storage, store } = setupLive();
+
+      lastSocket().receive({ type: 'closed', reason: 'ended', hostName: 'Adam' });
+      store.dispatch(pressDigit('3'));
+
+      expect(controller.getSnapshot()).toEqual({
+        screen: 'closed',
+        reason: 'ended',
+        hostName: 'Adam',
+        retryAt: null
+      });
+      expect(storage.getItem(STORAGE_KEY)).toBeNull();
+      expect(lastSocket().messages.at(-1)).not.toEqual({ type: 'key', key: 'digit-3' });
+    });
+
+    it('keeps the seat when the sessions are unavailable for a while', () => {
+      const { controller, lastSocket, storage } = setupLive();
+
+      lastSocket().receive({ type: 'closed', reason: 'unavailable', retryAt: 3_600_000 });
+
+      expect(controller.getSnapshot()).toMatchObject({ reason: 'unavailable', retryAt: 3_600_000 });
+      expect(readSeat({ storage, sessionId: SESSION_ID })).not.toBeNull();
+    });
+  });
+
+  describe('a lost connection', () => {
+    it('shows the connection lost, and the time of the next attempt', () => {
+      const { controller, lastSocket } = setupLive();
+
+      lastSocket().disconnect();
+
+      expect(controller.getSnapshot()).toEqual({
+        screen: 'live',
+        connection: 'lost',
+        retryAt: Date.now() + RETRY_DELAY_MS
+      });
+    });
+
+    it('keeps the calculator here, and sends none of its keys', () => {
+      const { store, lastSocket } = setupLive();
+
+      lastSocket().disconnect();
+      store.dispatch(pressDigit('8'));
+
+      expect(store.getState().calculator.engine.entry).toBe('8');
+      expect(lastSocket().messages).not.toContainEqual({ type: 'key', key: 'digit-8' });
+    });
+
+    it('tries again after the delay, with the same seat', () => {
+      const { controller, lastSocket, sockets } = setupLive();
+      const { secret } = lastSocket().messages.at(-1) as { secret: string };
+
+      lastSocket().disconnect();
+      vi.advanceTimersByTime(RETRY_DELAY_MS);
+
+      expect(controller.getSnapshot()).toEqual({
+        screen: 'live',
+        connection: 'reconnecting',
+        retryAt: null
+      });
+
+      lastSocket().open();
+
+      expect(sockets).toHaveLength(2);
+      expect(lastSocket().messages).toEqual([
+        { type: 'hello', intent: 'resume', secret, name: 'Karim' }
+      ]);
+    });
+
+    it('takes the screen of the session back, replaying nothing, and says so', () => {
+      const { controller, store, lastSocket } = setupLive();
+      const calculator = stateAfter(['digit-6']);
+
+      lastSocket().disconnect();
+      store.dispatch(pressDigit('8'));
+      vi.advanceTimersByTime(RETRY_DELAY_MS);
+      lastSocket().open();
+      lastSocket().receive(buildWelcome({ calculator }));
+
+      expect(controller.getSnapshot()).toMatchObject({ connection: 'online' });
+      expect(store.getState().calculator).toEqual(calculator);
+      expect(lastSocket().messages).not.toContainEqual({ type: 'key', key: 'digit-8' });
+      expect(selectShownToast(store.getState())).toMatchObject({ message: RECONNECTED_TOAST });
+    });
+
+    it('says nothing on the first welcome', () => {
+      const { store } = setupLive();
+
+      expect(selectShownToast(store.getState())).toBeNull();
+    });
+
+    it('counts an attempt without a welcome as failed, and plans the next one', () => {
+      const { controller, lastSocket } = setupLive();
+
+      lastSocket().disconnect();
+      vi.advanceTimersByTime(RETRY_DELAY_MS);
+      lastSocket().open();
+      vi.advanceTimersByTime(RECONNECT_TIMEOUT_MS);
+
+      expect(controller.getSnapshot()).toMatchObject({ connection: 'lost' });
+      expect(lastSocket().isClosedByPage).toBe(true);
+    });
+
+    it('tries at once on « Réessayer »', () => {
+      const { controller, lastSocket, sockets } = setupLive();
+
+      lastSocket().disconnect();
+      controller.retry();
+
+      expect(controller.getSnapshot()).toMatchObject({ connection: 'reconnecting' });
+      expect(sockets).toHaveLength(2);
+    });
+
+    it('drops at once when the browser goes offline, and tries at once when it is back', () => {
+      const { controller, network, sockets } = setupLive();
+
+      network.dispatchEvent(new Event('offline'));
+
+      expect(controller.getSnapshot()).toMatchObject({ connection: 'lost' });
+
+      network.dispatchEvent(new Event('online'));
+
+      expect(controller.getSnapshot()).toMatchObject({ connection: 'reconnecting' });
+      expect(sockets).toHaveLength(2);
+    });
+
+    it('ignores the network events outside a session', () => {
+      const { controller, network, sockets } = setupOnJoin();
+
+      network.dispatchEvent(new Event('offline'));
+      network.dispatchEvent(new Event('online'));
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'join' });
+      expect(sockets).toHaveLength(1);
+    });
+
+    it('shows the page of a seat lost after the minute', () => {
+      const { controller, lastSocket } = setupLive();
+
+      lastSocket().disconnect();
+      vi.advanceTimersByTime(RETRY_DELAY_MS);
+      lastSocket().open();
+      lastSocket().receive({ type: 'closed', reason: 'disconnected' });
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'closed', reason: 'disconnected' });
+    });
+  });
+
+  describe('leaving', () => {
+    it('cancels the look at the session for the solo calculator', () => {
+      const { controller, lastSocket, goToSolo } = setup();
+
+      controller.start();
+      controller.cancel();
+
+      expect(controller.getSnapshot()).toEqual({ screen: 'solo' });
+      expect(goToSolo).toHaveBeenCalledOnce();
+      expect(lastSocket().isClosedByPage).toBe(true);
+    });
+
+    it('cancels the entry back to « Rejoindre », giving the seat up', () => {
+      const { controller, lastSocket, storage } = setupOnJoin();
+
+      controller.join('Karim');
+      controller.cancel();
+
+      expect(lastSocket().messages.at(-1)).toEqual({ type: 'leave' });
+      expect(controller.getSnapshot()).toEqual({ screen: 'join', participants: [HOST, SARAH] });
+      expect(readSeat({ storage, sessionId: SESSION_ID })).toMatchObject({ name: null });
+    });
+
+    it('cancels an entry after a reload by looking at the session', () => {
+      const { controller, storage, sockets } = setup();
+
+      storage.setItem(STORAGE_KEY, JSON.stringify({ secret: SECRET, name: 'Karim' }));
+      controller.start();
+      controller.cancel();
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'connecting', isPeeking: true });
+      expect(sockets).toHaveLength(2);
+    });
+
+    it('cancels nothing outside Connecting', () => {
+      const { controller } = setupOnJoin();
+
+      controller.cancel();
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'join' });
+    });
+
+    it('leaves the session for the solo calculator', () => {
+      const { controller, lastSocket, storage, goToSolo, openHistory, store } = setupLive();
+      const socket = lastSocket();
+
+      controller.leave();
+      store.dispatch(pressDigit('2'));
+
+      expect(socket.messages).toContainEqual({ type: 'leave' });
+      expect(socket.messages).not.toContainEqual({ type: 'key', key: 'digit-2' });
+      expect(socket.isClosedByPage).toBe(true);
+      expect(storage.getItem(STORAGE_KEY)).toBeNull();
+      expect(goToSolo).toHaveBeenCalledOnce();
+      expect(openHistory).not.toHaveBeenCalled();
+      expect(controller.getSnapshot()).toEqual({ screen: 'solo' });
+    });
+
+    it('opens the history when asked', () => {
+      const { controller, lastSocket, openHistory } = setup();
+
+      controller.start();
+      lastSocket().open();
+      lastSocket().receive({ type: 'closed', reason: 'inactive' });
+      controller.leave({ opensHistory: true });
+
+      expect(openHistory).toHaveBeenCalledOnce();
+      expect(lastSocket().messages).not.toContainEqual({ type: 'leave' });
+    });
+  });
+
+  describe('trying again from the page of an error', () => {
+    it('looks at a full session again', () => {
+      const { controller, lastSocket, sockets } = setup();
+
+      controller.start();
+      lastSocket().open();
+      lastSocket().receive({ type: 'closed', reason: 'full' });
+      controller.retry();
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'connecting', isPeeking: true });
+      expect(sockets).toHaveLength(2);
+    });
+
+    it('enters again with the first name already given', () => {
+      const { controller, lastSocket } = setupOnJoin();
+
+      controller.join('Karim');
+      lastSocket().receive({ type: 'closed', reason: 'full' });
+      controller.retry();
+      lastSocket().open();
+
+      expect(lastSocket().messages).toEqual([
+        expect.objectContaining({ type: 'hello', name: 'Karim' })
+      ]);
+    });
+
+    it('does nothing on the page « Rejoindre »', () => {
+      const { controller, sockets } = setupOnJoin();
+
+      controller.retry();
+
+      expect(sockets).toHaveLength(1);
+    });
+  });
+
+  describe('its subscribers', () => {
+    it('calls them at each change, until they stop', () => {
+      const { controller, lastSocket } = setup();
+      const listener = vi.fn();
+      const stop = controller.subscribe(listener);
+
+      controller.start();
+      lastSocket().open();
+      lastSocket().receive({ type: 'preview', participants: [HOST] });
+      stop();
+      controller.join('Karim');
+
+      expect(listener).toHaveBeenCalledTimes(2);
+    });
+
+    it('gives the same view until it changes', () => {
+      const { controller } = setupOnJoin();
+
+      expect(controller.getSnapshot()).toBe(controller.getSnapshot());
+    });
+  });
+
+  describe('stopping', () => {
+    it('closes the connection and plans nothing more', () => {
+      const { controller, lastSocket, sockets, store } = setupLive();
+
+      lastSocket().disconnect();
+      controller.stop();
+      vi.advanceTimersByTime(RETRY_DELAY_MS * 3);
+      store.dispatch(pressDigit('4'));
+
+      expect(sockets).toHaveLength(1);
+    });
+
+    it('starts over after a stop', () => {
+      const { controller, sockets, lastSocket } = setup();
+
+      controller.start();
+      controller.stop();
+      controller.start();
+      lastSocket().open();
+
+      expect(sockets).toHaveLength(2);
+      expect(sockets[0].isClosedByPage).toBe(true);
+      expect(lastSocket().messages).toEqual([{ type: 'peek' }]);
+    });
+
+    it('follows the network no more', () => {
+      const { controller, network, sockets } = setupLive();
+
+      controller.stop();
+      network.dispatchEvent(new Event('offline'));
+      network.dispatchEvent(new Event('online'));
+
+      expect(sockets).toHaveLength(1);
+    });
+  });
+});
