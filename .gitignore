@@ -20,3 +20,9 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# The Worker, built apart from the static files of build/ (vite.config.js).
+/build-worker
+
+# Written by Wrangler and by the Cloudflare plugin of Vite.
+.wrangler/

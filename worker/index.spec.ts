@@ -1,0 +1,266 @@
+import {
+  PAGE_CACHE_CONTROL,
+  SECURITY_HEADERS,
+  SERVICE_UNAVAILABLE_CACHE_CONTROL,
+  SERVICE_UNAVAILABLE_TEXT
+} from './constants';
+import worker from './index';
+import type { Env } from './types';
+
+const SITE = 'https://calculator.issoufi.fr';
+
+// The pages of the build, as the static assets serve them: `/` for index.html, `/503` for
+// 503.html, and 404.html for any path that matches no file.
+const INDEX_HTML = '<title>Calculatrice</title>';
+const SERVICE_UNAVAILABLE_HTML = '<title>Service indisponible | Calculatrice</title>';
+const NOT_FOUND_HTML = '<title>Page introuvable | Calculatrice</title>';
+const HTML_TYPE = 'text/html; charset=utf-8';
+const ASSET_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
+
+// The headers that a browser sends to open a page, and those of a script that fetches data.
+const NAVIGATION_HEADERS = { 'Sec-Fetch-Mode': 'navigate', Accept: 'text/html' };
+const DATA_HEADERS = { 'Sec-Fetch-Mode': 'cors', Accept: 'application/json' };
+
+/** What the fake static assets do with each request. */
+type ServeAsset = (request: Request) => Response | Promise<Response>;
+
+/** The static assets of the build, with the 404 page of a path that matches no file. */
+const serveBuild: ServeAsset = request => {
+  const { pathname } = new URL(request.url);
+  const htmlHeaders = { 'Content-Type': HTML_TYPE, 'Cache-Control': ASSET_CACHE_CONTROL };
+
+  if (pathname === '/') {
+    return request.headers.get('If-None-Match') === '"index"'
+      ? new Response(null, { status: 304, headers: { ETag: '"index"' } })
+      : new Response(INDEX_HTML, { headers: { ...htmlHeaders, ETag: '"index"' } });
+  }
+
+  if (pathname === '/503') {
+    return new Response(SERVICE_UNAVAILABLE_HTML, { headers: htmlHeaders });
+  }
+
+  return new Response(NOT_FOUND_HTML, { status: 404, headers: htmlHeaders });
+};
+
+/** Bindings of the Worker whose static assets answer with `serveAsset`, and record each request. */
+const createEnv = (serveAsset: ServeAsset = serveBuild) => {
+  const fetchAsset = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+    serveAsset(new Request(input, init))
+  );
+
+  return { env: { ASSETS: { fetch: fetchAsset } } as unknown as Env, fetchAsset };
+};
+
+/** Static assets that fail, as a service that the Worker needs might. */
+const failingAssets: ServeAsset = () => {
+  throw new Error('The service failed.');
+};
+
+/** Parameters of {@link fetchFromWorker}. */
+interface FetchFromWorkerParams {
+  /** The path of the site, with its query. */
+  pathname: string;
+  /** The bindings of the Worker. */
+  env: Env;
+  /** The method and the headers of the request. */
+  init?: RequestInit;
+}
+
+/** Asks the Worker for a path of the site. */
+const fetchFromWorker = ({ pathname, env, init }: FetchFromWorkerParams) =>
+  worker.fetch(new Request(`${SITE}${pathname}`, init) as Parameters<typeof worker.fetch>[0], env);
+
+const expectSecurityHeaders = (response: Response) => {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    expect(response.headers.get(name), name).toBe(value);
+  }
+};
+
+beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('an app route', () => {
+  it('gets the page of the app with a 200 status, the security headers and no cache', async () => {
+    const { env, fetchAsset } = createEnv();
+
+    const response = await fetchFromWorker({
+      pathname: '/s/7f3a9c',
+      env,
+      init: { headers: NAVIGATION_HEADERS }
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(INDEX_HTML);
+    expect(response.headers.get('Content-Type')).toBe(HTML_TYPE);
+    expect(response.headers.get('Cache-Control')).toBe(PAGE_CACHE_CONTROL);
+    expectSecurityHeaders(response);
+    expect(new URL((fetchAsset.mock.calls[0][0] as Request).url).pathname).toBe('/');
+  });
+
+  it('keeps its query and gives the page whatever the query', async () => {
+    const { env } = createEnv();
+
+    const response = await fetchFromWorker({ pathname: '/s/7f3a9c?from=link', env });
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(INDEX_HTML);
+  });
+
+  it('gets a 304 with the security headers when the browser has the page already', async () => {
+    const { env } = createEnv();
+
+    const response = await fetchFromWorker({
+      pathname: '/s/7f3a9c',
+      env,
+      init: { headers: { 'If-None-Match': '"index"' } }
+    });
+
+    expect(response.status).toBe(304);
+    expectSecurityHeaders(response);
+  });
+});
+
+describe('another path of the Worker', () => {
+  for (const pathname of ['/api/history', '/session/7f3a9c', '/s/', '/s/7f3a9c/more']) {
+    it(`gets the 404 page of the static assets with the security headers at ${pathname}`, async () => {
+      const { env, fetchAsset } = createEnv();
+
+      const response = await fetchFromWorker({ pathname, env });
+
+      expect(response.status).toBe(404);
+      expect(await response.text()).toBe(NOT_FOUND_HTML);
+      expect(response.headers.get('Cache-Control')).toBe(ASSET_CACHE_CONTROL);
+      expectSecurityHeaders(response);
+      expect(new URL((fetchAsset.mock.calls[0][0] as Request).url).pathname).toBe(pathname);
+    });
+  }
+});
+
+describe('a failure', () => {
+  it('gives a navigation the page of a service unavailable, with a 503 status, at its address', async () => {
+    const { env } = createEnv(request =>
+      new URL(request.url).pathname === '/503' ? serveBuild(request) : failingAssets(request)
+    );
+
+    const response = await fetchFromWorker({
+      pathname: '/s/7f3a9c',
+      env,
+      init: { headers: NAVIGATION_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe(SERVICE_UNAVAILABLE_HTML);
+    expect(response.headers.get('Content-Type')).toBe(HTML_TYPE);
+    expect(response.headers.get('Cache-Control')).toBe(SERVICE_UNAVAILABLE_CACHE_CONTROL);
+    expect(response.headers.get('Location')).toBeNull();
+    expectSecurityHeaders(response);
+    expect(console.error).toHaveBeenCalledWith('GET /s/7f3a9c failed.', expect.any(Error));
+  });
+
+  it('asks the page of a service unavailable without the conditions of the browser', async () => {
+    const { env, fetchAsset } = createEnv(request => {
+      const isServiceUnavailablePage = new URL(request.url).pathname === '/503';
+
+      return isServiceUnavailablePage ? serveBuild(request) : failingAssets(request);
+    });
+
+    const response = await fetchFromWorker({
+      pathname: '/api/history',
+      env,
+      init: { headers: { ...NAVIGATION_HEADERS, 'If-None-Match': '"503"' } }
+    });
+    const pageRequest = fetchAsset.mock.calls[1][0] as Request;
+
+    expect(response.status).toBe(503);
+    expect(pageRequest.method).toBe('GET');
+    expect(pageRequest.headers.get('If-None-Match')).toBeNull();
+  });
+
+  it('gives any other request the 503 status alone, with the security headers', async () => {
+    const { env, fetchAsset } = createEnv(failingAssets);
+
+    const response = await fetchFromWorker({
+      pathname: '/api/history',
+      env,
+      init: { headers: DATA_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe('');
+    expectSecurityHeaders(response);
+    expect(fetchAsset).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives a navigation the title of the page as text when that page fails too', async () => {
+    const { env } = createEnv(failingAssets);
+
+    const response = await fetchFromWorker({
+      pathname: '/s/7f3a9c',
+      env,
+      init: { headers: NAVIGATION_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe(SERVICE_UNAVAILABLE_TEXT);
+    expect(response.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+    expect(response.headers.get('Cache-Control')).toBe(SERVICE_UNAVAILABLE_CACHE_CONTROL);
+    expectSecurityHeaders(response);
+  });
+
+  it('gives a navigation the title as text when the page answers with an error', async () => {
+    const { env } = createEnv(request => {
+      const isServiceUnavailablePage = new URL(request.url).pathname === '/503';
+
+      return isServiceUnavailablePage
+        ? new Response(NOT_FOUND_HTML, { status: 404 })
+        : failingAssets(request);
+    });
+
+    const response = await fetchFromWorker({
+      pathname: '/s/7f3a9c',
+      env,
+      init: { headers: NAVIGATION_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe(SERVICE_UNAVAILABLE_TEXT);
+  });
+
+  it('sends the page as HTML, even when the static assets give it no type', async () => {
+    const { env } = createEnv(request => {
+      const isServiceUnavailablePage = new URL(request.url).pathname === '/503';
+      const untypedPage = new Response(new Blob([SERVICE_UNAVAILABLE_HTML]));
+
+      untypedPage.headers.delete('Content-Type');
+
+      return isServiceUnavailablePage ? untypedPage : failingAssets(request);
+    });
+
+    const response = await fetchFromWorker({
+      pathname: '/s/7f3a9c',
+      env,
+      init: { headers: NAVIGATION_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('Content-Type')).toBe(HTML_TYPE);
+    expect(await response.text()).toBe(SERVICE_UNAVAILABLE_HTML);
+  });
+
+  it('answers a rejected promise of the static assets as a thrown error', async () => {
+    const { env } = createEnv(() => Promise.reject(new Error('The service timed out.')));
+
+    const response = await fetchFromWorker({
+      pathname: '/api/history',
+      env,
+      init: { headers: DATA_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+  });
+});

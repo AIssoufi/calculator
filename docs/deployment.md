@@ -1,37 +1,86 @@
 # Deployment
 
-[Cloudflare Pages](https://pages.cloudflare.com/) builds and hosts the app at https://calculator.issoufi.fr:
+One [Cloudflare Worker](https://developers.cloudflare.com/workers/), `calculator`, serves the app, and will serve its API and its shared sessions, at https://calculator.issoufi.fr ([decision 0015](decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md)). [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) builds it from GitHub:
 
-- every push to `master` deploys the production site;
-- every other branch, pull requests included, gets a preview deployment with its own URL.
+- every push to `master` deploys the production Worker;
+- every other branch, pull requests included, gets a [Worker Preview](https://developers.cloudflare.com/workers/previews/) at its own URL, `<branch>-calculator.<subdomain>.workers.dev`, with its own Durable Objects. Cloudflare comments the URL on the pull request, and posts the `Workers Builds: calculator` check run on each commit.
 
-The Cloudflare Pages project uses these build settings:
+Until the owner moves the domain to the Worker ([Moving from Cloudflare Pages](#moving-from-cloudflare-pages)), the Cloudflare Pages project of [decision 0006](decisions/0006-deploy-to-cloudflare-pages.md) keeps serving the production site from the same `build/` folder.
 
-| Setting                | Value                                                   |
-| ---------------------- | ------------------------------------------------------- |
-| Build command          | `pnpm build`                                            |
-| Build output directory | `build`                                                 |
-| Node.js version        | read from `.nvmrc` by the build image                   |
-| Environment variables  | `PNPM_VERSION=12.14.0`, the version of `packageManager` |
+## The Worker
 
-The build image installs the dependencies with pnpm, since it finds `pnpm-lock.yaml`, but it reads the pnpm version from `PNPM_VERSION` only: update the variable whenever `packageManager` changes.
+[`wrangler.jsonc`](../wrangler.jsonc) declares the Worker. Its static assets are the files of the app, which Cloudflare serves before its code:
 
-Three kinds of files make the build fit Cloudflare Pages:
+- a path that matches a file gets it, with the headers of [`public/_headers`](../public/_headers);
+- a path that matches no file gets the built `404.html` with a 404 status (`not_found_handling`), such as a chunk removed by a later deployment;
+- only the paths of `run_worker_first` reach the code of the Worker: `/api/*`, `/session/*` and `/s/*`.
 
-- [`vite.config.js`](../vite.config.js) sets `base` to `./`: the built `index.html` loads its assets with relative paths, so the app works from the root of any domain, previews included. It builds the two error pages too, whose paths it writes from the root instead.
-- [`public/_headers`](../public/_headers) is copied into `build/` and sets the cache and security headers:
+The code of the Worker, in [`worker/`](../worker/index.ts), answers those paths:
+
+- `/s/<id>`, the invitation to a shared session, a route of the app that has no file, gets `index.html` with a 200 status and the cache of the page;
+- any other of its paths gets the 404 page of the static assets, until the API (`/api/*`) and the sessions (`/session/*`) come with their features;
+- a request that fails, when the API or the database fail, gets a 503 status: a navigation gets [`503.html`](../503.html) at the address asked, so that « Réessayer » opens it again, and any other request the status alone.
+
+Cloudflare applies `_headers` to the static assets only, never to a response of the code of the Worker. The Worker sets the same security headers on each response it produces, from [`worker/constants.ts`](../worker/constants.ts), which [`e2e/headers.spec.ts`](../e2e/headers.spec.ts) checks against `_headers`.
+
+The solo calculator sends no request to the code of the Worker: it loads only static files, and a visitor who never signed in makes no request to `/api/*` ([decision 0015](decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md#signed-in-state-without-a-request)).
+
+## The build
+
+`pnpm build` runs `vite build`, which the [Cloudflare plugin of Vite](https://developers.cloudflare.com/workers/vite-plugin/) extends ([`vite.config.js`](../vite.config.js)):
+
+- the app goes to `build/`: `index.html`, the two error pages, the hashed files under `assets/`, and the files of `public/`;
+- the Worker goes to `build-worker/`, apart from the files that a deployment serves, with the `wrangler.json` that `wrangler deploy` and `wrangler preview` read, through `.wrangler/deploy/config.json`;
+- every page loads its files from the root of the site: the Worker answers an app route a folder deep, and an unknown path at any depth.
+
+`pnpm start` and `pnpm preview` run the Worker locally in workerd, the runtime of Cloudflare, with the build as its static assets: the end-to-end tests run against `pnpm preview`, with the 404 page, the headers and the routes of the Worker.
+
+Three kinds of files of the build matter to the Worker:
+
+- [`public/_headers`](../public/_headers) is copied into `build/` and sets the cache and security headers of the static assets:
   - the hashed files under `/assets/` are cached for a year;
   - the page is revalidated on every visit, so a new deployment shows at once;
   - every response gets the security headers, as [`e2e/headers.spec.ts`](../e2e/headers.spec.ts) checks:
     - a Content-Security-Policy that loads only the files of the site, forbids any frame around the page and, with Trusted Types, keeps the scripts from writing strings into the page as HTML or code;
     - HSTS, which keeps the browsers on HTTPS for a year;
     - a Permissions-Policy that turns off the camera, the microphone and the geolocation.
-- [`404.html`](../404.html) and [`503.html`](../503.html) are the static error pages of the neon redesign, built by Vite next to `index.html`, with no script and one stylesheet, [`src/error-pages/error-pages.css`](../src/error-pages/error-pages.css), built from the tokens:
-  - `404.html` is the page of every path that matches no file of the build, such as a chunk removed by a later deployment. Pages serves it with a 404 status; without it, Pages would answer such paths with `index.html` and a 200;
-  - `503.html` is the page of a service unavailable, which the Worker will serve with a 503 status when the API or the database fail on a navigation ([0015](decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md)). Until then, Pages serves it at `/503`;
-  - both load their files from the root, since they answer at any depth, as [`e2e/not-found.spec.ts`](../e2e/not-found.spec.ts) and [`e2e/service-unavailable.spec.ts`](../e2e/service-unavailable.spec.ts) check.
+- [`404.html`](../404.html) and [`503.html`](../503.html) are the static error pages of the neon redesign, built by Vite next to `index.html`, with no script and one stylesheet, [`src/error-pages/error-pages.css`](../src/error-pages/error-pages.css), built from the tokens. They load their files from the root, since they answer at any depth, as [`e2e/not-found.spec.ts`](../e2e/not-found.spec.ts) and [`e2e/service-unavailable.spec.ts`](../e2e/service-unavailable.spec.ts) check. The static assets also serve them at `/404` and `/503`, and redirect `/404.html` and `/503.html` there.
+- `sw.js`, the service worker that opens the app offline ([decision 0026](decisions/0026-open-the-app-offline-with-a-service-worker.md)), which the build writes at the root of `build/`, so that it controls every page of the site. Each deployment that changes a file of the app changes `sw.js`, which the browsers check on each visit: the visitors get the new deployment at their next visit, and the new worker replaces the cache of the previous one. Never delete `sw.js` from a deployment: the installed workers would keep answering from their caches. To remove the worker, deploy a `sw.js` that deletes the `calculator-precache-` caches and unregisters itself, and keep serving it.
 
-The build also writes `sw.js`, the service worker that opens the app offline ([decision 0026](decisions/0026-open-the-app-offline-with-a-service-worker.md)), at the root of `build/`, so that it controls every page of the site. Each deployment that changes a file of the app changes `sw.js`, which the browsers check on each visit: the visitors get the new deployment at their next visit, as before, and the new worker replaces the cache of the previous one. Never delete `sw.js` from a deployment: the installed workers would keep answering from their caches. To remove the worker, deploy a `sw.js` that deletes the `calculator-precache-` caches and unregisters itself, and keep serving it.
+## Workers Builds
+
+The Worker is connected to the repository in the Cloudflare dashboard (Workers & Pages, `calculator`, Settings, Build), with these settings:
+
+| Setting                     | Value                                                                                         |
+| --------------------------- | --------------------------------------------------------------------------------------------- |
+| Git repository              | `AIssoufi/calculator`                                                                         |
+| Production branch           | `master`                                                                                      |
+| Build command               | `pnpm build`                                                                                  |
+| Deploy command              | `npx wrangler deploy`                                                                         |
+| Enable Preview Builds       | on                                                                                            |
+| Preview command             | `npx wrangler preview`                                                                        |
+| Root directory              | `/`                                                                                           |
+| Node.js and pnpm versions   | read from `.nvmrc` and from `packageManager` in `package.json`, through Corepack: no variable |
+| Build variables and secrets | none                                                                                          |
+
+The build image installs the dependencies itself, with the pnpm version of `packageManager`. Wrangler is a development dependency of the project, so `npx wrangler` runs the version of the lockfile, which supports Worker Previews. `npx wrangler preview` refuses a configuration without a `previews` block, so `wrangler.jsonc` holds one, empty until the previews need a setting of their own.
+
+A preview gets its own Durable Objects, but shares a D1 database with every Worker bound to the same `database_id`: the previews bind `calculator-preview` in the `previews` block of `wrangler.jsonc`, never the production database, once the accounts need one ([decision 0017](decisions/0017-accounts-with-better-auth-and-d1.md)).
+
+## Moving from Cloudflare Pages
+
+The owner moves the site in this order, from the Cloudflare dashboard; production stays on Pages until step 4, and every step can be undone.
+
+1. **Connect the Worker.** Workers & Pages, Create, Import a repository: `AIssoufi/calculator`, Worker name `calculator`, with the settings of [Workers Builds](#workers-builds). Until the pull request that adds `wrangler.jsonc` is merged, a build of `master` deploys `build/` as a static site, with no Worker code: Wrangler writes a configuration of its own when it finds none (`build/wrangler.json`), and Pages keeps serving the production domain.
+2. **Check the preview of the pull request.** The next push to its branch builds a preview, whose URL Cloudflare comments on the pull request: the end-to-end tests run against it (`E2E_BASE_URL=<preview URL> pnpm test:e2e`), and [`check-live-site.sh`](../scripts/live-check/check-live-site.sh) checks it from outside. The name of the check run that Workers Builds posts on the commit is the one that [`check-production-deployment.sh`](../scripts/live-check/check-production-deployment.sh) reads.
+3. **Merge.** Workers Builds deploys `master` to `calculator.<subdomain>.workers.dev`, and Pages deploys the same `build/` folder to the production domain, as before. `check-live-site.sh` checks the workers.dev URL.
+4. **Move the domain.** In the Pages project, Custom domains: remove `calculator.issoufi.fr`. In the Worker `calculator`, Settings, Domains & Routes: add `calculator.issoufi.fr` as a custom domain, which writes its DNS record and its certificate. The site may answer with errors for a few minutes in between.
+5. **Check production.** Run the Live check from the Actions tab (`gh workflow run live-check.yml`), and open the site in a browser once.
+6. **Stop Pages.** In the Pages project, Settings, Builds: turn the automatic deployments off. Keep the project a few weeks as the way back, then delete it.
+
+**Way back**, until step 6: remove the custom domain from the Worker, add it back to the Pages project, which still builds `master` into `build/`, and run the Live check. The Live check then reads a check run that the commits of `master` no longer get from Pages: revert its `CHECK_NAME` to `Cloudflare Pages` if Pages hosts the site for more than a few days.
+
+## Live check
 
 The [Live check workflow](../.github/workflows/live-check.yml) checks the production site on a schedule and on demand from the Actions tab. Its cron asks for a run every hour, at minute 17, but GitHub delays and drops scheduled runs, so runs come hours apart: from October to December 2026, 3 or 4 a day, about 7 hours apart and up to 26 hours apart. It is a periodic check, not continuous monitoring ([#81](https://github.com/AIssoufi/calculator/issues/81)).
 
@@ -42,9 +91,9 @@ It runs [`scripts/live-check/check-live-site.sh`](../scripts/live-check/check-li
 - `/manifest.json` answers 200 with a JSON object;
 - `/does-not-exist` answers 404.
 
-Its second step, `Check the production deployment`, covers what the site cannot show: after a failed deployment, Pages keeps serving the previous build.
+Its second step, `Check the production deployment`, covers what the site cannot show: after a failed deployment, the Worker keeps serving its previous version.
 
-[`check-production-deployment.sh`](../scripts/live-check/check-production-deployment.sh) reads the `Cloudflare Pages` check run of the head of `master` through the GitHub API:
+[`check-production-deployment.sh`](../scripts/live-check/check-production-deployment.sh) reads the `Workers Builds: calculator` check run of the head of `master` through the GitHub API:
 
 - it fails on the `failure` conclusion and on an answer it cannot read;
 - it passes on a success, a build in progress, any other conclusion and a head without that check.
@@ -58,6 +107,6 @@ Both scripts need curl and jq only, and `pnpm test` runs their tests:
 
 ```bash
 scripts/live-check/check-live-site.sh https://calculator.issoufi.fr
-scripts/live-check/check-live-site.sh <preview>.calculator-1x0.pages.dev
+scripts/live-check/check-live-site.sh <preview>-calculator.<subdomain>.workers.dev
 scripts/live-check/check-production-deployment.sh AIssoufi/calculator master
 ```

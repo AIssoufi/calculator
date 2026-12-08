@@ -1,12 +1,17 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { NOT_FOUND_PATH, SERVICE_UNAVAILABLE_PATH } from './constants';
+import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { PAGE_CACHE_CONTROL, SECURITY_HEADERS } from '../worker/constants';
+import { NESTED_UNKNOWN_PATH, NOT_FOUND_PATH, SERVICE_UNAVAILABLE_PATH } from './constants';
 
-// The headers file of Cloudflare Pages. Pages keeps it private, but `vite preview` serves it with
-// the other files of the build, so the tests read the file that a deployment applies.
-const HEADERS_FILE_PATH = '/_headers';
+// The headers file of the static assets, which the build copies from public/. Cloudflare keeps it
+// private, so the tests read the source, and check that the site sends what it says.
+const HEADERS_FILE = path.resolve(import.meta.dirname, '..', 'public', '_headers');
 
-// The rule of `_headers` that matches every path, and the security headers it sets.
+// The rule of `_headers` that matches every path, the one of the page, and the headers they set.
 const EVERY_PATH_PATTERN = '/*';
+const PAGE_PATTERN = '/';
+const CACHE_CONTROL_HEADER = 'cache-control';
 const CONTENT_SECURITY_POLICY_HEADER = 'content-security-policy';
 const PERMISSIONS_POLICY_HEADER = 'permissions-policy';
 const STRICT_TRANSPORT_SECURITY_HEADER = 'strict-transport-security';
@@ -37,8 +42,18 @@ const STRICT_TRANSPORT_SECURITY = 'max-age=31536000';
 // The browser features that the page never uses, turned off for it and for any frame.
 const DISABLED_FEATURES = ['camera=()', 'microphone=()', 'geolocation=()'];
 
-// The page of the app.
+// The page of the app, and a route of the app that has no file, which the Worker answers with it
+// (decision 0015).
 const INDEX_PATH = '/';
+const APP_ROUTE_PATH = '/s/7f3a9c0e1b2d4f6a';
+
+// The paths that the code of the Worker answers before any file, with no feature behind them yet:
+// it gives them the 404 page of the static assets.
+const WORKER_NOT_FOUND_PATHS = ['/api/history', '/session/7f3a9c0e1b2d4f6a', '/s/7f3a9c/more'];
+const NOT_FOUND_STATUS = 404;
+
+// A file of the build that the static assets serve with the headers of `_headers`.
+const MANIFEST_PATH = '/manifest.json';
 
 // How long the service worker may take to cache the build and control the page.
 const CONTROL_TIMEOUT_MS = 15_000;
@@ -58,34 +73,22 @@ const VIOLATION_MESSAGE = 'Content-Security-Policy violation:';
 /** Header values of a response, by lower-case name. */
 type HeaderValues = Record<string, string>;
 
-interface OpenWithHeadersParams {
+interface OpenUnderHeadersParams {
   /** The page of the test. */
   page: Page;
   /** Path to open. */
   pathname: string;
-  /** Headers added to every response. */
-  headers: HeaderValues;
-  /**
-   * The requests that get the headers, as `page.route` matches them.
-   *
-   * @default every request of the page
-   */
-  routedUrls?: string | ((url: URL) => boolean);
 }
 
-// Reads the headers that `_headers` sets on every path. A line that starts with a space or a tab
-// holds a header of the path pattern above it, and a line that starts with `#` is a comment. A
-// pattern written twice keeps the headers of both rules, as Cloudflare Pages applies both. A
-// header written twice keeps its last value here, where Pages joins both values with a comma.
-const readEveryPathHeaders = async (request: APIRequestContext) => {
-  const response = await request.get(HEADERS_FILE_PATH);
-
-  expect(response.ok(), `${HEADERS_FILE_PATH} is in the build`).toBe(true);
-
+// Reads the headers that `_headers` sets, by path pattern. A line that starts with a space or a
+// tab holds a header of the path pattern above it, and a line that starts with `#` is a comment. A
+// pattern written twice keeps the headers of both rules, as Cloudflare applies both. A header
+// written twice keeps its last value here, where Cloudflare joins both values with a comma.
+const readHeadersByPattern = async () => {
   const headersByPattern = new Map<string, HeaderValues>();
   let patternHeaders: HeaderValues = {};
 
-  for (const line of (await response.text()).split('\n')) {
+  for (const line of (await readFile(HEADERS_FILE, 'utf8')).split('\n')) {
     const trimmedLine = line.trim();
     const isBlankOrComment = trimmedLine === '' || trimmedLine.startsWith('#');
     const isHeader = /^\s/.test(line);
@@ -105,7 +108,18 @@ const readEveryPathHeaders = async (request: APIRequestContext) => {
     patternHeaders[name.trim().toLowerCase()] = valueParts.join(':').trim();
   }
 
-  return headersByPattern.get(EVERY_PATH_PATTERN) ?? {};
+  return headersByPattern;
+};
+
+// Reads the headers that `_headers` sets on every path: the security headers.
+const readEveryPathHeaders = async () =>
+  (await readHeadersByPattern()).get(EVERY_PATH_PATTERN) ?? {};
+
+// Checks that a response carries each header, with its value.
+const expectHeaders = ({ actual, expected }: { actual: HeaderValues; expected: HeaderValues }) => {
+  for (const [name, value] of Object.entries(expected)) {
+    expect(actual[name], `the ${name} header`).toBe(value);
+  }
 };
 
 // Splits a Content-Security-Policy into its directives, each with its sources.
@@ -122,16 +136,11 @@ const parseDirectives = (policy = '') =>
       })
   );
 
-// Opens a path with the headers added to every response, as Cloudflare Pages sends them, and
-// returns the list that collects the console errors of the page. The page logs each violation of
-// the policy from the standard `securitypolicyviolation` event, rather than rely on the message
-// that Chromium logs for it.
-const openWithHeaders = async ({
-  page,
-  pathname,
-  headers,
-  routedUrls = '**/*'
-}: OpenWithHeadersParams) => {
+// Opens a path, checks that the site sent it with the security headers of `_headers`, and returns
+// its response, with the list that collects the console errors of the page. The page logs each violation of the
+// policy from the standard `securitypolicyviolation` event, rather than rely on the message that
+// Chromium logs for it.
+const openUnderHeaders = async ({ page, pathname }: OpenUnderHeadersParams) => {
   const consoleErrors: string[] = [];
 
   page.on('console', message => {
@@ -145,18 +154,17 @@ const openWithHeaders = async ({
       console.error(`${violationMessage} ${event.violatedDirective} blocks ${event.blockedURI}`)
     );
   }, VIOLATION_MESSAGE);
-  await page.route(routedUrls, async route => {
-    const response = await route.fetch();
 
-    await route.fulfill({ response, headers: { ...response.headers(), ...headers } });
-  });
-  await page.goto(pathname);
+  const response = await page.goto(pathname);
 
-  return consoleErrors;
+  expect(response, `the answer to ${pathname}`).not.toBeNull();
+  expectHeaders({ actual: response?.headers() ?? {}, expected: await readEveryPathHeaders() });
+
+  return { response, consoleErrors };
 };
 
-test('sends the security headers on every path', async ({ request }) => {
-  const headers = await readEveryPathHeaders(request);
+test('sends the security headers on every path', async () => {
+  const headers = await readEveryPathHeaders();
   const directives = parseDirectives(headers[CONTENT_SECURITY_POLICY_HEADER]);
   const sources = [...directives.values()].flat();
   const disabledFeatures = (headers[PERMISSIONS_POLICY_HEADER] ?? '')
@@ -180,8 +188,8 @@ test('sends the security headers on every path', async ({ request }) => {
   }
 });
 
-test('allows the styles of the site only, none inline nor by its hash', async ({ request }) => {
-  const headers = await readEveryPathHeaders(request);
+test('allows the styles of the site only, none inline nor by its hash', async () => {
+  const headers = await readEveryPathHeaders();
   const directives = parseDirectives(headers[CONTENT_SECURITY_POLICY_HEADER]);
   const styleSources = directives.get(STYLE_DIRECTIVE) ?? directives.get(DEFAULT_DIRECTIVE);
 
@@ -197,9 +205,62 @@ for (const pathname of ERROR_PAGE_PATHS) {
   });
 }
 
-test('runs the calculator under these headers', async ({ page, request }) => {
-  const headers = await readEveryPathHeaders(request);
-  const consoleErrors = await openWithHeaders({ page, pathname: '/', headers });
+test('sets on the responses of the Worker the headers of _headers', async () => {
+  const headersByPattern = await readHeadersByPattern();
+  const workerHeaders = Object.fromEntries(
+    Object.entries(SECURITY_HEADERS).map(([name, value]) => [name.toLowerCase(), value])
+  );
+
+  expect(workerHeaders, 'the security headers of worker/constants.ts').toEqual(
+    headersByPattern.get(EVERY_PATH_PATTERN)
+  );
+  expect(PAGE_CACHE_CONTROL, 'the cache of the page in worker/constants.ts').toBe(
+    headersByPattern.get(PAGE_PATTERN)?.[CACHE_CONTROL_HEADER]
+  );
+});
+
+test('serves the files of the build with the headers of _headers', async ({ request }) => {
+  const headersByPattern = await readHeadersByPattern();
+
+  for (const pathname of [INDEX_PATH, MANIFEST_PATH, NOT_FOUND_PATH, NESTED_UNKNOWN_PATH]) {
+    const response = await request.get(pathname);
+
+    expectHeaders({
+      actual: response.headers(),
+      expected: headersByPattern.get(EVERY_PATH_PATTERN) ?? {}
+    });
+  }
+
+  expect((await request.get(INDEX_PATH)).headers()[CACHE_CONTROL_HEADER]).toBe(
+    headersByPattern.get(PAGE_PATTERN)?.[CACHE_CONTROL_HEADER]
+  );
+  expect((await request.get(NESTED_UNKNOWN_PATH)).status()).toBe(NOT_FOUND_STATUS);
+});
+
+test('answers an app route with the page of the app, its headers and a 200 status', async ({
+  page
+}) => {
+  const { response, consoleErrors } = await openUnderHeaders({ page, pathname: APP_ROUTE_PATH });
+
+  expect(response?.status()).toBe(200);
+  expect(response?.headers()[CACHE_CONTROL_HEADER]).toBe(PAGE_CACHE_CONTROL);
+  await expect(page).toHaveTitle('Calculatrice');
+  await expect(page.getByRole('status')).toBeVisible();
+  expect(consoleErrors, 'the console errors').toEqual([]);
+});
+
+for (const pathname of WORKER_NOT_FOUND_PATHS) {
+  test(`answers ${pathname} with the 404 page and the security headers`, async ({ request }) => {
+    const response = await request.get(pathname);
+
+    expect(response.status()).toBe(NOT_FOUND_STATUS);
+    expect(await response.text()).toContain('<title>Page introuvable | Calculatrice</title>');
+    expectHeaders({ actual: response.headers(), expected: await readEveryPathHeaders() });
+  });
+}
+
+test('runs the calculator under these headers', async ({ page }) => {
+  const { consoleErrors } = await openUnderHeaders({ page, pathname: INDEX_PATH });
   const calculatorScreen = page.getByRole('status');
 
   // The keys listen to the keyboard once React has rendered the screen (see #36).
@@ -215,7 +276,7 @@ test.describe('with service workers', () => {
   test.use({ serviceWorkers: 'allow' });
 
   // Trusted Types make `register` refuse a string: the app gives it a script URL of its policy.
-  test('registers the service worker under these headers', async ({ page, request }) => {
+  test('registers the service worker under these headers', async ({ page }) => {
     // The app reports a refused registration with a warning, which names the cause.
     const consoleWarnings: string[] = [];
 
@@ -225,15 +286,8 @@ test.describe('with service workers', () => {
       }
     });
 
-    const headers = await readEveryPathHeaders(request);
-    // The policy of the page is the one that applies to `register`. A route on the other files
-    // would race with the worker, which answers them once it controls the page.
-    const consoleErrors = await openWithHeaders({
-      page,
-      pathname: INDEX_PATH,
-      headers,
-      routedUrls: url => url.pathname === INDEX_PATH
-    });
+    // The policy of the page is the one that applies to `register`.
+    const { consoleErrors } = await openUnderHeaders({ page, pathname: INDEX_PATH });
 
     await expect(async () => {
       const isControlled = await page.evaluate(() => navigator.serviceWorker.controller !== null);
@@ -248,9 +302,8 @@ test.describe('with service workers', () => {
 });
 
 for (const pathname of ERROR_PAGE_PATHS) {
-  test(`styles ${pathname} under these headers`, async ({ page, request }) => {
-    const headers = await readEveryPathHeaders(request);
-    const consoleErrors = await openWithHeaders({ page, pathname, headers });
+  test(`styles ${pathname} under these headers`, async ({ page }) => {
+    const { consoleErrors } = await openUnderHeaders({ page, pathname });
 
     await expect(page.locator('body')).toHaveCSS('display', ERROR_PAGE_DISPLAY);
     await page.evaluate(() => document.fonts.ready);

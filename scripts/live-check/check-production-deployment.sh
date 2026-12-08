@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# Fails when the production deployment of a commit failed, which the site does not show: it keeps
-# serving its previous build. Reads the Cloudflare Pages check run of the commit through the GitHub
-# API. A build in progress and a commit without that check pass, since neither is a failed
-# deployment, and so does any other conclusion, such as a cancelled build. The script exits 0 when
+# Fails when the production deployment of a commit failed, which the site does not show: the Worker
+# keeps serving its previous version. Reads the check run that Workers Builds posts on the commit
+# through the GitHub API. A build in progress and a commit without that check pass, since neither
+# is a failed deployment, and so does any other conclusion, such as a cancelled build. The script exits 0 when
 # the check passes, 1 when it fails or GitHub gives no readable answer, and 2 on a usage error. It
 # needs curl and jq only, which macOS and the GitHub runners provide.
 #
@@ -16,13 +16,14 @@
 
 set -u
 
-readonly CHECK_NAME='Cloudflare Pages'
+# Workers Builds names its check run after the Worker, the name of wrangler.jsonc.
+readonly CHECK_NAME='Workers Builds: calculator'
 readonly REQUEST_TIMEOUT_SECONDS=20
 # curl retries a timeout and a 408, 429, 500, 502, 503 or 504 status, so a blip raises no alarm.
 readonly REQUEST_RETRIES=2
 readonly API_VERSION='2022-11-28'
-# Cloudflare opens one check run per commit, never completes it, and adds a second one with the
-# result. filter=latest keeps the second one alone; should the answer hold several runs all the
+# Cloudflare Pages opened one check run per commit, never completed it, and added a second one with
+# the result. filter=latest keeps the last one alone; should the answer hold several runs all the
 # same, the last one started counts.
 readonly LATEST_RUN='.check_runs | max_by(.started_at)'
 # The status code that curl prints when no answer came.

@@ -11,6 +11,12 @@ export const SERVICE_WORKER_FILE_NAME = 'sw.js';
  */
 export const CACHE_NAME_PREFIX = 'calculator-precache-';
 
+/**
+ * The Vite environment of the app, whose build the service worker caches, among the environments
+ * that the Cloudflare plugin adds for the Worker.
+ */
+export const CLIENT_ENVIRONMENT_NAME = 'client';
+
 /** Number of hexadecimal characters of the version of a deployment, from its SHA-256. */
 export const VERSION_LENGTH = 16;
 
@@ -18,8 +24,9 @@ export const VERSION_LENGTH = 16;
 export const INDEX_FILE_PATH = 'index.html';
 
 /**
- * The URL that the page is cached under, relative to the service worker: Cloudflare Pages
- * redirects `/index.html` to `/`, and a browser refuses a redirected response to a navigation.
+ * The URL that the page is cached under, relative to the service worker: the static assets of the
+ * Worker redirect `/index.html` to `/`, and a browser refuses a redirected response to a
+ * navigation.
  */
 export const INDEX_URL_PATH = './';
 
@@ -35,15 +42,15 @@ export const NETWORK_TIMEOUT_MS = 3000;
  * service worker caches every other file, so that the app opens and works offline.
  */
 export const EXCLUDED_PATH_PATTERNS = [
-  // The error pages and their stylesheet, which the app never shows: Pages answers an unknown
-  // path with the 404 page, and the Worker a failed service with the 503 page.
+  // The error pages and their stylesheet, which the app never shows: the Worker answers an unknown
+  // path with the 404 page, and a failed service with the 503 page.
   /^(404|503)\.html$/,
   /^assets\/error-pages-[^/]+\.css$/,
   // The image of the link previews, which only the crawlers fetch.
   /^og-image\.png$/,
   // robots.txt and the licences of the fonts.
   /\.txt$/,
-  // The special files of Cloudflare Pages, which it never serves.
+  // The special files of Cloudflare, which it never serves.
   /^_(headers|redirects|routes\.json|worker\.js)$/,
   // Hidden files, such as a .DS_Store copied from public/, which a deployment may leave out.
   /(^|\/)\./,

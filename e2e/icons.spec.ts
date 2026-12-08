@@ -11,8 +11,8 @@ const MASKABLE_PURPOSE = 'maskable';
 // The size of the icon that iOS puts on its home screen.
 const APPLE_TOUCH_ICON_SIZE = '180x180';
 
-// The path that the installed app opens on: Cloudflare Pages redirects `/index.html` to it, so a
-// start on `/index.html` would open on a redirect.
+// The path that the installed app opens on: the Worker redirects `/index.html` to it, so a start on
+// `/index.html` would open on a redirect.
 const START_PATH = '/';
 // The path that browsers know the app by. Without an `id`, they took the former `start_url`, so
 // keeping it lets the existing installs take the new one instead of being another app.

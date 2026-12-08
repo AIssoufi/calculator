@@ -9,3 +9,14 @@ minimumReleaseAgeExclude:
 # Fails the install on a Node.js that the engines field of package.json does not allow, which pnpm
 # would otherwise accept without a warning
 engineStrict: true
+# Install scripts that may run. Wrangler, Miniflare and the Cloudflare plugin of Vite find the
+# binaries of esbuild and workerd in their optional platform packages, so neither needs its own
+# install script.
+allowBuilds:
+  esbuild: false
+  workerd: false
+# Miniflare and the Cloudflare plugin of Vite pin ws 8.21.0 and 8.22.0, both open to a denial of
+# service by unbounded pong responses (GHSA-37g9-w4hg-h9qr): the patched release of the same
+# major replaces them. Remove this override once they depend on ws 8.23.0 or later.
+overrides:
+  ws: ^8.23.1
