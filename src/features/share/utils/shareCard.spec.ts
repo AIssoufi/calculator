@@ -331,6 +331,108 @@ describe('drawShareCard', () => {
     expect(texts.find(({ text }) => text === '150')).toMatchObject({ y: 146 });
   });
 
+  describe('a result on the line of the address, without a note', () => {
+    /** A card of 516, so that the room right of the address is 250: 468 − 210 for it − 8. */
+    const CARD_WIDTH = 516;
+    /** A result as wide as the room right of the address, in the fake context. */
+    const RESULT_AS_WIDE_AS_ROOM = '9'.repeat(25);
+    /** A result one character wider than the room right of the address. */
+    const RESULT_WIDER_THAN_ROOM = '9'.repeat(26);
+
+    /** What the card of the mockup shows, with another result and its own note and address. */
+    interface DrawCardParams {
+      /** Result of the card. */
+      result: string;
+      /** Note of the card, none by default. */
+      note?: string;
+      /** Address of the site, the one of the mockup by default. */
+      host?: string;
+    }
+
+    /** Draws the card of the mockup at {@link CARD_WIDTH} with another result. */
+    const drawCard = ({ result, note = '', host = VAT_CONTENT.host }: DrawCardParams) => {
+      const { context, texts } = createFakeContext();
+
+      drawShareCard({
+        context,
+        width: CARD_WIDTH,
+        height: 200,
+        scale: 1,
+        content: { ...VAT_CONTENT, result, note, host },
+        tokens: TEST_TOKENS
+      });
+
+      return {
+        result: texts.find(({ text }) => text === result),
+        expression: texts.find(({ text }) => text === VAT_CONTENT.expression)
+      };
+    };
+
+    it('keeps its line when it fits right of the address, to the last pixel', () => {
+      expect(drawCard({ result: RESULT_AS_WIDE_AS_ROOM }).result).toMatchObject({ y: 146 });
+    });
+
+    it('goes a line above the address when it is wider than the room right of it', () => {
+      expect(drawCard({ result: RESULT_WIDER_THAN_ROOM }).result).toMatchObject({ y: 124 });
+    });
+
+    it('goes where a note puts it, with the expression above it', () => {
+      const withoutNote = drawCard({ result: RESULT_WIDER_THAN_ROOM });
+      const withNote = drawCard({ result: RESULT_WIDER_THAN_ROOM, note: 'TVA' });
+
+      expect(withoutNote.result?.y).toBe(withNote.result?.y);
+      expect(withoutNote.expression?.y).toBe(withNote.expression?.y);
+      expect(withoutNote.expression).toMatchObject({ y: 75 });
+    });
+
+    it('keeps its size above the address, on the right of the card', () => {
+      expect(drawCard({ result: RESULT_WIDER_THAN_ROOM }).result).toMatchObject({
+        x: CARD_WIDTH - TEST_TOKENS.paddingInline,
+        font: `500 64px ${TEST_TOKENS.displayFont}`,
+        textAlign: 'right'
+      });
+    });
+
+    it('goes above the address also when it is made smaller for the width of the card', () => {
+      const drawn = drawCard({ result: '9'.repeat(50) }).result;
+      // 500 wide for 468: 59px, on a line of 68 × 59 / 64, its bottom at 180 − 18 − 4.
+      const resultLine = (68 * 59) / 64;
+
+      expect(drawn?.font).toBe(`500 59px ${TEST_TOKENS.displayFont}`);
+      expect(drawn?.y).toBe(158 - resultLine / 2);
+    });
+
+    it('keeps its line when there is no address to cover, even wider than the card', () => {
+      const drawn = drawCard({ result: '9'.repeat(47), host: '' }).result;
+      // 470 wide for 468: 63px, on a line of 68 × 63 / 64, its bottom on the address line, 180.
+      const resultLine = (68 * 63) / 64;
+
+      expect(drawn?.font).toBe(`500 63px ${TEST_TOKENS.displayFont}`);
+      expect(drawn?.y).toBe(180 - resultLine / 2);
+    });
+
+    it('goes above the address of the image of 1,200 × 630 too', () => {
+      const { context, texts } = createFakeContext();
+      const scale = 1200 / 512;
+
+      drawShareCard({
+        context,
+        width: 1200,
+        height: 630,
+        scale,
+        content: { ...VAT_CONTENT, result: RESULT_WIDER_THAN_ROOM, note: '' },
+        tokens: TEST_TOKENS
+      });
+
+      const addressBottom = 630 / scale - TEST_TOKENS.paddingBlock;
+      const resultLineBottom = addressBottom - TEST_TOKENS.labelLineHeight - TEST_TOKENS.lineGap;
+
+      expect(texts.find(({ text }) => text === RESULT_WIDER_THAN_ROOM)?.y).toBeCloseTo(
+        resultLineBottom - 68 / 2
+      );
+    });
+  });
+
   it('cuts a long note before the address, and the start of a long expression', () => {
     const { context, texts } = createFakeContext();
     const expression = `${Array.from({ length: 30 }, (_term, index) => index + 1).join(' + ')} =`;

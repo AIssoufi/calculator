@@ -438,6 +438,9 @@ const drawBrand = ({ context, tokens }: DrawBrandParams) => {
  * `result-xl` with an amber glow, and the expression above it. The card keeps its layout at any
  * size, anchored to its corners, so that the dialog and the image of 1,200 × 630 draw the same
  * card. A long expression loses its start, a long note its end, and a long result gets smaller.
+ * Without a note, the result shares the line of the address when it fits to its right at its size,
+ * and goes a line above it otherwise, where a note would put it, so that it never covers the
+ * address.
  *
  * @param params - The canvas, its scale, what the card shows and the tokens.
  */
@@ -468,13 +471,16 @@ export const drawShareCard = ({
   context.textBaseline = 'bottom';
   context.fillText(content.host, tokens.paddingInline, bottom);
   const hostWidth = context.measureText(content.host).width;
+  // A text that shares its line with the address stops a gap before it.
+  const roomBesideAddress = textWidth - hostWidth - tokens.dotGap;
+  // The line of the address and the note, which the result and the expression go above.
+  const addressLineStep = tokens.labelLineHeight + tokens.lineGap;
 
   context.textAlign = 'right';
 
   if (content.note) {
     const iconSpace = createPath ? tokens.iconSize + tokens.lineGap : 0;
-    // The note shares its line with the address: it stops a gap before it.
-    const noteWidth = textWidth - hostWidth - tokens.dotGap - iconSpace;
+    const noteWidth = roomBesideAddress - iconSpace;
 
     context.font = `${tokens.labelWeight} ${tokens.labelSize}px ${tokens.sansFont}`;
     context.fillStyle = tokens.amber;
@@ -503,7 +509,7 @@ export const drawShareCard = ({
       context.restore();
     }
 
-    bottom -= tokens.labelLineHeight + tokens.lineGap;
+    bottom -= addressLineStep;
   }
 
   const resultFontSize = getResultFontSize({
@@ -515,8 +521,17 @@ export const drawShareCard = ({
   const resultLine = getResultLineHeight({ fontSize: resultFontSize, tokens });
   const { resultGlow } = SHARE_CARD_SIZES;
 
-  context.save();
   context.font = `${tokens.resultWeight} ${resultFontSize}px ${tokens.displayFont}`;
+  const hasAddress = hostWidth > 0;
+  const isOnAddressLine = !content.note && hasAddress;
+  const isWiderThanRoom = context.measureText(content.result).width > roomBesideAddress;
+
+  // A result too wide for the room right of the address goes a line above it, as with a note.
+  if (isOnAddressLine && isWiderThanRoom) {
+    bottom -= addressLineStep;
+  }
+
+  context.save();
   context.fillStyle = tokens.ink;
   context.shadowColor = withHexAlpha({ color: tokens.amber, alpha: SHARE_CARD_RESULT_GLOW_ALPHA });
   context.shadowBlur = resultGlow;
