@@ -12,6 +12,35 @@ export interface RepeatableOperation {
   operator: Operator;
   /** Right operand of that operation. */
   operand: number;
+  /** Whether that operand is rounded, as {@link ComputedNumber.isRounded} says. */
+  isOperandRounded: boolean;
+}
+
+/**
+ * A number the engine computed, with what it knows of its exactness, which tells the screen whether
+ * it may show the number as an exact integer.
+ */
+export interface ComputedNumber {
+  /** Value the engine computes with. */
+  value: number;
+  /**
+   * Whether the value may differ from the exact decimal result of the numbers typed: a fraction
+   * lost by the float, as in `9539234.09 × 562942408`, or a result that cannot be written in
+   * decimal, as in `1 ÷ 3`, or one computed from such a number. The screen never shows it as an
+   * exact integer.
+   */
+  isRounded: boolean;
+}
+
+/**
+ * A decimal number written exactly, as `coefficient × 10^exponent`: `1234567.1` is `12345671` times
+ * `10^-1`. A coefficient never ends with a zero, so that each number has a single writing.
+ */
+export interface Decimal {
+  /** Significant digits, with the sign, as an integer: `0n` for zero. */
+  coefficient: bigint;
+  /** Power of ten the coefficient is multiplied by: `0` for zero. */
+  exponent: number;
 }
 
 /**
@@ -21,6 +50,11 @@ export interface RepeatableOperation {
 export interface CalculatorState {
   /** Running total, the left operand of the next operator; `null` until an operator is pressed. */
   accumulator: number | null;
+  /**
+   * Whether the running total is rounded, as {@link ComputedNumber.isRounded} says; `false` while
+   * there is none.
+   */
+  isAccumulatorRounded: boolean;
   /** Operator waiting for its right operand, or `null`. */
   pendingOperator: Operator | null;
   /**
@@ -33,6 +67,11 @@ export interface CalculatorState {
    * the rounded text of the entry; `null` for a typed or empty entry.
    */
   result: number | null;
+  /**
+   * Whether the result is rounded, as {@link ComputedNumber.isRounded} says; `false` while there is
+   * none.
+   */
+  isResultRounded: boolean;
   /**
    * Whether the entry holds a computed value, after `=` or `%`: the next digit or decimal point
    * replaces it instead of extending it.

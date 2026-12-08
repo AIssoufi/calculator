@@ -1,92 +1,15 @@
 import {
-  ADDITIVE_PRECISION_DIGITS,
   ANY_DIGIT_PATTERN,
   DISPLAY_PRECISION_DIGITS,
   ENGINE_NUMBER_PATTERN,
   EXPONENT_FRACTION_DIGITS,
   MANTISSA_TRAILING_ZEROS_PATTERN,
-  OPERATORS,
   OPERATOR_SYMBOLS,
   ROUNDED_INTEGER_THRESHOLD,
   SINGLE_DIGIT_PATTERN,
   ZERO_ENTRY
 } from './constants';
-import type { Digit, Operator } from './types';
-
-/** The two operands of an arithmetic operation. */
-interface Operands {
-  /** Left operand: the running total. */
-  left: number;
-  /** Right operand: the value of the entry. */
-  right: number;
-}
-
-/** Parameters of {@link applyOperator}. */
-interface ApplyOperatorParams extends Operands {
-  /** Operator to apply; an unknown one returns the right operand unchanged. */
-  operator: Operator;
-}
-
-/** Parameters of {@link roundToOperandPrecision}. */
-interface RoundToOperandPrecisionParams extends Operands {
-  /** Sum or difference of the two operands, as JavaScript computes it. */
-  result: number;
-}
-
-/**
- * Rounds a sum or a difference to {@link ADDITIVE_PRECISION_DIGITS} significant digits of its
- * larger operand, which drops the float noise that rounding the result alone keeps when close
- * values cancel out: `0.1 + 0.2 - 0.3` gives `5.55e-17` in JavaScript, and `0` once rounded. From
- * `10^15`, where the rounding would drop integer digits, and for operands that are both zero or not
- * finite, the result is kept as it is; so is a result from {@link ROUNDED_INTEGER_THRESHOLD} whose
- * rounding would drop the whole fraction, such as `100000000000.00001`, which the screen would
- * then show as an exact integer.
- *
- * @returns The rounded result, `0` rather than `-0`, or the result unchanged.
- * @example roundToOperandPrecision({ left: 0.1 + 0.2, right: 0.3, result: 0.1 + 0.2 - 0.3 }) // 0
- */
-export const roundToOperandPrecision = ({
-  left,
-  right,
-  result
-}: RoundToOperandPrecisionParams): number => {
-  const largerMagnitude = Math.max(Math.abs(left), Math.abs(right));
-  const largerExponent = Math.floor(Math.log10(largerMagnitude));
-  const scale = 10 ** (ADDITIVE_PRECISION_DIGITS - 1 - largerExponent);
-  // A scale below 1 would round integer digits; an infinite or NaN one comes from zero, tiny or
-  // non-finite operands.
-  const keepsIntegerDigits = Number.isFinite(scale) && scale >= 1;
-
-  if (!keepsIntegerDigits) {
-    return result;
-  }
-
-  const rounded = Math.round(result * scale) / scale;
-  // The screen shows an integer in full, as exact: from ROUNDED_INTEGER_THRESHOLD, the fraction
-  // dropped here would no longer show in exponent notation that the result is rounded.
-  const hidesFraction =
-    Number.isInteger(rounded) &&
-    !Number.isInteger(result) &&
-    Math.abs(rounded) >= ROUNDED_INTEGER_THRESHOLD;
-
-  if (hidesFraction) {
-    return result;
-  }
-
-  // Math.round gives -0 for a small negative noise, such as -2.78e-17.
-  const isZero = rounded === 0;
-  return isZero ? 0 : rounded;
-};
-
-/** Computation of each operator, keyed by its symbol. */
-const OPERATIONS: Record<Operator, (operands: Operands) => number> = {
-  [OPERATORS.ADD]: ({ left, right }) =>
-    roundToOperandPrecision({ left, right, result: left + right }),
-  [OPERATORS.SUBTRACT]: ({ left, right }) =>
-    roundToOperandPrecision({ left, right, result: left - right }),
-  [OPERATORS.MULTIPLY]: ({ left, right }) => left * right,
-  [OPERATORS.DIVIDE]: ({ left, right }) => left / right
-};
+import type { ComputedNumber, Digit, Operator } from './types';
 
 /**
  * Tells whether a key is a single digit from `0` to `9`.
@@ -138,26 +61,20 @@ export const parseEntry = (entry: string): number => {
 };
 
 /**
- * Formats a number for the screen, rounded to {@link DISPLAY_PRECISION_DIGITS} significant digits
- * so float noise does not show. A safe integer is exact, so it is shown in full; a value that
- * rounding leaves without a fraction, or with wrong trailing digits, because its integer part holds
- * all the significant digits, is shown in exponent notation, so a rounded result never looks exact.
+ * Formats a rounded number for the screen, as {@link formatNumber} does a value that is not a safe
+ * integer: an integer from {@link ROUNDED_INTEGER_THRESHOLD} is shown in exponent notation too, so
+ * that a value the engine rounded never looks exact.
  *
  * @param value - Number to show.
- * @returns A safe integer in full; from {@link ROUNDED_INTEGER_THRESHOLD}, the exponent notation
- * without trailing zeros; any other value rounded to {@link DISPLAY_PRECISION_DIGITS} significant
- * digits; or `'0'` for a value that is not a finite number: the engine reports those as an error
- * before it formats anything.
- * @example formatNumber(0.1 + 0.2) // '0.3'
- * @example formatNumber(123456789 * 123456789) // '1.52415787502e+16'
+ * @returns From {@link ROUNDED_INTEGER_THRESHOLD}, the exponent notation without trailing zeros;
+ * any other value rounded to {@link DISPLAY_PRECISION_DIGITS} significant digits; or `'0'` for a
+ * value that is not a finite number.
+ * @example formatRoundedNumber(5370039409100289) // '5.3700394091e+15'
+ * @example formatRoundedNumber(1 / 3) // '0.333333333333'
  */
-export const formatNumber = (value: number): string => {
+export const formatRoundedNumber = (value: number): string => {
   if (!Number.isFinite(value)) {
     return ZERO_ENTRY;
-  }
-
-  if (Number.isSafeInteger(value)) {
-    return String(value);
   }
 
   const rounded = Number(value.toPrecision(DISPLAY_PRECISION_DIGITS));
@@ -173,15 +90,30 @@ export const formatNumber = (value: number): string => {
 };
 
 /**
- * Applies an operator to two operands.
+ * Formats a number for the screen, rounded to {@link DISPLAY_PRECISION_DIGITS} significant digits
+ * so float noise does not show. A safe integer is shown in full, as exact; a value that rounding
+ * leaves without a fraction, or with wrong trailing digits, because its integer part holds all the
+ * significant digits, is shown in exponent notation, so a rounded result never looks exact. A
+ * result the engine knows to be rounded goes to {@link formatComputedNumber} instead.
  *
- * @returns The result, which is `Infinity` or `NaN` for a division by zero: the caller checks it.
- * @example applyOperator({ left: 2, operator: '*', right: 3 }) // 6
+ * @param value - Number to show.
+ * @returns A safe integer in full; any other value as {@link formatRoundedNumber} writes it; or
+ * `'0'` for a value that is not a finite number: the engine reports those as an error before it
+ * formats anything.
+ * @example formatNumber(0.1 + 0.2) // '0.3'
+ * @example formatNumber(123456789 * 123456789) // '1.52415787502e+16'
  */
-export const applyOperator = ({ left, operator, right }: ApplyOperatorParams): number => {
-  if (!isOperator(operator)) {
-    return right;
-  }
+export const formatNumber = (value: number): string =>
+  Number.isSafeInteger(value) ? String(value) : formatRoundedNumber(value);
 
-  return OPERATIONS[operator]({ left, right });
-};
+/**
+ * Formats a number the engine computed for the screen: with {@link formatRoundedNumber} when it is
+ * rounded, so that it never shows as an exact integer, else with {@link formatNumber}.
+ *
+ * @param computed - Number the engine computed, with whether it is rounded.
+ * @returns The text the screen shows.
+ * @example formatComputedNumber({ value: 5370039409100289, isRounded: true }) // '5.3700394091e+15'
+ * @example formatComputedNumber({ value: 123456710000, isRounded: false }) // '123456710000'
+ */
+export const formatComputedNumber = ({ value, isRounded }: ComputedNumber): string =>
+  isRounded ? formatRoundedNumber(value) : formatNumber(value);

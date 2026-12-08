@@ -1,14 +1,19 @@
-import type { Operator } from './types';
 import {
-  applyOperator,
   countDigits,
+  formatComputedNumber,
   formatNumber,
+  formatRoundedNumber,
   isDigit,
   isFiniteEngineNumber,
   isOperator,
-  parseEntry,
-  roundToOperandPrecision
+  parseEntry
 } from './utils';
+
+/**
+ * `9539234.09 × 562942408` as JavaScript computes it: the float lost the fraction of the exact
+ * `5370039409100288.72`.
+ */
+const ROUNDED_PRODUCT = 9539234.09 * 562942408;
 
 describe('isDigit', () => {
   it.each(['0', '5', '9'])('accepts the digit %j', key => {
@@ -138,83 +143,57 @@ describe('formatNumber', () => {
   );
 });
 
-describe('roundToOperandPrecision', () => {
+describe('formatRoundedNumber', () => {
   it.each([
-    [0.1, 0.2, 0.1 + 0.2, 0.3],
-    [0.1 + 0.2, 0.3, 0.1 + 0.2 - 0.3, 0],
-    [1.1 + 2.2, 3.3, 1.1 + 2.2 - 3.3, 0],
-    [0.3 - 0.1, 0.2, 0.3 - 0.1 - 0.2, 0],
-    [1.0000001, 1, 1.0000001 - 1, 1e-7],
-    [-0.1, -0.2, -0.1 - 0.2, -0.3],
-    [-0.1, 0.2, -0.1 + 0.2, 0.1],
-    [0, 0.1, 0.1, 0.1],
-    [1e-20, 2e-20, 1e-20 + 2e-20, 3e-20],
-    [123456789, 987654321, 1111111110, 1111111110],
-    [99999999999, 0.0000001, 99999999999 + 0.0000001, 99999999999],
-    [100000000000, 0.1, 100000000000 + 0.1, 100000000000.1]
-  ])('rounds %s and %s, giving %s, to %s', (left, right, result, expected) => {
-    expect(roundToOperandPrecision({ left, right, result })).toBe(expected);
+    [ROUNDED_PRODUCT, '5.3700394091e+15'],
+    [-ROUNDED_PRODUCT, '-5.3700394091e+15'],
+    [1822124.42 * 656553388, '1.19632196131e+15'],
+    [100000000000, '1e+11'],
+    [-100000000000, '-1e+11'],
+    [Number.MAX_SAFE_INTEGER, '9.00719925474e+15'],
+    [123456789012.5, '1.23456789013e+11'],
+    [99999999999.99, '1e+11']
+  ])('formats %s from the threshold in exponent notation, as %j', (value, expected) => {
+    expect(formatRoundedNumber(value)).toBe(expected);
   });
 
-  it('gives 0, not -0, for a small negative noise', () => {
-    expect(roundToOperandPrecision({ left: 0.3 - 0.1, right: 0.2, result: 0.3 - 0.1 - 0.2 })).toBe(
-      0
+  it.each([
+    [99999999999, '99999999999'],
+    [-99999999999, '-99999999999'],
+    [150, '150'],
+    [0, '0'],
+    [-0, '0'],
+    [1 / 3, '0.333333333333'],
+    [1e-7, '1e-7']
+  ])('formats %s below the threshold as formatNumber does, as %j', (value, expected) => {
+    expect(formatRoundedNumber(value)).toBe(expected);
+  });
+
+  it.each([Infinity, -Infinity, NaN, '5', null, undefined])(
+    'formats %o, which is not a finite number, as "0"',
+    value => {
+      // @ts-expect-error -- a value of another type can still reach the helper at run time
+      expect(formatRoundedNumber(value)).toBe('0');
+    }
+  );
+});
+
+describe('formatComputedNumber', () => {
+  it('formats a rounded integer in exponent notation', () => {
+    expect(formatComputedNumber({ value: ROUNDED_PRODUCT, isRounded: true })).toBe(
+      '5.3700394091e+15'
     );
   });
 
-  it.each([
-    [0, 0, 0],
-    [-0, -0, -0],
-    [100000000000, 0.00001, 100000000000 + 0.00001],
-    [-100000000000, -0.00001, -100000000000 - 0.00001],
-    [10000000000000, 0.04, 10000000000000 + 0.04],
-    [123456789012345, 0.4, 123456789012345 + 0.4],
-    [1e15, 0.5, 1e15 + 0.5],
-    [Number.MAX_SAFE_INTEGER, -1, Number.MAX_SAFE_INTEGER - 1],
-    [5e-324, 5e-324, 1e-323],
-    [1e308, 1e308, Infinity],
-    [-1e308, 1e308, -Infinity],
-    [Infinity, 1, Infinity],
-    [NaN, 1, NaN]
-  ])('keeps the result of %s and %s, %s, as it is', (left, right, result) => {
-    expect(roundToOperandPrecision({ left, right, result })).toBe(result);
-  });
-});
-
-describe('applyOperator', () => {
-  it.each<[number, Operator, number, number]>([
-    [2, '+', 3, 5],
-    [2, '-', 3, -1],
-    [2, '*', 3, 6],
-    [6, '/', 3, 2],
-    [0, '-', 5, -5],
-    [5, '*', 0, 0],
-    [0.1, '+', 0.2, 0.3],
-    [0.1 + 0.2, '-', 0.3, 0],
-    [0.1 * 3, '-', 0.3, 0],
-    [1.0000001, '-', 1, 1e-7],
-    [Number.MAX_SAFE_INTEGER, '-', 1, Number.MAX_SAFE_INTEGER - 1]
-  ])('computes %s %s %s as %s', (left, operator, right, expected) => {
-    expect(applyOperator({ left, operator, right })).toBe(expected);
+  it('formats an integer the engine did not round in full', () => {
+    expect(formatComputedNumber({ value: ROUNDED_PRODUCT, isRounded: false })).toBe(
+      '5370039409100289'
+    );
+    expect(formatComputedNumber({ value: 123456710000, isRounded: false })).toBe('123456710000');
   });
 
-  it('gives Infinity for a division by zero, for the caller to report', () => {
-    expect(applyOperator({ left: 6, operator: '/', right: 0 })).toBe(Infinity);
+  it('formats a value that is not a finite number as "0"', () => {
+    expect(formatComputedNumber({ value: NaN, isRounded: true })).toBe('0');
+    expect(formatComputedNumber({ value: Infinity, isRounded: false })).toBe('0');
   });
-
-  it('gives Infinity for a sum that overflows, for the caller to report', () => {
-    expect(applyOperator({ left: 1e308, operator: '+', right: 1e308 })).toBe(Infinity);
-  });
-
-  it('gives NaN for zero divided by zero, for the caller to report', () => {
-    expect(applyOperator({ left: 0, operator: '/', right: 0 })).toBeNaN();
-  });
-
-  it.each(['x', '', 'toString', undefined])(
-    'returns the right operand for the unknown operator %j',
-    operator => {
-      // @ts-expect-error -- an unknown operator can still reach the helper at run time
-      expect(applyOperator({ left: 2, operator, right: 3 })).toBe(3);
-    }
-  );
 });

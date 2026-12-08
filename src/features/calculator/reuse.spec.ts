@@ -41,6 +41,61 @@ describe('reuseValue', () => {
     expect(reuseValue({ value: '1.52415787502e+16' }).result).toBe(1.52415787502e16);
   });
 
+  it.each([
+    '1.23456789013e+11',
+    '5.3700394091e+15',
+    '-1e+11',
+    '1.52415787502e+16',
+    '-1.52415787502e+16',
+    '1.23456789012e+20'
+  ])('keeps the rounded result %j in exponent notation, as rounded', value => {
+    const state = reuseValue({ value });
+
+    expect(getDisplayValue(state)).toBe(value);
+    expect(state.isResultRounded).toBe(true);
+  });
+
+  it('keeps an exact number past 2^53 written with an exponent as exact', () => {
+    const state = reuseValue({ value: '1e+21' });
+    const divided = evaluate(
+      '100000000'
+        .split('')
+        .reduce(
+          (current, digit) => inputDigit({ state: current, digit }),
+          chooseOperator({ state, operator: '/' })
+        )
+    );
+
+    expect(state.isResultRounded).toBe(false);
+    expect(getDisplayValue(divided)).toBe('10000000000000');
+  });
+
+  it('keeps a rounded number past 2^53 rounded once divided back below it', () => {
+    const state = reuseValue({ value: '1.52415787502e+16' });
+    const divided = evaluate(
+      '1000'
+        .split('')
+        .reduce(
+          (current, digit) => inputDigit({ state: current, digit }),
+          chooseOperator({ state, operator: '/' })
+        )
+    );
+
+    expect(divided.isResultRounded).toBe(true);
+    expect(getDisplayValue(divided)).toBe('1.52415787502e+13');
+  });
+
+  it.each(['1.2345678901e+20', '-1.5e+18'])(
+    'keeps %j, past 2^53 with fewer digits than the screen shows, as exact',
+    value => {
+      expect(reuseValue({ value }).isResultRounded).toBe(false);
+    }
+  );
+
+  it('keeps a small number written with a negative exponent as exact', () => {
+    expect(reuseValue({ value: '1e-7' })).toMatchObject({ entry: '1e-7', isResultRounded: false });
+  });
+
   it('reuses zero, and shows a negative zero as zero', () => {
     expect(getDisplayValue(reuseValue({ value: '0' }))).toBe('0');
     expect(getDisplayValue(reuseValue({ value: '-0' }))).toBe('0');

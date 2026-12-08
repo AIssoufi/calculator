@@ -1,16 +1,27 @@
 import {
   DECIMAL_POINT,
+  DISPLAY_PRECISION_DIGITS,
   EMPTY_ENTRY,
   ERROR_MESSAGE,
+  EXPONENT_MARKER,
   INITIAL_STATE,
   MAX_ENTRY_DIGITS,
   MINUS_SIGN,
-  PERCENT_DIVISOR,
+  OPERATORS,
+  PERCENT_DIVISOR_NUMBER,
+  POSITIVE_EXPONENT_MARKER,
   SHARE_OF_TOTAL_OPERATORS,
   ZERO_ENTRY
 } from './constants';
-import type { CalculatorState, Digit, Operator, RepeatableOperation } from './types';
-import { applyOperator, countDigits, formatNumber, isDigit, isOperator, parseEntry } from './utils';
+import type {
+  CalculatorState,
+  ComputedNumber,
+  Digit,
+  Operator,
+  RepeatableOperation
+} from './types';
+import { computeOperation } from './operation';
+import { countDigits, formatComputedNumber, isDigit, isOperator, parseEntry } from './utils';
 
 /** Parameters of {@link inputDigit}. */
 interface InputDigitParams {
@@ -39,7 +50,7 @@ interface AppendDigitParams {
 /** Parameters of {@link applyOperation}. */
 interface ApplyOperationParams {
   /** Left operand: the running total, or the result a repeated `=` starts from. */
-  left: number;
+  left: ComputedNumber;
   /** Operator and right operand to apply, kept for a repeated `=`. */
   operation: RepeatableOperation;
 }
@@ -62,6 +73,7 @@ const getEditableState = (state: CalculatorState): CalculatorState => {
       ...state,
       entry: EMPTY_ENTRY,
       result: null,
+      isResultRounded: false,
       justEvaluated: false,
       lastOperation: null
     };
@@ -73,6 +85,51 @@ const getEditableState = (state: CalculatorState): CalculatorState => {
 /** Reads the value of the entry: the unrounded result of a computed entry, else the typed number. */
 const readEntry = (state: CalculatorState): number => state.result ?? parseEntry(state.entry);
 
+/**
+ * Tells whether a number written with an exponent keeps every digit the screen shows, as
+ * `1.52415787502e+16`, so that the screen may have rounded a longer value to it.
+ */
+const fillsDisplayPrecision = (entry: string): boolean => {
+  const [mantissa = EMPTY_ENTRY] = entry.split(EXPONENT_MARKER);
+
+  return countDigits(mantissa) >= DISPLAY_PRECISION_DIGITS;
+};
+
+/**
+ * Tells whether a typed entry is rounded: a number written with a positive exponent, which the
+ * screen writes for a rounded value, such as a result put back by « Réutiliser ». Past `2^53 - 1`
+ * the engine writes exact values that way too, such as `1e+21`: there, only a number whose
+ * mantissa keeps every digit the screen shows, as `1.52415787502e+16`, counts as rounded.
+ */
+const isTypedEntryRounded = (entry: string): boolean => {
+  if (!entry.includes(POSITIVE_EXPONENT_MARKER)) {
+    return false;
+  }
+
+  const isSafeMagnitude = Math.abs(parseEntry(entry)) <= Number.MAX_SAFE_INTEGER;
+
+  return isSafeMagnitude || fillsDisplayPrecision(entry);
+};
+
+/**
+ * Tells whether the value of the entry is rounded: a computed result the engine knows to be, or a
+ * typed entry that {@link isTypedEntryRounded} reads as such.
+ */
+const isEntryRounded = (state: CalculatorState): boolean =>
+  state.result === null ? isTypedEntryRounded(state.entry) : state.isResultRounded;
+
+/** Reads the entry as a number the engine computed with, with whether it is rounded. */
+const readEntryNumber = (state: CalculatorState): ComputedNumber => ({
+  value: readEntry(state),
+  isRounded: isEntryRounded(state)
+});
+
+/** Reads the running total, `0` while there is none, with whether it is rounded. */
+const readAccumulatorNumber = (state: CalculatorState): ComputedNumber => ({
+  value: state.accumulator ?? 0,
+  isRounded: state.isAccumulatorRounded
+});
+
 /** Appends a digit to an entry, replacing a lone leading zero so `0` then `7` gives `7`, not `07`. */
 const appendDigit = ({ entry, digit }: AppendDigitParams): string => {
   const isZeroEntry = entry === ZERO_ENTRY || entry === NEGATIVE_ZERO_ENTRY;
@@ -80,34 +137,51 @@ const appendDigit = ({ entry, digit }: AppendDigitParams): string => {
 };
 
 /** Gives the state holding a result as its entry, or the error state when the result is not finite. */
-const toResultState = (result: number): CalculatorState => {
-  if (!Number.isFinite(result)) {
+const toResultState = (result: ComputedNumber): CalculatorState => {
+  if (!Number.isFinite(result.value)) {
     return ERROR_STATE;
   }
 
-  return { ...INITIAL_STATE, entry: formatNumber(result), result, justEvaluated: true };
+  return {
+    ...INITIAL_STATE,
+    entry: formatComputedNumber(result),
+    result: result.value,
+    isResultRounded: result.isRounded,
+    justEvaluated: true
+  };
 };
 
 /** Applies an operation and gives its result state, which keeps the operation for a repeated `=`. */
 const applyOperation = ({ left, operation }: ApplyOperationParams): CalculatorState => {
-  const { operator, operand } = operation;
-  const resultState = toResultState(applyOperator({ left, operator, right: operand }));
+  const { operator, operand, isOperandRounded } = operation;
+  const right = { value: operand, isRounded: isOperandRounded };
+  const resultState = toResultState(computeOperation({ left, operator, right }));
   return resultState.hasError ? resultState : { ...resultState, lastOperation: operation };
 };
 
 /**
  * Computes the value of `%`: after a pending `+` or `-`, a share of the running total, so
- * `200 + 10 %` gives `20`; otherwise the entry divided by {@link PERCENT_DIVISOR}.
+ * `200 + 10 %` gives `20`; otherwise the entry divided by {@link PERCENT_DIVISOR_NUMBER}.
  */
-const computePercent = (state: CalculatorState): number => {
+const computePercent = (state: CalculatorState): ComputedNumber => {
   const { accumulator, pendingOperator } = state;
-  const fraction = readEntry(state) / PERCENT_DIVISOR;
+  const fraction = computeOperation({
+    left: readEntryNumber(state),
+    operator: OPERATORS.DIVIDE,
+    right: PERCENT_DIVISOR_NUMBER
+  });
   const isShareOfTotal =
     accumulator !== null &&
     pendingOperator !== null &&
     SHARE_OF_TOTAL_OPERATORS.includes(pendingOperator);
 
-  return isShareOfTotal ? accumulator * fraction : fraction;
+  return isShareOfTotal
+    ? computeOperation({
+        left: readAccumulatorNumber(state),
+        operator: OPERATORS.MULTIPLY,
+        right: fraction
+      })
+    : fraction;
 };
 
 /**
@@ -171,21 +245,26 @@ export const chooseOperator = ({
     return { ...state, accumulator: state.accumulator ?? 0, pendingOperator: operator };
   }
 
-  const operand = readEntry(state);
+  const operand = readEntryNumber(state);
   const total =
     state.pendingOperator === null
       ? operand
-      : applyOperator({
-          left: state.accumulator ?? 0,
+      : computeOperation({
+          left: readAccumulatorNumber(state),
           operator: state.pendingOperator,
           right: operand
         });
 
-  if (!Number.isFinite(total)) {
+  if (!Number.isFinite(total.value)) {
     return ERROR_STATE;
   }
 
-  return { ...INITIAL_STATE, accumulator: total, pendingOperator: operator };
+  return {
+    ...INITIAL_STATE,
+    accumulator: total.value,
+    isAccumulatorRounded: total.isRounded,
+    pendingOperator: operator
+  };
 };
 
 /**
@@ -200,30 +279,36 @@ export const chooseOperator = ({
  */
 export const evaluate = (state: CalculatorState = INITIAL_STATE): CalculatorState => {
   const hasEntry = state.entry !== EMPTY_ENTRY;
-  const shownValue = hasEntry ? readEntry(state) : state.accumulator;
-  const canEvaluate = !state.hasError && shownValue !== null;
+  const hasShownValue = hasEntry || state.accumulator !== null;
+  const canEvaluate = !state.hasError && hasShownValue;
 
   if (!canEvaluate) {
     return state;
   }
+
+  const shownNumber = hasEntry ? readEntryNumber(state) : readAccumulatorNumber(state);
 
   const { pendingOperator, lastOperation } = state;
   const isOperationComplete = hasEntry && pendingOperator !== null;
 
   if (isOperationComplete) {
     return applyOperation({
-      left: state.accumulator ?? 0,
-      operation: { operator: pendingOperator, operand: readEntry(state) }
+      left: readAccumulatorNumber(state),
+      operation: {
+        operator: pendingOperator,
+        operand: shownNumber.value,
+        isOperandRounded: shownNumber.isRounded
+      }
     });
   }
 
   const canRepeatLastOperation = state.justEvaluated && lastOperation !== null;
 
   if (canRepeatLastOperation) {
-    return applyOperation({ left: shownValue, operation: lastOperation });
+    return applyOperation({ left: shownNumber, operation: lastOperation });
   }
 
-  return toResultState(shownValue);
+  return toResultState(shownNumber);
 };
 
 /**
@@ -252,7 +337,7 @@ export const toggleSign = (state: CalculatorState = INITIAL_STATE): CalculatorSt
 
 /**
  * Presses `%`: after a pending `+` or `-`, turns the entry into that share of the running total, so
- * `200 + 10 % =` gives `220`; otherwise divides the entry by {@link PERCENT_DIVISOR}, so
+ * `200 + 10 % =` gives `220`; otherwise divides the entry by {@link PERCENT_DIVISOR_NUMBER}, so
  * `50 * 10 % =` gives `5`. The next digit then starts a new entry.
  *
  * @param state - Current state. Defaults to the initial state.
@@ -266,7 +351,13 @@ export const applyPercent = (state: CalculatorState = INITIAL_STATE): Calculator
   }
 
   const result = computePercent(state);
-  return { ...state, entry: formatNumber(result), result, justEvaluated: true };
+  return {
+    ...state,
+    entry: formatComputedNumber(result),
+    result: result.value,
+    isResultRounded: result.isRounded,
+    justEvaluated: true
+  };
 };
 
 /**
@@ -281,7 +372,14 @@ export const clearEntry = (state: CalculatorState = INITIAL_STATE): CalculatorSt
     return INITIAL_STATE;
   }
 
-  return { ...state, entry: EMPTY_ENTRY, result: null, justEvaluated: false, lastOperation: null };
+  return {
+    ...state,
+    entry: EMPTY_ENTRY,
+    result: null,
+    isResultRounded: false,
+    justEvaluated: false,
+    lastOperation: null
+  };
 };
 
 /**
@@ -306,7 +404,9 @@ export const getDisplayValue = (state: CalculatorState = INITIAL_STATE): string 
     return state.entry;
   }
 
-  return state.accumulator === null ? ZERO_ENTRY : formatNumber(state.accumulator);
+  return state.accumulator === null
+    ? ZERO_ENTRY
+    : formatComputedNumber(readAccumulatorNumber(state));
 };
 
 /**

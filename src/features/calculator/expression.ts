@@ -137,7 +137,15 @@ const followOperator = ({ expression, key, before, after }: KeyRuleParams): Expr
   if (before.entry === EMPTY_ENTRY) {
     const terms = endsWithOperator(expression)
       ? expression.terms.slice(0, -1)
-      : [{ type: 'number' as const, ...toComputedNumber(before.accumulator ?? 0) }];
+      : [
+          {
+            type: 'number' as const,
+            ...toComputedNumber({
+              value: before.accumulator ?? 0,
+              isRounded: before.isAccumulatorRounded
+            })
+          }
+        ];
 
     return { terms: [...terms, toOperatorTerm(operator)], percentOf: null };
   }
@@ -171,7 +179,13 @@ const followEquals = ({ expression, before }: KeyRuleParams): Expression => {
     const terms: ExpressionTerm[] = [
       { type: 'number', ...getEntryNumber(before) },
       toOperatorTerm(lastOperation.operator),
-      { type: 'number', ...toComputedNumber(lastOperation.operand) },
+      {
+        type: 'number',
+        ...toComputedNumber({
+          value: lastOperation.operand,
+          isRounded: lastOperation.isOperandRounded
+        })
+      },
       EQUALS_TERM
     ];
 

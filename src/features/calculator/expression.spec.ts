@@ -149,6 +149,21 @@ describe('followKey', () => {
     expect(show(keys)).toEqual({ settled: '', pendingOperator: '', isComplete: false, result });
   });
 
+  it('keeps a rounded integer result in exponent notation, with its full value', () => {
+    const rounded = { type: 'number', value: '5.3700394091e+15', fullValue: '5370039409100289' };
+
+    expect(run('9539234.09 * 562942408 = +').expression.terms[0]).toEqual(rounded);
+    expect(show('9539234.09 * 562942408 = +').settled).toBe('5,3700394091e+15');
+    expect(run('562942408 + 953923409 % = =').expression.terms[2]).toEqual(rounded);
+  });
+
+  it('shows an exact integer product in full, with no full value', () => {
+    expect(run('1234567.1 * 100000 = +').expression.terms[0]).toEqual({
+      type: 'number',
+      value: '123456710000'
+    });
+  });
+
   it('starts from the empty expression and the initial state', () => {
     expect(followKey()).toBe(EMPTY_EXPRESSION);
     expect(followKey({ key: { type: 'clearAll' } })).toBe(EMPTY_EXPRESSION);
