@@ -7,13 +7,21 @@ import historyReducer, {
   type HistorySliceState,
   replaceHistoryEntries,
   saveHistoryNote,
+  setSessionRecording,
   selectCanUndoRemoval,
+  selectSessionAuthorNames,
   selectShownEntries,
   selectStoredEntries,
   pinHistoryEntry,
   undoHistoryRemoval
 } from './historySlice';
-import { createTestEntries, createTestEntry, PERCENT_EXPRESSION, TEST_NOW } from './testUtils';
+import {
+  createTestEntries,
+  createTestEntry,
+  PERCENT_EXPRESSION,
+  TEST_AUTHOR,
+  TEST_NOW
+} from './testUtils';
 import { createDeletionMark } from './utils/entries';
 
 /** A time after {@link TEST_NOW}, at which the tests change the entries. */
@@ -31,10 +39,12 @@ describe('historySlice', () => {
     vi.restoreAllMocks();
   });
 
-  it('starts with an empty history and nothing to put back', () => {
+  it('starts with an empty history, nothing to put back and no session', () => {
     expect(historyReducer(undefined, { type: '@@init' })).toEqual({
       entries: [],
-      lastRemoved: null
+      lastRemoved: null,
+      sessionRecording: null,
+      sessionAuthorNames: {}
     });
   });
 
@@ -43,7 +53,12 @@ describe('historySlice', () => {
       const entries = createTestEntries(2);
       const state = createHistoryState(entries);
 
-      expect(state).toEqual({ entries, lastRemoved: null });
+      expect(state).toEqual({
+        entries,
+        lastRemoved: null,
+        sessionRecording: null,
+        sessionAuthorNames: {}
+      });
       expect(state.entries).not.toBe(entries);
     });
   });
@@ -109,6 +124,59 @@ describe('historySlice', () => {
       expect(entry.note).toBe(expected);
     });
 
+    it('keeps who pressed `=` in a shared session', () => {
+      const { payload } = addHistoryEntry({
+        expression: PERCENT_EXPRESSION,
+        result: '150',
+        author: TEST_AUTHOR
+      });
+
+      expect(payload.author).toEqual(TEST_AUTHOR);
+    });
+
+    it('keeps no author for a calculation made alone', () => {
+      const { payload } = addHistoryEntry({ expression: PERCENT_EXPRESSION, result: '150' });
+
+      expect(payload).not.toHaveProperty('author');
+    });
+
+    it('keeps the first name of the author in memory, never in the entry (écart #269)', () => {
+      const action = addHistoryEntry({
+        expression: PERCENT_EXPRESSION,
+        result: '150',
+        author: TEST_AUTHOR,
+        authorName: 'Sarah'
+      });
+      const state = historyReducer(createHistoryState(), action);
+
+      expect(JSON.stringify(state.entries)).not.toContain('Sarah');
+      expect(state.sessionAuthorNames).toEqual({ [action.payload.id]: 'Sarah' });
+      expect(selectSessionAuthorNames(toRoot(state))).toBe(state.sessionAuthorNames);
+    });
+
+    it.each([
+      ['no first name', undefined],
+      ['an empty first name', ''],
+      ['a blank first name', '   ']
+    ])('keeps no first name for %s', (_case, authorName) => {
+      const action = addHistoryEntry({
+        expression: PERCENT_EXPRESSION,
+        result: '150',
+        author: TEST_AUTHOR,
+        authorName
+      });
+
+      expect(historyReducer(createHistoryState(), action).sessionAuthorNames).toEqual({});
+    });
+
+    it('adds the entry, without first name, from an action that has no meta', () => {
+      const { payload } = addHistoryEntry({ expression: PERCENT_EXPRESSION, result: '150' });
+      const state = historyReducer(createHistoryState(), { type: addHistoryEntry.type, payload });
+
+      expect(state.entries).toEqual([payload]);
+      expect(state.sessionAuthorNames).toEqual({});
+    });
+
     it('gives each entry its own identifier', () => {
       const calculation = { expression: PERCENT_EXPRESSION, result: '150' };
       const first = addHistoryEntry(calculation).payload;
@@ -130,6 +198,45 @@ describe('historySlice', () => {
       expect(selectShownEntries(toRoot(state))).toHaveLength(MAX_HISTORY_ENTRIES);
       expect(state.entries).not.toContainEqual(oldest);
       expect(state.entries).toContainEqual(entries[entries.length - 2]);
+    });
+  });
+
+  describe('setSessionRecording', () => {
+    const recording = { author: { ...TEST_AUTHOR, isSelf: true }, isOnline: true };
+
+    it('keeps how a shared session records the calculations', () => {
+      const state = historyReducer(createHistoryState(), setSessionRecording(recording));
+
+      expect(state.sessionRecording).toEqual(recording);
+    });
+
+    it('ends it with null, and keeps the entries', () => {
+      const entries = createTestEntries(2);
+      const inSession = historyReducer(createHistoryState(entries), setSessionRecording(recording));
+      const state = historyReducer(inSession, setSessionRecording(null));
+
+      expect(state.sessionRecording).toBeNull();
+      expect(state.entries).toEqual(entries);
+    });
+
+    it('forgets the first names once the session ends, not once it goes offline', () => {
+      const added = historyReducer(
+        historyReducer(createHistoryState(), setSessionRecording(recording)),
+        addHistoryEntry({ expression: PERCENT_EXPRESSION, result: '150', authorName: 'Sarah' })
+      );
+      const offline = historyReducer(added, setSessionRecording({ ...recording, isOnline: false }));
+      const ended = historyReducer(offline, setSessionRecording(null));
+
+      expect(Object.values(offline.sessionAuthorNames)).toEqual(['Sarah']);
+      expect(ended.sessionAuthorNames).toEqual({});
+      expect(ended.entries).toEqual(added.entries);
+    });
+
+    it('stays when the entries change', () => {
+      const inSession = historyReducer(createHistoryState(), setSessionRecording(recording));
+      const state = historyReducer(inSession, replaceHistoryEntries(createTestEntries(1)));
+
+      expect(state.sessionRecording).toEqual(recording);
     });
   });
 
@@ -333,7 +440,12 @@ describe('historySlice', () => {
       const removed = historyReducer(createHistoryState([deleted]), deleteHistoryEntry(deleted.id));
       const replaced = historyReducer(removed, replaceHistoryEntries(others));
 
-      expect(replaced).toEqual({ entries: others, lastRemoved: [deleted] });
+      expect(replaced).toEqual({
+        entries: others,
+        lastRemoved: [deleted],
+        sessionRecording: null,
+        sessionAuthorNames: {}
+      });
     });
   });
 

@@ -1,4 +1,4 @@
-import type { HistoryEntry, HistoryTerm } from './types';
+import type { HistoryAuthor, HistoryEntry, HistoryTerm } from './types';
 
 /** Terms of `1250 × 12 %`, the calculation of the mockups. */
 export const PERCENT_EXPRESSION: HistoryTerm[] = [
@@ -6,6 +6,9 @@ export const PERCENT_EXPRESSION: HistoryTerm[] = [
   { type: 'operator', operator: '*' },
   { type: 'percent', value: '12' }
 ];
+
+/** Sarah, a guest who pressed `=` in another browser, as the history keeps her. */
+export const TEST_AUTHOR: HistoryAuthor = { initial: 'S', color: 'peer-1', isSelf: false };
 
 /** A local date of the tests: 7 December 2026 at 14:08, in the time zone of the machine. */
 export const TEST_NOW = new Date(2026, 11, 7, 14, 8).getTime();

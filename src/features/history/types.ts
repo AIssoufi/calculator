@@ -1,10 +1,37 @@
 import type { ExpressionTerm } from '../calculator/types';
+import type { ParticipantColor } from '../session/types';
 
 /**
  * A term of the expression of a history entry: a number, a number `%` was applied to, or an
  * operator. The `=` that ends every calculation of the history is left out.
  */
 export type HistoryTerm = Exclude<ExpressionTerm, { type: 'equals' }>;
+
+/**
+ * Who pressed `=` for a calculation of a shared session (T10b), whose initial the row of the
+ * calculation shows, in their color (mockup Collab). The history keeps the initial, never the first
+ * name of another participant (écart #269).
+ */
+export interface HistoryAuthor {
+  /** Initial of the first name of the participant, one character in capitals. */
+  initial: string;
+  /** Color of the participant in the session. */
+  color: ParticipantColor;
+  /** Whether the participant was the person of this browser, whose row says « Vous ». */
+  isSelf: boolean;
+}
+
+/**
+ * How this browser records its calculations during a shared session: while the session is online,
+ * it records each result that the session sends, whoever pressed `=`; while the connection is
+ * lost, the calculations made here, with the author of this browser.
+ */
+export interface SessionRecording {
+  /** The participant of this browser, which the calculations made here keep. */
+  author: HistoryAuthor;
+  /** Whether the session is online, so that it records the results rather than this browser. */
+  isOnline: boolean;
+}
 
 /**
  * A calculation of the history, with the fields of decision 0018, which the sync of the history
@@ -34,6 +61,11 @@ export interface HistoryEntry {
    * read it then.
    */
   isResultRounded?: boolean;
+  /**
+   * Who pressed `=`, for a calculation of a shared session; left out for a calculation made alone,
+   * and in a deletion mark.
+   */
+  author?: HistoryAuthor;
   /** Note of the user, at most 60 characters; `''` when the entry has none. */
   note: string;
   /**
@@ -79,6 +111,17 @@ export interface RecordedCalculation {
    * as a typed note is; none when it is left out.
    */
   note?: string;
+  /** Who pressed `=`, for a calculation of a shared session; none for a calculation made alone. */
+  author?: HistoryAuthor;
+}
+
+/**
+ * A calculation to add to the history, with the first name of who pressed `=` in a shared session,
+ * which the screen shows while the session lives and the storage never keeps (écart #269).
+ */
+export interface NewHistoryEntry extends RecordedCalculation {
+  /** First name of who pressed `=`; none for a calculation made alone, or made here offline. */
+  authorName?: string;
 }
 
 /** What the local storage holds under the key of the history. */
