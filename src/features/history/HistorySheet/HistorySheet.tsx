@@ -11,7 +11,7 @@ import {
 } from '../constants';
 import HistoryContent from '../HistoryContent/HistoryContent';
 import { closeHistorySheet } from '../viewSlice';
-import { isBackdropPress, useSheetDrag } from '../../../hooks/useSheetDrag';
+import { createSheetDragHandler, isBackdropPress } from '../../../utils/sheetDrag';
 import { SHEET_INITIAL_FOCUS_SELECTOR } from './constants';
 import './HistorySheet.css';
 
@@ -31,8 +31,7 @@ export function HistorySheet() {
     dispatch(closeHistorySheet());
   };
 
-  const startDrag = useSheetDrag({
-    sheetRef,
+  const startDrag = createSheetDragHandler({
     onClose: close,
     scrollerSelector: HISTORY_LIST_SELECTOR
   });

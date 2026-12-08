@@ -11,7 +11,7 @@ import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { useBackdropClose } from '../../../hooks/useBackdropClose';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
-import { useSheetDrag } from '../../../hooks/useSheetDrag';
+import { createSheetDragHandler } from '../../../utils/sheetDrag';
 import { PANEL_LAYOUT_QUERY } from '../../history/constants';
 import { SETTINGS_LABEL } from '../constants';
 import { closeSettingsPanel, selectOpenSettingsSection } from '../settingsSlice';
@@ -56,8 +56,7 @@ export function SettingsPanel() {
   };
 
   const backdropHandlers = useBackdropClose({ onClose: close });
-  const startDrag = useSheetDrag({
-    sheetRef: dialogRef,
+  const startDrag = createSheetDragHandler({
     onClose: close,
     scrollerSelector: BODY_SELECTOR
   });
