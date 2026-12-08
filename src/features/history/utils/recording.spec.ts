@@ -104,6 +104,22 @@ describe('getRecordedCalculation', () => {
     expect(recordAfter(actions)?.result).toBe('-1.5');
   });
 
+  it('records the exact 0.3 of 0.1 × 3, without a full value nor a rounded mark', () => {
+    const actions = [...type('0.1'), pressOperator(OPERATORS.MULTIPLY), ...type('3')];
+    const reused = [...actions, pressEquals(), pressOperator(OPERATORS.MULTIPLY), ...type('2')];
+
+    expect(recordAfter(actions)).toEqual({
+      expression: [
+        { type: 'number', value: '0.1' },
+        { type: 'operator', operator: '*' },
+        { type: 'number', value: '3' }
+      ],
+      result: '0.3',
+      isResultRounded: false
+    });
+    expect(recordAfter(reused)?.expression[0]).toEqual({ type: 'number', value: '0.3' });
+  });
+
   it.each([
     ['5 =, which applies no operator', [...type('5')]],
     ['2 + =, which has no right operand', [...type('2'), pressOperator(OPERATORS.ADD)]],
@@ -225,10 +241,11 @@ describe('getRecordedCalculation', () => {
         ...type('3'),
         pressEquals()
       ];
+      // 10 % of a rounded third is a rounded operand; 1.1 % alone gives the exact 0.011.
       const percentOperand = [
-        ...type('2'),
-        pressOperator(OPERATORS.MULTIPLY),
-        ...type('1.1'),
+        ...ONE_THIRD,
+        pressOperator(OPERATORS.ADD),
+        ...type('10'),
         pressPercent(),
         pressEquals()
       ];
@@ -243,9 +260,19 @@ describe('getRecordedCalculation', () => {
         isResultRounded: true
       });
       expect(recordAfter(percentOperand)?.expression).toEqual([
-        { type: 'number', value: '0.022', fullValue: '0.022000000000000002', isRounded: true },
-        { type: 'operator', operator: '*' },
-        { type: 'number', value: '0.011', fullValue: '0.011000000000000001', isRounded: true }
+        {
+          type: 'number',
+          value: '0.366666666667',
+          fullValue: '0.366666666666667',
+          isRounded: true
+        },
+        { type: 'operator', operator: '+' },
+        {
+          type: 'number',
+          value: '0.0333333333333',
+          fullValue: '0.03333333333333333',
+          isRounded: true
+        }
       ]);
     });
 
@@ -352,8 +379,7 @@ describe('getRecordedCalculation', () => {
           { type: 'number', value: '3' }
         ],
         result: '0.999999999999',
-        resultFullValue: '0.9999999999990001',
-        isResultRounded: true
+        isResultRounded: false
       });
     });
   });

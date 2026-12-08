@@ -443,6 +443,56 @@ describe('engine', () => {
     });
   });
 
+  describe('an exact result with a fraction of at most 15 digits', () => {
+    it.each([
+      ['0 . 1 * 3 =', 0.3],
+      ['0 . 1 ± * 3 =', -0.3],
+      ['0 . 1 + 0 . 2 =', 0.3],
+      ['0 . 1 ± - 0 . 2 =', -0.3],
+      ['. 6 9 / 3 =', 0.23],
+      ['. 6 9 / 3 ± =', -0.23],
+      ['1 . 1 * 1 . 1 =', 1.21],
+      ['. 7 %', 0.007],
+      ['. 7 ± %', -0.007],
+      ['1 . 1 %', 0.011],
+      ['2 0 0 + . 7 %', 1.4],
+      ['2 0 0 + . 7 % =', 201.4],
+      ['3 * 1 . 1 %', 0.011],
+      ['3 * 1 . 1 % =', 0.033],
+      ['1 . 2 3 4 5 6 7 8 9 * 1 . 0 0 0 0 0 1 =', 1.23456912456789],
+      ['1 2 3 4 5 6 7 . 8 9 + . 0 0 0 0 0 0 0 1 =', 1234567.89000001]
+    ])('keeps %j as %s, not rounded', (sequence, expected) => {
+      expect(pressKeys(sequence)).toMatchObject({ result: expected, isResultRounded: false });
+    });
+
+    it('keeps the running total exact', () => {
+      expect(pressKeys('0 . 1 * 3 +')).toMatchObject({
+        accumulator: 0.3,
+        isAccumulatorRounded: false
+      });
+    });
+
+    it.each([
+      ['0 . 1 * 3 = * 1 0 0 0 0 0 0 0 0 = * 1 0 0 0 0 =', '300000000000'],
+      ['0 . 1 * 3 * 1 0 0 0 0 0 0 0 0 * 1 0 0 0 0 =', '300000000000'],
+      ['. 7 % * 1 0 0 0 0 0 0 0 0 = * 1 0 0 0 0 0 0 =', '700000000000']
+    ])('shows %j in full, as %j', (sequence, expected) => {
+      expect(display(sequence)).toBe(expected);
+    });
+
+    it.each([
+      ['1 / 3 =', 1 / 3],
+      ['1 . 2 3 4 5 6 7 8 9 * 1 . 2 3 4 5 6 7 8 =', 1.23456789 * 1.2345678],
+      ['1 2 3 4 5 6 7 8 . 9 + . 0 0 0 0 0 0 0 1 =', 12345678.9]
+    ])('keeps %j, whose exact value has more digits, rounded', (sequence, expected) => {
+      expect(pressKeys(sequence)).toMatchObject({ result: expected, isResultRounded: true });
+    });
+
+    it('still shows 1 ÷ 3 = × 300000000 = × 1000 = in exponent notation', () => {
+      expect(display('1 / 3 = * 3 0 0 0 0 0 0 0 0 = * 1 0 0 0 =')).toBe('1e+11');
+    });
+  });
+
   describe('canClearEntry', () => {
     it.each([
       ['', false],

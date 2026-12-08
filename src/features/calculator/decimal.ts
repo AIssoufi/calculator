@@ -1,4 +1,9 @@
-import { ENGINE_NUMBER_PATTERN, MAX_SAFE_INTEGER_BIGINT } from './constants';
+import {
+  ENGINE_NUMBER_PATTERN,
+  EXPONENT_MARKER,
+  MAX_EXACT_SIGNIFICANT_DIGITS,
+  MAX_SAFE_INTEGER_BIGINT
+} from './constants';
 import { absolute, EXACT_OPERATIONS, normalizeDecimal, powerOfTen } from './decimalOperations';
 import type { Decimal, Operator } from './types';
 
@@ -117,4 +122,41 @@ export const matchesDecimal = ({ value, decimal }: MatchesDecimalParams): boolea
   return (
     valueDecimal.coefficient === decimal.coefficient && valueDecimal.exponent === decimal.exponent
   );
+};
+
+/**
+ * Counts the significant digits of an exact decimal: those of its coefficient, without its sign.
+ *
+ * @param decimal - Exact decimal, without trailing zeros in its coefficient.
+ * @returns The number of digits, `1` for zero.
+ * @example countDecimalDigits({ coefficient: -12345671n, exponent: -1 }) // 8
+ */
+export const countDecimalDigits = (decimal: Decimal): number =>
+  String(absolute(decimal.coefficient)).length;
+
+/**
+ * Gives the number of an exact decimal with a fraction that a JavaScript number keeps whole: one of
+ * at most {@link MAX_EXACT_SIGNIFICANT_DIGITS} significant digits, which the nearest float writes
+ * back as the same decimal, such as `0.3` for the exact result of `0.1 × 3`, where the float product
+ * is `0.30000000000000004`.
+ *
+ * @param decimal - Exact decimal, without trailing zeros in its coefficient.
+ * @returns The number; `null` for a decimal without a fraction, with more significant digits, or
+ * too close to zero for a float to keep its digits, as `1e-400`.
+ * @example toExactFraction({ coefficient: 3n, exponent: -1 }) // 0.3
+ * @example toExactFraction({ coefficient: 1524157763907942n, exponent: -15 }) // null
+ */
+export const toExactFraction = (decimal: Decimal): number | null => {
+  const hasFraction = decimal.exponent < 0;
+  const fitsInNumber = countDecimalDigits(decimal) <= MAX_EXACT_SIGNIFICANT_DIGITS;
+
+  if (!hasFraction || !fitsInNumber) {
+    return null;
+  }
+
+  const value = Number(`${decimal.coefficient}${EXPONENT_MARKER}${decimal.exponent}`);
+  // A float below about 2.2e-308 holds fewer digits, and one below 5e-324 is 0.
+  const keepsEveryDigit = matchesDecimal({ value, decimal });
+
+  return keepsEveryDigit ? value : null;
 };

@@ -10,6 +10,11 @@ const EXPECTED_RESULT = '20';
 const CANCELLING_KEYS = '0.1+0.2-0.3=';
 const CANCELLING_RESULT = '0';
 
+// 0.1 × 3 is the exact 0.3, not the float 0.30000000000000004, so that this large product of it is
+// shown in full rather than as a rounded 3e+11 (#188).
+const EXACT_FRACTION_KEYS = '0.1*3=*100000000=*10000=';
+const EXACT_FRACTION_RESULT = '300 000 000 000';
+
 // Accessible names of the buttons that enter the same calculation with the mouse.
 const CLICKED_KEY_NAMES = ['2', 'Plus', '3', 'Multiplier', '4', 'Égal'];
 
@@ -55,6 +60,14 @@ test('shows 0 when close decimal values cancel out', async ({ page }) => {
   await page.keyboard.type(CANCELLING_KEYS);
 
   await expect(result).toHaveText(CANCELLING_RESULT);
+});
+
+test('keeps the exact value of a result with a fraction, such as 0.1 × 3', async ({ page }) => {
+  const { result } = await openCalculator(page);
+
+  await page.keyboard.type(EXACT_FRACTION_KEYS);
+
+  await expect(result).toHaveText(EXACT_FRACTION_RESULT);
 });
 
 test('computes with the mouse, and shows the expression above the result', async ({ page }) => {

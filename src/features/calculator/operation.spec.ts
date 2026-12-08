@@ -102,9 +102,71 @@ describe('computeOperation', () => {
     [987654322, '/', 0.00000017, 987654322 / 0.00000017],
     [123456789, '*', 123456789, 123456789 * 123456789],
     [1, '/', 3, 1 / 3],
-    [0.1, '*', 3, 0.1 * 3]
+    [0.1, '/', 3, 0.1 / 3],
+    [1.23456789, '*', 1.2345678, 1.23456789 * 1.2345678],
+    [9.87654321, '*', 1.0000003, 9.87654321 * 1.0000003],
+    [-1.23456789, '*', 1.2345678, -1.23456789 * 1.2345678],
+    [12345678.9, '+', 0.00000001, 12345678.9]
   ])('computes %s %s %s as JavaScript does, rounded', (left, operator, right, expected) => {
     expect(compute({ left, operator, right })).toEqual({ value: expected, isRounded: true });
+  });
+
+  describe('an exact result with a fraction', () => {
+    it.each<[number, Operator, number, number]>([
+      [0.1, '*', 3, 0.3],
+      [-0.1, '*', 3, -0.3],
+      [0.1, '*', -3, -0.3],
+      [1.1, '*', 1.1, 1.21],
+      [3, '*', 1.1, 3.3],
+      [0.1, '+', 0.2, 0.3],
+      [-0.1, '-', 0.2, -0.3],
+      [-0.1, '+', -0.2, -0.3],
+      [0.3, '-', 0.1, 0.2],
+      [0.69, '/', 3, 0.23],
+      [-0.69, '/', 3, -0.23],
+      [0.69, '/', -3, -0.23],
+      [1.21, '/', 1.1, 1.1],
+      [0.7, '/', 100, 0.007],
+      [0.000001, '/', 1e300, 1e-306]
+    ])('computes %s %s %s as %s, without the float noise', (left, operator, right, expected) => {
+      expect(compute({ left, operator, right })).toEqual({ value: expected, isRounded: false });
+    });
+
+    it.each<[number, Operator, number, number]>([
+      [1.23456789, '*', 1.000001, 1.23456912456789],
+      [-1.23456789, '*', 1.000001, -1.23456912456789],
+      [1.23456789, '*', -0.1234567, -0.152415677625363],
+      [1234567.89, '+', 0.00000001, 1234567.89000001],
+      [123456.789, '-', 0.000000001, 123456.788999999]
+    ])('computes %s %s %s as %s, which fills the 15 digits', (left, operator, right, expected) => {
+      expect(compute({ left, operator, right })).toEqual({ value: expected, isRounded: false });
+    });
+
+    it('keeps a result of 16 digits the float holds exact, as JavaScript computes it', () => {
+      expect(compute({ left: 0.123456789, operator: '/', right: 1024 })).toEqual({
+        value: 0.0001205632705078125,
+        isRounded: false
+      });
+    });
+
+    it.each<[ComputedNumber, Operator, ComputedNumber, number]>([
+      [{ value: 0.1, isRounded: true }, '*', { value: 3, isRounded: false }, 0.1 * 3],
+      [{ value: 3, isRounded: false }, '*', { value: 0.1, isRounded: true }, 3 * 0.1],
+      [{ value: 0.69, isRounded: true }, '/', { value: 3, isRounded: false }, 0.69 / 3],
+      [{ value: 0.1 * 3, isRounded: true }, '*', { value: 10, isRounded: false }, 0.1 * 3 * 10]
+    ])('computes %o %s %o as JavaScript does, rounded', (left, operator, right, expected) => {
+      expect(computeOperation({ left, operator, right })).toEqual({
+        value: expected,
+        isRounded: true
+      });
+    });
+
+    it('gives a rounded 0 for 1e-200 × 1e-200, below what a float holds', () => {
+      expect(compute({ left: 1e-200, operator: '*', right: 1e-200 })).toEqual({
+        value: 0,
+        isRounded: true
+      });
+    });
   });
 
   it('keeps the integer whose fraction the float lost, as JavaScript computes it', () => {
@@ -118,10 +180,20 @@ describe('computeOperation', () => {
     });
   });
 
-  it('drops the float noise of a difference, which no longer is the exact difference', () => {
+  it('drops the float noise of a difference from a rounded operand', () => {
+    expect(
+      computeOperation({
+        left: { value: 0.1 * 3, isRounded: true },
+        operator: '-',
+        right: { value: 0.3, isRounded: false }
+      })
+    ).toEqual({ value: 0, isRounded: true });
+  });
+
+  it('keeps the exact difference of an operand held exact with more than 15 digits', () => {
     expect(compute({ left: 0.1 * 3, operator: '-', right: 0.3 })).toEqual({
-      value: 0,
-      isRounded: true
+      value: 4e-17,
+      isRounded: false
     });
   });
 
