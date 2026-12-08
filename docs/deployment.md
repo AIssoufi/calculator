@@ -30,6 +30,8 @@ Three files make the build fit Cloudflare Pages:
   - Pages serves it with a 404 status; without it, Pages would answer such paths with `index.html` and a 200;
   - it loads only absolute paths, since it answers at any depth, as [`e2e/not-found.spec.ts`](../e2e/not-found.spec.ts) checks.
 
+The build also writes `sw.js`, the service worker that opens the app offline ([decision 0026](decisions/0026-open-the-app-offline-with-a-service-worker.md)), at the root of `build/`, so that it controls every page of the site. Each deployment that changes a file of the app changes `sw.js`, which the browsers check on each visit: the visitors get the new deployment at their next visit, as before, and the new worker replaces the cache of the previous one. Never delete `sw.js` from a deployment: the installed workers would keep answering from their caches. To remove the worker, deploy a `sw.js` that deletes the `calculator-precache-` caches and unregisters itself, and keep serving it.
+
 The [Live check workflow](../.github/workflows/live-check.yml) checks the production site on a schedule and on demand from the Actions tab. Its cron asks for a run every hour, at minute 17, but GitHub delays and drops scheduled runs, so runs come hours apart: from October to December 2026, 3 or 4 a day, about 7 hours apart and up to 26 hours apart. It is a periodic check, not continuous monitoring ([#81](https://github.com/AIssoufi/calculator/issues/81)).
 
 It runs [`scripts/live-check/check-live-site.sh`](../scripts/live-check/check-live-site.sh), which requests the site with curl and fails, with one line naming each failed check, unless:
