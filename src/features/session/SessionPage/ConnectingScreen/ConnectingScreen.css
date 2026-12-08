@@ -1,0 +1,81 @@
+/* The page Connecting of the mockup: the core, the title and, once slow, the banner and its
+   button in the middle, a space-5 apart, and « Annuler » under them, above the footer. */
+.session-connecting {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.session-connecting__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  text-align: center;
+}
+
+/* The core: a disc of the size of a key, 72px, ringed in cyan, the spinner in it. */
+.session-connecting__core {
+  display: grid;
+  place-items: center;
+  width: var(--key-size);
+  height: var(--key-size);
+  border-radius: 50%;
+  box-shadow: var(--glow-cyan);
+}
+
+.session-connecting__spinner {
+  width: var(--space-8);
+  height: var(--space-8);
+}
+
+/* The 20/28 of the mockup has no token: title, 18/24, keeps the title on one line on a phone. */
+.session-connecting__title {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-title);
+}
+
+.session-connecting__slow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+}
+
+/* The high bars of the signal, faded: the 0.3 of the mockup has no token, opacity-disabled is the
+   closest one. */
+.session-connecting__faded {
+  opacity: var(--opacity-disabled);
+}
+
+/* « Annuler », a link of the label size in muted ink, as high as a target of the hand. */
+.session-connecting__cancel {
+  align-self: center;
+  min-height: var(--hit-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  text-decoration: underline;
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.session-connecting__cancel:hover {
+  color: var(--ink);
+}
+
+.session-connecting__cancel:focus-visible {
+  box-shadow: var(--glow-cyan);
+}

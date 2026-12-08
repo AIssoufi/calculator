@@ -1,0 +1,32 @@
+import type { ReactNode } from 'react';
+
+import { Footer } from '../../../../app/App/Footer';
+import { APP_TITLE } from '../../../../app/App/Header/constants';
+import { Effects } from '../../../effects';
+import './SessionFrame.css';
+
+/** Props of {@link SessionFrame}. */
+interface SessionFrameProps {
+  /** The screen: Join, Connecting, or an error of the session. Nothing by default. */
+  children?: ReactNode;
+}
+
+/**
+ * Renders the frame of the pages of a session before its calculator, as the Join, Connecting and
+ * ErrorSession mockups draw it: the particles, a header with the logo alone, which is no heading
+ * since each screen gives its own, the screen in the remaining height, and the footer. Must be
+ * rendered inside a react-redux `<Provider>`, for the particles.
+ */
+export function SessionFrame({ children }: SessionFrameProps) {
+  return (
+    <div className="session-frame">
+      <Effects />
+      <header className="header">
+        <span className="header__dot" aria-hidden="true" />
+        <p className="e-logo">{APP_TITLE}</p>
+      </header>
+      <main className="session-frame__main">{children}</main>
+      <Footer />
+    </div>
+  );
+}

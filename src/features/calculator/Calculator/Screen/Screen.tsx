@@ -11,6 +11,15 @@ import { COPY_RESULT_LABEL, RESULT_WIDTH_PROPERTY } from './constants';
 import { estimateResultWidth, getResultClassName, getScreenClassName } from './utils';
 import './Screen.css';
 
+/** Props of {@link Screen}. */
+interface ScreenProps {
+  /**
+   * Whether the result is a polite live region, which screen readers announce at each change. A
+   * shared session turns it off and announces its results and errors itself (R16). @default true
+   */
+  isResultLive?: boolean;
+}
+
 /**
  * Ref of « Copier le résultat »: when an error takes the button away while it holds the focus, the
  * focus goes to `=` rather than to the page, as after « Réutiliser ». A function of the module, so
@@ -37,7 +46,7 @@ const giveFocusToEqualsOnRemoval = (button: HTMLButtonElement | null) => () => {
  * page, so that Enter means `=`. During an error, the screen turns red, with nothing to copy.
  * Must be rendered inside a react-redux `<Provider>`.
  */
-export function Screen() {
+export function Screen({ isResultLive = true }: ScreenProps) {
   const dispatch = useAppDispatch();
   const displayValue = useAppSelector(selectDisplayValue);
   const expression = useAppSelector(selectExpression);
@@ -74,7 +83,11 @@ export function Screen() {
         )}
       </div>
       <div className="e-screen__result-line">
-        <div className={getResultClassName(result)} role="status" style={resultStyle}>
+        <div
+          className={getResultClassName(result)}
+          role={isResultLive ? 'status' : undefined}
+          style={resultStyle}
+        >
           {result}
         </div>
         {!hasError && (

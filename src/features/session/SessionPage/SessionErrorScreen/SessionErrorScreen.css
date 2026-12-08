@@ -1,0 +1,61 @@
+/* The page ErrorSession of the mockup: the tile, the title, the text and the buttons, a space-5
+   apart, the title in the size of the error pages (error-pages.css). */
+.session-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* The tile of the group: a key of muted ink, without glow. */
+.session-error__icon {
+  display: grid;
+  place-items: center;
+  width: var(--space-16);
+  height: var(--space-16);
+  border-radius: var(--radius-key);
+  color: var(--ink-muted);
+  background: var(--bg-200);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.session-error__icon svg {
+  width: var(--space-8);
+  height: var(--space-8);
+  stroke-width: var(--icon-stroke);
+}
+
+.session-error__title {
+  margin: 0;
+  font-size: var(--fs-page-title);
+  line-height: var(--lh-page-title);
+  font-weight: var(--fw-page-title);
+  outline: none;
+}
+
+.session-error__text {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink-muted);
+}
+
+.session-error__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* A phone, or a phone in landscape: the title of a page on a phone, heading. */
+@media (max-width: 600px), (max-height: 500px) {
+  .session-error__title {
+    font-size: var(--fs-heading);
+    line-height: var(--lh-heading);
+    font-weight: var(--fw-heading);
+  }
+}
+
+@media (forced-colors: active) {
+  .session-error__icon {
+    outline: 1px solid CanvasText;
+  }
+}

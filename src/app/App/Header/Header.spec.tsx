@@ -50,4 +50,24 @@ describe('Header', () => {
 
     expect(screen.queryAllByRole('link')).toEqual([]);
   });
+
+  it('shows the state of the connection after the heading and before the tools', () => {
+    render(
+      <Provider store={setupStore()}>
+        <Header status={<span className="e-pill e-pill--offline">Hors ligne</span>} />
+      </Provider>
+    );
+    const status = screen.getByText('Hors ligne');
+    const heading = screen.getByRole('heading', { level: 1 });
+    const tools = screen.getByRole('navigation', { name: 'Outils' });
+
+    expect(heading.compareDocumentPosition(status)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(status.compareDocumentPosition(tools)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('shows no state of the connection without one', () => {
+    const { container } = renderHeader();
+
+    expect(container.querySelector('.e-pill')).toBeNull();
+  });
 });

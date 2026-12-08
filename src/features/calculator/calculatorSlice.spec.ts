@@ -1,6 +1,7 @@
 import type { AnyAction } from '@reduxjs/toolkit';
 
 import calculatorReducer, {
+  applySessionState,
   calculatorSlice,
   isCalculatorAction,
   pressAllClear,
@@ -275,6 +276,44 @@ describe('calculatorSlice', () => {
       expect(calculatorReducer(state, action)).toBe(state);
     });
   });
+
+  describe('applySessionState', () => {
+    /** The state of `12 +` with `3` typed, as another participant of a session left it. */
+    const sharedState = reduce([
+      pressDigit('1'),
+      pressDigit('2'),
+      pressOperator(OPERATORS.ADD),
+      pressDigit('3')
+    ]).calculator;
+
+    it('puts the state of the session in place of the one on the screen', () => {
+      const state = reduce([pressDigit('9'), pressEquals(), applySessionState(sharedState)]);
+
+      expect(state.calculator).toEqual(sharedState);
+      expect(selectDisplayValue(state)).toBe('3');
+      expect(formatTerms(selectExpression(state).terms)).toBe('12 +');
+    });
+
+    it('lets the next key continue from the state of the session', () => {
+      const state = reduce([applySessionState(sharedState), pressEquals()]);
+
+      expect(selectDisplayValue(state)).toBe('15');
+    });
+
+    it.each([
+      ['no payload', undefined],
+      ['no engine', { expression: EMPTY_EXPRESSION }],
+      ['no expression', { engine: INITIAL_STATE }],
+      ['a value that is not an object', 'state']
+    ])('leaves the whole state as it is for %s', (_case, payload) => {
+      const { calculator: state } = reduce([pressDigit('7')]);
+      const action = { type: applySessionState.type, payload } as ReturnType<
+        typeof applySessionState
+      >;
+
+      expect(calculatorReducer(state, action)).toBe(state);
+    });
+  });
 });
 
 describe('isCalculatorAction', () => {
@@ -286,6 +325,10 @@ describe('isCalculatorAction', () => {
     [
       'a calculation shown',
       showCalculation({ engine: INITIAL_STATE, expression: EMPTY_EXPRESSION })
+    ],
+    [
+      'a state of a shared session',
+      applySessionState({ engine: INITIAL_STATE, expression: EMPTY_EXPRESSION })
     ]
   ])('accepts %s', (_name, action) => {
     expect(isCalculatorAction(action)).toBe(true);

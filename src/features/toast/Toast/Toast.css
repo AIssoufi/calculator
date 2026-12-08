@@ -58,7 +58,7 @@ body:has(dialog[open]) .toast-region--page {
    at the top of the column of the screen, in the middle of the header, as on a phone in portrait
    (answer to Q55). The region spans that column, from the padding of the page to the gap before
    the keys, the keys being as wide as those of the body, or half the content box of the page
-   (App.css), and the toast never goes past it. It runs from the top of the window to the bottom of
+   (CalculatorPage.css), and the toast never goes past it. It runs from the top of the window to the bottom of
    the header, as on the tightened desktop: a toast on two lines, in a narrow column, starts at the
    top of the window and covers the top of the screen, which shows its calculation at its bottom. */
 @media (height <= 500px) {

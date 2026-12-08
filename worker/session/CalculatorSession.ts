@@ -19,7 +19,7 @@ import {
 } from './constants';
 import type { Outcome, StoredSession } from './types';
 import { applyCommand, type Command } from './utils/commands';
-import { joinSession } from './utils/join';
+import { joinSession, peekSession } from './utils/join';
 import { expireSession, getNextAlarmAt, reconcileConnections } from './utils/timers';
 import { createUnavailableMessage } from './utils/unavailable';
 
@@ -189,10 +189,11 @@ export class CalculatorSession extends DurableObject<Env> {
   }
 
   /**
-   * Handles a message of a browser: its hello first, then its commands. A message that is not
-   * valid, a second hello or a command before the hello closes the connection. A message that
-   * cannot be handled, such as a key whose state cannot be written past the daily rows of the
-   * Workers Free plan, closes every connection with the reason `unavailable`.
+   * Handles a message of a browser: a peek or its hello first, then its commands. A message that
+   * is not valid, a peek or a second hello after the hello, or a command before it closes the
+   * connection. A message that cannot be handled, such as a key whose state cannot be written past
+   * the daily rows of the Workers Free plan, closes every connection with the reason
+   * `unavailable`.
    */
   async webSocketMessage(socket: WebSocket, data: string | ArrayBuffer): Promise<void> {
     try {
@@ -214,16 +215,24 @@ export class CalculatorSession extends DurableObject<Env> {
       return;
     }
 
-    const isSecondHello = message.type === 'hello' && participantId !== null;
-    const isCommandBeforeHello = message.type !== 'hello' && participantId === null;
+    const isEntryMessage = message.type === 'hello' || message.type === 'peek';
+    const hasEntered = participantId !== null;
+    const isEntryAfterHello = isEntryMessage && hasEntered;
+    const isCommandBeforeHello = !isEntryMessage && !hasEntered;
 
-    if (isSecondHello || isCommandBeforeHello) {
+    if (isEntryAfterHello || isCommandBeforeHello) {
       await this.rejectInvalid({ socket, now });
 
       return;
     }
 
     await this.reconcile({ now });
+
+    if (message.type === 'peek') {
+      this.peek(socket);
+
+      return;
+    }
 
     if (message.type === 'hello') {
       await this.join({ socket, hello: message, now });
@@ -274,6 +283,22 @@ export class CalculatorSession extends DurableObject<Env> {
     this.writtenActivityAt = writtenActivityAt ?? 0;
     this.lastActivityAt = Math.max(this.writtenActivityAt, ...socketActivity);
     this.alarmAt = alarmAt;
+  }
+
+  /**
+   * Shows the session to a browser before its hello, which it may then send through the same
+   * connection; a session that does not run tells why and closes the connection.
+   */
+  private peek(socket: WebSocket): void {
+    const message = peekSession(this.session);
+
+    if (message.type === 'closed') {
+      this.closeWithMessage({ socket, message });
+
+      return;
+    }
+
+    send({ socket, message });
   }
 
   /** Lets a browser in, or tells it why not and closes its connection. */

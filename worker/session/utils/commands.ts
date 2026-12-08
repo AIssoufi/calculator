@@ -7,13 +7,14 @@ import type {
   ClientMessage,
   CursorPosition,
   GuestRole,
-  HelloMessage
+  HelloMessage,
+  PeekMessage
 } from '../../../src/features/session/types';
 import type { Delivery, OpenSession, Outcome, Seat } from '../types';
 import { deliverParticipants, findSeat, getConnectedIds } from './participants';
 
 /** A message of a participant who already entered the session. */
-export type Command = Exclude<ClientMessage, HelloMessage>;
+export type Command = Exclude<ClientMessage, HelloMessage | PeekMessage>;
 
 /** Parameters of {@link applyCommand}. */
 export interface ApplyCommandParams {

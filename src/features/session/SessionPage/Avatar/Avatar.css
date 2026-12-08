@@ -1,0 +1,49 @@
+/* The avatar of the design system, copied from docs/design/refonte-neon/design-system/components.css
+   with its name and values (journal J3), and the color of each participant as a class: the
+   Content-Security-Policy allows no inline style. */
+.e-avatar {
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--peer, var(--ink));
+  color: var(--on-neon);
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-title);
+  box-shadow:
+    0 0 0 2px var(--bg-000),
+    0 0 var(--space-3) var(--peer, transparent);
+}
+
+/* The avatars of the page « Rejoindre », twice the size of the header ones, with the initial in
+   the 22px of the mockup. */
+.e-avatar--lg {
+  width: calc(2 * var(--avatar-size));
+  height: calc(2 * var(--avatar-size));
+  font-size: var(--fs-history-result);
+}
+
+.e-avatar.is-ink {
+  --peer: var(--ink);
+}
+
+.e-avatar.is-peer-1 {
+  --peer: var(--peer-1);
+}
+
+.e-avatar.is-peer-2 {
+  --peer: var(--peer-2);
+}
+
+.e-avatar.is-peer-3 {
+  --peer: var(--peer-3);
+}
+
+@media (forced-colors: active) {
+  .e-avatar {
+    outline: 1px solid CanvasText;
+  }
+}

@@ -110,6 +110,8 @@ const readMessage = (message: UncheckedMessage): ClientMessage | null => {
   switch (message.type) {
     case 'hello':
       return readHello(message);
+    case 'peek':
+      return { type: 'peek' };
     case 'key':
       return isKeyId(message.key) ? { type: 'key', key: message.key } : null;
     case 'cursor': {

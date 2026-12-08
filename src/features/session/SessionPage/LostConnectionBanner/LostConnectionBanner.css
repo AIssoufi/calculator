@@ -1,0 +1,31 @@
+/* The banner of a lost connection, under the header and over the page, so that the keys never
+   move when it comes or goes: placed in the row of the header of the page, which it leaves to the
+   header, a space-4 under it, as wide as the calculator and the history panel side by side. */
+.session-banner {
+  position: absolute;
+  /* Both lines given: for an absolute box, a line left to auto is the edge of the page. */
+  grid-area: 1 / 1 / 2 / 2;
+  top: calc(100% + var(--space-4));
+  left: 0;
+  right: 0;
+  z-index: var(--z-header);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.session-banner > .e-banner {
+  box-sizing: border-box;
+  width: min(100%, calc(var(--calc-width) + var(--space-8) + var(--panel-width)));
+  pointer-events: auto;
+}
+
+.session-banner__text {
+  min-width: 0;
+}
+
+/* Over the page, the translucent red of the lost banner lies on the background of the page, so
+   that the calculator under it does not show through. */
+.session-banner > .e-banner--lost {
+  background: linear-gradient(var(--red-soft), var(--red-soft)), var(--bg-100);
+}

@@ -51,7 +51,7 @@ const CONTENT_TYPE_OPTIONS = 'nosniff';
 const REFERRER_POLICY = 'strict-origin-when-cross-origin';
 
 // The page of the app, and a route of the app that has no file, which the Worker answers with it
-// (decision 0015).
+// (decision 0015): an invitation link, whose identifier the page finds invalid without a connection.
 const INDEX_PATH = '/';
 const APP_ROUTE_PATH = '/s/7f3a9c0e1b2d4f6a';
 
@@ -272,7 +272,7 @@ test('answers an app route with the page of the app, its headers and a 200 statu
   expect(response?.status()).toBe(200);
   expect(response?.headers()[CACHE_CONTROL_HEADER]).toBe(PAGE_CACHE_CONTROL);
   await expect(page).toHaveTitle('Calculatrice');
-  await expect(page.getByRole('status')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cette session n’existe plus');
   expect(consoleErrors, 'the console errors').toEqual([]);
 });
 

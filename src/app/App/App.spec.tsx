@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 
@@ -305,5 +305,22 @@ describe('App', () => {
 
     expect(store.getState().historyView.isSheetOpen).toBe(true);
     expect(getResult().textContent).toBe('7');
+  });
+
+  it('shows the page of a shared session at an invitation link, from its code loaded on demand', async () => {
+    window.history.replaceState(null, '', '/s/abc');
+
+    try {
+      const { container } = renderApp();
+
+      await act(() => vi.dynamicImportSettled());
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Cette session n’existe plus' })
+      ).toBeInTheDocument();
+      expect(container.querySelector('.app')).toBeNull();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
   });
 });

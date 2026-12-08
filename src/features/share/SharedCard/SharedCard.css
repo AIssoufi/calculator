@@ -185,7 +185,7 @@
 
 /* Phone in landscape, always over the top of the column of the screen, space-2 under the header,
    with no threshold (answer to Q72): across the column of the screen, in the grid of the page
-   (App.css), which the landmark shares as a subgrid (Calculator.css). In this layout, where the
+   (CalculatorPage.css), which the landmark shares as a subgrid (Calculator.css). In this layout, where the
    screen shows its calculation at its bottom, the card covers its empty top wherever the column is
    high enough. */
 @media (height <= 500px) {

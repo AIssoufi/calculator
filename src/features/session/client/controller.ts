@@ -1,0 +1,504 @@
+import { applySessionState, type CalculatorSliceState } from '../../calculator/calculatorSlice';
+import type { KeyId } from '../../calculator/types';
+import { showToast } from '../../toast/toastSlice';
+import { HOST_COLOR, MAX_PARTICIPANTS } from '../constants';
+import { isRandomId, normalizeName } from '../protocol';
+import type {
+  ClosedMessage,
+  JoinIntent,
+  Participant,
+  PreviewMessage,
+  RefusedMessage,
+  ServerMessage,
+  StateMessage,
+  WelcomeMessage
+} from '../types';
+import {
+  RECONNECT_TIMEOUT_MS,
+  RECONNECTED_TOAST,
+  REFUSED_KEY_TOAST,
+  RETRY_DELAY_MS
+} from './constants';
+import { listenToLocalKeys } from './keyRelay';
+import { isSameState, predictState } from './prediction';
+import { findHostName } from '../utils';
+import { createRandomId, forgetSeat, readSeat, type StoredSeat, writeSeat } from './seat';
+import { openSessionSocket, type SessionSocket } from './socket';
+import type {
+  CreateSessionControllerParams,
+  LeaveParams,
+  SessionController,
+  SessionView
+} from './types';
+
+/** What the connection of the page does: look at the session, enter it, or run in it. */
+type SocketPhase = 'peek' | 'hello' | 'live';
+
+/** Does nothing, for the options left out. */
+const ignore = () => {};
+
+/** Tells whether the session gave a reason after which this browser keeps no seat. */
+const endsTheSeat = ({ reason }: ClosedMessage): boolean => reason !== 'unavailable';
+
+/**
+ * Creates the client of one shared session (decision 0016), which the page of the session renders:
+ * it looks at the session for the page « Rejoindre », enters it with a first name or with the seat
+ * the tab keeps, then shows its state on the calculator of the app. A key pressed here shows at
+ * once and goes to the session; the keys of the others light up and play in their color, and a
+ * refused key shakes. When the connection drops, the calculator stays usable on its own, the banner
+ * counts down to a new attempt every 5 s, and the session's state comes back with nothing replayed.
+ *
+ * @returns The client, which does nothing before {@link SessionController.start}, and can start again
+ * after {@link SessionController.stop}.
+ */
+export const createSessionController = ({
+  sessionId,
+  store,
+  createSocket,
+  storage = null,
+  slowDelayMs = 0,
+  feedback,
+  goToSolo = ignore,
+  openHistory = ignore,
+  network = null,
+  now = Date.now
+}: CreateSessionControllerParams): SessionController => {
+  const listeners = new Set<() => void>();
+  let view: SessionView = { screen: 'connecting', hostName: null, isSlow: false, isPeeking: true };
+  let seat: StoredSeat = { secret: '', name: null, hostName: null };
+  let socket: SessionSocket | null = null;
+  let phase: SocketPhase | null = null;
+  let participants: readonly Participant[] = [];
+  let you: string | null = null;
+  let confirmed: CalculatorSliceState | null = null;
+  let pendingKeys: KeyId[] = [];
+  let hasBeenLive = false;
+  let slowTimer: ReturnType<typeof setTimeout> | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let stopLocalKeys: (() => void) | null = null;
+
+  const setView = (next: SessionView) => {
+    view = next;
+
+    for (const listener of listeners) {
+      listener();
+    }
+  };
+
+  const clearSlowTimer = () => {
+    if (slowTimer !== null) {
+      clearTimeout(slowTimer);
+      slowTimer = null;
+    }
+  };
+
+  const clearRetryTimer = () => {
+    if (retryTimer !== null) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+  };
+
+  const scheduleRetry = ({ delayMs, run }: { delayMs: number; run: () => void }) => {
+    clearRetryTimer();
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      run();
+    }, delayMs);
+  };
+
+  /** Shows Connecting, slow once `dur-slow-network` went by since the first attempt. */
+  const showConnecting = (isPeeking: boolean) => {
+    const isAlreadySlow = view.screen === 'connecting' && view.isSlow;
+
+    setView({ screen: 'connecting', hostName: seat.hostName, isSlow: isAlreadySlow, isPeeking });
+
+    if (isAlreadySlow || slowTimer !== null) {
+      return;
+    }
+
+    slowTimer = setTimeout(() => {
+      slowTimer = null;
+
+      if (view.screen === 'connecting') {
+        setView({ ...view, isSlow: true });
+      }
+    }, slowDelayMs);
+  };
+
+  const saveSeat = () => {
+    writeSeat({ storage, sessionId, seat });
+  };
+
+  const closeSocket = () => {
+    socket?.close();
+    socket = null;
+    phase = null;
+  };
+
+  /** Puts the state of the session on the calculator, with the keys still on their way. */
+  const showState = () => {
+    if (confirmed === null) {
+      return;
+    }
+
+    const shown = predictState({ confirmed, pendingKeys });
+
+    if (!isSameState({ first: shown, second: store.getState().calculator })) {
+      store.dispatch(applySessionState(shown));
+    }
+  };
+
+  const stopLive = () => {
+    stopLocalKeys?.();
+    stopLocalKeys = null;
+    pendingKeys = [];
+  };
+
+  const showClosed = ({ reason, hostName, retryAt }: ClosedMessage) => {
+    clearSlowTimer();
+    clearRetryTimer();
+    setView({
+      screen: 'closed',
+      reason,
+      hostName: hostName ?? seat.hostName,
+      retryAt: retryAt ?? null
+    });
+  };
+
+  const handlePreview = (message: PreviewMessage) => {
+    if (phase !== 'peek') {
+      return;
+    }
+
+    participants = message.participants;
+    seat = { ...seat, hostName: findHostName(participants) };
+    clearSlowTimer();
+    clearRetryTimer();
+
+    if (participants.length >= MAX_PARTICIPANTS) {
+      closeSocket();
+      showClosed({ type: 'closed', reason: 'full' });
+
+      return;
+    }
+
+    setView({ screen: 'join', participants });
+  };
+
+  const sendLocalKey = (key: KeyId) => {
+    const isOnline = phase === 'live' && view.screen === 'live' && view.connection === 'online';
+
+    if (!isOnline || !socket) {
+      return;
+    }
+
+    pendingKeys.push(key);
+    socket.send({ type: 'key', key });
+  };
+
+  const handleWelcome = (message: WelcomeMessage) => {
+    const isComeback = hasBeenLive;
+
+    clearSlowTimer();
+    clearRetryTimer();
+    phase = 'live';
+    hasBeenLive = true;
+    you = message.you;
+    participants = message.participants;
+    confirmed = message.calculator;
+    pendingKeys = [];
+    seat = { ...seat, hostName: findHostName(participants) ?? seat.hostName };
+    saveSeat();
+    showState();
+    stopLocalKeys ??= listenToLocalKeys({ dispatch: store.dispatch, onKey: sendLocalKey });
+    socket?.startHeartbeat();
+    setView({ screen: 'live', connection: 'online', retryAt: null });
+
+    if (isComeback) {
+      store.dispatch(showToast({ message: RECONNECTED_TOAST }));
+    }
+  };
+
+  const handleState = (message: StateMessage) => {
+    if (phase !== 'live' || confirmed === null) {
+      return;
+    }
+
+    const before = confirmed;
+    const isOwnKey = message.by === you;
+
+    confirmed = message.calculator;
+
+    if (isOwnKey) {
+      pendingKeys.shift();
+    }
+
+    showState();
+
+    if (!isOwnKey) {
+      const color =
+        participants.find(participant => participant.id === message.by)?.color ?? HOST_COLOR;
+
+      feedback?.playPeerKey({ key: message.key, color, before, after: message.calculator });
+    }
+  };
+
+  const handleRefused = (message: RefusedMessage) => {
+    if (phase !== 'live') {
+      return;
+    }
+
+    pendingKeys.shift();
+    showState();
+    feedback?.shakeKey(message.key);
+    store.dispatch(showToast({ message: REFUSED_KEY_TOAST, tone: 'error' }));
+  };
+
+  const handleClosed = (message: ClosedMessage) => {
+    closeSocket();
+    stopLive();
+
+    if (endsTheSeat(message)) {
+      forgetSeat({ storage, sessionId });
+    }
+
+    showClosed(message);
+  };
+
+  const handleMessage = (message: ServerMessage) => {
+    switch (message.type) {
+      case 'preview':
+        handlePreview(message);
+        break;
+      case 'welcome':
+        handleWelcome(message);
+        break;
+      case 'state':
+        handleState(message);
+        break;
+      case 'refused':
+        handleRefused(message);
+        break;
+      case 'participants':
+        participants = message.participants;
+        break;
+      case 'closed':
+        handleClosed(message);
+        break;
+    }
+  };
+
+  /** Shows the connection lost, and plans the next attempt in 5 s, as the banner counts it. */
+  const showLost = () => {
+    closeSocket();
+    pendingKeys = [];
+    setView({ screen: 'live', connection: 'lost', retryAt: now() + RETRY_DELAY_MS });
+    scheduleRetry({ delayMs: RETRY_DELAY_MS, run: reconnect });
+  };
+
+  /** Opens a new connection, which says peek or hello once it opens. */
+  const connect = ({ nextPhase, onOpen }: { nextPhase: SocketPhase; onOpen: () => void }) => {
+    closeSocket();
+    phase = nextPhase;
+    socket = openSessionSocket({ create: createSocket, onOpen, onMessage: handleMessage, onDrop });
+  };
+
+  const sayHello = (intent: JoinIntent) => {
+    socket?.send({
+      type: 'hello',
+      intent,
+      secret: seat.secret,
+      name: seat.name ?? ''
+    });
+  };
+
+  const peek = () => {
+    showConnecting(true);
+    connect({ nextPhase: 'peek', onOpen: () => socket?.send({ type: 'peek' }) });
+  };
+
+  const enter = (intent: JoinIntent) => {
+    showConnecting(false);
+
+    if (phase === 'peek' && socket?.isOpen()) {
+      phase = 'hello';
+      sayHello(intent);
+
+      return;
+    }
+
+    connect({ nextPhase: 'hello', onOpen: () => sayHello(intent) });
+  };
+
+  function reconnect() {
+    clearRetryTimer();
+    setView({ screen: 'live', connection: 'reconnecting', retryAt: null });
+    connect({ nextPhase: 'hello', onOpen: () => sayHello('resume') });
+    scheduleRetry({ delayMs: RECONNECT_TIMEOUT_MS, run: showLost });
+  }
+
+  function onDrop() {
+    socket = null;
+
+    if (view.screen === 'live') {
+      showLost();
+
+      return;
+    }
+
+    if (view.screen !== 'connecting') {
+      phase = null;
+
+      return;
+    }
+
+    const retry = view.isPeeking ? peek : () => enter('join');
+
+    phase = null;
+    scheduleRetry({ delayMs: RETRY_DELAY_MS, run: retry });
+  }
+
+  const handleOffline = () => {
+    const isOnline = view.screen === 'live' && view.connection === 'online';
+
+    if (isOnline) {
+      showLost();
+    }
+  };
+
+  const handleOnline = () => {
+    const isLost = view.screen === 'live' && view.connection === 'lost';
+
+    if (isLost) {
+      reconnect();
+    }
+  };
+
+  const stopNetworkEvents = () => {
+    network?.removeEventListener('offline', handleOffline);
+    network?.removeEventListener('online', handleOnline);
+  };
+
+  const sayLeave = () => {
+    const hasSeat = phase === 'hello' || phase === 'live';
+
+    if (hasSeat) {
+      socket?.send({ type: 'leave' });
+    }
+  };
+
+  const stopAll = () => {
+    clearSlowTimer();
+    clearRetryTimer();
+    closeSocket();
+    stopLive();
+    stopNetworkEvents();
+  };
+
+  return {
+    getSnapshot: () => view,
+    subscribe: listener => {
+      listeners.add(listener);
+
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    start: () => {
+      stopAll();
+      hasBeenLive = false;
+      participants = [];
+      confirmed = null;
+      you = null;
+
+      if (!isRandomId(sessionId)) {
+        showClosed({ type: 'closed', reason: 'unknown' });
+
+        return;
+      }
+
+      seat = readSeat({ storage, sessionId }) ?? {
+        secret: createRandomId(),
+        name: null,
+        hostName: null
+      };
+      network?.addEventListener('offline', handleOffline);
+      network?.addEventListener('online', handleOnline);
+
+      if (seat.name === null) {
+        peek();
+      } else {
+        enter('join');
+      }
+    },
+    join: name => {
+      const cleanName = normalizeName(name);
+
+      if (view.screen !== 'join' || cleanName === null) {
+        return false;
+      }
+
+      seat = { ...seat, name: cleanName };
+      saveSeat();
+      enter('join');
+
+      return true;
+    },
+    cancel: () => {
+      if (view.screen !== 'connecting') {
+        return;
+      }
+
+      if (view.isPeeking) {
+        stopAll();
+        goToSolo();
+        setView({ screen: 'solo' });
+
+        return;
+      }
+
+      clearSlowTimer();
+      clearRetryTimer();
+      sayLeave();
+      closeSocket();
+      seat = { ...seat, name: null };
+      saveSeat();
+
+      if (participants.length > 0) {
+        setView({ screen: 'join', participants });
+      } else {
+        peek();
+      }
+    },
+    retry: () => {
+      if (view.screen === 'live' && view.connection === 'lost') {
+        reconnect();
+
+        return;
+      }
+
+      if (view.screen !== 'closed') {
+        return;
+      }
+
+      if (seat.name === null) {
+        peek();
+      } else {
+        enter('join');
+      }
+    },
+    leave: ({ opensHistory = false }: LeaveParams = {}) => {
+      sayLeave();
+      stopAll();
+      forgetSeat({ storage, sessionId });
+      goToSolo();
+      setView({ screen: 'solo' });
+
+      if (opensHistory) {
+        openHistory();
+      }
+    },
+    stop: stopAll
+  };
+};

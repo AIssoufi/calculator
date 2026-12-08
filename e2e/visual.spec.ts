@@ -3,14 +3,18 @@ import {
   CALCULATOR_NAME,
   NOT_FOUND_PATH,
   SERVICE_UNAVAILABLE_PATH,
+  SESSION_ADDRESS,
+  SESSION_HOST,
   SHARE_CAPTURE_VIEWPORT,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS
 } from './constants';
 import {
+  answerAsRunningSession,
   getBox,
   openSettingsPanel,
   openShareDialog,
+  routeSession,
   stubSystemShare,
   type Box,
   type Point
@@ -815,6 +819,12 @@ interface ErrorPagePart {
    * for a long line of text. @default INK_WIDTH_TOLERANCE
    */
   inkWidthTolerance?: number;
+  /**
+   * Whether its text is centered, so that its ink is placed by its center: Linux writes a line
+   * wider than macOS, which moves the left of a centered line by half of that width.
+   * @default false
+   */
+  isCentered?: boolean;
 }
 
 /**
@@ -883,12 +893,20 @@ interface ErrorPageCapture {
   name: string;
   /** Address of the page, as `vite preview` serves its file. */
   address: string;
+  /**
+   * Opens the page at the state of the capture, for a page that its address alone does not show,
+   * such as a screen of a shared session. @default going to the address
+   */
+  open?: (page: Page) => Promise<void>;
   /** Size of the capture, at which the page opens. */
   viewport: { width: number; height: number };
   /** Center of the logo dot, on the capture. */
   logoDotCenter: Point;
-  /** Vertical center of the GitHub logo of the footer, on the capture. */
-  githubLogoCenterY: number;
+  /**
+   * Vertical center of the GitHub logo of the footer, on the capture; left out when the capture
+   * places the footer apart from the other screens of its frame.
+   */
+  githubLogoCenterY?: number;
   /** The parts compared one by one. */
   parts: readonly ErrorPagePart[];
 }
@@ -1007,13 +1025,233 @@ const ERROR_PAGE_CAPTURES: readonly ErrorPageCapture[] = [
   }
 ];
 
-for (const capture of ERROR_PAGE_CAPTURES) {
+/** Opens « Rejoindre » of a session of Adam and Sarah, Karim typed, its field left. */
+const openJoinScreen = async (page: Page) => {
+  await routeSession({ page, answer: answerAsRunningSession });
+  await page.goto(SESSION_ADDRESS);
+
+  const field = page.getByRole('textbox', { name: 'Votre prénom' });
+
+  await field.fill('Karim');
+  await field.blur();
+};
+
+/** Opens Connecting while it enters the session of Adam, once the connection is slow. */
+const openSlowConnectingScreen = async (page: Page) => {
+  await routeSession({
+    page,
+    answer: request =>
+      request.type === 'peek' ? [{ type: 'preview', participants: [SESSION_HOST] }] : []
+  });
+  await page.goto(SESSION_ADDRESS);
+  await page.getByRole('textbox', { name: 'Votre prénom' }).fill('Karim');
+  await page.getByRole('button', { name: 'Rejoindre la session' }).click();
+  await expect(page.locator('.e-banner')).toBeVisible();
+};
+
+/** Opens the page of a session that Adam ended, its title left. */
+const openEndedSessionScreen = async (page: Page) => {
+  await routeSession({
+    page,
+    answer: () => [{ type: 'closed', reason: 'ended', hostName: SESSION_HOST.name }]
+  });
+  await page.goto(SESSION_ADDRESS);
+
+  const title = page.getByRole('heading', { level: 1 });
+
+  await expect(title).toBeVisible();
+  await title.blur();
+};
+
+/**
+ * Rows between the parts of « Rejoindre » and the same parts on its capture: the page leaves out
+ * « Me connecter d'abord » until the accounts come (deviation CALC-235), so its column, 58px
+ * shorter, stands 25px lower, its footnote 33px higher.
+ */
+const JOIN_SHIFT_Y = 25;
+
+/** Distance in pixels allowed between the width of the ink of the sentence of Join and its capture. */
+const JOIN_SENTENCE_INK_WIDTH_TOLERANCE = 10;
+
+/**
+ * The captures of the screens of a shared session, which take the frame of the error pages, each
+ * opened with a fake session. Their parts are checked from their left and right edges, and
+ * compared at their own place.
+ *
+ * On Join, the column stands {@link JOIN_SHIFT_Y} lower, and the capture places the footer 8px
+ * lower than on the other screens, where the frame keeps it.
+ *
+ * On Connecting, the title takes the title style, 18/24, where the mockup writes 20/28, which has
+ * no token, so that it holds on one line (deviation CALC-235): its place is left to the unit tests.
+ *
+ * On ErrorSession, the title takes the heading style of a page on a phone, as on ErrorServer
+ * (deviation CALC-113-E2), and is left out.
+ */
+const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
+  {
+    name: 'Join',
+    address: SESSION_ADDRESS,
+    open: openJoinScreen,
+    viewport: { width: 390, height: 844 },
+    logoDotCenter: { x: 20, y: 36 },
+    parts: [
+      {
+        name: 'avatars',
+        selector: '.e-presence',
+        captureBox: { x: 141, y: 196 - JOIN_SHIFT_Y, width: 108, height: 56 },
+        checkedEdges: ['x', 'right'],
+        // Linux draws the initials its own way: 2.1 % of the pixels differ there, under 1.5 % on
+        // macOS.
+        maxDifferingRatio: 0.03
+      },
+      {
+        name: 'title',
+        selector: '.session-join__title',
+        captureBox: { x: 16, y: 268 - JOIN_SHIFT_Y, width: 358, height: 60 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right'],
+        inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE,
+        isCentered: true
+      },
+      {
+        name: 'sentence',
+        selector: '.session-join__text',
+        captureBox: { x: 16, y: 344 - JOIN_SHIFT_Y, width: 358, height: 44 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right'],
+        // Linux writes its longest line 9px wider than the capture, macOS less than 6px.
+        inkWidthTolerance: JOIN_SENTENCE_INK_WIDTH_TOLERANCE,
+        isCentered: true
+      },
+      {
+        name: 'field',
+        selector: '.session-join__input',
+        captureBox: { x: 16, y: 433 - JOIN_SHIFT_Y, width: 358, height: 48 },
+        checkedEdges: ['x', 'right']
+      },
+      {
+        name: 'help',
+        selector: '.e-field__help',
+        captureBox: { x: 16, y: 485 - JOIN_SHIFT_Y, width: 358, height: 16 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right']
+      },
+      {
+        name: 'button « Rejoindre la session »',
+        selector: '.e-btn--primary',
+        captureBox: { x: 16, y: 525 - JOIN_SHIFT_Y, width: 358, height: 48 },
+        checkedEdges: ['x', 'right'],
+        masksLabel: true
+      },
+      {
+        name: 'footnote',
+        selector: '.session-join__footnote',
+        captureBox: { x: 16, y: 630, width: 358, height: 48 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right'],
+        inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE,
+        isCentered: true
+      }
+    ]
+  },
+  {
+    name: 'Connecting',
+    address: SESSION_ADDRESS,
+    open: openSlowConnectingScreen,
+    viewport: { width: 390, height: 844 },
+    logoDotCenter: { x: 20, y: 36 },
+    githubLogoCenterY: 798,
+    parts: [
+      {
+        name: 'core',
+        selector: '.session-connecting__core',
+        captureBox: { x: 159, y: 268, width: 72, height: 72 },
+        checkedEdges: ['x', 'right'],
+        // Under reduced motion, the spinner stands still with its arc at the top, where the capture
+        // caught it at the bottom, and its ring keeps the 2px of the design system for the 3px of
+        // the mockup, which no token writes: 3.8 % of the pixels of the core differ.
+        maxDifferingRatio: 0.05
+      },
+      {
+        name: 'banner',
+        selector: '.e-banner',
+        captureBox: { x: 16, y: 408, width: 358, height: 60 },
+        checkedEdges: ['x', 'right'],
+        masksLabel: true
+      },
+      {
+        name: 'sentence of the banner',
+        selector: '.e-banner span',
+        captureBox: { x: 64, y: 420, width: 294, height: 36 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right']
+      },
+      {
+        name: 'button « Calculer seul en attendant »',
+        selector: '.e-btn',
+        captureBox: { x: 16, y: 480, width: 358, height: 48 },
+        checkedEdges: ['x', 'right'],
+        masksLabel: true
+      },
+      {
+        name: 'link « Annuler »',
+        selector: '.session-connecting__cancel',
+        captureBox: { x: 161, y: 733, width: 68, height: 44 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right']
+      }
+    ]
+  },
+  {
+    name: 'ErrorSession',
+    address: SESSION_ADDRESS,
+    open: openEndedSessionScreen,
+    viewport: { width: 390, height: 844 },
+    logoDotCenter: { x: 20, y: 36 },
+    githubLogoCenterY: 798,
+    parts: [
+      {
+        name: 'tile',
+        selector: '.session-error__icon',
+        captureBox: { x: 16, y: 256, width: 64, height: 64 },
+        checkedEdges: ['x', 'y', 'right', 'bottom'],
+        // The people at space-8, 32px for the 30px of the mockup, as the cloud of ErrorServer
+        // (journal J24).
+        maxDifferingRatio: 0.06
+      },
+      {
+        name: 'sentence',
+        selector: '.session-error__text',
+        captureBox: { x: 16, y: 392, width: 358, height: 66 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right'],
+        inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
+      },
+      {
+        name: 'button « Ouvrir la calculatrice »',
+        selector: '.e-btn--primary',
+        captureBox: { x: 16, y: 478, width: 358, height: 48 },
+        checkedEdges: ['x', 'right'],
+        masksLabel: true
+      },
+      {
+        name: 'button « Voir mon historique »',
+        selector: '.e-btn:not(.e-btn--primary)',
+        captureBox: { x: 16, y: 536, width: 358, height: 48 },
+        checkedEdges: ['x', 'right'],
+        masksLabel: true
+      }
+    ]
+  }
+];
+
+for (const capture of [...ERROR_PAGE_CAPTURES, ...SESSION_CAPTURES]) {
   test.describe(`against the ${capture.name} capture, at ${capture.viewport.width}x${capture.viewport.height}`, () => {
     test.use({ viewport: capture.viewport });
 
     // Opens the page as on the capture, its fonts loaded and the mouse away from its buttons.
     const openAsCaptured = async (page: Page) => {
-      await page.goto(capture.address);
+      await (capture.open ? capture.open(page) : page.goto(capture.address));
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready);
     };
@@ -1032,6 +1270,11 @@ for (const capture of ERROR_PAGE_CAPTURES) {
         Math.abs(dot.y + dot.height / 2 - capture.logoDotCenter.y),
         'the dot y'
       ).toBeLessThanOrEqual(POSITION_TOLERANCE);
+
+      if (capture.githubLogoCenterY === undefined) {
+        return;
+      }
+
       expect(
         Math.abs(githubLogo.y + githubLogo.height / 2 - capture.githubLogoCenterY),
         'the GitHub logo y'
@@ -1114,9 +1357,13 @@ for (const capture of ERROR_PAGE_CAPTURES) {
         if (part.comparison === 'ink') {
           const { ours, theirs } = await measureInkBoxes({ ...images, box: part.captureBox });
           const ink = `the ink of the ${part.name}`;
+          const getInkX = (box: Box) => (part.isCentered ? box.x + box.width / 2 : box.x);
 
           expect
-            .soft(Math.abs(ours.x - theirs.x), `the left of ${ink}`)
+            .soft(
+              Math.abs(getInkX(ours) - getInkX(theirs)),
+              `the ${part.isCentered ? 'center' : 'left'} of ${ink}`
+            )
             .toBeLessThanOrEqual(POSITION_TOLERANCE);
           expect
             .soft(Math.abs(ours.y - theirs.y), `the top of ${ink}`)

@@ -11,6 +11,8 @@
 @import '../app/App/Header/Header.css';
 @import '../app/App/Footer/Footer.css';
 @import '../features/calculator/Calculator/Screen/Screen.css';
+@import '../styles/buttons.css';
+@import '../styles/pills.css';
 
 /* The page: the header, the error in the remaining height and the footer, with the margins of the
    calculator, but for the space-6 under the footer of the ErrorServer mockup on a phone. Its one
@@ -124,77 +126,6 @@
   color: var(--ink);
 }
 
-/* The full-width buttons of the design system, copied from
-   docs/design/refonte-neon/design-system/components.css with their names and values (journal J3). */
-.e-btn {
-  min-height: var(--control-lg);
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0 var(--space-4);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  border: 0;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  text-decoration: none;
-  font-family: var(--font-sans);
-  font-size: var(--fs-body);
-  font-weight: var(--fw-title);
-  background: var(--bg-200);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-}
-
-.e-btn:hover {
-  background: var(--bg-300);
-}
-
-.e-btn:focus-visible {
-  box-shadow: var(--glow-cyan);
-}
-
-.e-btn--primary {
-  background: var(--neon-amber);
-  color: var(--on-neon);
-  box-shadow: var(--glow-amber);
-}
-
-.e-btn--primary:hover {
-  background: var(--neon-amber);
-}
-
-/* The state pill of the design system, copied from components.css with its names and values. */
-.e-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: var(--pill-height);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-sans);
-  font-size: var(--fs-mono-sm);
-  font-weight: var(--fw-title);
-  background: var(--bg-200);
-  color: var(--ink-muted);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-
-.e-pill::before {
-  content: '';
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.e-pill--offline {
-  color: var(--neon-red);
-}
-
 /* Wider than a phone, the button of Error404 takes the width of its label, at the start of the
    text. */
 @media (width > 600px) {
@@ -267,17 +198,12 @@
   }
 }
 
-/* Forced colors drop the glows and the tinted backgrounds: the screen, the tile and the pill keep
-   a line in the color of the text, and the dot of the pill that color. The buttons keep their
-   transparent outline, which forced colors draw. */
+/* Forced colors drop the glows and the tinted backgrounds: the screen and the tile keep a line in
+   the color of the text, as the pill does (pills.css). The buttons keep their transparent outline,
+   which forced colors draw. */
 @media (forced-colors: active) {
   .error-page__screen,
-  .error-page__icon,
-  .e-pill {
+  .error-page__icon {
     outline: 1px solid CanvasText;
-  }
-
-  .e-pill::before {
-    background: CanvasText;
   }
 }

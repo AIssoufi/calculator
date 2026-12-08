@@ -4,7 +4,11 @@ import {
   HOST_COLOR,
   MAX_PARTICIPANTS
 } from '../../../src/features/session/constants';
-import type { ClosedMessage, HelloMessage } from '../../../src/features/session/types';
+import type {
+  ClosedMessage,
+  HelloMessage,
+  PreviewMessage
+} from '../../../src/features/session/types';
 import type { Outcome, OpenSession, Seat, StoredSession } from '../types';
 import { deliverParticipants, getHostName, pickGuestColor, toParticipants } from './participants';
 
@@ -98,6 +102,29 @@ const resumeSeat = ({ session, seat }: ResumeSeatParams): JoinResult => {
   );
 
   return welcome({ session: { ...session, seats }, participantId: seat.id });
+};
+
+/**
+ * Shows a session to a browser before it enters, for the page « Rejoindre »: its participants
+ * while it runs, or why no browser can enter it, as a hello with the intent `join` would read it.
+ * The browser takes no seat, and the session changes nothing.
+ *
+ * @param session - The session as stored, or `null` when none runs at this link.
+ * @returns The preview, or the message that closes the connection: `unknown` at a link where no
+ * session runs, the reason and the first name of the host of a session that ended or closed.
+ * @example
+ * peekSession(null); // { type: 'closed', reason: 'unknown' }
+ */
+export const peekSession = (session: StoredSession | null): PreviewMessage | ClosedMessage => {
+  if (session === null) {
+    return { type: 'closed', reason: 'unknown' };
+  }
+
+  if (session.status === 'closed') {
+    return { type: 'closed', reason: session.reason, hostName: session.hostName };
+  }
+
+  return { type: 'preview', participants: toParticipants(session.seats) };
 };
 
 /**

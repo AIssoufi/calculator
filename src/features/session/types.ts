@@ -80,6 +80,15 @@ export interface HelloMessage {
   name: string;
 }
 
+/**
+ * A look at the session before entering it, which the page « Rejoindre » sends to name who invites
+ * and who is there. A browser sends it before its hello, never after.
+ */
+export interface PeekMessage {
+  /** Type of the message. */
+  type: 'peek';
+}
+
 /** A key pressed by the participant, which the session applies to the shared calculator. */
 export interface KeyMessage {
   /** Type of the message. */
@@ -127,6 +136,7 @@ export interface LeaveMessage {
 /** A message that a browser sends to its session. */
 export type ClientMessage =
   | HelloMessage
+  | PeekMessage
   | KeyMessage
   | CursorMessage
   | GuestRoleMessage
@@ -146,6 +156,19 @@ export interface WelcomeMessage {
   participants: Participant[];
   /** What the guests may do. */
   guestRole: GuestRole;
+}
+
+/**
+ * The session as a browser sees it before entering it, the answer to a peek of a session that
+ * runs: the page « Rejoindre » names its host and the participants, and a session whose four seats
+ * are taken shows « La session est complète » at once. A session that does not run answers with
+ * its {@link ClosedMessage} instead.
+ */
+export interface PreviewMessage {
+  /** Type of the message. */
+  type: 'preview';
+  /** Participants, in order of arrival, the host first, those whose seat waits for them included. */
+  participants: Participant[];
 }
 
 /** The new state of the calculator, after a key that a participant pressed. */
@@ -219,6 +242,7 @@ export interface ClosedMessage {
 
 /** A message that a session sends to a browser. */
 export type ServerMessage =
+  | PreviewMessage
   | WelcomeMessage
   | StateMessage
   | ResultMessage

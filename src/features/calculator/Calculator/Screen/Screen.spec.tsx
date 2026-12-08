@@ -91,6 +91,17 @@ describe('Screen', () => {
     expect(expression?.closest('[role="status"]')).toBeNull();
   });
 
+  it('keeps the result out of the live regions in a shared session, which announces it itself', () => {
+    render(
+      <Provider store={setupStore()}>
+        <Screen isResultLive={false} />
+      </Provider>
+    );
+
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(document.querySelector('.e-screen__result')).toHaveTextContent(/^0$/);
+  });
+
   it('shows the pending operator apart, in magenta', () => {
     const { expression } = renderScreen('48 *');
 
