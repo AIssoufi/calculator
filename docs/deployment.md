@@ -20,7 +20,8 @@ The code of the Worker, in [`worker/`](../worker/index.ts), answers those paths:
 - `/`, the page of the app, gets `index.html` with the cache of the page. For a shared link whose calculation reads, it carries the title of the [preview of that link](#the-preview-of-a-shared-link); any other visit gets the page of the static assets as it is, its 304 included;
 - `/s/<id>`, the invitation to a shared session, a route of the app that has no file, gets `index.html` with a 200 status and the cache of the page;
 - `/session/<id>`, where a browser opens the WebSocket of a shared session, goes to the Durable Object of that session ([The shared sessions](#the-shared-sessions)), whose answer goes as it is; a request that opens no WebSocket gets a 426 status, and one sent by a page of another site a 403 status. When the Durable Object cannot be reached, such as past a daily limit of the Workers Free plan, the Worker opens the WebSocket itself, only to tell the browser that the sessions are unavailable, and until when, then closes it: a browser reads nothing of a refused WebSocket but a failure;
-- any other of its paths, such as a session identifier that is not one of 128 bits, gets the 404 page of the static assets, until the API (`/api/*`) comes with the accounts;
+- `/session/0000000000000000000000/status`, where the [uptime monitor](#uptime-monitor) asks whether the sessions run, reads the storage of the Durable Object of that session, made of zeros, and writes nothing: a 200 status when it answers, a 503 status when the object or its storage fails, such as past a daily limit of the Workers Free plan, and a 405 status to any method but `GET` and `HEAD`. Its answers have no body and no cache. No browser opens that session: its WebSocket gets the 404 page, so its object never holds one ([#286](https://github.com/AIssoufi/calculator/issues/286));
+- any other of its paths, such as a session identifier that is not one of 128 bits or the status of another session, gets the 404 page of the static assets, until the API (`/api/*`) comes with the accounts;
 - a request that fails, when the API or the database fail, gets a 503 status: a navigation gets [`503.html`](../503.html) at the address asked, so that « Réessayer » opens it again, and any other request the status alone.
 
 Cloudflare applies `_headers` to the static assets only, never to a response of the code of the Worker. The Worker sets the same security headers on each response it produces, from [`worker/constants.ts`](../worker/constants.ts), which [`e2e/headers.spec.ts`](../e2e/headers.spec.ts) checks against `_headers`.
@@ -145,16 +146,19 @@ scripts/live-check/check-production-deployment.sh AIssoufi/calculator master
 
 ## Uptime monitor
 
-GitHub runs few of the scheduled live checks, so [Better Stack Uptime](https://betterstack.com/uptime), on its free plan, watches the site between them, with two monitors ([#81](https://github.com/AIssoufi/calculator/issues/81)):
+GitHub runs few of the scheduled live checks, so [Better Stack Uptime](https://betterstack.com/uptime), on its free plan, watches the site between them, with three monitors ([#81](https://github.com/AIssoufi/calculator/issues/81), [#286](https://github.com/AIssoufi/calculator/issues/286)):
 
-| Monitor               | Request                                           | Up when        |
-| --------------------- | ------------------------------------------------- | -------------- |
-| Calculatrice accueil  | `GET https://calculator.issoufi.fr/`              | it answers 2xx |
-| Calculatrice manifest | `GET https://calculator.issoufi.fr/manifest.json` | it answers 2xx |
+| Monitor               | Request                                                                   | Up when        |
+| --------------------- | ------------------------------------------------------------------------- | -------------- |
+| Calculatrice accueil  | `GET https://calculator.issoufi.fr/`                                      | it answers 2xx |
+| Calculatrice manifest | `GET https://calculator.issoufi.fr/manifest.json`                         | it answers 2xx |
+| Calculatrice sessions | `GET https://calculator.issoufi.fr/session/0000000000000000000000/status` | it answers 200 |
 
 - each one checks every 3 minutes, from Europe, North America, Asia and Australia;
 - it checks the status code only: the live check reads the title, the headers and the JSON;
+- the sessions monitor cannot request the WebSocket of a session: Better Stack has no WebSocket monitor on its free plan, a plain `GET` gets the 426 of the Worker, and the Worker answers 101 to a WebSocket even when the Durable Object fails, since it tells the browser inside the WebSocket. It asks the [status of the sessions](#the-worker) instead, which reaches the Durable Object of the session made of zeros: a 200 says that the sessions run, and any other status opens an incident, the 503 of a failed object or storage, or the 404 page if the route or `run_worker_first` lost it;
+- each check of the sessions costs the Durable Objects one request and a few rows read, and writes nothing: 480 checks a day, under 2,000 requests even when the four regions ask at each one, of the 100,000 a day of the Workers Free plan;
 - an incident e-mails the owner of the Better Stack account;
-- the public status page, <https://issoufi-fr.betteruptime.com/>, shows both monitors and their history, next to the other site of the owner;
+- the public status page, <https://issoufi-fr.betteruptime.com/>, shows the monitors and their history, next to the other site of the owner;
 - the monitors live in the Better Stack account of the owner, not in this repository: a change of a path that they request, such as `manifest.json`, needs a change in its dashboard;
 - the live check keeps the deeper checks: the hashed files of the page, the security headers, the 404 page and the deployment of `master`.
