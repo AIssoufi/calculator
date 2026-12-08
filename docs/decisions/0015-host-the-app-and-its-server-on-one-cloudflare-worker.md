@@ -1,7 +1,7 @@
 # 0015. Host the app and its server on one Cloudflare Worker
 
 - Date: 2026-12-06
-- Status: Accepted
+- Status: Accepted; the Worker, its static assets, its routes, its security headers, its 503 page and its previews are implemented by the pull request of #114, the API, the sessions and the D1 databases come with their features (T10, T11a)
 - Revised: 2026-12-06, after the gap report of the redesign (R11, R12)
 
 ## Context
@@ -10,14 +10,15 @@ The neon redesign (`docs/design/refonte-neon/`) adds three features that need a 
 
 ## Decision
 
-The app moves from Cloudflare Pages to a single Cloudflare Worker, at the same domain:
+The pull request of #114 moved the app from Cloudflare Pages to a single Cloudflare Worker, `calculator`, declared in `wrangler.jsonc`, at the same domain:
 
 - the Worker serves the Vite build as static assets, with `not_found_handling = "404-page"`, so an unknown path still gets the built `404.html` with a 404 status;
-- `run_worker_first` sends only `/api/*`, `/session/*` and the app routes that have no file (`/s/<id>` for an invitation) to the Worker code; for an app route, the Worker answers with `index.html` and a 200 status;
-- `public/_headers` applies to static assets only: Cloudflare does not apply it to responses produced by Worker code. The Worker sets the same security headers on every response it produces (API, WebSocket upgrade, app routes, the 503 page), from one module that `e2e/headers.spec.ts` checks against `_headers`;
-- the code stays in one project: the front end in `src/`, the Worker in `worker/`, built together by Vite with the Cloudflare plugin. The calculator engine and the number formatter are imported by both, so they stay free of DOM, React and Redux code;
-- Workers Builds deploys `master`. Version URLs are not generated for a Worker that has a Durable Object, so pull requests use Worker Previews, which give each pull request its own URL and its own Durable Object namespace. D1 is not isolated: two previews bound to the same `database_id` share rows, so every preview binds a separate database, `calculator-preview`, never the production one;
-- the Live check reads the check run that Workers Builds posts on `master`; its exact name is read from the first deployment and written into the script in the same pull request.
+- `run_worker_first` sends only `/api/*`, `/session/*` and the app routes that have no file (`/s/<id>` for an invitation) to the Worker code; for an app route, the Worker answers with `index.html` and a 200 status, and every page loads its files from the root of the site, since an app route is a folder deep. Until the API and the sessions come, the Worker answers their paths with the 404 page;
+- `public/_headers` applies to static assets only: Cloudflare does not apply it to responses produced by Worker code. The Worker sets the same security headers on every response it produces (API, WebSocket upgrade, app routes, the 503 page), from one module, `worker/constants.ts`, that `e2e/headers.spec.ts` checks against `_headers`;
+- when a request fails, the Worker answers a navigation with `503.html` and a 503 status, at the address asked, and any other request with the status alone;
+- the code stays in one project: the front end in `src/`, the Worker in `worker/`, built together by Vite with the Cloudflare plugin, the app into `build/` and the Worker into `build-worker/`, so that no deployment serves the code of the Worker. `vite preview` runs the Worker in workerd, where the end-to-end tests check it. The calculator engine and the number formatter are imported by both, so they stay free of DOM, React and Redux code;
+- Workers Builds deploys `master`. Version URLs are not generated for a Worker that has a Durable Object, so pull requests use Worker Previews (`wrangler preview`), which give each pull request its own URL and its own Durable Object namespace. Previews isolate their Durable Objects only: D1 is not isolated, and two previews bound to the same `database_id` share rows, so every preview binds a separate database, `calculator-preview`, in the `previews` block of `wrangler.jsonc`, never the production one;
+- the Live check reads the check run that Workers Builds posts on `master`, `Workers Builds: calculator`, named after the Worker.
 
 ## Signed-in state without a request
 
@@ -30,7 +31,7 @@ The solo calculator sends no request to the Worker beyond its static files. To k
 
 ## Consequences
 
-- [0006](0006-deploy-to-cloudflare-pages.md) is superseded once the move is merged.
-- The Deployment section of the README, the Live check (which reads the `Cloudflare Pages` check run of `master` today) and the `<preview>.calculator-1x0.pages.dev` examples change with the move.
+- [0006](0006-deploy-to-cloudflare-pages.md) is superseded. The owner connects Workers Builds and moves the domain from the Pages project to the Worker, in the order that [Deployment](../deployment.md#moving-from-cloudflare-pages) gives, with a way back; until then, the Pages project serves the same `build/` folder.
+- [Deployment](../deployment.md), the Live check, which read the `Cloudflare Pages` check run of `master`, and the `<preview>.calculator-1x0.pages.dev` examples changed with the move.
 - Two D1 databases exist: production and `calculator-preview`. OAuth providers accept a callback only on the production domain and on one fixed preview alias ([0017](0017-accounts-with-better-auth-and-d1.md)).
 - The solo calculator keeps working with no request to the Worker beyond its static files, as long as the visitor never signed in.

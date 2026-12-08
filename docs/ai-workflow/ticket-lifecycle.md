@@ -15,7 +15,7 @@ flowchart LR
 3. **Commits.** The session makes small [Conventional Commits](https://www.conventionalcommits.org/), each with a `Refs: CALC-<n>` trailer, enforced since [#19](https://github.com/AIssoufi/calculator/pull/19) (see [Commit messages](../development.md#commit-messages)).
 4. **Browser check and tests.** The session runs the app of its worktree, checks each acceptance criterion in a browser, and turns what it checked into tests (see [Checks](checks.md)). What it decides alone goes to its deviations.
 5. **Pull request.** Its title is a conventional header and its body holds a summary, a test plan with measured figures, the deviations and `Closes #<n>`.
-6. **Checks.** The CI and the Cloudflare Pages preview run on the pull request; the session fixes what fails, and rebases on `master` when it moves.
+6. **Checks.** The CI and the Worker Preview of Workers Builds run on the pull request; the session fixes what fails, and rebases on `master` when it moves.
 7. **Merge.** Once every check is green, the session merges its own pull request with a merge commit, which closes the issue, and tells the master. The master removes the worktree. A pull request that cannot merge stays open, and the session tells the master why.
 
 Work outside the ticket goes the other way: the session notes it as a deviation, and it becomes a new issue, as [#22](https://github.com/AIssoufi/calculator/issues/22) did, found during [#23](https://github.com/AIssoufi/calculator/pull/23).

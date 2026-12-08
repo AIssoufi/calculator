@@ -1,7 +1,7 @@
 # 0006. Deploy to Cloudflare Pages at calculator.issoufi.fr
 
 - Date: 2026-10-20
-- Status: Accepted
+- Status: Superseded by [0015](0015-host-the-app-and-its-server-on-one-cloudflare-worker.md)
 
 ## Context
 
