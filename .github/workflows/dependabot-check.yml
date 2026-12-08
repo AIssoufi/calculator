@@ -1,0 +1,50 @@
+name: Dependabot check
+
+# Opens an issue when the last weekly run of « Dependabot Updates » failed for npm or GitHub
+# Actions, which otherwise shows only in the Actions tab: the npm runs failed four weeks in a row
+# unnoticed in November 2026 (CALC-94-E2). It comments on the open issue for each new failed run,
+# and closes it once a run succeeds. Dependabot picks the day and the time of its weekly runs
+# (Wednesdays about 16:05 UTC in late 2026), so the check runs every day and reports each run once.
+# GitHub runs a schedule on the default branch only, and is busiest at the start of each hour, hence
+# the odd minute. It sends a failed run to the last person who changed the cron line.
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: Id of an older Dependabot Updates run to read as the last one of its ecosystem
+        required: false
+        type: string
+
+# contents: read checks out the script; actions: read lists the runs; issues: write opens, comments
+# on and closes the issue, and creates its label.
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  dependabot-check:
+    name: Report the failed Dependabot runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The root files, .nvmrc included, come with the sparse checkout.
+      - name: Check out the script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/dependabot-check
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # Needs Node.js only: nothing to install.
+      - name: Report the failed Dependabot runs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run-id }}
+        run: node scripts/dependabot-check/report-failed-runs.mjs "$GITHUB_REPOSITORY"

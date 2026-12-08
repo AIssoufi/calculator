@@ -134,6 +134,7 @@ sequenceDiagram
 | Accessibility (axe)                      | Every screen, every state, on every pull request                                                         |
 | Design tokens check                      | No hand-written value outside the design system                                                          |
 | Live check                               | The production site, its headers and its Content-Security-Policy, a few times a day                      |
+| Dependabot check                         | The weekly updates of Dependabot: a failed run opens an issue, checked every day                         |
 
 ### Design system
 
