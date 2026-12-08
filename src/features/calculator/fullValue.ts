@@ -2,10 +2,9 @@ import {
   DISPLAY_PRECISION_DIGITS,
   ENGINE_NUMBER_PATTERN,
   LEADING_ZEROS_PATTERN,
-  MAX_EXACT_SIGNIFICANT_DIGITS,
-  MINUS_SIGN
+  MAX_EXACT_SIGNIFICANT_DIGITS
 } from './constants';
-import { toDecimal } from './decimal';
+import { countDecimalDigits, toDecimal } from './decimal';
 import type { ExpressionNumber } from './types';
 import {
   formatComputedNumber,
@@ -168,7 +167,7 @@ export const isRoundedFullValue = (fullValue: unknown): boolean => {
     return false;
   }
 
-  const digitCount = String(decimal.coefficient).replace(MINUS_SIGN, '').length;
+  const digitCount = countDecimalDigits(decimal);
 
   return digitCount > MAX_EXACT_SIGNIFICANT_DIGITS;
 };

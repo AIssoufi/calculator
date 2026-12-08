@@ -1,4 +1,11 @@
-import { computeExactResult, matchesDecimal, toDecimal, toSafeInteger } from './decimal';
+import {
+  computeExactResult,
+  countDecimalDigits,
+  matchesDecimal,
+  toDecimal,
+  toExactFraction,
+  toSafeInteger
+} from './decimal';
 import type { Decimal, Operator } from './types';
 
 /** Writes an exact decimal as a text, such as `5370039409100288.72e0`, to compare it at a glance. */
@@ -125,5 +132,44 @@ describe('matchesDecimal', () => {
     ['NaN', NaN, { coefficient: 0n, exponent: 0 }]
   ])('does not match %s', (_case, value, decimal) => {
     expect(matchesDecimal({ value, decimal })).toBe(false);
+  });
+});
+
+describe('countDecimalDigits', () => {
+  it.each<[Decimal, number]>([
+    [{ coefficient: 0n, exponent: 0 }, 1],
+    [{ coefficient: 3n, exponent: -1 }, 1],
+    [{ coefficient: -3n, exponent: -1 }, 1],
+    [{ coefficient: 12345671n, exponent: 4 }, 8],
+    [{ coefficient: -537003940910028872n, exponent: -2 }, 18]
+  ])('counts the significant digits of %o as %s', (decimal, expected) => {
+    expect(countDecimalDigits(decimal)).toBe(expected);
+  });
+});
+
+describe('toExactFraction', () => {
+  it.each<[Decimal, number]>([
+    [{ coefficient: 3n, exponent: -1 }, 0.3],
+    [{ coefficient: -3n, exponent: -1 }, -0.3],
+    [{ coefficient: 7n, exponent: -3 }, 0.007],
+    [{ coefficient: 123456912456789n, exponent: -14 }, 1.23456912456789],
+    [{ coefficient: -152415677625363n, exponent: -15 }, -0.152415677625363],
+    [{ coefficient: 99999999999999n, exponent: -1 }, 9999999999999.9],
+    [{ coefficient: 1n, exponent: -306 }, 1e-306],
+    [{ coefficient: 15n, exponent: -321 }, 1.5e-320]
+  ])('gives the number of %o, %s', (decimal, expected) => {
+    expect(toExactFraction(decimal)).toBe(expected);
+  });
+
+  it.each<[string, Decimal]>([
+    ['zero', { coefficient: 0n, exponent: 0 }],
+    ['an integer', { coefficient: 12345671n, exponent: 4 }],
+    ['16 significant digits', { coefficient: 1524157763907942n, exponent: -15 }],
+    ['16 digits a float keeps', { coefficient: 1205632705078125n, exponent: -19 }],
+    ['18 significant digits', { coefficient: 537003940910028872n, exponent: -2 }],
+    ['a decimal a float rounds to 0', { coefficient: 1n, exponent: -400 }],
+    ['15 digits a subnormal float loses', { coefficient: 123456789012345n, exponent: -334 }]
+  ])('gives null for %s', (_case, decimal) => {
+    expect(toExactFraction(decimal)).toBeNull();
   });
 });

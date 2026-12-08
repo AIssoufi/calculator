@@ -1,5 +1,5 @@
 import { ADDITIVE_PRECISION_DIGITS, OPERATORS, ROUNDED_INTEGER_THRESHOLD } from './constants';
-import { computeExactResult, matchesDecimal, toSafeInteger } from './decimal';
+import { computeExactResult, matchesDecimal, toExactFraction, toSafeInteger } from './decimal';
 import type { ComputedNumber, Operator } from './types';
 import { isOperator } from './utils';
 
@@ -101,9 +101,11 @@ const isAbsorbedByZero = ({ left, operator, right }: ComputeOperationParams): bo
  * Applies an operator to two numbers the engine computed, and tells whether the result is rounded.
  * A result whose exact decimal value, the operands read as they were typed, is a safe integer is
  * that integer, without the float noise: `1234567.1 × 100000` gives `123456710000`, not
- * `123456710000.00002`. Any other result is the one JavaScript computes, rounded when it is not
- * that exact value, as `9539234.09 × 562942408`, whose float `5370039409100289` lost the fraction
- * of `5370039409100288.72`, or `1 ÷ 3`. A result computed from a rounded operand is rounded too,
+ * `123456710000.00002`. So is an exact value with a fraction that fits in 15 significant digits,
+ * unless an operand is rounded: `0.1 × 3` gives `0.3`, not `0.30000000000000004`. Any other result
+ * is the one JavaScript computes, rounded when it is not that exact value, as
+ * `9539234.09 × 562942408`, whose float `5370039409100289` lost the fraction of
+ * `5370039409100288.72`, or `1 ÷ 3`. A result computed from a rounded operand is rounded too,
  * unless an exact zero gives it whatever that operand: `× 0` gives an exact `0`.
  *
  * @returns The result, whose value is `Infinity` or `NaN` for a division by zero: the caller
@@ -131,6 +133,15 @@ export const computeOperation = ({
   if (exactInteger !== null) {
     const isRounded = hasRoundedOperand && !isAbsorbedByZero({ left, operator, right });
     return { value: exactInteger, isRounded };
+  }
+
+  // The decimal of a rounded operand keeps its float noise, which the float computation below
+  // drops from a sum or a difference.
+  const canKeepExactFraction = exactResult !== null && !hasRoundedOperand;
+  const exactFraction = canKeepExactFraction ? toExactFraction(exactResult) : null;
+
+  if (exactFraction !== null) {
+    return { value: exactFraction, isRounded: false };
   }
 
   const value = OPERATIONS[operator]({ left: left.value, right: right.value });
