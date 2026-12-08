@@ -2,7 +2,7 @@
 
 - Date: 2026-12-06
 - Status: Accepted; the Worker, its static assets, its routes, its security headers, its 503 page and its previews are implemented by the pull request of #114, the API, the sessions and the D1 databases come with their features (T10, T11a)
-- Revised: 2026-12-06, after the gap report of the redesign (R11, R12)
+- Revised: 2026-12-06, after the gap report of the redesign (R11, R12); 2026-12-08, the page of the app reaches the Worker for the preview of a shared link ([#221](https://github.com/AIssoufi/calculator/issues/221))
 
 ## Context
 
@@ -14,6 +14,7 @@ The pull request of #114 moved the app from Cloudflare Pages to a single Cloudfl
 
 - the Worker serves the Vite build as static assets, with `not_found_handling = "404-page"`, so an unknown path still gets the built `404.html` with a 404 status;
 - `run_worker_first` sends only `/api/*`, `/session/*` and the app routes that have no file (`/s/<id>` for an invitation) to the Worker code; for an app route, the Worker answers with `index.html` and a 200 status, and every page loads its files from the root of the site, since an app route is a folder deep. Until the API and the sessions come, the Worker answers their paths with the 404 page;
+- `run_worker_first` also sends `/`, the page of the app, to the Worker code, so that the preview of a shared link (`/?c=…`) titles it with its calculation ([#187](https://github.com/AIssoufi/calculator/issues/187)): a pattern matches the path only, never the query. A visit without a calculation that reads gets the page of the static assets at once, its 304 included;
 - `public/_headers` applies to static assets only: Cloudflare does not apply it to responses produced by Worker code. The Worker sets the same security headers on every response it produces (API, WebSocket upgrade, app routes, the 503 page), from one module, `worker/constants.ts`, that `e2e/headers.spec.ts` checks against `_headers`;
 - when a request fails, the Worker answers a navigation with `503.html` and a 503 status, at the address asked, and any other request with the status alone;
 - the code stays in one project: the front end in `src/`, the Worker in `worker/`, built together by Vite with the Cloudflare plugin, the app into `build/` and the Worker into `build-worker/`, so that no deployment serves the code of the Worker. `vite preview` runs the Worker in workerd, where the end-to-end tests check it. The calculator engine and the number formatter are imported by both, so they stay free of DOM, React and Redux code;
@@ -22,7 +23,16 @@ The pull request of #114 moved the app from Cloudflare Pages to a single Cloudfl
 
 ## Signed-in state without a request
 
-The solo calculator sends no request to the Worker beyond its static files. To know whether to show « Se connecter » or the avatar, the app reads a local flag (`localStorage`) set at sign-in and cleared at sign-out. Only when the flag is present does the app call `GET /api/auth/get-session`; a visitor who never signed in makes no request.
+The solo calculator sends no request to the Worker beyond its page and its static files (see [The page of the app](#the-page-of-the-app)). To know whether to show « Se connecter » or the avatar, the app reads a local flag (`localStorage`) set at sign-in and cleared at sign-out. Only when the flag is present does the app call `GET /api/auth/get-session`; a visitor who never signed in makes no request.
+
+## The page of the app
+
+Since 2026-12-08, each visit of `/` runs the Worker code, the one exception to a solo calculator served by static files alone ([#221](https://github.com/AIssoufi/calculator/issues/221)). The apps that show a card for a link run no JavaScript, so only the Worker can give a shared link `/?c=…` its calculation as the title, and Cloudflare picks the Worker code by the path, never by the query.
+
+- It costs one request of the Worker per visit, where the static files are free: the Workers Free plan allows 100,000 a day, far above the traffic of calculator. A visit without a calculation that reads hands the request to the static assets at once, so it takes almost no CPU time.
+- The links already shared keep their address and get their preview. The other way, an address of its own for the shared links that alone would reach the Worker, would change the format of the links.
+- The preview keeps the image of the site: drawing the card of the calculation takes more CPU than the 10 ms that the Workers Free plan gives a request, and the Worker stays on that plan ([#219](https://github.com/AIssoufi/calculator/issues/219)).
+- To go back: remove `/` from `run_worker_first`, and give the shared links an address of their own.
 
 ## Alternatives considered
 
@@ -34,4 +44,4 @@ The solo calculator sends no request to the Worker beyond its static files. To k
 - [0006](0006-deploy-to-cloudflare-pages.md) is superseded. The owner connects Workers Builds and moves the domain from the Pages project to the Worker, in the order that [Deployment](../deployment.md#moving-from-cloudflare-pages) gives, with a way back; until then, the Pages project serves the same `build/` folder.
 - [Deployment](../deployment.md), the Live check, which read the `Cloudflare Pages` check run of `master`, and the `<preview>.calculator-1x0.pages.dev` examples changed with the move.
 - Two D1 databases exist: production and `calculator-preview`. OAuth providers accept a callback only on the production domain and on one fixed preview alias ([0017](0017-accounts-with-better-auth-and-d1.md)).
-- The solo calculator keeps working with no request to the Worker beyond its static files, as long as the visitor never signed in.
+- The solo calculator keeps working with no request to the Worker beyond its page and its static files, as long as the visitor never signed in.
