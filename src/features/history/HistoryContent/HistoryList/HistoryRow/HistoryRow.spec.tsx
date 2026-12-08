@@ -77,6 +77,25 @@ describe('HistoryRow', () => {
     expect(summary.querySelector('.e-hist-item__result')).toHaveTextContent('= 150');
   });
 
+  it('shows a number taken from a result rounded, never its full value', async () => {
+    const { user, writeText, container } = renderRow({
+      canCopy: true,
+      entry: createTestEntry({
+        expression: [
+          { type: 'number', value: '0.333333333333', fullValue: '0.3333333333333333' },
+          { type: 'operator', operator: '*' },
+          { type: 'number', value: '3' }
+        ],
+        result: '1'
+      })
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Copier le résultat' }));
+
+    expect(container.querySelector('.e-hist-item__expr')?.textContent).toBe('0,333333333333 × 3');
+    expect(writeText).toHaveBeenCalledWith('1');
+  });
+
   it('shows the note, with its icon hidden, only when the row has one', () => {
     const { unmount } = renderRow({ entry: createTestEntry({ note: 'Loyer partagé' }) });
 

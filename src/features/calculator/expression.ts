@@ -7,8 +7,16 @@ import {
   PERCENT_SUFFIX
 } from './constants';
 import { formatFrenchNumber, formatOperator } from './format';
-import type { CalculatorState, Expression, ExpressionKey, ExpressionTerm, Operator } from './types';
-import { formatNumber, isOperator } from './utils';
+import { toComputedNumber, toExpressionNumber } from './fullValue';
+import type {
+  CalculatorState,
+  Expression,
+  ExpressionKey,
+  ExpressionNumber,
+  ExpressionTerm,
+  Operator
+} from './types';
+import { isOperator } from './utils';
 
 /** Parameters of {@link followKey}. */
 interface FollowKeyParams {
@@ -79,13 +87,20 @@ const endsWithOperator = (expression: Expression): boolean =>
 const toOperatorTerm = (operator: Operator): ExpressionTerm => ({ type: 'operator', operator });
 
 /**
+ * Gives the number of the entry of a state: its text, with the full value of a result the text
+ * rounds, as after `1 ÷ 3 =`.
+ */
+const getEntryNumber = (state: CalculatorState): ExpressionNumber =>
+  toExpressionNumber({ text: state.entry, value: state.result });
+
+/**
  * Gives the term the entry becomes once an operator or `=` follows it: the number `%` was applied
- * to, as in `12 %`, or the entry as the engine wrote it.
+ * to, as in `12 %`, or the entry as the engine wrote it, with the full value of a rounded result.
  */
 const getEntryTerm = ({ expression, before }: EntryTermParams): ExpressionTerm =>
   expression.percentOf === null
-    ? { type: 'number', value: before.entry }
-    : { type: 'percent', value: expression.percentOf };
+    ? { type: 'number', ...getEntryNumber(before) }
+    : { type: 'percent', ...expression.percentOf };
 
 /** Gives the terms the next one continues: none once the expression is complete. */
 const getContinuedTerms = (expression: Expression): readonly ExpressionTerm[] =>
@@ -122,7 +137,7 @@ const followOperator = ({ expression, key, before, after }: KeyRuleParams): Expr
   if (before.entry === EMPTY_ENTRY) {
     const terms = endsWithOperator(expression)
       ? expression.terms.slice(0, -1)
-      : [{ type: 'number' as const, value: formatNumber(before.accumulator ?? 0) }];
+      : [{ type: 'number' as const, ...toComputedNumber(before.accumulator ?? 0) }];
 
     return { terms: [...terms, toOperatorTerm(operator)], percentOf: null };
   }
@@ -154,9 +169,9 @@ const followEquals = ({ expression, before }: KeyRuleParams): Expression => {
 
   if (repeatsLastOperation) {
     const terms: ExpressionTerm[] = [
-      { type: 'number', value: entry },
+      { type: 'number', ...getEntryNumber(before) },
       toOperatorTerm(lastOperation.operator),
-      { type: 'number', value: formatNumber(lastOperation.operand) },
+      { type: 'number', ...toComputedNumber(lastOperation.operand) },
       EQUALS_TERM
     ];
 
@@ -176,7 +191,7 @@ const followEquals = ({ expression, before }: KeyRuleParams): Expression => {
  */
 const followPercent = ({ expression, before }: KeyRuleParams): Expression => ({
   terms: getContinuedTerms(expression),
-  percentOf: before.entry
+  percentOf: getEntryNumber(before)
 });
 
 /**

@@ -4,6 +4,7 @@ import {
   countDigits,
   formatNumber,
   isDigit,
+  isFiniteEngineNumber,
   isOperator,
   parseEntry,
   roundToOperandPrecision
@@ -26,6 +27,37 @@ describe('isOperator', () => {
 
   it.each(['', 'x', 'X', '=', '%', 'toString', null, undefined])('rejects %j', key => {
     expect(isOperator(key)).toBe(false);
+  });
+});
+
+describe('isFiniteEngineNumber', () => {
+  it.each([
+    '0',
+    '-0',
+    '0.',
+    '-1250.75',
+    '1.5e+16',
+    '1e-7',
+    '0.3333333333333333',
+    '1.7976931348623157e+308'
+  ])('accepts the number %j', value => {
+    expect(isFiniteEngineNumber(value)).toBe(true);
+  });
+
+  it.each([
+    ['an empty text', ''],
+    ['a decimal comma', '1,5'],
+    ['a leading point', '.5'],
+    ['a plus sign', '+5'],
+    ['an exponent without its sign', '1e7'],
+    ['a number past the largest one', '1e+400'],
+    ['Infinity', 'Infinity'],
+    ['NaN', 'NaN'],
+    ['a number, not a text', 1.5],
+    ['null', null],
+    ['undefined', undefined]
+  ])('rejects %s', (_case, value) => {
+    expect(isFiniteEngineNumber(value)).toBe(false);
   });
 });
 

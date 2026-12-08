@@ -231,7 +231,35 @@ describe('ShareDialog', () => {
     expect(screen.getByRole('button', { name: 'Télécharger l’image' })).toBeVisible();
   });
 
-  it('offers no link for a number taken from a rounded result, whose link gives another result', () => {
+  it('offers the link of a rounded result, with its full value (Q59)', async () => {
+    const share = vi.fn(() => Promise.resolve());
+    const { user } = renderDialog({
+      entry: createTestEntry({
+        expression: [
+          { type: 'number', value: '0.333333333333', fullValue: '0.3333333333333333' },
+          { type: 'operator', operator: '*' },
+          { type: 'number', value: '3' }
+        ],
+        result: '1'
+      }),
+      share
+    });
+    const link = `${window.location.origin}/?c=0.3333333333333333x3`;
+
+    expect(screen.getByRole('textbox', { name: 'Lien du calcul' })).toHaveValue(link);
+    expect(screen.getByRole('button', { name: 'Copier le lien' })).toBeVisible();
+    expect(screen.getByText(SHARE_PRIVACY_NOTE_WITHOUT_NOTE)).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Partager…' }));
+
+    expect(share).toHaveBeenCalledWith({
+      title: 'Calcul partagé',
+      text: '0,333333333333 × 3 = 1',
+      url: link
+    });
+  });
+
+  it('offers no link for a row kept before #149, which gives another result (J116)', () => {
     renderDialog({
       entry: createTestEntry({
         expression: [

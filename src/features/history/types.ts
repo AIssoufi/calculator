@@ -14,7 +14,10 @@ export type HistoryTerm = Exclude<ExpressionTerm, { type: 'equals' }>;
 export interface HistoryEntry {
   /** Identifier made by the browser with `crypto.randomUUID()`, kept once the entry is synced. */
   id: string;
-  /** Terms of the calculation, without its `=`, as in `1250 × 12 %`; none in a deletion mark. */
+  /**
+   * Terms of the calculation, without its `=`, as in `1250 × 12 %`, a number taken from a rounded
+   * result with its full value (Q59); none in a deletion mark.
+   */
   expression: HistoryTerm[];
   /** Result, as the engine writes it, such as `'150'` or `'-0.5'`; `''` in a deletion mark. */
   result: string;

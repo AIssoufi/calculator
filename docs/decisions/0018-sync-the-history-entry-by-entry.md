@@ -2,7 +2,7 @@
 
 - Date: 2026-12-06
 - Status: Accepted; the identifiers, the fields, the deletion marks and the cap of the local history are implemented by the pull requests of #110, the sync comes with T11b
-- Revised: 2026-12-06, after the gap report of the redesign (Q18, R10, R14)
+- Revised: 2026-12-06, after the gap report of the redesign (Q18, R10, R14); 2026-12-08, by the pull request of #149 (Q59), which adds the full value of a number taken from a result to the terms of the expression, in the same version of the format
 
 ## Context
 
@@ -12,6 +12,7 @@ Without an account, the history lives in the browser. With one, it must follow t
 
 - Every history entry gets an identifier made by the browser (`crypto.randomUUID()`), so an entry made offline keeps its identity once synced.
 - An entry holds its expression, result, note, pinned flag, creation date, update date and, once deleted, a deletion date: a deletion is a mark, which syncs like any other change.
+- A number of the expression taken from a result keeps, besides the text rounded to 12 significant digits that the screen shows, the full value the engine computed with, up to 17 significant digits, in an optional `fullValue`, so that a shared link gives back the same result (Q59). An entry without it, stored before, stays valid: the field is optional, and the version of the format stays 1, which every version of the app reads.
 - The browser keeps a queue of the changes it could not send and sends it when the network returns. It then asks for the changes made since its last sync.
 - The server stamps the update date itself, so the clocks of the devices do not matter. On a conflict, the latest update of the entry wins.
 - At the first sign-in, the browser offers to import its local entries; without the import, they stay local.

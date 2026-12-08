@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  CALCULATOR_NAME,
   DESKTOP_VIEWPORT,
   LANDSCAPE_VIEWPORT,
   NARROW_VIEWPORTS,
@@ -88,6 +89,47 @@ test.describe('on the desktop of the captures', () => {
 
     await expect(card).toContainText('1 250 × 12 % = 150');
     await expect(card).toContainText('TVA facture Dupont');
+  });
+
+  test('shares 1 ÷ 3 = then × 3 = with a link that gives 1 (Q59)', async ({
+    page,
+    context,
+    baseURL
+  }) => {
+    await page.goto('/');
+
+    const result = page.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status');
+
+    await expect(result).toBeVisible();
+    await page.keyboard.type('1/3=');
+    await expect(result).toHaveText('0,333333333333');
+    await page.keyboard.type('*3=');
+    await expect(result).toHaveText('1');
+
+    // The panel of the desktop is open from the start, with the newest row first.
+    const row = page.locator('.history-row__summary').first();
+
+    await expect(row).toContainText('0,333333333333 × 3');
+    await expect(row).toContainText('= 1');
+    await row.click();
+    await page.getByRole('button', { name: 'Partager le calcul' }).click();
+
+    const dialog = page.getByRole('dialog', { name: SHARE_DIALOG_NAME });
+    const linkField = dialog.getByRole('textbox', { name: 'Lien du calcul' });
+
+    await expect(dialog.getByRole('img', { name: '0,333333333333 × 3 = 1' })).toBeVisible();
+    await expect(linkField).toHaveValue(new URL('?c=0.3333333333333333x3', baseURL).href);
+
+    const receiver = await context.newPage();
+
+    await receiver.goto(await linkField.inputValue());
+
+    await expect(receiver.getByRole('region', { name: SHARED_CARD_NAME })).toContainText(
+      '0,333333333333 × 3 = 1'
+    );
+    await expect(
+      receiver.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status')
+    ).toHaveText('1');
   });
 
   test('leaves the note out of the link with « Inclure la note »', async ({ page, baseURL }) => {

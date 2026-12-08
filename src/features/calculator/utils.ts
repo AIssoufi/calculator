@@ -2,6 +2,7 @@ import {
   ADDITIVE_PRECISION_DIGITS,
   ANY_DIGIT_PATTERN,
   DISPLAY_PRECISION_DIGITS,
+  ENGINE_NUMBER_PATTERN,
   EXPONENT_FRACTION_DIGITS,
   MANTISSA_TRAILING_ZEROS_PATTERN,
   OPERATORS,
@@ -103,6 +104,18 @@ export const isDigit = (key: unknown): key is Digit =>
  * @returns `false` for anything else, such as `'x'` or `undefined`.
  */
 export const isOperator = (key: unknown): key is Operator => OPERATOR_SYMBOLS.includes(key);
+
+/**
+ * Tells whether a value is a finite number as the engine writes it, such as `'-0.5'`, `'0.'` or
+ * `'1.5e+16'`.
+ *
+ * @param value - Any value.
+ * @returns `false` for anything else, such as `'1,5'`, `'1e+400'`, `''`, `1.5` or `undefined`.
+ */
+export const isFiniteEngineNumber = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  ENGINE_NUMBER_PATTERN.test(value) &&
+  Number.isFinite(Number.parseFloat(value));
 
 /**
  * Counts the digits of an entry, leaving out its sign and its decimal point.

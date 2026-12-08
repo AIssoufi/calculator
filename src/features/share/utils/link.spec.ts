@@ -64,6 +64,26 @@ describe('parseSharedLink', () => {
     expect(parseSharedLink('?c=1250x12%')?.recorded.result).toBe('150');
   });
 
+  it('shows a full value rounded, computes with it, and keeps it in the row to add (Q59)', () => {
+    const shared = parseSharedLink('?c=0.3333333333333333x3');
+
+    expect(formatTerms(shared?.calculator.expression.terms)).toBe('0,333333333333 × 3 =');
+    expect(shared?.calculator.engine.entry).toBe('1');
+    expect(shared?.recorded).toEqual({
+      expression: [
+        { type: 'number', value: '0.333333333333', fullValue: '0.3333333333333333' },
+        { type: 'operator', operator: '*' },
+        { type: 'number', value: '3' }
+      ],
+      result: '1',
+      note: ''
+    });
+  });
+
+  it('computes a rounded number without a full value as it is written', () => {
+    expect(parseSharedLink('?c=0.333333333333x3')?.recorded.result).toBe('0.999999999999');
+  });
+
   it('gives no note when the link has none, or an empty one', () => {
     expect(parseSharedLink('?c=1x2')?.recorded.note).toBe('');
     expect(parseSharedLink('?c=1x2&n=')?.recorded.note).toBe('');
@@ -168,7 +188,19 @@ describe('createSharedLink', () => {
     ).toBe(`${ORIGIN}/${VAT_SEARCH}`);
   });
 
-  it('writes no link for a number taken from a rounded result, which gives another result (Q59)', () => {
+  it('writes the full value of a rounded result, which gives it back (Q59)', () => {
+    const terms: ReplayedTerm[] = [
+      { type: 'number', value: '0.333333333333', fullValue: '0.3333333333333333' },
+      { type: 'operator', operator: '*' },
+      { type: 'number', value: '3' }
+    ];
+    const link = createSharedLink({ terms, result: '1', origin: ORIGIN });
+
+    expect(link).toBe(`${ORIGIN}/?c=0.3333333333333333x3`);
+    expect(parseSharedLink(new URL(link).search)?.recorded.result).toBe('1');
+  });
+
+  it('writes no link for a row kept before #149, which gives another result (J116)', () => {
     const terms: ReplayedTerm[] = [
       { type: 'number', value: '0.333333333333' },
       { type: 'operator', operator: '*' },

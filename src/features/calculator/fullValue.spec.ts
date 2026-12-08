@@ -1,0 +1,187 @@
+import {
+  countSignificantDigits,
+  readFullValue,
+  readSharedNumber,
+  toComputedNumber,
+  toExpressionNumber
+} from './fullValue';
+
+/** A third, as JavaScript computes `1 / 3`. */
+const THIRD = 1 / 3;
+
+/** The square of 123456789, past the safe integers: the screen shows it in exponent notation. */
+const LARGE_SQUARE = 123456789 * 123456789;
+
+describe('toExpressionNumber', () => {
+  it('keeps the full value of a result the text rounds', () => {
+    expect(toExpressionNumber({ text: '0.333333333333', value: THIRD })).toEqual({
+      value: '0.333333333333',
+      fullValue: '0.3333333333333333'
+    });
+  });
+
+  it('keeps the full value of a negative or large result', () => {
+    expect(toExpressionNumber({ text: '-0.333333333333', value: -THIRD })).toEqual({
+      value: '-0.333333333333',
+      fullValue: '-0.3333333333333333'
+    });
+    expect(toExpressionNumber({ text: '1.52415787502e+16', value: LARGE_SQUARE })).toEqual({
+      value: '1.52415787502e+16',
+      fullValue: '15241578750190520'
+    });
+  });
+
+  it.each([
+    ['a typed number', { text: '1.50' }],
+    ['a typed number, with a null value', { text: '0.', value: null }],
+    ['a result the text shows in full', { text: '150', value: 150 }],
+    ['a decimal result the text shows in full', { text: '-0.5', value: -0.5 }],
+    ['a negative zero', { text: '-0', value: -0 }],
+    ['a value that is not finite', { text: '0', value: Number.POSITIVE_INFINITY }],
+    ['a value that is not a number', { text: '0', value: Number.NaN }],
+    ['a text that is not a number', { text: 'Erreur', value: 1 }],
+    ['an empty text', { text: '', value: 1 }]
+  ])('gives no full value for %s', (_case, params) => {
+    expect(toExpressionNumber(params)).toEqual({ value: params.text });
+  });
+});
+
+describe('toComputedNumber', () => {
+  it('rounds a computed number as the screen does, with its full value', () => {
+    expect(toComputedNumber(THIRD)).toEqual({
+      value: '0.333333333333',
+      fullValue: '0.3333333333333333'
+    });
+    expect(toComputedNumber(1.1 / 100)).toEqual({
+      value: '0.011',
+      fullValue: '0.011000000000000001'
+    });
+  });
+
+  it.each([
+    [0, '0'],
+    [150, '150'],
+    [-1250.75, '-1250.75'],
+    [1e21, '1e+21'],
+    [1e-7, '1e-7']
+  ])('gives %d as the screen shows it, in full', (value, text) => {
+    expect(toComputedNumber(value)).toEqual({ value: text });
+  });
+
+  it.each([Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NaN])(
+    'gives 0 without a full value for %d',
+    value => {
+      expect(toComputedNumber(value)).toEqual({ value: '0' });
+    }
+  );
+});
+
+describe('countSignificantDigits', () => {
+  it.each([
+    ['0', 0],
+    ['-0', 0],
+    ['0.', 0],
+    ['7', 1],
+    ['1.50', 3],
+    ['0.0012', 2],
+    ['-1250.75', 6],
+    ['1.52415787502e+16', 12],
+    ['0.333333333333', 12],
+    ['0.3333333333333333', 16],
+    ['15241578750190520', 17],
+    ['1.2345678901234566e-7', 17]
+  ])('counts the significant digits of %j', (text, expected) => {
+    expect(countSignificantDigits(text)).toBe(expected);
+  });
+
+  it.each([
+    ['an empty text', ''],
+    ['a decimal comma', '0,333'],
+    ['a number, not a text', 0.333],
+    ['null', null],
+    ['undefined', undefined]
+  ])('counts none in %s', (_case, text) => {
+    expect(countSignificantDigits(text)).toBe(0);
+  });
+});
+
+describe('readSharedNumber', () => {
+  it('reads a number past 12 significant digits as the full value of a result', () => {
+    expect(readSharedNumber('0.3333333333333333')).toEqual({
+      value: '0.333333333333',
+      fullValue: '0.3333333333333333'
+    });
+    expect(readSharedNumber('-0.3333333333333333')).toEqual({
+      value: '-0.333333333333',
+      fullValue: '-0.3333333333333333'
+    });
+    expect(readSharedNumber('15241578750190520')).toEqual({
+      value: '1.52415787502e+16',
+      fullValue: '15241578750190520'
+    });
+  });
+
+  it('writes a full value with more digits than a number holds as JavaScript writes it', () => {
+    expect(readSharedNumber('0.33333333333333333333')).toEqual({
+      value: '0.333333333333',
+      fullValue: '0.3333333333333333'
+    });
+  });
+
+  it('keeps a number with many digits that the screen shows in full as it is written', () => {
+    expect(readSharedNumber('1234567890123456')).toEqual({ value: '1234567890123456' });
+    expect(readSharedNumber('0.1000000000000000000')).toEqual({ value: '0.1' });
+  });
+
+  it.each([
+    ['a typed number with its zero', '1.50'],
+    ['a typed number with its point', '0.'],
+    ['a typed negative zero', '-0'],
+    ['a typed small number', '0.0000001'],
+    ['a rounded result', '0.333333333333'],
+    ['a rounded result in exponent notation', '1.23456789013e+11'],
+    ['a number with 12 significant digits after zeros', '0.00000333333333333']
+  ])('keeps %s as it is written', (_case, text) => {
+    expect(readSharedNumber(text)).toEqual({ value: text });
+  });
+
+  it('keeps a number past the largest one as it is written, for the replay to refuse', () => {
+    expect(readSharedNumber('1.0000000000000000000e+400')).toEqual({
+      value: '1.0000000000000000000e+400'
+    });
+  });
+});
+
+describe('readFullValue', () => {
+  it('keeps the full value of a number the screen shows rounded as the value', () => {
+    expect(readFullValue({ value: '0.333333333333', fullValue: '0.3333333333333333' })).toBe(
+      '0.3333333333333333'
+    );
+    expect(readFullValue({ value: '-0.333333333333', fullValue: '-0.3333333333333333' })).toBe(
+      '-0.3333333333333333'
+    );
+    expect(readFullValue({ value: '1.52415787502e+16', fullValue: '15241578750190520' })).toBe(
+      '15241578750190520'
+    );
+  });
+
+  it('writes a full value with more digits than a number holds as JavaScript writes it', () => {
+    expect(readFullValue({ value: '0.333333333333', fullValue: '0.33333333333333331' })).toBe(
+      '0.3333333333333333'
+    );
+  });
+
+  it.each([
+    ['missing', '0.333333333333', undefined],
+    ['null', '0.333333333333', null],
+    ['a number, not a text', '0.333333333333', THIRD],
+    ['an empty text', '0.333333333333', ''],
+    ['written with a decimal comma', '0.333333333333', '0,3333333333333333'],
+    ['not finite', '0', '1e+400'],
+    ['shown otherwise by the screen', '0.333333333333', '0.5'],
+    ['the value itself', '0.333333333333', '0.333333333333'],
+    ['a typed number without its zero', '1.50', '1.5']
+  ])('drops a full value that is %s', (_case, value, fullValue) => {
+    expect(readFullValue({ value, fullValue })).toBeUndefined();
+  });
+});

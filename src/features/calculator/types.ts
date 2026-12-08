@@ -50,12 +50,29 @@ export interface CalculatorState {
   hasError: boolean;
 }
 
+/**
+ * A number of the expression: the text the screen shows and, for a number taken from a result
+ * that the screen rounds, the value the engine computed with (Q59 of
+ * `docs/design/refonte-neon/REPONSES.md`).
+ */
+export interface ExpressionNumber {
+  /** Number as the engine writes it on the screen, such as `'1250'` or `'0.333333333333'`. */
+  value: string;
+  /**
+   * Full value of a number taken from a result, as JavaScript writes it with up to 17 significant
+   * digits, such as `'0.3333333333333333'`: a shared link carries it, so that the engine that
+   * opens it computes the same result. Left out for a typed number, and for a result the screen
+   * shows in full.
+   */
+  fullValue?: string;
+}
+
 /** A term of the expression above the result. */
 export type ExpressionTerm =
   /** A number, as the engine writes it, such as `'1250'` or `'-0.5'`. */
-  | { type: 'number'; value: string }
+  | ({ type: 'number' } & ExpressionNumber)
   /** A number the `%` key was applied to, as the engine wrote it before: `12` shows `12 %`. */
-  | { type: 'percent'; value: string }
+  | ({ type: 'percent' } & ExpressionNumber)
   /** An operator. */
   | { type: 'operator'; operator: Operator }
   /** The `=` that ends a complete expression. */
@@ -70,11 +87,11 @@ export interface Expression {
   /** Terms, in the order they were typed. */
   terms: readonly ExpressionTerm[];
   /**
-   * Number the entry came from through `%`, as the engine wrote it, which the expression shows
-   * in place of the entry once an operator or `=` follows: `1250 × 12 %` rather than
-   * `1250 × 0.12`; `null` when the entry was typed.
+   * Number the entry came from through `%`, as the engine wrote it, with its full value when it
+   * was a rounded result, which the expression shows in place of the entry once an operator or
+   * `=` follows: `1250 × 12 %` rather than `1250 × 0.12`; `null` when the entry was typed.
    */
-  percentOf: string | null;
+  percentOf: ExpressionNumber | null;
 }
 
 /** A point of the viewport, in CSS pixels, such as where a click landed. */
