@@ -9,8 +9,8 @@ Ticket : #81
 - Constat : le premier critère du ticket #81 demande que le README donne la cadence réelle du Live check. Le README racine reprend mot pour mot le README cible du redesign, dont la ligne 135 ([docs/design/refonte-neon/readme/README.md](https://github.com/AIssoufi/calculator/blob/master/docs/design/refonte-neon/readme/README.md?plain=1#L135)), dans le tableau « Quality on every pull request », dit « Live check | The production site, its headers and its Content-Security-Policy, after each deployment ». Le workflow ne tourne pourtant ni après chaque déploiement ni sur les pull requests : il suit un cron horaire que GitHub retarde et saute, soit 131 exécutions du 27 octobre au 7 décembre 2026, 3 ou 4 par jour, environ 7 h d'écart (de 3,6 h à 26 h).
 - Choix provisoire : le README racine dit « a few times a day » à la place de « after each deployment », dans le même tableau ; le README cible n'est pas modifié. Réversible en une ligne.
 - Question : faut-il reporter « a few times a day » dans le README cible, ou plutôt faire tourner aussi le Live check après chaque déploiement de production (un ticket de suite, déclenché par la check run « Cloudflare Pages » de master), pour que « after each deployment » devienne vrai ?
-- Réponse :
-- Suivi :
+- Réponse : « a few times a day » est reporté dans le README cible. Pas de ticket pour lancer le Live check après chaque déploiement : le moniteur de E2 couvre le besoin.
+- Suivi : Aucun dans l'app : le designer a corrigé le README cible, apporté sur `master` par CALC-180 ([#180](https://github.com/AIssoufi/calculator/issues/180)) ; le README racine le disait déjà. Pas de ticket.
 
 ## CALC-81-E2 · Moniteur externe toutes les 15 minutes, service à choisir
 
