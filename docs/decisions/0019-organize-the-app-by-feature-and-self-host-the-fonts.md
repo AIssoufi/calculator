@@ -41,6 +41,8 @@ A pull request of #204 loads the registration of the service worker on demand to
 - `loadAndRegisterServiceWorker` loads `registerServiceWorker` with `import()` once the page has loaded, then registers the worker. A chunk that does not load, offline or after a deployment, leaves the app working online until the next visit, silently, as the particle engine does.
 - The entry script shrinks from 83,721 to 83,529 bytes gzipped (−192); the registration forms a chunk of 374 bytes, which the worker caches with the rest of the build. The first page, the entry script and `Icon-*.js` together, measures 97,296 bytes, still 905 over the budget: #263 lightens `Icon-*.js` and adds the measure to the CI.
 
+A pull request of #263 takes Immer out of the main script, with slices written without `createSlice`, and makes the CI fail above the budget ([decision 0027](0027-write-the-slices-without-immer.md)): `Icon-*.js` shrinks from 13,767 to 9,321 bytes gzipped, and the first page to 92,952.
+
 ## Consequences
 
 - The Content-Security-Policy stays as strict as today; `connect-src`, which `default-src 'self'` covers, allows the WebSocket of a session on the same origin. WebKit, the engine of Safari, accepts it too (Q19): the session specs passed in Playwright WebKit against the https preview of #255, its `wss:` WebSocket included, so the policy names no `wss:` source.
