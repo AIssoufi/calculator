@@ -10,6 +10,7 @@ import type {
   JoinIntent,
   Participant,
   ParticipantsMessage,
+  PeerCursorMessage,
   PreviewMessage,
   RefusedMessage,
   ResultMessage,
@@ -18,15 +19,19 @@ import type {
   WelcomeMessage
 } from '../types';
 import {
+  CURSOR_AWAY_DELAY_MS,
+  CURSOR_SEND_INTERVAL_MS,
   RECONNECT_TIMEOUT_MS,
   RECONNECTED_TOAST,
   REFUSED_KEY_TOAST,
   RETRY_DELAY_MS
 } from './constants';
 import { findAuthor } from './authors';
+import { createCursorBoard } from './cursorBoard';
+import { createCursorSender } from './cursorSender';
 import { listenToLocalKeys } from './keyRelay';
 import { isSameState, predictState } from './prediction';
-import { findHostName } from '../utils';
+import { findHostName, getInitial } from '../utils';
 import { createRandomId, forgetSeat, readSeat, type StoredSeat, writeSeat } from './seat';
 import { openSessionSocket, type SessionSocket } from './socket';
 import type {
@@ -36,7 +41,7 @@ import type {
   SessionController,
   SessionView
 } from './types';
-import { findDeparted, getDepartureToast, getRemovalToast } from './utils';
+import { findConnectedIds, findDeparted, getDepartureToast, getRemovalToast } from './utils';
 
 /** What the connection of the page does: look at the session, enter it, or run in it. */
 type SocketPhase = 'peek' | 'hello' | 'live';
@@ -85,7 +90,8 @@ export const createSessionController = ({
   openHistory = ignore,
   network = null,
   createId = createRandomId,
-  now = Date.now
+  now = Date.now,
+  canShowCursors = () => false
 }: CreateSessionControllerParams): SessionController => {
   const listeners = new Set<() => void>();
   let sessionId = initialSessionId;
@@ -109,6 +115,13 @@ export const createSessionController = ({
   let slowTimer: ReturnType<typeof setTimeout> | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let stopLocalKeys: (() => void) | null = null;
+  let lastKeyBy: string | null = null;
+  const cursorBoard = createCursorBoard({ awayDelayMs: CURSOR_AWAY_DELAY_MS });
+  const cursorSender = createCursorSender({
+    send: position => socket?.send({ type: 'cursor', position }),
+    intervalMs: CURSOR_SEND_INTERVAL_MS,
+    now
+  });
 
   const setView = (next: SessionView) => {
     view = next;
@@ -127,7 +140,8 @@ export const createSessionController = ({
       sessionId,
       participants,
       you: you ?? '',
-      guestRole
+      guestRole,
+      lastKeyBy
     });
   };
 
@@ -217,10 +231,21 @@ export const createSessionController = ({
     store.dispatch(setSessionRecording(found === null ? null : { author: found.author, isOnline }));
   };
 
+  /**
+   * Forgets the cursors of the others and the one of this browser, and who pressed the last key,
+   * which no connection follows any more.
+   */
+  const forgetLiveMoves = () => {
+    cursorBoard.clear();
+    cursorSender.reset();
+    lastKeyBy = null;
+  };
+
   const stopLive = () => {
     stopLocalKeys?.();
     stopLocalKeys = null;
     pendingKeys = [];
+    forgetLiveMoves();
     store.dispatch(setSessionRecording(null));
   };
 
@@ -278,6 +303,7 @@ export const createSessionController = ({
     guestRole = message.guestRole;
     confirmed = message.calculator;
     pendingKeys = [];
+    forgetLiveMoves();
     seat = { ...seat, hostName: findHostName(participants) ?? seat.hostName };
     saveSeat();
     showState();
@@ -340,6 +366,7 @@ export const createSessionController = ({
 
     participants = message.participants;
     guestRole = message.guestRole;
+    cursorBoard.keepOnly(findConnectedIds(participants));
     refreshLive();
 
     for (const participant of departed) {
@@ -363,11 +390,45 @@ export const createSessionController = ({
 
     showState();
 
-    if (!isOwnKey) {
-      const color =
-        participants.find(participant => participant.id === message.by)?.color ?? HOST_COLOR;
+    if (lastKeyBy !== message.by) {
+      lastKeyBy = message.by;
+      refreshLive();
+    }
 
-      feedback?.playPeerKey({ key: message.key, color, before, after: message.calculator });
+    if (!isOwnKey) {
+      const presser = participants.find(participant => participant.id === message.by);
+
+      feedback?.playPeerKey({
+        key: message.key,
+        color: presser?.color ?? HOST_COLOR,
+        before,
+        after: message.calculator,
+        initial: findRingInitial(presser)
+      });
+    }
+  };
+
+  /**
+   * Gives the initial that the ring on the key of another participant shows: none when their
+   * cursor, which this screen draws, names them already, or when nobody knows them.
+   */
+  const findRingInitial = (presser: Participant | undefined): string | null => {
+    if (!presser) {
+      return null;
+    }
+
+    const isNamedByCursor = canShowCursors() && cursorBoard.has(presser.id);
+
+    return isNamedByCursor ? null : getInitial(presser.name);
+  };
+
+  /** Moves the cursor of another participant who is in the session. */
+  const handleCursor = ({ participantId, position }: PeerCursorMessage) => {
+    const isOtherParticipant = participantId !== you;
+    const isConnected = findConnectedIds(participants).has(participantId);
+
+    if (phase === 'live' && isOtherParticipant && isConnected) {
+      cursorBoard.move({ participantId, position });
     }
   };
 
@@ -431,6 +492,9 @@ export const createSessionController = ({
       case 'participants':
         handleParticipants(message);
         break;
+      case 'cursor':
+        handleCursor(message);
+        break;
       case 'closed':
         handleClosed(message);
         break;
@@ -441,6 +505,7 @@ export const createSessionController = ({
   const showLost = () => {
     closeSocket();
     pendingKeys = [];
+    forgetLiveMoves();
     recordCalculations(false);
     showLive({ connection: 'lost', retryAt: now() + RETRY_DELAY_MS });
     scheduleRetry({ delayMs: RETRY_DELAY_MS, run: reconnect });
@@ -781,6 +846,21 @@ export const createSessionController = ({
         openHistory();
       }
     },
+    moveCursor: position => {
+      const isOnline = phase === 'live' && view.screen === 'live' && view.connection === 'online';
+
+      if (!isOnline) {
+        return;
+      }
+
+      if (position === null) {
+        cursorSender.leave();
+      } else {
+        cursorSender.move(position);
+      }
+    },
+    getCursors: cursorBoard.getCursors,
+    subscribeCursors: cursorBoard.subscribe,
     stop: stopAll
   };
 };

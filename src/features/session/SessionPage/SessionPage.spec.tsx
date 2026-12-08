@@ -25,7 +25,8 @@ const LIVE_VIEW = {
   sessionId: SESSION_ID,
   participants: [HOST, OWN],
   you: OWN_ID,
-  guestRole: 'calculate'
+  guestRole: 'calculate',
+  lastKeyBy: null
 } as const satisfies SessionView;
 
 /** The view of a session that this browser prepares as its host. */

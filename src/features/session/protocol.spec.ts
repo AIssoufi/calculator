@@ -1,5 +1,11 @@
 import { MAX_CLIENT_MESSAGE_LENGTH, MAX_NAME_LENGTH, SESSION_KEY_IDS } from './constants';
-import { isKeyId, isRandomId, normalizeName, parseClientMessage } from './protocol';
+import {
+  isKeyId,
+  isRandomId,
+  normalizeName,
+  parseClientMessage,
+  readCursorPosition
+} from './protocol';
 
 const SECRET = 'q7Hk2Lm9Xa4TbN8vRc3PwE';
 
@@ -284,5 +290,26 @@ describe('parseClientMessage', () => {
         type: 'end'
       });
     });
+  });
+});
+
+describe('readCursorPosition', () => {
+  it('keeps x and y of a point of the calculator, and nothing else', () => {
+    expect(readCursorPosition({ x: 0.5, y: 0.25, name: 'Sarah' })).toEqual({ x: 0.5, y: 0.25 });
+  });
+
+  it('reads null as a cursor that left the calculator', () => {
+    expect(readCursorPosition(null)).toBeNull();
+  });
+
+  it.each([
+    ['undefined', undefined],
+    ['a number', 0.5],
+    ['an empty object', {}],
+    ['NaN', { x: Number.NaN, y: 0 }],
+    ['Infinity', { x: 0, y: Number.POSITIVE_INFINITY }],
+    ['a point just past an edge', { x: 1.000_001, y: 0 }]
+  ])('reads nothing for %s', (_, value) => {
+    expect(readCursorPosition(value)).toBeUndefined();
   });
 });

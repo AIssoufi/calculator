@@ -3,7 +3,13 @@ import type { Dispatch } from '@reduxjs/toolkit';
 import type { CalculatorSliceState } from '../../calculator/calculatorSlice';
 import type { KeyId } from '../../calculator/types';
 import type { HistoryAuthor } from '../../history/types';
-import type { GuestRole, Participant, ParticipantColor, SessionClosedReason } from '../types';
+import type {
+  CursorPosition,
+  GuestRole,
+  Participant,
+  ParticipantColor,
+  SessionClosedReason
+} from '../types';
 import type { SeatStorage } from './seat';
 import type { SocketLike } from './socket';
 
@@ -16,6 +22,16 @@ export interface FoundAuthor {
   author: HistoryAuthor;
   /** First name of the participant, which the storage never keeps. */
   name: string;
+}
+
+/** The cursor of another participant, as the page shows it over the calculator. */
+export interface PeerCursor {
+  /** Identifier of the participant. */
+  participantId: string;
+  /** Where their pointer is, in fractions of the calculator. */
+  position: CursorPosition;
+  /** Whether their pointer has not moved for the delay of absence (`is-away`). */
+  isAway: boolean;
 }
 
 /**
@@ -69,6 +85,12 @@ export type SessionView =
       you: string;
       /** What the guests may do. */
       guestRole: GuestRole;
+      /**
+       * Identifier of the participant whose key the session applied last, whom the screen names
+       * (« Sarah », or « Vous » for this browser), or `null` before any key and while the
+       * connection is lost.
+       */
+      lastKeyBy: string | null;
     }
   /** The page ErrorSession, for the reason the session gave. */
   | {
@@ -93,6 +115,12 @@ export interface PlayPeerKeyParams {
   before: CalculatorSliceState;
   /** State after it. */
   after: CalculatorSliceState;
+  /**
+   * Initial of that participant, which a ring shows on the key when no cursor of theirs shows on
+   * this screen, as on a phone (`Presence` guideline, CollabMobile mockup); `null` when their
+   * cursor names them already.
+   */
+  initial: string | null;
 }
 
 /** What the page shows of a key that this browser did not press, or that the session refused. */
@@ -149,6 +177,12 @@ export interface CreateSessionControllerParams {
   network?: NetworkEvents | null;
   /** Gives the time, in milliseconds since 1970. @default Date.now */
   now?: () => number;
+  /**
+   * Tells whether this screen draws the cursors of the others, as a screen with a pointer that
+   * hovers does; a phone shows the initial of the participant on their keys instead.
+   * @default a function that gives `false`
+   */
+  canShowCursors?: () => boolean;
 }
 
 /** Parameters of {@link SessionController.leave}. */
@@ -206,6 +240,15 @@ export interface SessionController {
   retry: () => void;
   /** Leaves the session for the solo calculator, with its history open or not. */
   leave: (params?: LeaveParams) => void;
+  /**
+   * Tells the session where the pointer of this browser is over the calculator, at most 10 times a
+   * second, or `null` once it left the calculator or the tab is hidden; nothing while offline.
+   */
+  moveCursor: (position: CursorPosition | null) => void;
+  /** Gives the cursors of the other participants; the same array until one changes. */
+  getCursors: () => readonly PeerCursor[];
+  /** Calls a function at each change of the cursors of the others; returns the way to stop. */
+  subscribeCursors: (listener: () => void) => () => void;
   /**
    * Stops everything: the connection, its timers, and the listeners of the keys and of the
    * network. The page keeps what it shows until the next {@link SessionController.start}.

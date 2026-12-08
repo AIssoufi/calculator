@@ -77,12 +77,17 @@ export const normalizeName = (value: unknown): string | null => {
 };
 
 /**
- * Reads the position of a cursor message.
+ * Reads the position of a cursor message, as the session and the browser both receive it: two
+ * fractions of the calculator, from 0 to 1.
  *
- * @returns A point of the calculator, `null` for a cursor that left it, or `undefined` for any
- * other value.
+ * @param value - The field `position` of the message, not checked yet.
+ * @returns A point of the calculator with only `x` and `y`, `null` for a cursor that left it, or
+ * `undefined` for any other value, such as a fraction out of range, `NaN` or a missing field.
+ * @example
+ * readCursorPosition({ x: 0.25, y: 0.5, z: 3 }); // { x: 0.25, y: 0.5 }
+ * readCursorPosition({ x: 1.5, y: 0 }); // undefined
  */
-const readCursorPosition = (value: unknown): CursorPosition | null | undefined => {
+export const readCursorPosition = (value: unknown): CursorPosition | null | undefined => {
   if (value === null) {
     return null;
   }

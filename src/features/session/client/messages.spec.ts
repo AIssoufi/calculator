@@ -211,8 +211,45 @@ describe('parseServerMessage', () => {
     });
   });
 
+  describe('a cursor', () => {
+    it('reads the point of the calculator of another participant, without other fields', () => {
+      expect(
+        parse({ type: 'cursor', participantId: 'guest-sarah', position: { x: 0.25, y: 1, z: 3 } })
+      ).toEqual({ type: 'cursor', participantId: 'guest-sarah', position: { x: 0.25, y: 1 } });
+    });
+
+    it('reads the corners of the calculator', () => {
+      expect(parse({ type: 'cursor', participantId: 'p', position: { x: 0, y: 0 } })).toMatchObject(
+        { position: { x: 0, y: 0 } }
+      );
+      expect(parse({ type: 'cursor', participantId: 'p', position: { x: 1, y: 1 } })).toMatchObject(
+        { position: { x: 1, y: 1 } }
+      );
+    });
+
+    it('reads a cursor that left the calculator', () => {
+      expect(parse({ type: 'cursor', participantId: 'guest-sarah', position: null })).toEqual({
+        type: 'cursor',
+        participantId: 'guest-sarah',
+        position: null
+      });
+    });
+
+    it.each([
+      ['no position', { participantId: 'p' }],
+      ['a position past the right edge', { participantId: 'p', position: { x: 1.01, y: 0 } }],
+      ['a negative position', { participantId: 'p', position: { x: 0, y: -0.01 } }],
+      ['a position without y', { participantId: 'p', position: { x: 0.5 } }],
+      ['a position in texts', { participantId: 'p', position: { x: '0.5', y: '0.5' } }],
+      ['a position that is a list', { participantId: 'p', position: [0.5, 0.5] }],
+      ['no participant', { position: { x: 0.5, y: 0.5 } }],
+      ['a participant that is not a text', { participantId: 7, position: null }]
+    ])('reads nothing for %s', (_case, fields) => {
+      expect(parse({ type: 'cursor', ...fields })).toBeNull();
+    });
+  });
+
   it.each([
-    ['a cursor, which a later ticket reads', JSON.stringify({ type: 'cursor' })],
     ['an unknown type', JSON.stringify({ type: 'hello' })],
     ['a message without a type', JSON.stringify({ reason: 'full' })],
     ['a list', JSON.stringify([{ type: 'closed', reason: 'full' }])],

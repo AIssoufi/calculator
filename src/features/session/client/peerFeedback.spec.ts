@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFakeRuntime, readTokenProperty, stubMatchMedia } from '../../effects/testUtils';
 import type { EffectsRuntime } from '../../effects/types';
-import { PEER_COLOR_PROPERTY, PEER_KEY_CLASS, REFUSED_KEY_CLASS } from './constants';
+import {
+  PEER_COLOR_PROPERTY,
+  PEER_INITIAL_CLASS,
+  PEER_KEY_CLASS,
+  REFUSED_KEY_CLASS
+} from './constants';
 import { createPeerKeyFeedback, tintRuntime } from './peerFeedback';
 import { EMPTY_CALCULATOR, stateAfter } from './testUtils';
 
@@ -93,7 +98,8 @@ describe('createPeerKeyFeedback', () => {
         key: 'digit-7',
         color: 'peer-2',
         before: EMPTY_CALCULATOR,
-        after: stateAfter(['digit-7'])
+        after: stateAfter(['digit-7']),
+        initial: null
       });
 
       expect(key).toHaveClass(PEER_KEY_CLASS);
@@ -111,7 +117,8 @@ describe('createPeerKeyFeedback', () => {
         key: 'digit-7',
         color: 'peer-2',
         before: EMPTY_CALCULATOR,
-        after: stateAfter(['digit-7'])
+        after: stateAfter(['digit-7']),
+        initial: null
       });
 
       expect(runtime?.fx.burst).toHaveBeenCalledWith(
@@ -126,7 +133,8 @@ describe('createPeerKeyFeedback', () => {
         key: 'digit-7',
         color: 'peer-1',
         before: EMPTY_CALCULATOR,
-        after: stateAfter(['digit-7'])
+        after: stateAfter(['digit-7']),
+        initial: null
       });
 
       expect(getKey(root, 'digit-7')).toHaveClass(PEER_KEY_CLASS);
@@ -140,10 +148,83 @@ describe('createPeerKeyFeedback', () => {
           key: 'percent',
           color: 'peer-1',
           before: EMPTY_CALCULATOR,
-          after: EMPTY_CALCULATOR
+          after: EMPTY_CALCULATOR,
+          initial: null
         })
       ).not.toThrow();
       expect(runtime?.fx.burst).not.toHaveBeenCalled();
+    });
+
+    it('puts their initial on the corner of the key, in their color, until it goes out', () => {
+      const { root, feedback } = setup();
+      const key = getKey(root, 'digit-7');
+
+      feedback.playPeerKey({
+        key: 'digit-7',
+        color: 'peer-1',
+        before: EMPTY_CALCULATOR,
+        after: stateAfter(['digit-7']),
+        initial: 'S'
+      });
+
+      const disc = key.querySelector(`.${PEER_INITIAL_CLASS}`);
+
+      expect(disc).toHaveTextContent('S');
+      expect(disc).toHaveClass('e-avatar', 'e-avatar--sm', 'is-peer-1');
+      expect(disc).toHaveAttribute('aria-hidden', 'true');
+      expect(key).toHaveAccessibleName('7');
+
+      vi.advanceTimersByTime(RELEASE_MS - 1);
+
+      expect(key.querySelector(`.${PEER_INITIAL_CLASS}`)).not.toBeNull();
+
+      vi.advanceTimersByTime(1);
+
+      expect(key.querySelector(`.${PEER_INITIAL_CLASS}`)).toBeNull();
+      expect(key).toHaveTextContent(/^7$/);
+    });
+
+    it('keeps one initial on a key pressed twice in a row, the latest one', () => {
+      const { root, feedback } = setup();
+      const key = getKey(root, 'digit-7');
+      const press = (initial: string) =>
+        feedback.playPeerKey({
+          key: 'digit-7',
+          color: 'peer-1',
+          before: EMPTY_CALCULATOR,
+          after: stateAfter(['digit-7']),
+          initial
+        });
+
+      press('S');
+      vi.advanceTimersByTime(RELEASE_MS / 2);
+      press('L');
+
+      expect(key.querySelectorAll(`.${PEER_INITIAL_CLASS}`)).toHaveLength(1);
+      expect(key.querySelector(`.${PEER_INITIAL_CLASS}`)).toHaveTextContent('L');
+
+      vi.advanceTimersByTime(RELEASE_MS);
+
+      expect(key.querySelector(`.${PEER_INITIAL_CLASS}`)).toBeNull();
+    });
+
+    it.each([
+      ['no initial', null],
+      ['an empty initial', '']
+    ])('puts nothing on the key for %s, as when their cursor names them', (_, initial) => {
+      const { root, feedback } = setup();
+      const key = getKey(root, 'digit-7');
+
+      feedback.playPeerKey({
+        key: 'digit-7',
+        color: 'peer-1',
+        before: EMPTY_CALCULATOR,
+        after: stateAfter(['digit-7']),
+        initial
+      });
+
+      expect(key).toHaveClass(PEER_KEY_CLASS);
+      expect(key.querySelector(`.${PEER_INITIAL_CLASS}`)).toBeNull();
     });
 
     it('plays no effect in a color the page does not define', () => {
@@ -159,7 +240,8 @@ describe('createPeerKeyFeedback', () => {
         key: 'digit-7',
         color: 'peer-3',
         before: EMPTY_CALCULATOR,
-        after: stateAfter(['digit-7'])
+        after: stateAfter(['digit-7']),
+        initial: null
       });
 
       expect(runtime.fx.burst).not.toHaveBeenCalled();
