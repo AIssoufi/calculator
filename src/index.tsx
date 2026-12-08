@@ -9,7 +9,7 @@ import './styles/dialogs.css';
 import App from './app';
 
 import { store } from './app/store';
-import { registerServiceWorker } from './features/offline/registerServiceWorker';
+import { loadAndRegisterServiceWorker } from './features/offline/loadAndRegisterServiceWorker';
 
 /** Id of the element of `index.html` the app renders into. */
 const ROOT_ELEMENT_ID = 'root';
@@ -32,12 +32,13 @@ root.render(
 );
 
 // The service worker caches the app for offline use once the page has loaded, so that its
-// downloads never slow the first render. Only the build writes it: the dev server has none.
+// downloads never slow the first render, and its registration is loaded then, out of the main
+// script. Only the build writes it: the dev server has none.
 if (import.meta.env.PROD) {
   window.addEventListener(
     'load',
     () =>
-      void registerServiceWorker({
+      void loadAndRegisterServiceWorker({
         navigator,
         trustedTypes: window.trustedTypes
       }),
