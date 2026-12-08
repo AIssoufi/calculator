@@ -2,6 +2,7 @@
 
 - Date: 2026-10-28
 - Status: Accepted
+- Revised: 2026-12-08, after the Dependabot npm runs of November (#94)
 
 ## Context
 
@@ -27,3 +28,20 @@ The pull request of #89 moved the project to Node.js 26:
 - The lint, the format check, the type check, the unit tests, the build and the smoke tests pass on Node.js 26.
 - `pnpm install` on Node.js 24 now fails with `ERR_PNPM_UNSUPPORTED_ENGINE`. A contributor still on Node.js 24 runs `nvm install 26` once, then `nvm use`, which selects the version of `.nvmrc`. The other scripts, such as `pnpm build`, still run on Node.js 24: only the install checks the version.
 - The CI duration is in the pull request of #89.
+
+## Dependabot npm updates
+
+Dependabot ran pnpm on the Node.js of its own image, not on the one of `.nvmrc`. Its first weekly npm run after the move, on 2026-11-04 ([job log](https://github.com/AIssoufi/calculator/actions/runs/41863943175)), failed on the engine check and opened no pull request:
+
+```text
+Error: ERR_PNPM_UNSUPPORTED_ENGINE
+
+  × Unsupported engine for /home/dependabot/dependabot-updater/repo: wanted:
+  │ {"node":">=26"} (current: {"node":"24.22.2"})
+```
+
+The runs of 2026-11-11, 2026-11-18 and 2026-11-25 failed the same way, so no npm update was proposed for four weeks.
+
+On 2026-11-30, Dependabot started to install the Node.js that a project asks for ([dependabot-core#16913](https://github.com/dependabot/dependabot-core/pull/16913)): it reads `.nvmrc`, or else `.node-version`, or else the `engines.node` field of `package.json`, and adds the `devEngines.runtime` field when there is one. Its next run, on 2026-12-02 ([job log](https://github.com/AIssoufi/calculator/actions/runs/46922088420)), logs `Installing Node.js 26.14.0 to satisfy 26`, the value of `.nvmrc`, has no engine error and opened #103, #104 and #105; the run of 2026-12-06 passed too.
+
+`engineStrict` stays. Dropping it, or checking the Node.js version in the CI only, was only needed while Dependabot ran the Node.js of its image, and the check still stops a contributor on an old Node.js at install time. `.nvmrc` now sets the Node.js of Dependabot as well as the one of the CI and the build: it must keep naming a version that a published Node.js release satisfies, or the npm runs of Dependabot fail again.
