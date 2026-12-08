@@ -82,7 +82,7 @@ The owner moves the site in this order, from the Cloudflare dashboard; productio
 
 ## Live check
 
-The [Live check workflow](../.github/workflows/live-check.yml) checks the production site on a schedule and on demand from the Actions tab. Its cron asks for a run every hour, at minute 17, but GitHub delays and drops scheduled runs, so runs come hours apart: from October to December 2026, 3 or 4 a day, about 7 hours apart and up to 26 hours apart. It is a periodic check, not continuous monitoring ([#81](https://github.com/AIssoufi/calculator/issues/81)).
+The [Live check workflow](../.github/workflows/live-check.yml) checks the production site on a schedule and on demand from the Actions tab. Its cron asks for a run every hour, at minute 17, but GitHub delays and drops scheduled runs, so runs come hours apart: from October to December 2026, 3 or 4 a day, about 7 hours apart and up to 26 hours apart. It is a periodic check: between its runs, the [uptime monitor](#uptime-monitor) watches the site ([#81](https://github.com/AIssoufi/calculator/issues/81)).
 
 It runs [`scripts/live-check/check-live-site.sh`](../scripts/live-check/check-live-site.sh), which requests the site with curl and fails, with one line naming each failed check, unless:
 
@@ -110,3 +110,19 @@ scripts/live-check/check-live-site.sh https://calculator.issoufi.fr
 scripts/live-check/check-live-site.sh <preview>-calculator.<subdomain>.workers.dev
 scripts/live-check/check-production-deployment.sh AIssoufi/calculator master
 ```
+
+## Uptime monitor
+
+GitHub runs few of the scheduled live checks, so [Better Stack Uptime](https://betterstack.com/uptime), on its free plan, watches the site between them, with two monitors ([#81](https://github.com/AIssoufi/calculator/issues/81)):
+
+| Monitor               | Request                                           | Up when        |
+| --------------------- | ------------------------------------------------- | -------------- |
+| Calculatrice accueil  | `GET https://calculator.issoufi.fr/`              | it answers 2xx |
+| Calculatrice manifest | `GET https://calculator.issoufi.fr/manifest.json` | it answers 2xx |
+
+- each one checks every 3 minutes, from Europe, North America, Asia and Australia;
+- it checks the status code only: the live check reads the title, the headers and the JSON;
+- an incident e-mails the owner of the Better Stack account;
+- the public status page, <https://issoufi-fr.betteruptime.com/>, shows both monitors and their history, next to the other site of the owner;
+- the monitors live in the Better Stack account of the owner, not in this repository: a change of a path that they request, such as `manifest.json`, needs a change in its dashboard;
+- the live check keeps the deeper checks: the hashed files of the page, the Content-Security-Policy, the 404 page and the deployment of `master`.
