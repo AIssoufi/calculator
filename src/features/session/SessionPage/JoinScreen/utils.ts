@@ -1,5 +1,6 @@
 import type { Participant } from '../../types';
-import { ANONYMOUS_INVITATION_TITLE, NAMES_LOCALE } from './constants';
+import { NAMES_LOCALE } from '../constants';
+import { ANONYMOUS_INVITATION_TITLE } from './constants';
 
 /** Joins first names as French writes a list: « Adam », « Adam et Sarah », « Adam, Sarah et Karim ». */
 const NAMES_FORMAT = new Intl.ListFormat(NAMES_LOCALE, { style: 'long', type: 'conjunction' });

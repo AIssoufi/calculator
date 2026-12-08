@@ -1,0 +1,135 @@
+/* Inviter, as the Invite mockup draws it, on the modal of src/styles/dialogs.css: modal-width-wide,
+   the width of the mockup, on a native dialog whose look of the browser it drops. */
+.invite {
+  width: min(100%, var(--modal-width-wide));
+  z-index: var(--z-modal);
+  max-width: calc(100% - 2 * var(--space-4));
+  max-height: calc(100% - 2 * var(--space-4));
+  margin: auto;
+  border: 0;
+  overflow-y: auto;
+}
+
+/* The dialog scrolls when the window is lower than its content: no part of it shrinks, the rule
+   above the participants included, which would lose its single pixel. */
+.invite > * {
+  flex: none;
+}
+
+/* The scrim, e-scrim of the design system, as the backdrop of the dialog. */
+.invite::backdrop {
+  background: var(--scrim);
+}
+
+.invite__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.invite__title {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-title);
+}
+
+.invite__text {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink-muted);
+}
+
+/* The field of the first name, at the height of the buttons of the header in the mockup. */
+.invite__name-input {
+  height: var(--hit-min);
+}
+
+.invite__name-input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--neon-red);
+}
+
+/* The link and « Copier le lien » on one line, as in the Share dialog, while the field keeps
+   share-link-min; narrower, the chip goes under the field. */
+.invite__link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.invite__link-field {
+  flex: 1 1 var(--share-link-min);
+  min-width: 0;
+}
+
+/* The link in JetBrains Mono at 13px, as the mockup writes it. */
+.invite__link-input {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+}
+
+.invite__copy {
+  flex: none;
+  min-height: var(--control-md);
+}
+
+.invite__copy[aria-disabled='true'],
+.invite .e-btn[aria-disabled='true'],
+.invite .e-seg button[aria-disabled='true'] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+/* « Les invités » and the segmented control on one line, the control going under it when the
+   dialog is too narrow. */
+.invite__role {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.invite__role-label {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-label);
+}
+
+.invite__rule {
+  margin: 0;
+  height: 1px;
+  border: 0;
+  background: var(--line);
+}
+
+/* The buttons of the mockup, 10px apart and 4px under the participants, which space-3 and space-1
+   round (journal J24). */
+.invite__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.invite__actions:empty {
+  display: none;
+}
+
+.invite__footnote {
+  margin: 0;
+  font-size: var(--fs-mono-sm);
+  line-height: var(--lh-mono-sm);
+  color: var(--ink-faint);
+}
+
+@media (forced-colors: active) {
+  .invite__rule {
+    background: CanvasText;
+  }
+
+  .invite__name-input[aria-invalid='true'] {
+    outline: 2px solid Highlight;
+  }
+}

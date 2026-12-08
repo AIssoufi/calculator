@@ -411,6 +411,56 @@ describe('applyCommand', () => {
     });
   });
 
+  describe('a new first name', () => {
+    it('renames the participant who sends it, and tells everyone connected', () => {
+      const session = createOpenSession({ seats: [HOST, SARAH, { ...LEO, disconnectedAt: 1 }] });
+
+      const outcome = run({
+        session,
+        participantId: HOST.id,
+        command: { type: 'rename', name: 'Adèle' }
+      });
+
+      expect(outcome.session).toEqual({
+        ...session,
+        seats: [{ ...HOST, name: 'Adèle' }, SARAH, { ...LEO, disconnectedAt: 1 }]
+      });
+      expect(outcome.deliveries).toEqual([
+        {
+          to: [HOST.id, SARAH.id],
+          message: {
+            type: 'participants',
+            participants: expect.arrayContaining([
+              expect.objectContaining({ id: HOST.id, name: 'Adèle', isHost: true })
+            ]),
+            guestRole: session.guestRole
+          }
+        }
+      ]);
+      expect(outcome.closing).toEqual([]);
+    });
+
+    it('renames a guest too, and no one else', () => {
+      const session = createOpenSession({ seats: [HOST, SARAH] });
+
+      const outcome = run({
+        session,
+        participantId: SARAH.id,
+        command: { type: 'rename', name: 'Sara' }
+      });
+
+      expect((outcome.session as OpenSession).seats).toEqual([HOST, { ...SARAH, name: 'Sara' }]);
+    });
+
+    it('changes nothing and sends nothing for the same first name', () => {
+      const session = createOpenSession({ seats: [HOST, SARAH] });
+
+      expect(
+        run({ session, participantId: SARAH.id, command: { type: 'rename', name: SARAH.name } })
+      ).toEqual({ session, deliveries: [], closing: [] });
+    });
+  });
+
   it('ignores any command of a participant who has no seat', () => {
     const session = createOpenSession({ seats: [HOST] });
 
@@ -418,7 +468,8 @@ describe('applyCommand', () => {
       { type: 'key', key: 'digit-1' },
       { type: 'cursor', position: null },
       { type: 'end' },
-      { type: 'leave' }
+      { type: 'leave' },
+      { type: 'rename', name: 'Zoé' }
     ] as const) {
       expect(run({ session, participantId: SARAH.id, command })).toEqual({
         session,

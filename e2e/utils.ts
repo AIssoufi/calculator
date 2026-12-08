@@ -5,6 +5,7 @@ import {
   BP_TALL_PHONE,
   HISTORY_STORAGE_KEY,
   NESTED_UNKNOWN_PATH,
+  EMPTY_SESSION_CALCULATOR,
   SESSION_GUEST,
   SESSION_HOST,
   SESSION_SOCKET_PATTERN,
@@ -533,4 +534,50 @@ export const answerAsRunningSession = (request: SessionRequest): readonly object
   }
 
   return request.type === 'hello' ? [SESSION_WELCOME] : [];
+};
+
+/**
+ * Answers as a session that the page creates as Adam, its host, which Sarah joins at once, as on
+ * the Invite mockup. Give it to {@link routeSession}.
+ *
+ * @param request - The message of the page.
+ * @returns The messages of the session.
+ */
+export const answerAsHostedSession = (request: SessionRequest): readonly object[] =>
+  request.type === 'hello'
+    ? [
+        {
+          type: 'welcome',
+          you: SESSION_HOST.id,
+          calculator: EMPTY_SESSION_CALCULATOR,
+          participants: [SESSION_HOST, SESSION_GUEST],
+          guestRole: 'calculate'
+        }
+      ]
+    : [];
+
+/** Name of Inviter, the dialog of a shared session, after its title. */
+export const INVITE_DIALOG_NAME = 'Calculer à plusieurs';
+
+/** Label of the field of the first name of the host in Inviter. */
+export const HOST_NAME_LABEL = 'Votre prénom, vu par les invités';
+
+/**
+ * Opens Inviter from « Calculer à plusieurs » of the solo calculator, as a host, and creates the
+ * session as Adam with Enter in the field of the first name.
+ *
+ * @param page - The page, at the solo calculator.
+ * @returns Inviter.
+ */
+export const createSessionAsAdam = async (page: Page): Promise<Locator> => {
+  await page.getByRole('button', { name: 'Calculer à plusieurs' }).click();
+
+  const dialog = page.getByRole('dialog', { name: INVITE_DIALOG_NAME });
+  const nameField = dialog.getByRole('textbox', { name: HOST_NAME_LABEL });
+
+  await nameField.fill('Adam');
+  await nameField.press('Enter');
+  await expect(page).toHaveURL(/\/s\/[\w-]{22}$/);
+
+  return dialog;
 };

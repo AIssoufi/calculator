@@ -31,6 +31,26 @@ describe('CalculatorPage', () => {
     );
   });
 
+  it('gives the header its tools and its crowded layout, and the footer its tools', () => {
+    renderWithStore({
+      ui: (
+        <CalculatorPage
+          tools={<button type="button">Inviter</button>}
+          footerTools={<button type="button">Quitter</button>}
+          hidesSettingsOnPhone
+        />
+      )
+    });
+
+    expect(screen.getByRole('banner')).toHaveClass('header--crowded');
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Inviter' })
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('contentinfo')).getByRole('button', { name: 'Quitter' })
+    ).toBeInTheDocument();
+  });
+
   it('makes the result a live region, unless a shared session announces it itself', () => {
     const { unmount } = renderWithStore({ ui: <CalculatorPage /> });
 

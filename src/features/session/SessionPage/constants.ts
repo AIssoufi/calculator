@@ -6,3 +6,18 @@ export const SECURE_PROTOCOL = 'https:';
 
 /** Token of how long an attempt to reach a session waits before it shows as slow. */
 export const SLOW_NETWORK_TOKEN = '--dur-slow-network';
+
+/** Language of the lists of first names, « Adam, Sarah et Karim ». */
+export const NAMES_LOCALE = 'fr';
+
+/**
+ * First letters of a first name before which French elides « de » into « d' », and « que » into
+ * « qu' »: « la session d'Adam », « dès qu'Adam termine ».
+ */
+export const ELISION_PATTERN = /^[aeiouyhàâäéèêëîïôöùûüœæ]/i;
+
+/** Label of the button that leaves the session (Collab mockup), and its name on a phone. */
+export const LEAVE_SESSION_LABEL = 'Quitter la session';
+
+/** Outline of the icon of « Quitter la session », Lucide « log-out », as in the Collab mockup. */
+export const LOG_OUT_ICON_PATH = 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9';

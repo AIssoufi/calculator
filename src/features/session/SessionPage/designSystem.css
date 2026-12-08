@@ -4,6 +4,7 @@
 
 @import '../../../styles/buttons.css';
 @import '../../../styles/pills.css';
+@import '../../../styles/segmented.css';
 
 /* Field: a label, its input and a line of help under it. */
 .e-field {
@@ -71,6 +72,23 @@
 
 .e-banner--lost > svg {
   color: var(--neon-red);
+}
+
+/* The button of a destructive action, « Terminer la session pour tout le monde » in Inviter. */
+.e-btn--danger {
+  background: var(--red-soft);
+  color: var(--neon-red);
+  box-shadow: inset 0 0 0 1px var(--neon-red);
+}
+
+.e-btn--danger:hover {
+  background: var(--red-soft);
+}
+
+.e-btn--danger:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--neon-red),
+    var(--glow-cyan);
 }
 
 /* Spinner, which stops turning when the system asks for less motion. */

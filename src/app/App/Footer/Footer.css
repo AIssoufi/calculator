@@ -54,3 +54,22 @@
     gap: var(--space-2);
   }
 }
+
+/* The tools of a shared session show on a phone in portrait only, where the header has no room
+   for them: a row of 44px buttons, space-6 apart, above the link (CollabMobile mockup). */
+.footer__tools {
+  display: none;
+}
+
+@media (max-width: 600px) and (height > 500px) {
+  .footer:has(> .footer__tools) {
+    flex-direction: column;
+  }
+
+  .footer__tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: var(--space-6);
+  }
+}

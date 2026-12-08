@@ -11,6 +11,9 @@ import {
   VIEWPORTS
 } from './constants';
 import {
+  HOST_NAME_LABEL,
+  INVITE_DIALOG_NAME,
+  answerAsHostedSession,
   answerAsRunningSession,
   holdsChip,
   openSettingsPanel,
@@ -257,6 +260,63 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
       await expect(page.getByRole('alert')).toBeVisible();
 
       expect(await readViolations(page), 'the axe violations of the banner').toEqual([]);
+    });
+  });
+}
+
+// Inviter and the shared calculator, in each layout: Inviter before the session exists, then for
+// its host with a guest, « Retirer » and the confirmation of the end; the shared calculator of a
+// guest, with its pill, its summary and its avatars, then the Inviter of that guest.
+for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('Inviter has no axe violation, before the session exists and for its host', async ({
+      page
+    }) => {
+      await routeSession({ page, answer: answerAsHostedSession });
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Calculer à plusieurs' }).click();
+
+      const dialog = page.getByRole('dialog', { name: INVITE_DIALOG_NAME });
+
+      await expect(dialog).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of a new Inviter').toEqual([]);
+
+      await dialog.getByRole('textbox', { name: HOST_NAME_LABEL }).fill('Adam');
+      await dialog.getByRole('textbox', { name: HOST_NAME_LABEL }).press('Enter');
+      await expect(dialog.getByRole('button', { name: 'Retirer Sarah' })).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the Inviter of a host').toEqual([]);
+
+      await dialog.getByRole('button', { name: 'Terminer la session pour tout le monde' }).click();
+      await expect(dialog.getByRole('alert')).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the end').toEqual([]);
+    });
+
+    test('the shared calculator of a guest and their Inviter have no axe violation', async ({
+      page
+    }) => {
+      await routeSession({ page, answer: answerAsRunningSession });
+      await page.goto(SESSION_ADDRESS);
+      await page.getByRole('textbox', { name: 'Votre prénom' }).fill('Karim');
+      await page.getByRole('button', { name: 'Rejoindre la session' }).click();
+      await expect(page.getByRole('region', { name: 'Calculatrice' })).toBeVisible();
+      await expect(page.getByText('En direct')).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the shared calculator').toEqual([]);
+
+      await page
+        .getByRole('button', { name: /^Inviter/ })
+        .filter({ visible: true })
+        .click();
+      await expect(page.getByRole('dialog', { name: INVITE_DIALOG_NAME })).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the Inviter of a guest').toEqual(
+        []
+      );
     });
   });
 }

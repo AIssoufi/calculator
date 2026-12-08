@@ -171,10 +171,31 @@ const leaveSession = ({ session, seat }: CommandParams<undefined>): Outcome => {
 };
 
 /**
+ * Gives a participant a new first name, such as the host who changes it in Inviter, and tells
+ * everyone; the same name changes nothing.
+ */
+const renameSeat = ({ session, seat, value: name }: CommandParams<string>): Outcome => {
+  if (name === seat.name) {
+    return unchanged(session);
+  }
+
+  const nextSession = {
+    ...session,
+    seats: session.seats.map(other => (other === seat ? { ...other, name } : other))
+  };
+
+  return {
+    session: nextSession,
+    deliveries: deliverParticipants({ session: nextSession }),
+    closing: []
+  };
+};
+
+/**
  * Applies a command of a participant to a running session (decision 0016): a key, which only the
- * host and the guests who may calculate press; a cursor, relayed to the others; and the commands
- * of the host, the role of the guests, a removal and the end, which the session ignores from a
- * guest. A command from a participant who has no seat changes nothing.
+ * host and the guests who may calculate press; a cursor, relayed to the others; a new first name;
+ * and the commands of the host, the role of the guests, a removal and the end, which the session
+ * ignores from a guest. A command from a participant who has no seat changes nothing.
  *
  * @returns The session after the command, and what it sends.
  */
@@ -203,5 +224,7 @@ export const applyCommand = ({
       return endSession({ session, seat, value: undefined, now });
     case 'leave':
       return leaveSession({ session, seat, value: undefined, now });
+    case 'rename':
+      return renameSeat({ session, seat, value: command.name, now });
   }
 };

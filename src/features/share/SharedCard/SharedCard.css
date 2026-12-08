@@ -176,6 +176,13 @@
   background: var(--bg-000);
 }
 
+/* « Calculer à plusieurs » is such an icon button on a phone and in landscape (InviteButton.css). */
+@media (max-width: 600px), (max-height: 500px) {
+  .app:has(> .calculator > .e-shared-card[data-over-header]) > .header .invite-button:not(:hover) {
+    background: var(--bg-000);
+  }
+}
+
 /* Phone in portrait: across the page. */
 @media (width <= 600px) and (height > 500px) and (height < 836px) {
   .calculator > .e-shared-card {

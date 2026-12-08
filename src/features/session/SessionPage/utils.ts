@@ -8,7 +8,12 @@ import { createSessionController } from '../client/controller';
 import { createPeerKeyFeedback } from '../client/peerFeedback';
 import type { SessionController, SessionStore } from '../client/types';
 import { SESSION_SOCKET_PATH_PREFIX } from '../constants';
-import { SECURE_PROTOCOL, SESSION_PAGE_PREFIX, SLOW_NETWORK_TOKEN } from './constants';
+import {
+  ELISION_PATTERN,
+  SECURE_PROTOCOL,
+  SESSION_PAGE_PREFIX,
+  SLOW_NETWORK_TOKEN
+} from './constants';
 
 /**
  * Reads a CSS variable of the root of the document, as `tokens.css` of the design system defines
@@ -112,30 +117,57 @@ export const openHistory = ({ store, isPanelLayout }: OpenHistoryParams): void =
 export const isPanelLayout = (): boolean =>
   typeof window.matchMedia === 'function' && window.matchMedia(PANEL_LAYOUT_QUERY).matches;
 
+/** Parameters of {@link toInvitationLink}. */
+export interface ToInvitationLinkParams {
+  /** Origin of the site, such as `location.origin`. */
+  origin: string;
+  /** Identifier of the session. */
+  sessionId: string;
+}
+
+/**
+ * Gives the invitation link of a session, `/s/<id>` on the site (decision 0016).
+ *
+ * @returns The link.
+ * @example
+ * toInvitationLink({ origin: 'https://calculator.issoufi.fr', sessionId });
+ * // 'https://calculator.issoufi.fr/s/<id>'
+ */
+export const toInvitationLink = ({ origin, sessionId }: ToInvitationLinkParams): string =>
+  `${origin}${SESSION_PAGE_PREFIX}${encodeURIComponent(sessionId)}`;
+
 /** Parameters of {@link createBrowserSessionController}. */
 export interface CreateBrowserSessionControllerParams {
   /** The store of the app, whose calculator shows the session and whose history opens. */
   store: SessionStore & { getState: () => ReturnType<SessionStore['getState']> & HistoryViewState };
-  /** Address of the page: the invitation link. */
+  /** Address of the page: the invitation link, or the solo calculator for a new session. */
   location: Pick<Location, 'pathname' | 'protocol' | 'host'>;
+  /**
+   * Whether the client prepares a session that this browser hosts, rather than the session of the
+   * address. @default false
+   */
+  startsHosting?: boolean;
 }
 
 /**
- * Creates the client of the session of the invitation link in this browser: its WebSocket on the
- * host of the page, the storage of the tab, the slow delay of the tokens, the light of the keys of
- * the others, the address of the solo calculator put back without loading the page, and the
- * `online` and `offline` events of the window.
+ * Creates the client of the session of the invitation link in this browser, or of a new session
+ * that it hosts: its WebSocket on the host of the page, the storage of the tab, the slow delay of
+ * the tokens, the light of the keys of the others, the address of the invitation link or of the
+ * solo calculator put in place without loading the page, and the `online` and `offline` events of
+ * the window.
  *
  * @returns The client, not started.
  */
 export const createBrowserSessionController = ({
   store,
-  location
+  location,
+  startsHosting = false
 }: CreateBrowserSessionControllerParams): SessionController => {
-  const sessionId = getSessionId(location.pathname);
+  let sessionId = getSessionId(location.pathname);
 
   return createSessionController({
     sessionId,
+    startsHosting,
     store,
     createSocket: () => new WebSocket(toSessionSocketUrl({ location, sessionId })),
     storage: getTabStorage(),
@@ -144,9 +176,31 @@ export const createBrowserSessionController = ({
     goToSolo: () => {
       window.history.replaceState(null, '', SOLO_PATH);
     },
+    goToSession: id => {
+      sessionId = id;
+      window.history.replaceState(null, '', `${SESSION_PAGE_PREFIX}${encodeURIComponent(id)}`);
+    },
     openHistory: () => {
       openHistory({ store, isPanelLayout: isPanelLayout() });
     },
     network: window
   });
 };
+
+/**
+ * Puts « de » before a first name, elided before a vowel or an « h », as French writes it.
+ *
+ * @param name - The first name.
+ * @returns « d'Adam », « de Sarah ».
+ */
+export const toOfName = (name: string): string =>
+  ELISION_PATTERN.test(name) ? `d'${name}` : `de ${name}`;
+
+/**
+ * Puts « que » before a first name, elided the same way.
+ *
+ * @param name - The first name.
+ * @returns « qu'Adam », « que Sarah ».
+ */
+export const toThatName = (name: string): string =>
+  ELISION_PATTERN.test(name) ? `qu'${name}` : `que ${name}`;

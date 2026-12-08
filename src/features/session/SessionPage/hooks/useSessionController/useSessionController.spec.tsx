@@ -20,6 +20,12 @@ const createFakeController = () => {
     stop: vi.fn(),
     join: vi.fn(() => true),
     cancel: vi.fn(),
+    host: vi.fn(),
+    create: vi.fn(() => true),
+    rename: vi.fn(() => true),
+    chooseGuestRole: vi.fn(),
+    remove: vi.fn(),
+    end: vi.fn(),
     retry: vi.fn(),
     leave: vi.fn()
   };

@@ -2,12 +2,14 @@ import { applySessionState, type CalculatorSliceState } from '../../calculator/c
 import type { KeyId } from '../../calculator/types';
 import { addHistoryEntry, setSessionRecording } from '../../history/historySlice';
 import { showToast } from '../../toast/toastSlice';
-import { HOST_COLOR, MAX_PARTICIPANTS } from '../constants';
+import { DEFAULT_GUEST_ROLE, HOST_COLOR, MAX_PARTICIPANTS } from '../constants';
 import { isRandomId, normalizeName } from '../protocol';
 import type {
   ClosedMessage,
+  GuestRole,
   JoinIntent,
   Participant,
+  ParticipantsMessage,
   PreviewMessage,
   RefusedMessage,
   ResultMessage,
@@ -30,15 +32,25 @@ import { openSessionSocket, type SessionSocket } from './socket';
 import type {
   CreateSessionControllerParams,
   LeaveParams,
+  LiveConnection,
   SessionController,
   SessionView
 } from './types';
+import { findDeparted, getDepartureToast, getRemovalToast } from './utils';
 
 /** What the connection of the page does: look at the session, enter it, or run in it. */
 type SocketPhase = 'peek' | 'hello' | 'live';
 
 /** Does nothing, for the options left out. */
 const ignore = () => {};
+
+/** Parameters of `showLive`, inside {@link createSessionController}. */
+interface ShowLiveParams {
+  /** State of the connection. */
+  connection: LiveConnection;
+  /** When the next attempt starts, while the connection is lost. @default null */
+  retryAt?: number | null;
+}
 
 /** Tells whether the session gave a reason after which this browser keeps no seat. */
 const endsTheSeat = ({ reason }: ClosedMessage): boolean => reason !== 'unavailable';
@@ -53,28 +65,44 @@ const endsTheSeat = ({ reason }: ClosedMessage): boolean => reason !== 'unavaila
  * Each result of the session goes to the history with the initial of who pressed `=`; while the
  * connection is lost, the calculations made here go there with the initial of this browser.
  *
+ * A browser may also host a session: it prepares one with a new link, creates it with its first
+ * name the first time the link is given out, then chooses what the guests may do, removes one,
+ * or ends the session. A participant who leaves shows a toast to the others.
+ *
  * @returns The client, which does nothing before {@link SessionController.start}, and can start again
  * after {@link SessionController.stop}.
  */
 export const createSessionController = ({
-  sessionId,
+  sessionId: initialSessionId = '',
+  startsHosting = false,
   store,
   createSocket,
   storage = null,
   slowDelayMs = 0,
   feedback,
   goToSolo = ignore,
+  goToSession = ignore,
   openHistory = ignore,
   network = null,
+  createId = createRandomId,
   now = Date.now
 }: CreateSessionControllerParams): SessionController => {
   const listeners = new Set<() => void>();
-  let view: SessionView = { screen: 'connecting', hostName: null, isSlow: false, isPeeking: true };
+  let sessionId = initialSessionId;
+  // A session about to be prepared shows the solo calculator, which hosting keeps, rather than
+  // Connecting for the instant before `start`.
+  let view: SessionView = startsHosting
+    ? { screen: 'solo' }
+    : { screen: 'connecting', hostName: null, isSlow: false, isPeeking: true };
   let seat: StoredSeat = { secret: '', name: null, hostName: null };
   let socket: SessionSocket | null = null;
   let phase: SocketPhase | null = null;
   let participants: readonly Participant[] = [];
   let you: string | null = null;
+  let guestRole: GuestRole = DEFAULT_GUEST_ROLE;
+  let chosenGuestRole: GuestRole | null = null;
+  let helloIntent: JoinIntent = 'join';
+  let removedIds = new Set<string>();
   let confirmed: CalculatorSliceState | null = null;
   let pendingKeys: KeyId[] = [];
   let hasBeenLive = false;
@@ -88,6 +116,34 @@ export const createSessionController = ({
     for (const listener of listeners) {
       listener();
     }
+  };
+
+  /** Shows the shared calculator, with the state of its connection and its participants. */
+  const showLive = ({ connection, retryAt = null }: ShowLiveParams) => {
+    setView({
+      screen: 'live',
+      connection,
+      retryAt,
+      sessionId,
+      participants,
+      you: you ?? '',
+      guestRole
+    });
+  };
+
+  /** Shows the participants and the role of the guests in the shared calculator. */
+  const refreshLive = () => {
+    if (view.screen === 'live') {
+      showLive({ connection: view.connection, retryAt: view.retryAt });
+    }
+  };
+
+  /** Tells whether this browser is in the session as its host, and online. */
+  const isOnlineHost = () => {
+    const isOnline = phase === 'live' && view.screen === 'live' && view.connection === 'online';
+    const isHost = participants.some(participant => participant.id === you && participant.isHost);
+
+    return isOnline && isHost;
   };
 
   const clearSlowTimer = () => {
@@ -219,6 +275,7 @@ export const createSessionController = ({
     hasBeenLive = true;
     you = message.you;
     participants = message.participants;
+    guestRole = message.guestRole;
     confirmed = message.calculator;
     pendingKeys = [];
     seat = { ...seat, hostName: findHostName(participants) ?? seat.hostName };
@@ -227,10 +284,66 @@ export const createSessionController = ({
     stopLocalKeys ??= listenToLocalKeys({ dispatch: store.dispatch, onKey: sendLocalKey });
     recordCalculations(true);
     socket?.startHeartbeat();
-    setView({ screen: 'live', connection: 'online', retryAt: null });
+    showLive({ connection: 'online' });
+    sendChangesMadeOffline();
 
     if (isComeback) {
       store.dispatch(showToast({ message: RECONNECTED_TOAST }));
+    }
+  };
+
+  /**
+   * Tells the session what changed here before it could hear it: the role of the guests chosen
+   * before the session existed, and a first name changed while the connection was lost.
+   */
+  function sendChangesMadeOffline() {
+    const role = chosenGuestRole;
+    const name = seat.name;
+    const nameInSession = participants.find(participant => participant.id === you)?.name;
+    const isRoleChosenOffline = role !== null && role !== guestRole;
+    const isRenamedOffline = name !== null && nameInSession !== undefined && nameInSession !== name;
+
+    chosenGuestRole = null;
+
+    if (isRoleChosenOffline && isOnlineHost()) {
+      sendGuestRole(role);
+    }
+
+    if (isRenamedOffline) {
+      sendName(name);
+    }
+  }
+
+  /** Chooses the role of the guests in the session, before the session confirms it. */
+  function sendGuestRole(role: GuestRole) {
+    guestRole = role;
+    socket?.send({ type: 'guestRole', role });
+    refreshLive();
+  }
+
+  /** Gives the session a new first name, before the session confirms it. */
+  function sendName(name: string) {
+    participants = participants.map(participant =>
+      participant.id === you ? { ...participant, name } : participant
+    );
+    socket?.send({ type: 'rename', name });
+    refreshLive();
+  }
+
+  /** Keeps the new participants, and tells who left the session meanwhile. */
+  const handleParticipants = (message: ParticipantsMessage) => {
+    const departed = findDeparted({
+      before: participants,
+      after: message.participants,
+      ignoredIds: removedIds
+    });
+
+    participants = message.participants;
+    guestRole = message.guestRole;
+    refreshLive();
+
+    for (const participant of departed) {
+      store.dispatch(showToast({ message: getDepartureToast(participant.name) }));
     }
   };
 
@@ -316,7 +429,7 @@ export const createSessionController = ({
         handleRefused(message);
         break;
       case 'participants':
-        participants = message.participants;
+        handleParticipants(message);
         break;
       case 'closed':
         handleClosed(message);
@@ -329,7 +442,7 @@ export const createSessionController = ({
     closeSocket();
     pendingKeys = [];
     recordCalculations(false);
-    setView({ screen: 'live', connection: 'lost', retryAt: now() + RETRY_DELAY_MS });
+    showLive({ connection: 'lost', retryAt: now() + RETRY_DELAY_MS });
     scheduleRetry({ delayMs: RETRY_DELAY_MS, run: reconnect });
   };
 
@@ -369,9 +482,14 @@ export const createSessionController = ({
 
   function reconnect() {
     clearRetryTimer();
-    setView({ screen: 'live', connection: 'reconnecting', retryAt: null });
+    showLive({ connection: 'reconnecting' });
     connect({ nextPhase: 'hello', onOpen: () => sayHello('resume') });
     scheduleRetry({ delayMs: RECONNECT_TIMEOUT_MS, run: showLost });
+  }
+
+  /** Opens a connection that creates the session prepared here, or enters it once it exists. */
+  function connectAsHost() {
+    connect({ nextPhase: 'hello', onOpen: () => sayHello('create') });
   }
 
   function onDrop() {
@@ -383,13 +501,20 @@ export const createSessionController = ({
       return;
     }
 
+    if (view.screen === 'hosting' && view.isCreating) {
+      phase = null;
+      scheduleRetry({ delayMs: RETRY_DELAY_MS, run: connectAsHost });
+
+      return;
+    }
+
     if (view.screen !== 'connecting') {
       phase = null;
 
       return;
     }
 
-    const retry = view.isPeeking ? peek : () => enter('join');
+    const retry = view.isPeeking ? peek : () => enter(helloIntent);
 
     phase = null;
     scheduleRetry({ delayMs: RETRY_DELAY_MS, run: retry });
@@ -424,12 +549,36 @@ export const createSessionController = ({
     }
   };
 
+  const startNetworkEvents = () => {
+    network?.addEventListener('offline', handleOffline);
+    network?.addEventListener('online', handleOnline);
+  };
+
   const stopAll = () => {
     clearSlowTimer();
     clearRetryTimer();
     closeSocket();
     stopLive();
     stopNetworkEvents();
+  };
+
+  /** Forgets everything the page knew of a session, before it looks at one or prepares one. */
+  const resetSession = () => {
+    hasBeenLive = false;
+    participants = [];
+    confirmed = null;
+    you = null;
+    guestRole = DEFAULT_GUEST_ROLE;
+    chosenGuestRole = null;
+    removedIds = new Set();
+  };
+
+  /** Prepares a session that this browser will host, with a new link and a new secret. */
+  const prepareHosting = () => {
+    sessionId = createId();
+    seat = { secret: createId(), name: null, hostName: null };
+    helloIntent = 'create';
+    setView({ screen: 'hosting', sessionId, guestRole, isCreating: false });
   };
 
   return {
@@ -443,10 +592,15 @@ export const createSessionController = ({
     },
     start: () => {
       stopAll();
-      hasBeenLive = false;
-      participants = [];
-      confirmed = null;
-      you = null;
+      resetSession();
+
+      const isPreparingHosting = startsHosting && readSeat({ storage, sessionId }) === null;
+
+      if (isPreparingHosting) {
+        prepareHosting();
+
+        return;
+      }
 
       if (!isRandomId(sessionId)) {
         showClosed({ type: 'closed', reason: 'unknown' });
@@ -455,18 +609,110 @@ export const createSessionController = ({
       }
 
       seat = readSeat({ storage, sessionId }) ?? {
-        secret: createRandomId(),
+        secret: createId(),
         name: null,
         hostName: null
       };
-      network?.addEventListener('offline', handleOffline);
-      network?.addEventListener('online', handleOnline);
+      startNetworkEvents();
 
       if (seat.name === null) {
         peek();
       } else {
-        enter('join');
+        enter(helloIntent);
       }
+    },
+    host: () => {
+      const isInSession = view.screen === 'live' || view.screen === 'hosting';
+
+      if (isInSession) {
+        return;
+      }
+
+      stopAll();
+      resetSession();
+      prepareHosting();
+    },
+    create: name => {
+      const cleanName = normalizeName(name);
+
+      if (view.screen !== 'hosting' || cleanName === null) {
+        return false;
+      }
+
+      if (view.isCreating) {
+        return true;
+      }
+
+      seat = { ...seat, name: cleanName, hostName: cleanName };
+      saveSeat();
+      goToSession(sessionId);
+      startNetworkEvents();
+      setView({ ...view, isCreating: true });
+      connectAsHost();
+
+      return true;
+    },
+    rename: name => {
+      const cleanName = normalizeName(name);
+
+      if (view.screen !== 'live' || cleanName === null) {
+        return false;
+      }
+
+      if (cleanName === seat.name) {
+        return true;
+      }
+
+      const isHost = participants.some(participant => participant.id === you && participant.isHost);
+
+      seat = { ...seat, name: cleanName, hostName: isHost ? cleanName : seat.hostName };
+      saveSeat();
+
+      if (view.connection === 'online') {
+        sendName(cleanName);
+      }
+
+      return true;
+    },
+    chooseGuestRole: role => {
+      if (view.screen === 'hosting') {
+        chosenGuestRole = role;
+        guestRole = role;
+        setView({ ...view, guestRole: role });
+
+        return;
+      }
+
+      const isChange = role !== guestRole;
+
+      if (isChange && isOnlineHost()) {
+        sendGuestRole(role);
+      }
+    },
+    remove: participantId => {
+      const guest = participants.find(participant => participant.id === participantId);
+      const canRemove = guest !== undefined && !guest.isHost && isOnlineHost();
+
+      if (!canRemove) {
+        return;
+      }
+
+      removedIds.add(guest.id);
+      participants = participants.filter(participant => participant !== guest);
+      socket?.send({ type: 'remove', participantId });
+      refreshLive();
+      store.dispatch(showToast({ message: getRemovalToast(guest.name) }));
+    },
+    end: () => {
+      if (!isOnlineHost()) {
+        return;
+      }
+
+      socket?.send({ type: 'end' });
+      stopAll();
+      forgetSeat({ storage, sessionId });
+      goToSolo();
+      setView({ screen: 'solo' });
     },
     join: name => {
       const cleanName = normalizeName(name);
@@ -521,7 +767,7 @@ export const createSessionController = ({
       if (seat.name === null) {
         peek();
       } else {
-        enter('join');
+        enter(helloIntent);
       }
     },
     leave: ({ opensHistory = false }: LeaveParams = {}) => {

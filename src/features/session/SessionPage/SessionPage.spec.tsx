@@ -11,48 +11,49 @@ import {
   OWN_ID,
   SESSION_ID,
   buildParticipant,
+  createFakeController,
   createSeatStorage
 } from '../client/testUtils';
-import type { SessionController, SessionView } from '../client/types';
+import type { SessionView } from '../client/types';
 import { SessionPage } from './SessionPage';
 
-/** A client whose view the test sets, with spies for its methods. */
-const createFakeController = (initial: SessionView) => {
-  const listeners = new Set<() => void>();
-  let view = initial;
-  const controller: SessionController = {
-    getSnapshot: () => view,
-    subscribe: listener => {
-      listeners.add(listener);
+/** The view of the shared calculator, online, this browser a guest of Adam. */
+const LIVE_VIEW = {
+  screen: 'live',
+  connection: 'online',
+  retryAt: null,
+  sessionId: SESSION_ID,
+  participants: [HOST, OWN],
+  you: OWN_ID,
+  guestRole: 'calculate'
+} as const satisfies SessionView;
 
-      return () => listeners.delete(listener);
-    },
-    start: vi.fn(),
-    stop: vi.fn(),
-    join: vi.fn(() => true),
-    cancel: vi.fn(),
-    retry: vi.fn(),
-    leave: vi.fn()
-  };
+/** The view of a session that this browser prepares as its host. */
+const HOSTING_VIEW = {
+  screen: 'hosting',
+  sessionId: SESSION_ID,
+  guestRole: 'calculate',
+  isCreating: false
+} as const satisfies SessionView;
 
-  return {
-    controller,
-    show: (next: SessionView) => {
-      view = next;
-      listeners.forEach(listener => listener());
-    }
-  };
-};
+/** Adam, hosting the session of {@link LIVE_VIEW}. */
+const HOST_VIEW = { ...LIVE_VIEW, you: HOST.id } as const satisfies SessionView;
 
-/** Renders the page on a fake client showing a view. */
-const renderPage = (view: SessionView) => {
+/** Label of the field of the first name of the host in Inviter. */
+const HOST_NAME_LABEL = 'Votre prénom, vu par les invités';
+
+/** Renders the page on a fake client showing a view, maybe from « Calculer à plusieurs ». */
+const renderPage = (view: SessionView, { startsHosting = false } = {}) => {
   const fake = createFakeController(view);
   const rendered = renderWithStore({
-    ui: <SessionPage createController={() => fake.controller} />
+    ui: <SessionPage startsHosting={startsHosting} createController={() => fake.controller} />
   });
 
   return { ...rendered, ...fake };
 };
+
+/** Inviter, open. */
+const getInvite = () => screen.getByRole('dialog', { name: 'Calculer à plusieurs' });
 
 describe('SessionPage', () => {
   it('shows Connecting while it looks at the session', () => {
@@ -103,16 +104,17 @@ describe('SessionPage', () => {
     expect(controller.retry).toHaveBeenCalledOnce();
   });
 
-  it('shows the shared calculator without pill nor banner while the connection is up', () => {
-    const { container } = renderPage({ screen: 'live', connection: 'online', retryAt: null });
+  it('shows the shared calculator with « En direct » and no banner while the connection is up', () => {
+    const { container } = renderPage(LIVE_VIEW);
 
     expect(container.querySelector('.app')).not.toBeNull();
-    expect(container.querySelector('.e-pill')).toBeNull();
+    expect(screen.getByText('En direct')).toHaveClass('e-pill--live');
+    expect(screen.getByText("Session d'Adam · 2 participants")).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('announces the results and the errors of the session only, not the result of the screen', () => {
-    const { container } = renderPage({ screen: 'live', connection: 'online', retryAt: null });
+    const { container } = renderPage(LIVE_VIEW);
     const regions = screen.getAllByRole('status');
 
     expect(regions).toHaveLength(1);
@@ -122,7 +124,7 @@ describe('SessionPage', () => {
 
   it('shows the pill and the banner of a lost connection, and tries again', async () => {
     const { user, controller } = renderPage({
-      screen: 'live',
+      ...LIVE_VIEW,
       connection: 'lost',
       retryAt: Date.now() + 5_000
     });
@@ -139,6 +141,123 @@ describe('SessionPage', () => {
     const { container } = renderPage({ screen: 'solo' });
 
     expect(container.querySelector('.app')).not.toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  describe('Inviter', () => {
+    it('opens over the calculator for a session prepared from « Calculer à plusieurs »', async () => {
+      const { user, controller } = renderPage(HOSTING_VIEW, { startsHosting: true });
+
+      expect(screen.getByRole('textbox', { name: HOST_NAME_LABEL })).toHaveFocus();
+      expect(screen.getByRole('textbox', { name: "Lien d'invitation" })).toHaveValue(
+        `${window.location.origin}/s/${SESSION_ID}`
+      );
+
+      await user.type(screen.getByRole('textbox', { name: HOST_NAME_LABEL }), 'Adam{Enter}');
+      await user.click(screen.getByRole('button', { name: 'Peuvent regarder' }));
+
+      expect(controller.create).toHaveBeenCalledExactlyOnceWith('Adam');
+      expect(controller.chooseGuestRole).toHaveBeenCalledExactlyOnceWith('watch');
+    });
+
+    it('gives up the session that never got out when it closes', async () => {
+      const { user, controller } = renderPage(HOSTING_VIEW, { startsHosting: true });
+
+      await user.click(screen.getByRole('button', { name: 'Fermer' }));
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(controller.leave).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the session being created when it closes, and opens again from « Calculer à plusieurs »', async () => {
+      const { user, controller } = renderPage(
+        { ...HOSTING_VIEW, isCreating: true },
+        { startsHosting: true }
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Fermer' }));
+      await user.click(screen.getByRole('button', { name: 'Calculer à plusieurs' }));
+
+      expect(controller.leave).not.toHaveBeenCalled();
+      expect(getInvite()).toBeInTheDocument();
+    });
+
+    it('stays closed at an invitation link until « Inviter »', async () => {
+      const { user } = renderPage(LIVE_VIEW);
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: 'Inviter' }));
+
+      expect(getInvite()).toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: HOST_NAME_LABEL })).toBeNull();
+    });
+
+    it('lets the host rename, remove a guest and end the session', async () => {
+      const { user, controller } = renderPage({
+        ...HOST_VIEW,
+        participants: [HOST, buildParticipant()]
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Inviter' }));
+      await user.clear(screen.getByRole('textbox', { name: HOST_NAME_LABEL }));
+      await user.type(screen.getByRole('textbox', { name: HOST_NAME_LABEL }), 'Adama{Enter}');
+      await user.click(screen.getByRole('button', { name: 'Retirer Sarah' }));
+      await user.click(
+        screen.getByRole('button', { name: 'Terminer la session pour tout le monde' })
+      );
+      await user.click(screen.getByRole('button', { name: 'Terminer' }));
+
+      // Enter, then the blur of the field, both commit the name: the client sends it once.
+      expect(controller.rename).toHaveBeenLastCalledWith('Adama');
+      expect(controller.remove).toHaveBeenCalledExactlyOnceWith('peer-id');
+      expect(controller.end).toHaveBeenCalledOnce();
+    });
+
+    it('manages nothing while the connection is lost', async () => {
+      const { user, controller } = renderPage({
+        ...HOST_VIEW,
+        connection: 'lost',
+        retryAt: Date.now() + 5_000
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Inviter' }));
+      await user.click(screen.getByRole('button', { name: 'Peuvent regarder' }));
+
+      expect(screen.getByRole('button', { name: 'Peuvent regarder' })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
+      expect(controller.chooseGuestRole).not.toHaveBeenCalled();
+    });
+
+    it('closes on the shared calculator, which stays', async () => {
+      const { user, controller } = renderPage(LIVE_VIEW);
+
+      await user.click(screen.getByRole('button', { name: 'Inviter' }));
+      await user.click(screen.getByRole('button', { name: 'Fermer' }));
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(controller.leave).not.toHaveBeenCalled();
+    });
+
+    it('opens from « Calculer à plusieurs » of the solo calculator, which hosts again', async () => {
+      const { user, controller } = renderPage({ screen: 'solo' });
+
+      await user.click(screen.getByRole('button', { name: 'Calculer à plusieurs' }));
+
+      expect(controller.host).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('leaves from « Quitter la session » of the header and of the footer of a phone', async () => {
+    const { user, controller } = renderPage(LIVE_VIEW);
+
+    for (const button of screen.getAllByRole('button', { name: 'Quitter la session' })) {
+      await user.click(button);
+    }
+
+    expect(controller.leave).toHaveBeenCalledTimes(2);
   });
 
   it('stops the client when the page goes', () => {
@@ -160,7 +279,11 @@ describe('SessionPage', () => {
 
     it('goes from « Rejoindre » to the shared calculator, which shows the state of the session', async () => {
       const sockets: FakeSocket[] = [];
-      const createController = (store: Parameters<typeof createSessionController>[0]['store']) =>
+      const createController = ({
+        store
+      }: {
+        store: Parameters<typeof createSessionController>[0]['store'];
+      }) =>
         createSessionController({
           sessionId: SESSION_ID,
           store,

@@ -19,6 +19,27 @@ interface CalculatorPageProps {
    */
   status?: ReactNode;
   /**
+   * Tools of the header before the shortcuts, the settings and the history, such as « Calculer à
+   * plusieurs » on the solo calculator, or the participants, « Inviter » and « Quitter la session »
+   * in a shared session. Nothing by default.
+   */
+  tools?: ReactNode;
+  /**
+   * Tools of a phone in portrait, in the footer, such as « Quitter » and « Inviter quelqu'un
+   * d'autre » of a shared session, whose header has no room for them there. Nothing by default.
+   */
+  footerTools?: ReactNode;
+  /**
+   * Whether « Réglages » stays off the header of a phone and of the landscape layout, as in a
+   * shared session (CollabMobile mockup). @default false
+   */
+  hidesSettingsOnPhone?: boolean;
+  /**
+   * Dialog of the page over the calculator, such as Inviter in a shared session. Nothing by
+   * default.
+   */
+  dialog?: ReactNode;
+  /**
    * Banner under the header, such as « Connexion perdue » in a shared session (`StatusBanner`
    * guideline). Nothing by default.
    */
@@ -36,21 +57,31 @@ interface CalculatorPageProps {
  * Renders the page of the calculator: the canvases of the particles, then the header, the
  * calculator, the history where the layout puts it and the footer, in the layout of the width and
  * height of the screen (design system README, « Largeurs d'écran »), the Share dialog while a
- * calculation is shared, the Settings panel while it is open, the toast of the page, and the
- * listener of its keyboard shortcuts. A shared session renders it too, with the state of its
- * connection. Must be rendered inside a react-redux `<Provider>`.
+ * calculation is shared, the Settings panel while it is open, the dialog it is given, the toast of
+ * the page, and the listener of its keyboard shortcuts. A shared session renders it too, with the
+ * state of its connection, its tools and Inviter. Must be rendered inside a react-redux
+ * `<Provider>`.
  */
-export function CalculatorPage({ status, banner, isResultLive = true }: CalculatorPageProps) {
+export function CalculatorPage({
+  status,
+  tools,
+  footerTools,
+  hidesSettingsOnPhone = false,
+  dialog,
+  banner,
+  isResultLive = true
+}: CalculatorPageProps) {
   return (
     <div className="app">
       <Effects />
-      <Header status={status} />
+      <Header status={status} tools={tools} hidesSettingsOnPhone={hidesSettingsOnPhone} />
       {banner}
       <Calculator isResultLive={isResultLive} />
       <History />
-      <Footer />
+      <Footer tools={footerTools} />
       <ShareDialogHost />
       <SettingsPanelHost />
+      {dialog}
       <Toast />
       <PageShortcuts />
     </div>

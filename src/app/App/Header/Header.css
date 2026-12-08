@@ -70,6 +70,33 @@
   }
 }
 
+/* The header of a shared session holds the pill and the participants. It may be narrower than its
+   content: the summary of the session shortens first, then the tools, whole, go to a second line,
+   when four participants leave no room for them on a narrow screen. Below bp-wide, « Raccourcis
+   clavier » leaves it, as on a phone: « Réglages » opens the same list. On a phone and in
+   landscape, « Réglages » leaves it too, as the CollabMobile mockup draws it (écart #283). */
+.header--crowded {
+  min-width: 0;
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
+.header--crowded > .header__tools {
+  flex: none;
+}
+
+@media (max-width: 960px) {
+  .header--crowded .settings-button--shortcuts {
+    display: none;
+  }
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .header--crowded .settings-button--effects {
+    display: none;
+  }
+}
+
 @media (forced-colors: active) {
   .header__dot {
     background: CanvasText;

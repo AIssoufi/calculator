@@ -1,0 +1,12 @@
+/* The confirmation of the Invite mockup: the warning, then both buttons side by side, 10px apart,
+   which space-3 rounds (journal J24). */
+.end-session {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.end-session__choices {
+  display: flex;
+  gap: var(--space-3);
+}
