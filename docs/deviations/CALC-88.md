@@ -17,7 +17,17 @@ Ticket : #88
 - Date : 2026-12-08 01:39
 - Bloquant : non
 - Constat : depuis #149, un nombre repris d'un résultat voyage dans le lien avec sa valeur entière (`?c=5370039409100289+1`), et « Partager ce calcul » ne propose le lien que si la calculatrice qui l'ouvre redonne le résultat de la ligne (J116, [`link.ts`](../../src/features/share/utils/link.ts)). Le lien ne dit pas si ce nombre était arrondi, ce dont dépend désormais l'affichage d'un résultat entier d'au moins 10^11 (CALC-88-E1) : l'entier arrondi `5370039409100289` (de `9539234.09 × 562942408`) et l'entier exact `1234567890123456` s'écrivent de la même façon dans le lien.
-- Choix provisoire : la calculatrice qui ouvre un lien prend pour arrondie une valeur entière de plus de 15 chiffres significatifs, zéros de fin exclus, comme `0.3333333333333333` ou `5370039409100289`, et pour exacte une valeur plus courte, comme `123456789012.5` ou `8999999910000000`. Le lien de `9539234.09 × 562942408 = + 1 =` redonne donc « 5,3700394091e+15 ». En revanche, une ligne qui reprend un entier exact de 16 chiffres, comme « 1 234 567 890 123 456 + 1 », n'a plus de lien : le contrôle existant le retire, donc aucun lien ne donne un autre résultat. L'image et le texte copié restent proposés.
+- Choix provisoire : la calculatrice qui ouvre un lien prend pour arrondie une valeur entière de plus de 15 chiffres significatifs, zéros de fin exclus, comme `0.3333333333333333` ou `5370039409100289`, et pour exacte une valeur plus courte, comme `123456789012.5` ou `8999999910000000`. Le lien de `9539234.09 × 562942408 = + 1 =` redonne donc « 5,3700394091e+15 ». En revanche, une ligne qui reprend un entier exact de 16 chiffres, comme « 1 234 567 890 123 456 + 1 », n'a plus de lien : le contrôle existant le retire, donc aucun lien ne donne un autre résultat. De même, un entier arrondi que l'écran montre en entier, sous 10^11, ne garde pas sa marque dans l'historique ni dans le lien : la ligne « 100 000 000 × 1 000 = 1e+11 » de `1 ÷ 3 = × 300000000 = × 1000 =` (CALC-88-E1) n'a pas de lien. L'image et le texte copié restent proposés.
 - Question : ce cas rare peut-il rester sans lien, ou faut-il un ticket qui marque dans le code du lien un nombre arrondi (un suffixe, par exemple), pour que toutes les lignes gardent leur lien ?
+- Réponse :
+- Suivi :
+
+## CALC-88-E3 · Hors ticket : un résultat exact à virgule garde le bruit du calcul flottant
+
+- Date : 2026-12-08 01:58
+- Bloquant : non
+- Constat : ce ticket ramène à l'entier exact un résultat dont la valeur décimale exacte est un entier (`1234567.1 × 100000 =` donne `123456710000`). Il ne le fait pas pour un résultat exact à virgule : `0.1 × 3 =` garde la valeur `0.30000000000000004` du calcul flottant, que l'écran montre « 0,3 », que l'historique garde comme valeur entière et que le moteur marque comme arrondie. Si bien que `0.1 × 3 = × 100000000 = × 10000 =` montre « 3e+11 » au lieu de « 300 000 000 000 ». C'était déjà le cas avant ce ticket (le résultat montrait aussi « 3e+11 »).
+- Choix provisoire : rien dans ce ticket, qui ne parle que des entiers ; le comportement d'avant reste.
+- Question : faut-il un ticket qui garde aussi la valeur décimale exacte d'un résultat à virgule quand elle tient en 15 chiffres (`0.1 × 3` donnerait `0.3` exactement, et la suite `× 100000000 = × 10000 =` donnerait `300 000 000 000`) ?
 - Réponse :
 - Suivi :
