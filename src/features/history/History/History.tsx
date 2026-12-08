@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { LazyChunk } from '../../../components/LazyChunk';
@@ -9,15 +9,25 @@ import { LazyHistorySheet } from '../HistorySheet';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { closeHistorySheet, selectIsPanelOpen, selectIsSheetOpen } from '../viewSlice';
 
+/** Props of {@link History}. */
+interface HistoryProps {
+  /**
+   * Shown in place of the history panel, while it is open, such as « Historique de la session »
+   * of a shared session. The history panel by default.
+   */
+  panel?: ReactNode;
+}
+
 /**
  * Renders the history where the layout of the page puts it (design system README, « Largeurs
  * d'écran »): the panel beside the body while it is open, wider than `bp-wide` and higher than
  * `bp-short`; elsewhere the sheet, while it is open. A sheet left open when the window grows to
  * the panel closes, and so does a sheet that fails to load, which stays unavailable until the page
- * reloads (journal J83): the toast « Historique indisponible · Recharger » says so (Q48). Must be
- * rendered inside a react-redux `<Provider>`, in the grid of the page.
+ * reloads (journal J83): the toast « Historique indisponible · Recharger » says so (Q48). A shared
+ * session puts its own panel in place of the history panel. Must be rendered inside a react-redux
+ * `<Provider>`, in the grid of the page.
  */
-export function History() {
+export function History({ panel }: HistoryProps) {
   const showsPanel = useMediaQuery(PANEL_LAYOUT_QUERY);
   const isPanelOpen = useAppSelector(selectIsPanelOpen);
   const isSheetOpen = useAppSelector(selectIsSheetOpen);
@@ -31,7 +41,7 @@ export function History() {
   }, [dispatch, isSheetLeftOpen]);
 
   if (showsPanel) {
-    return isPanelOpen ? <HistoryPanel /> : null;
+    return isPanelOpen ? (panel ?? <HistoryPanel />) : null;
   }
 
   if (!isSheetOpen) {

@@ -50,7 +50,8 @@ const LIVE_SESSION = {
   participants: [HOST, OWN],
   you: OWN_ID,
   guestRole: 'calculate',
-  lastKeyBy: null
+  lastKeyBy: null,
+  joinedAt: expect.any(Number)
 };
 
 /** Builds the welcome of the session for this browser. */
@@ -412,6 +413,41 @@ describe('createSessionController', () => {
         ...LIVE_SESSION
       });
       expect(store.getState().calculator).toEqual(calculator);
+    });
+
+    it('tells when the tab entered the session, and keeps it with its seat', () => {
+      const { controller, storage } = setupLive();
+      const joinedAt = Date.now();
+
+      vi.advanceTimersByTime(HEARTBEAT_INTERVAL_MS);
+
+      expect(controller.getSnapshot()).toMatchObject({ joinedAt });
+      expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({ joinedAt });
+    });
+
+    it('keeps the time it entered the session after a reload', () => {
+      const storage = createSeatStorage({
+        [STORAGE_KEY]: JSON.stringify({ secret: SECRET, name: 'Karim', joinedAt: 1_000 })
+      });
+      const { controller, lastSocket } = setup({ storage });
+
+      controller.start();
+      lastSocket().open();
+      lastSocket().receive(buildWelcome());
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'live', joinedAt: 1_000 });
+    });
+
+    it('keeps the time it entered the session after a dropped connection', () => {
+      const { controller, lastSocket } = setupLive();
+      const joinedAt = Date.now();
+
+      lastSocket().disconnect();
+      vi.advanceTimersByTime(RETRY_DELAY_MS);
+      lastSocket().open();
+      lastSocket().receive(buildWelcome());
+
+      expect(controller.getSnapshot()).toMatchObject({ connection: 'online', joinedAt });
     });
 
     it('checks that the session still answers', () => {
@@ -1270,7 +1306,8 @@ describe('createSessionController', () => {
         participants: [HOST],
         you: HOST_ID,
         guestRole: 'calculate',
-        lastKeyBy: null
+        lastKeyBy: null,
+        joinedAt: expect.any(Number)
       });
     });
 

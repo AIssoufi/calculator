@@ -305,13 +305,53 @@ test.describe('the page of a shared session', () => {
     });
   });
 
+  test('lists the results of the session since the arrival in its own panel', async ({ page }) => {
+    const session = await routeSession({ page, answer: answerAsRunningSession });
+
+    // A calculation made alone before, which the panel of the session leaves out.
+    await page.goto('/');
+
+    for (const keyId of ['digit-2', 'operator-+', 'digit-2', 'equals']) {
+      await getKey({ page, keyId }).click();
+    }
+
+    await enterAsKarim(page);
+
+    const panel = page.getByRole('complementary', { name: 'Historique de la session' });
+
+    await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Historique de la session');
+    await expect(panel.getByText('Synchronisé')).toHaveClass(/e-pill--live/);
+    await expect(panel).toContainText("Aucun calcul pour l'instant");
+    await expect(panel).toContainText("Les invités peuvent calculer, au choix d'Adam.");
+
+    session.send({
+      type: 'result',
+      calculation: {
+        expression: [
+          { type: 'number', value: '12' },
+          { type: 'operator', operator: '+' },
+          { type: 'number', value: '3' }
+        ],
+        result: '15',
+        isResultRounded: false
+      },
+      by: SESSION_GUEST.id
+    });
+
+    const rows = panel.getByRole('listitem');
+
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText('= 15');
+    await expect(rows.locator('.e-avatar')).toHaveText('S');
+  });
+
   test('goes on alone when the connection drops, then takes the session back', async ({ page }) => {
     const session = await routeSession({ page, answer: answerAsRunningSession });
 
     await enterAsKarim(page);
     await session.drop();
 
-    await expect(page.getByText('Hors ligne')).toBeVisible();
+    await expect(page.getByRole('banner').getByText('Hors ligne')).toBeVisible();
     await expect(page.getByRole('alert')).toHaveText(
       'Connexion perdue. Vos calculs continuent sur cet appareil.'
     );
@@ -319,7 +359,7 @@ test.describe('the page of a shared session', () => {
     await page.getByRole('button', { name: 'Réessayer' }).click();
 
     await expect(page.getByText('Reconnecté · écran de la session repris')).toBeVisible();
-    await expect(page.getByText('Hors ligne')).toBeHidden();
+    await expect(page.getByRole('banner').getByText('Hors ligne')).toBeHidden();
     await expect(page.getByRole('alert')).toBeHidden();
     expect(session.connectionCount()).toBe(2);
     expect(lastRequestOf({ session, type: 'hello' })).toMatchObject({ intent: 'resume' });

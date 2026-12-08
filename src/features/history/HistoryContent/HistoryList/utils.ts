@@ -1,15 +1,19 @@
 import { ENTRY_ROW_SELECTOR } from '../../constants';
+import type { HistoryEntry } from '../../types';
+import type { HistoryGroup } from '../../utils/days';
 import {
   HISTORY_SELECTOR,
   ROW_ACTIONS_SELECTOR,
   ROW_SELECTOR,
   ROW_SUMMARY_CLASS,
-  SEARCH_FIELD_SELECTOR
+  FOCUS_FALLBACK_SELECTOR,
+  ONE_GROUP_ID
 } from './constants';
 
 /**
  * Finds the element that takes the focus once a row is deleted, so that the focus never falls back
- * to the page: the button of the next row, else of the previous one, else the search field.
+ * to the page: the button of the next row, else of the previous one, else the search field, or the
+ * heading of a history without one.
  *
  * @param pressed - Button of the row to delete, such as « Supprimer ».
  * @returns The element to focus, or `null` when the row is not in a history.
@@ -28,7 +32,7 @@ export const getFocusAfterRemoval = (pressed: Element | null): HTMLElement | nul
 
   return (
     neighbour?.querySelector<HTMLElement>(`.${ROW_SUMMARY_CLASS}`) ??
-    history.querySelector<HTMLElement>(SEARCH_FIELD_SELECTOR)
+    history.querySelector<HTMLElement>(FOCUS_FALLBACK_SELECTOR)
   );
 };
 
@@ -69,3 +73,17 @@ export const getHeldRowId = ({ list = null, focused = null }: GetHeldRowIdParams
 
   return areActionsShown ? (row.dataset.entryId ?? null) : null;
 };
+
+/**
+ * Puts the calculations of a list that does not group them by day in one group without a heading,
+ * such as « Historique de la session ».
+ *
+ * @param entries - Calculations, newest first.
+ * @returns One group of them all, or no group for no calculation, so that the list says it is
+ * empty.
+ * @example
+ * listInOneGroup([entry]); // [{ id: 'all', label: '', entries: [entry] }]
+ * listInOneGroup([]); // []
+ */
+export const listInOneGroup = (entries: readonly HistoryEntry[] = []): HistoryGroup[] =>
+  entries.length === 0 ? [] : [{ id: ONE_GROUP_ID, label: '', entries: [...entries] }];

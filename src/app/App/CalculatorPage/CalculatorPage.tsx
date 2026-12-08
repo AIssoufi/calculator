@@ -61,6 +61,12 @@ interface CalculatorPageProps {
    * of a shared session. Nothing by default.
    */
   screenCorner?: ReactNode;
+  /**
+   * Shown in place of the history panel of the desktop, while it is open, such as « Historique de
+   * la session » of a shared session; the sheet of a narrow screen stays the history. The history
+   * panel by default.
+   */
+  historyPanel?: ReactNode;
 }
 
 /**
@@ -69,8 +75,9 @@ interface CalculatorPageProps {
  * height of the screen (design system README, « Largeurs d'écran »), the Share dialog while a
  * calculation is shared, the Settings panel while it is open, the dialog it is given, the toast of
  * the page, and the listener of its keyboard shortcuts. A shared session renders it too, with the
- * state of its connection, its tools, Inviter, the cursors of the others over the calculator and
- * who pressed the last key on its screen. Must be rendered inside a react-redux `<Provider>`.
+ * state of its connection, its tools, Inviter, the cursors of the others over the calculator, who
+ * pressed the last key on its screen and the panel of its history. Must be rendered inside a
+ * react-redux `<Provider>`.
  */
 export function CalculatorPage({
   status,
@@ -81,7 +88,8 @@ export function CalculatorPage({
   banner,
   isResultLive = true,
   calculatorOverlay,
-  screenCorner
+  screenCorner,
+  historyPanel
 }: CalculatorPageProps) {
   return (
     <div className="app">
@@ -93,7 +101,7 @@ export function CalculatorPage({
         overlay={calculatorOverlay}
         screenCorner={screenCorner}
       />
-      <History />
+      <History panel={historyPanel} />
       <Footer tools={footerTools} />
       <ShareDialogHost />
       <SettingsPanelHost />

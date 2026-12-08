@@ -21,6 +21,15 @@ export const HISTORY_SELECTOR = '.history';
 /** Search field of the history, which takes the focus once no row is left. */
 export const SEARCH_FIELD_SELECTOR = 'input[type="search"]';
 
+/**
+ * Where the focus goes once no row is left: the search field, or the heading of a history that has
+ * none and takes the focus, such as « Historique de la session ».
+ */
+export const FOCUS_FALLBACK_SELECTOR = `${SEARCH_FIELD_SELECTOR}, .history__title[tabindex="-1"]`;
+
+/** Identifier of the one group of a list that does not group its calculations by day. */
+export const ONE_GROUP_ID = 'all';
+
 /** Text of a history without calculation. */
 export const EMPTY_HISTORY_TEXT = "Aucun calcul pour l'instant";
 

@@ -57,6 +57,22 @@ describe('HistoryList', () => {
     expect(screen.getAllByRole('list')).toHaveLength(3);
   });
 
+  it('lists the rows in one list without a heading when it does not group them by day', () => {
+    const entries = [
+      createTestEntry({ note: 'Aujourd’hui' }),
+      createTestEntry({ createdAt: TEST_NOW - DAY_MS, pinned: true, note: 'Loyer' })
+    ];
+
+    renderWithStore({ ui: <HistoryList entries={entries} isGroupedByDay={false} /> });
+
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getAllByRole('list')).toHaveLength(1);
+    expect(screen.getAllByRole('listitem').map(row => row.textContent)).toEqual([
+      expect.stringContaining('Aujourd’hui'),
+      expect.stringContaining('Loyer')
+    ]);
+  });
+
   it('shows the text of an empty history', () => {
     renderList([]);
 

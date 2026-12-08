@@ -141,7 +141,8 @@ export const createSessionController = ({
       participants,
       you: you ?? '',
       guestRole,
-      lastKeyBy
+      lastKeyBy,
+      joinedAt: seat.joinedAt ?? now()
     });
   };
 
@@ -304,7 +305,11 @@ export const createSessionController = ({
     confirmed = message.calculator;
     pendingKeys = [];
     forgetLiveMoves();
-    seat = { ...seat, hostName: findHostName(participants) ?? seat.hostName };
+    seat = {
+      ...seat,
+      hostName: findHostName(participants) ?? seat.hostName,
+      joinedAt: seat.joinedAt ?? now()
+    };
     saveSeat();
     showState();
     stopLocalKeys ??= listenToLocalKeys({ dispatch: store.dispatch, onKey: sendLocalKey });
