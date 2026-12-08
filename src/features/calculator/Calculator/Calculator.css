@@ -85,7 +85,7 @@
 /* Phone in landscape: no body, the screen on the left between the header and the footer, the keys
    on the right over the whole height, as wide as those of the body (question Q29). The main
    landmark and the body share the grid of the page (App.css), its columns and rows, with subgrid.
-   The keys keep their mobile height. */
+   The keys keep their mobile height wherever the window holds them. */
 @media (max-height: 500px) {
   .calculator {
     grid-area: 1 / 1 / -1 / -1;
@@ -118,12 +118,29 @@
     box-shadow: none;
   }
 
+  /* The five rows of keys (four rows of four, then 0, the comma and =) and their four gaps fit the
+     height of the window, inside the padding of the page (App.css), so that no key leaves it
+     (CALC-34): from 384px high, the keys keep key-size-mobile; lower, they lose height down to
+     hit-min, reached at 284px, below which the page scrolls. Their width and the gaps stay. 100vh
+     is the fallback of browsers without the dynamic viewport unit. */
   .calculator .e-keys {
+    --key-rows: 5;
+    --key-rows-spacing: calc(2 * var(--space-2) + (var(--key-rows) - 1) * var(--space-3));
+
     grid-area: 1 / 2 / -1 / 3;
     align-content: center;
   }
 
   .calculator .e-key {
-    height: var(--key-size-mobile);
+    height: clamp(
+      var(--hit-min),
+      (100vh - var(--key-rows-spacing)) / var(--key-rows),
+      var(--key-size-mobile)
+    );
+    height: clamp(
+      var(--hit-min),
+      (100dvh - var(--key-rows-spacing)) / var(--key-rows),
+      var(--key-size-mobile)
+    );
   }
 }
