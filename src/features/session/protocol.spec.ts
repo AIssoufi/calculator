@@ -1,10 +1,40 @@
-import { MAX_CLIENT_MESSAGE_LENGTH, MAX_NAME_LENGTH } from './constants';
-import { isRandomId, normalizeName, parseClientMessage } from './protocol';
+import { MAX_CLIENT_MESSAGE_LENGTH, MAX_NAME_LENGTH, SESSION_KEY_IDS } from './constants';
+import { isKeyId, isRandomId, normalizeName, parseClientMessage } from './protocol';
 
 const SECRET = 'q7Hk2Lm9Xa4TbN8vRc3PwE';
 
 /** The text of a message, as a browser sends it. */
 const toText = (message: unknown) => JSON.stringify(message);
+
+describe('SESSION_KEY_IDS', () => {
+  it('names the 19 keys of the keypad once each', () => {
+    expect(SESSION_KEY_IDS).toHaveLength(19);
+    expect(new Set(SESSION_KEY_IDS).size).toBe(19);
+    expect(SESSION_KEY_IDS).toEqual(
+      expect.arrayContaining(['digit-0', 'digit-9', 'operator-+', 'operator-/', 'clear'])
+    );
+  });
+});
+
+describe('isKeyId', () => {
+  it.each([...SESSION_KEY_IDS])('accepts %s', keyId => {
+    expect(isKeyId(keyId)).toBe(true);
+  });
+
+  it.each([
+    ['a number of two digits', 'digit-12'],
+    ['an unknown operator', 'operator-x'],
+    ['a prefix alone', 'digit-'],
+    ['a key in capitals', 'EQUALS'],
+    ['an empty text', ''],
+    ['a number', 7],
+    ['null', null],
+    ['undefined', undefined],
+    ['an object', { keyId: 'equals' }]
+  ])('refuses %s', (_, value) => {
+    expect(isKeyId(value)).toBe(false);
+  });
+});
 
 describe('isRandomId', () => {
   it.each([SECRET, 'AAAAAAAAAAAAAAAAAAAAAA', 'a_b-c_d-e_f-g_h-i_j-kl'])('accepts %s', value => {

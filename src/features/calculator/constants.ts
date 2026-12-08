@@ -1,12 +1,4 @@
-import type {
-  CalculatorState,
-  ComputedNumber,
-  Decimal,
-  Digit,
-  Expression,
-  KeyId,
-  Operator
-} from './types';
+import type { CalculatorState, ComputedNumber, Decimal, Expression, Operator } from './types';
 
 /** The four arithmetic operators, as the engine and the `pressOperator` action name them. */
 export const OPERATORS = Object.freeze({
@@ -196,24 +188,6 @@ export const KEY_IDS = Object.freeze({
   percent: 'percent',
   clear: 'clear'
 });
-
-/** The ten digits, from `0` to `9`. */
-const DIGITS: readonly Digit[] = Object.freeze(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
-
-/**
- * The identifier of each of the 19 keys of the keypad, which a shared session accepts in a key
- * press: the ten digits, the four operators, then the decimal point, `=`, `±`, `%` and the clear
- * key.
- */
-export const ALL_KEY_IDS: readonly KeyId[] = Object.freeze([
-  ...DIGITS.map(digit => `${KEY_IDS.digitPrefix}${digit}` as const),
-  ...Object.values(OPERATORS).map(operator => `${KEY_IDS.operatorPrefix}${operator}` as const),
-  KEY_IDS.decimalPoint,
-  KEY_IDS.equals,
-  KEY_IDS.toggleSign,
-  KEY_IDS.percent,
-  KEY_IDS.clear
-]);
 
 /** The key `=`, found by its identifier in the page. */
 export const EQUALS_KEY_SELECTOR = `[data-key-id="${KEY_IDS.equals}"]`;

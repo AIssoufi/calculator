@@ -1,4 +1,25 @@
+import { KEY_IDS, OPERATORS } from '../calculator/constants';
+import type { Digit, KeyId } from '../calculator/types';
 import type { GuestRole, JoinIntent, ParticipantColor } from './types';
+
+/** The ten digits, from `0` to `9`. */
+const DIGITS: readonly Digit[] = Object.freeze(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+
+/**
+ * The identifier of each of the 19 keys of the keypad, which a session accepts in a key press:
+ * the ten digits, the four operators, then the decimal point, `=`, `±`, `%` and the clear key.
+ * It lives with the sessions, not with the calculator: the build keeps a list computed at load in
+ * any script that imports its module, and the solo calculator loads none of the session code.
+ */
+export const SESSION_KEY_IDS: readonly KeyId[] = Object.freeze([
+  ...DIGITS.map(digit => `${KEY_IDS.digitPrefix}${digit}` as const),
+  ...Object.values(OPERATORS).map(operator => `${KEY_IDS.operatorPrefix}${operator}` as const),
+  KEY_IDS.decimalPoint,
+  KEY_IDS.equals,
+  KEY_IDS.toggleSign,
+  KEY_IDS.percent,
+  KEY_IDS.clear
+]);
 
 /** Most participants of a session, the host included (decision 0016). */
 export const MAX_PARTICIPANTS = 4;

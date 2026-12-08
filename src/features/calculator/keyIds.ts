@@ -10,7 +10,7 @@ import {
   pressPercent,
   pressToggleSign
 } from './calculatorSlice';
-import { ALL_KEY_IDS, KEY_IDS } from './constants';
+import { KEY_IDS } from './constants';
 import type { Digit, KeyId, Operator } from './types';
 
 /**
@@ -65,16 +65,6 @@ interface GetKeyActionParams {
    */
   canClearEntry: boolean;
 }
-
-/**
- * Tells whether a value is the identifier of one of the 19 keys of the keypad, such as a key press
- * received from another participant of a shared session.
- *
- * @param value - Any value.
- * @returns `false` for anything else, such as `'digit-12'`, `'operator-x'` or `7`.
- */
-export const isKeyId = (value: unknown): value is KeyId =>
-  typeof value === 'string' && (ALL_KEY_IDS as readonly string[]).includes(value);
 
 /**
  * Gives the action that a press of a key dispatches, the converse of {@link getKeyId}: a shared

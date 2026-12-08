@@ -1,10 +1,11 @@
-import { isKeyId } from '../calculator/keyIds';
+import type { KeyId } from '../calculator/types';
 import {
   GUEST_ROLES,
   JOIN_INTENTS,
   MAX_CLIENT_MESSAGE_LENGTH,
   MAX_NAME_LENGTH,
-  RANDOM_ID_PATTERN
+  RANDOM_ID_PATTERN,
+  SESSION_KEY_IDS
 } from './constants';
 import type { ClientMessage, CursorPosition, HelloMessage } from './types';
 
@@ -28,6 +29,15 @@ const isOneOf = <T extends string>(values: readonly T[], value: unknown): value 
 /** Tells whether a value is a fraction of the calculator, from 0 to 1. */
 const isFraction = (value: unknown): value is number =>
   typeof value === 'number' && value >= 0 && value <= 1;
+
+/**
+ * Tells whether a value is the identifier of one of the 19 keys of the keypad, such as a key press
+ * received from a participant of a shared session.
+ *
+ * @param value - Any value.
+ * @returns `false` for anything else, such as `'digit-12'`, `'operator-x'` or `7`.
+ */
+export const isKeyId = (value: unknown): value is KeyId => isOneOf(SESSION_KEY_IDS, value);
 
 /**
  * Tells whether a value is a random identifier of 128 bits in base64url, as a session and the

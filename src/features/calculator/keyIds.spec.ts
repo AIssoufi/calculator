@@ -8,8 +8,9 @@ import {
   pressPercent,
   pressToggleSign
 } from './calculatorSlice';
-import { ALL_KEY_IDS, OPERATORS } from './constants';
-import { getKeyAction, getKeyId, isKeyId } from './keyIds';
+import { SESSION_KEY_IDS } from '../session/constants';
+import { OPERATORS } from './constants';
+import { getKeyAction, getKeyId } from './keyIds';
 
 describe('getKeyId', () => {
   it.each([
@@ -28,36 +29,6 @@ describe('getKeyId', () => {
   it('gives no key for an action that presses none', () => {
     expect(getKeyId({ type: 'effects/chooseEffectsSetting', payload: 'soft' })).toBeNull();
     expect(getKeyId({ type: '' })).toBeNull();
-  });
-});
-
-describe('ALL_KEY_IDS', () => {
-  it('names the 19 keys of the keypad once each', () => {
-    expect(ALL_KEY_IDS).toHaveLength(19);
-    expect(new Set(ALL_KEY_IDS).size).toBe(19);
-    expect(ALL_KEY_IDS).toEqual(
-      expect.arrayContaining(['digit-0', 'digit-9', 'operator-+', 'operator-/', 'clear'])
-    );
-  });
-});
-
-describe('isKeyId', () => {
-  it.each([...ALL_KEY_IDS])('accepts %s', keyId => {
-    expect(isKeyId(keyId)).toBe(true);
-  });
-
-  it.each([
-    ['a number of two digits', 'digit-12'],
-    ['an unknown operator', 'operator-x'],
-    ['a prefix alone', 'digit-'],
-    ['a key in capitals', 'EQUALS'],
-    ['an empty text', ''],
-    ['a number', 7],
-    ['null', null],
-    ['undefined', undefined],
-    ['an object', { keyId: 'equals' }]
-  ])('refuses %s', (_, value) => {
-    expect(isKeyId(value)).toBe(false);
   });
 });
 
@@ -81,7 +52,7 @@ describe('getKeyAction', () => {
   });
 
   it('gives back the key of each identifier through getKeyId', () => {
-    for (const keyId of ALL_KEY_IDS) {
+    for (const keyId of SESSION_KEY_IDS) {
       expect(getKeyId(getKeyAction({ keyId, canClearEntry: false }))).toBe(keyId);
     }
   });
