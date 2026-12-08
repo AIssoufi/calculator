@@ -46,3 +46,16 @@ body {
   white-space: nowrap;
   width: 1px;
 }
+
+/* The page of index.html when scripts are off: the heading of the page, hidden like the one of
+   the app, and the message that asks to turn JavaScript on, in the body text and kept clear of the
+   edges of the window. */
+.no-script {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  padding: var(--space-6);
+}
+
+.no-script p {
+  margin: 0;
+}
