@@ -113,6 +113,7 @@ const resumeSeat = ({ session, seat }: ResumeSeatParams): JoinResult => {
  * host; a link where no session runs refuses `join` and `resume` as `unknown`; a removed browser
  * reads `removed`; a fifth one `full`.
  *
+ * @param params - The session, the hello, and the identifier of a new seat.
  * @returns The seat of the participant and what their arrival sends, or the refusal.
  */
 export const joinSession = (params: JoinSessionParams): JoinResult => {

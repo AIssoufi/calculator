@@ -54,6 +54,9 @@ export const MIA: Readonly<Seat> = Object.freeze({
 /**
  * Builds a running session, with Adam alone as its host, a calculator at rest and guests who may
  * calculate, unless the overrides say otherwise.
+ *
+ * @param overrides - Fields that replace those of the default session.
+ * @returns The session.
  */
 export const createOpenSession = (overrides: Partial<OpenSession> = {}): OpenSession => ({
   status: 'open',
@@ -64,7 +67,12 @@ export const createOpenSession = (overrides: Partial<OpenSession> = {}): OpenSes
   ...overrides
 });
 
-/** Builds the hello of a browser, which joins as Zoé unless the overrides say otherwise. */
+/**
+ * Builds the hello of a browser, which joins as Zoé unless the overrides say otherwise.
+ *
+ * @param overrides - Fields that replace those of the default hello.
+ * @returns The hello.
+ */
 export const createHello = (overrides: Partial<HelloMessage> = {}): HelloMessage => ({
   type: 'hello',
   intent: 'join',

@@ -42,10 +42,11 @@ export const toParticipants = (seats: readonly Seat[]): Participant[] =>
  *
  * @returns Their identifiers, in order of arrival.
  */
-export const getConnectedIds = ({ session, except }: AudienceParams): string[] =>
-  session.seats
-    .filter(seat => seat.disconnectedAt === null && seat.id !== except)
-    .map(seat => seat.id);
+export const getConnectedIds = ({ session, except }: AudienceParams): string[] => {
+  const isInAudience = (seat: Seat) => seat.disconnectedAt === null && seat.id !== except;
+
+  return session.seats.filter(isInAudience).map(seat => seat.id);
+};
 
 /**
  * Finds the seat of a participant.

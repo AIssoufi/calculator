@@ -319,10 +319,11 @@ export class CalculatorSession extends DurableObject<Env> {
       return;
     }
 
+    const isStillOpen = (socket: WebSocket) => socket !== closingSocket && isOpen(socket);
     const connectedIds = new Set(
       this.ctx
         .getWebSockets()
-        .filter(socket => socket !== closingSocket && isOpen(socket))
+        .filter(isStillOpen)
         .map(socket => readAttachment(socket).participantId)
         .filter(participantId => participantId !== null)
     );
@@ -425,9 +426,10 @@ export class CalculatorSession extends DurableObject<Env> {
 
   /** Gives the open connections of a participant. */
   private getSockets(participantId: string): WebSocket[] {
-    return this.ctx
-      .getWebSockets()
-      .filter(socket => isOpen(socket) && readAttachment(socket).participantId === participantId);
+    const carriesParticipant = (socket: WebSocket) =>
+      isOpen(socket) && readAttachment(socket).participantId === participantId;
+
+    return this.ctx.getWebSockets().filter(carriesParticipant);
   }
 
   /** Sends a browser why the session refused or closed it, then closes its connection. */
