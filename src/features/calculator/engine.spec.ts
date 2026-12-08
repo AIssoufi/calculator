@@ -257,6 +257,45 @@ describe('engine', () => {
     it('leaves the initial state unchanged', () => {
       expect(applyPercent()).toBe(INITIAL_STATE);
     });
+
+    describe('a share of a total too large for it', () => {
+      const nines = '9 9 9 9 9 9 9 9 9';
+      // About 9.99999966e305: `=` pressed 33 times in all, the sequence of the bug report.
+      const hugeTotal = `${nines} * ${nines}${' ='.repeat(33)}`;
+
+      it('starts from a finite total', () => {
+        expect(display(`${hugeTotal} + ${nines}`)).toBe('999999999');
+      });
+
+      it.each(['+', '-'])('shows an error on the percent key after %s', operator => {
+        expect(pressKeys(`${hugeTotal} ${operator} ${nines} %`)).toEqual({
+          ...INITIAL_STATE,
+          hasError: true
+        });
+      });
+
+      it.each([
+        ['=', ERROR_MESSAGE],
+        ['%', ERROR_MESSAGE],
+        ['±', ERROR_MESSAGE],
+        ['+', ERROR_MESSAGE],
+        ['C', '0'],
+        ['7', '7'],
+        ['1 + 1 =', '2']
+      ])('then shows %j as %j', (keys, expected) => {
+        expect(display(`${hugeTotal} + ${nines} % ${keys}`)).toBe(expected);
+      });
+
+      it('keeps a finite share of the same total', () => {
+        expect(display(`${hugeTotal} + 1 %`)).toBe('9.99999966e+303');
+      });
+
+      it('only divides the entry after × or ÷, which stays finite until =', () => {
+        expect(display(`${hugeTotal} * ${nines} %`)).toBe('9999999.99');
+        expect(display(`${hugeTotal} * ${nines} % =`)).toBe(ERROR_MESSAGE);
+        expect(display(`${hugeTotal} / ${nines} % =`)).toBe('9.99999967e+298');
+      });
+    });
   });
 
   describe('clear', () => {

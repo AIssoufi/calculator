@@ -202,11 +202,18 @@ const followEquals = ({ expression, before }: KeyRuleParams): Expression => {
 /**
  * `%`: keeps the entry it was applied to, so the expression shows `12 %` once an operator or `=`
  * follows. After `=`, the result it was applied to no longer matches the expression, which empties.
+ * A share that is not finite ends the expression with `12 % =`, as the error shows.
  */
-const followPercent = ({ expression, before }: KeyRuleParams): Expression => ({
-  terms: getContinuedTerms(expression),
-  percentOf: getEntryNumber(before)
-});
+const followPercent = ({ expression, before, after }: KeyRuleParams): Expression => {
+  const terms = getContinuedTerms(expression);
+  const percentOf = getEntryNumber(before);
+
+  if (after.hasError) {
+    return { terms: [...terms, { type: 'percent', ...percentOf }, EQUALS_TERM], percentOf: null };
+  }
+
+  return { terms, percentOf };
+};
 
 /**
  * `±`: after `=`, the result no longer matches the expression, which empties; otherwise only the
