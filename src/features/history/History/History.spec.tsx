@@ -61,7 +61,11 @@ describe('History', () => {
     renderWithStore({ ui: <History />, entries: [createTestEntry()] });
 
     expect(screen.getByRole('complementary', { name: 'Historique' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { level: 2, name: 'Historique 1' })).toBeVisible();
+    // The content of the panel loads its code on demand, which can take over a second on a loaded
+    // machine: wait for that load, after which act lets React render the content.
+    await act(() => vi.dynamicImportSettled());
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Historique 1' })).toBeVisible();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -86,8 +90,10 @@ describe('History', () => {
     act(() => {
       store.dispatch(openHistorySheet());
     });
+    // The sheet loads its code on demand the first time it opens: wait for that load.
+    await act(() => vi.dynamicImportSettled());
 
-    expect(await screen.findByRole('dialog', { name: 'Historique' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Historique' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Fermer' })).toBeVisible();
   });
 
@@ -98,7 +104,9 @@ describe('History', () => {
     act(() => {
       store.dispatch(openHistorySheet());
     });
-    await screen.findByRole('dialog');
+    await act(() => vi.dynamicImportSettled());
+    expect(screen.getByRole('dialog', { name: 'Historique' })).toBeInTheDocument();
+
     act(() => query.change(true));
 
     expect(store.getState().historyView.isSheetOpen).toBe(false);

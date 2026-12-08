@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 
 import { renderWithStore } from '../../../app/testUtils';
 import { SharedLink } from './SharedLink';
@@ -38,8 +38,11 @@ describe('SharedLink', () => {
   it('loads the card of the calculation the address carries', async () => {
     window.history.replaceState(null, '', '/?c=1250x12%25');
     renderWithStore({ ui: <SharedLink /> });
+    // The card loads its code on demand, which can take over a second on a loaded machine: wait for
+    // that load, after which act lets React render the card.
+    await act(() => vi.dynamicImportSettled());
 
-    expect(await screen.findByRole('region', { name: 'Calcul partagé' })).toHaveTextContent('150');
+    expect(screen.getByRole('region', { name: 'Calcul partagé' })).toHaveTextContent('150');
   });
 
   it('renders nothing when the card fails to load, and leaves the link for a reload', async () => {
