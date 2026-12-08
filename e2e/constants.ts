@@ -200,3 +200,67 @@ export const VAT_ENTRY = {
  * over the result.
  */
 export const KEY_SELECTOR = '.e-key';
+
+/** Identifier of the shared session of the tests, 22 characters of base64url as the app makes them. */
+export const SESSION_ID = 'q7Hk2Lm9Xa4TbN8vRc3PwE';
+
+/** Invitation link of {@link SESSION_ID}, the page of the session. */
+export const SESSION_ADDRESS = `/s/${SESSION_ID}`;
+
+/** The WebSocket of any shared session, `/session/<id>`, which the tests answer themselves. */
+export const SESSION_SOCKET_PATTERN = /\/session\/[^/]+$/;
+
+/** The chunk of the shared sessions, which only an invitation link loads. */
+export const SESSION_CHUNK_PATTERN = /\/assets\/sessionCode-[^/]+\.js$/;
+
+/** The calculator of a session that has just started, as the session sends it. */
+export const EMPTY_SESSION_CALCULATOR = {
+  engine: {
+    accumulator: null,
+    isAccumulatorRounded: false,
+    pendingOperator: null,
+    entry: '',
+    result: null,
+    isResultRounded: false,
+    justEvaluated: false,
+    lastOperation: null,
+    hasError: false
+  },
+  expression: { terms: [], percentOf: null }
+};
+
+/** Adam, the host of the session of the tests. */
+export const SESSION_HOST = {
+  id: 'host-adam',
+  name: 'Adam',
+  color: 'ink',
+  isHost: true,
+  isConnected: true
+};
+
+/** Sarah, a guest already in the session of the tests, in the first color of the guests. */
+export const SESSION_GUEST = {
+  id: 'guest-sarah',
+  name: 'Sarah',
+  color: 'peer-1',
+  isHost: false,
+  isConnected: true
+};
+
+/** Karim, the participant that the page of the tests enters as, in the second color. */
+export const SESSION_SELF = {
+  id: 'guest-karim',
+  name: 'Karim',
+  color: 'peer-2',
+  isHost: false,
+  isConnected: true
+};
+
+/** The message that lets the page in as Karim, in a session of Adam and Sarah that has just started. */
+export const SESSION_WELCOME = {
+  type: 'welcome',
+  you: SESSION_SELF.id,
+  calculator: EMPTY_SESSION_CALCULATOR,
+  participants: [SESSION_HOST, SESSION_GUEST, SESSION_SELF],
+  guestRole: 'calculate'
+};

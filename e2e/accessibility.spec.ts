@@ -4,11 +4,19 @@ import {
   LANDSCAPE_VIEWPORT,
   NOT_FOUND_PATH,
   SERVICE_UNAVAILABLE_PATH,
+  SESSION_ADDRESS,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS,
   VIEWPORTS
 } from './constants';
-import { holdsChip, openSettingsPanel, openShareDialog, stubSystemShare } from './utils';
+import {
+  answerAsRunningSession,
+  holdsChip,
+  openSettingsPanel,
+  openShareDialog,
+  routeSession,
+  stubSystemShare
+} from './utils';
 
 // The rules of WCAG 2.0, 2.1 and 2.2 at levels A and AA, with the best practices of axe. axe 4.14
 // has no `wcag22a` tag, and `wcag21a` holds the 2.1 level A rule `label-content-name-mismatch`.
@@ -170,6 +178,60 @@ for (const viewport of VIEWPORTS) {
         withField: [],
         withNote: []
       });
+    });
+  });
+}
+
+/** The text of Connecting once the connection is slow. */
+const SLOW_CONNECTION_TEXT = "Ça prend plus de temps que d'habitude. Votre connexion semble lente.";
+
+// The screens of a shared session at its invitation link, with a fake session: « Rejoindre »,
+// Connecting once slow, the page of the sessions unavailable with its two buttons, and the shared
+// calculator once its connection dropped, with its pill and its banner.
+for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('« Rejoindre » has no axe violation', async ({ page }) => {
+      await routeSession({ page, answer: answerAsRunningSession });
+      await page.goto(SESSION_ADDRESS);
+      await expect(page.getByRole('textbox', { name: 'Votre prénom' })).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of « Rejoindre »').toEqual([]);
+    });
+
+    test('a slow Connecting has no axe violation', async ({ page }) => {
+      await routeSession({ page });
+      await page.goto(SESSION_ADDRESS);
+      await expect(page.getByText(SLOW_CONNECTION_TEXT)).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of Connecting').toEqual([]);
+    });
+
+    test('the page of the sessions unavailable has no axe violation', async ({ page }) => {
+      await routeSession({
+        page,
+        answer: () => [{ type: 'closed', reason: 'unavailable', retryAt: Date.UTC(2026, 11, 9) }]
+      });
+      await page.goto(SESSION_ADDRESS);
+      await expect(page.getByRole('button', { name: 'Réessayer' })).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of ErrorSession').toEqual([]);
+    });
+
+    test('the shared calculator with a dropped connection has no axe violation', async ({
+      page
+    }) => {
+      const session = await routeSession({ page, answer: answerAsRunningSession });
+
+      await page.goto(SESSION_ADDRESS);
+      await page.getByRole('textbox', { name: 'Votre prénom' }).fill('Karim');
+      await page.getByRole('button', { name: 'Rejoindre la session' }).click();
+      await expect(page.getByRole('region', { name: 'Calculatrice' })).toBeVisible();
+      await session.drop();
+      await expect(page.getByRole('alert')).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the banner').toEqual([]);
     });
   });
 }

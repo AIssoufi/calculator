@@ -2,10 +2,12 @@ import { randomBytes } from 'node:crypto';
 
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
+import { CALCULATOR_NAME } from './constants';
+
 // This spec runs shared sessions through the Worker and its Durable Object (decision 0016), from
 // two browser contexts, as two people would: each page opens the WebSocket of the session under
-// the Content-Security-Policy of the site and speaks its protocol. The screens of the sessions
-// come with their own pull requests; this spec checks what the server does.
+// the Content-Security-Policy of the site and speaks its protocol, and one of them enters through
+// the page of the invitation link. `session-screens.spec.ts` checks each screen of that page.
 
 /** A message received from the session, as the page parsed it. */
 type ReceivedMessage = { type: string } & Record<string, unknown>;
@@ -291,6 +293,43 @@ test.describe('a shared session', () => {
         });
       await expect.poll(() => readCloseCode(page)).toBe(1000);
     }
+  });
+
+  test('lets a guest enter from the invitation link and calculate with the host', async ({
+    browser
+  }) => {
+    const sessionId = randomId();
+    const adam = await enterSession({
+      page: await openPage(browser),
+      sessionId,
+      name: 'Adam',
+      intent: 'create'
+    });
+
+    await expect.poll(() => lastOf({ page: adam.page, type: 'welcome' })).toBeTruthy();
+
+    const karim = await openPage(browser);
+    const display = karim.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status');
+
+    await karim.goto(`/s/${sessionId}`);
+    await expect(karim.getByRole('heading', { level: 1 })).toHaveText(
+      'Adam vous invite à calculer ensemble'
+    );
+    await karim.getByRole('textbox', { name: 'Votre prénom' }).fill('Karim');
+    await karim.getByRole('button', { name: 'Rejoindre la session' }).click();
+    await expect(display).toBeVisible();
+    await expect
+      .poll(() => lastOf({ page: adam.page, type: 'participants' }))
+      .toMatchObject({ participants: [{ name: 'Adam' }, { name: 'Karim', color: 'peer-1' }] });
+
+    await karim.locator('[data-key-id="digit-6"]').click();
+    await expect
+      .poll(async () => (await lastOf({ page: adam.page, type: 'state' }))?.calculator)
+      .toMatchObject({ engine: { entry: '6' } });
+
+    await sendMessage({ page: adam.page, message: { type: 'key', key: 'digit-9' } });
+
+    await expect(display).toContainText('69');
   });
 
   test('closes the connection of a browser that sends an invalid message', async ({ browser }) => {

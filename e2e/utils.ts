@@ -1,10 +1,14 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
 import {
   BP_COMPACT,
   BP_TALL,
   BP_TALL_PHONE,
   HISTORY_STORAGE_KEY,
   NESTED_UNKNOWN_PATH,
+  SESSION_GUEST,
+  SESSION_HOST,
+  SESSION_SOCKET_PATTERN,
+  SESSION_WELCOME,
   SETTINGS_NAME,
   SHARE_DIALOG_NAME,
   UNKNOWN_ROOT_FOLDER,
@@ -399,3 +403,89 @@ export const findMisplacedUrls = ({ urls, origin }: FindMisplacedUrlsParams): st
   urls
     .filter(url => url.origin !== origin || url.pathname.startsWith(UNKNOWN_ROOT_FOLDER))
     .map(url => url.href);
+
+/** A message of the page to a shared session, as the fake session parsed it. */
+export type SessionRequest = { type: string } & Record<string, unknown>;
+
+/** Parameters of {@link routeSession}. */
+interface RouteSessionParams {
+  /** The page, before it opens the invitation link. */
+  page: Page;
+  /**
+   * Gives the messages that the fake session sends back to a message of the page, in order: none
+   * leaves it unanswered, as a session that does not answer. The heartbeat is answered apart.
+   */
+  answer?: (request: SessionRequest) => readonly object[];
+}
+
+/** What a test keeps of the fake session of a page. */
+export interface FakeSession {
+  /** The messages the page sent, in order, the heartbeat left out. */
+  requests: SessionRequest[];
+  /** How many connections the page opened. */
+  connectionCount: () => number;
+  /** Sends a message to the page through its last connection. */
+  send: (message: object) => void;
+  /** Closes the last connection from the server side, as a dropped network. */
+  drop: () => Promise<void>;
+}
+
+/**
+ * Answers the WebSockets of the shared sessions of a page in its place, so that a test shows any
+ * screen of a session, a slow or a dropped connection included, without the Durable Object.
+ *
+ * @param params - The page and how the session answers.
+ * @returns The fake session, which records what the page sends.
+ */
+export const routeSession = async ({
+  page,
+  answer = () => []
+}: RouteSessionParams): Promise<FakeSession> => {
+  const requests: SessionRequest[] = [];
+  const connections: WebSocketRoute[] = [];
+  const lastConnection = () => {
+    const connection = connections.at(-1);
+
+    expect(connection, 'a connection of the page').toBeDefined();
+
+    return connection as WebSocketRoute;
+  };
+
+  await page.routeWebSocket(SESSION_SOCKET_PATTERN, connection => {
+    connections.push(connection);
+    connection.onMessage(data => {
+      if (data === 'ping') {
+        connection.send('pong');
+
+        return;
+      }
+
+      const request = JSON.parse(String(data)) as SessionRequest;
+
+      requests.push(request);
+      answer(request).forEach(message => connection.send(JSON.stringify(message)));
+    });
+  });
+
+  return {
+    requests,
+    connectionCount: () => connections.length,
+    send: message => lastConnection().send(JSON.stringify(message)),
+    drop: () => lastConnection().close()
+  };
+};
+
+/**
+ * Answers as a session of Adam and Sarah that runs: it shows itself to a peek, and lets a hello
+ * in as Karim. Give it to {@link routeSession}.
+ *
+ * @param request - The message of the page.
+ * @returns The messages of the session.
+ */
+export const answerAsRunningSession = (request: SessionRequest): readonly object[] => {
+  if (request.type === 'peek') {
+    return [{ type: 'preview', participants: [SESSION_HOST, SESSION_GUEST] }];
+  }
+
+  return request.type === 'hello' ? [SESSION_WELCOME] : [];
+};
