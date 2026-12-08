@@ -10,7 +10,9 @@ import {
   SHARED_VAT_ADDRESS
 } from './constants';
 import {
+  answerAsHostedSession,
   answerAsRunningSession,
+  createSessionAsAdam,
   getBox,
   openSettingsPanel,
   openShareDialog,
@@ -784,6 +786,197 @@ test.describe(`against the Settings capture, at ${SETTINGS_CAPTURE.viewport.widt
       expect
         .soft(differing / compared, `${differing} of ${compared} pixels of the ${part.name} differ`)
         .toBeLessThanOrEqual(part.maxDifferingRatio ?? SETTINGS_CAPTURE.maxDifferingRatio);
+    }
+  });
+});
+
+/** A part of Inviter, compared on its own with the same part of the Invite capture. */
+interface InvitePart {
+  /** Name of the part in the messages. */
+  name: string;
+  /** Selector of the part in the dialog, or `null` for the top of the dialog, from its edge. */
+  selector: string | null;
+  /** Box of the part on the capture. */
+  captureBox: Box;
+  /**
+   * How the part is compared: pixel by pixel, or by the box of its ink for a text alone, whose
+   * glyphs differ the most from one rendering to another. @default 'pixels'
+   */
+  comparison?: SettingsComparison;
+  /** Share of its pixels that may differ, when it has a reason of its own. */
+  maxDifferingRatio?: number;
+}
+
+/** Height of the top of Inviter, from its edge to the rule above the participants, included. */
+const INVITE_TOP_HEIGHT = 350;
+
+/**
+ * The Invite capture: the dialog alone, 560 × 740, in the middle of a window of 720 × 840, Adam
+ * hosting the session that Sarah joined, the guests allowed to calculate, with « Envoyer
+ * l'invitation… » as a phone shows it.
+ *
+ * The mockup puts 6px under the caption of the participants and 10px between its two buttons,
+ * which `space-2` and `space-3` round (journal J24, as J36 rounds the 10px of the header): the
+ * dialog is {@link INVITE_ROUNDING} taller, so its parts are compared one by one, each from its own
+ * top. The field of the link writes the address of the site, `localhost` in the test and
+ * `calculator.issoufi.fr` on the capture, and is left out.
+ *
+ * The parts hold the text of the dialog, whose glyphs Linux smooths and spaces its own way: on
+ * macOS up to 2.4 % of their pixels differ (the rows of the participants), on Linux up to 4.6 %
+ * (the top, 8,412 of 181,080), in the Playwright image of Linux, which counts as the CI does. The
+ * caption in capitals and the footnote, texts alone, differ by 2.1 % and 3.3 % on macOS but by
+ * 7.7 % and more on Linux, at the same size, weight and color: the box of their ink is compared
+ * instead, as for the texts of the Settings capture.
+ */
+const INVITE_CAPTURE = {
+  name: 'Invite',
+  viewport: { width: 720, height: 840 },
+  dialogBox: { x: 80, y: 50, width: 560, height: 740 },
+  maxDifferingRatio: 0.05,
+  parts: [
+    {
+      name: 'top, to the rule',
+      selector: null,
+      captureBox: { x: 80, y: 50, width: 560, height: INVITE_TOP_HEIGHT }
+    },
+    {
+      name: 'caption of the participants',
+      selector: '.participant-list__caption',
+      captureBox: { x: 104, y: 416, width: 512, height: 14 },
+      comparison: 'ink'
+    },
+    {
+      name: 'rows of Adam and Sarah',
+      selector: '.participant-list__rows',
+      captureBox: { x: 104, y: 440, width: 512, height: 100 }
+    },
+    {
+      name: 'free seats',
+      selector: '.participant-list__free',
+      captureBox: { x: 104, y: 544, width: 512, height: 48 }
+    },
+    {
+      name: "button « Envoyer l'invitation… »",
+      selector: '.e-btn--primary',
+      captureBox: { x: 104, y: 612, width: 512, height: 48 }
+    },
+    {
+      name: 'button « Terminer la session pour tout le monde »',
+      selector: '.e-btn--danger',
+      captureBox: { x: 104, y: 670, width: 512, height: 48 },
+      // Its red label on the dark red of the button: 1.1 % of the pixels differ on macOS, 5.9 %
+      // on Linux (1,457 of 24,576).
+      maxDifferingRatio: 0.065
+    },
+    {
+      name: 'footnote',
+      selector: '.invite__footnote',
+      captureBox: { x: 104, y: 734, width: 512, height: 32 },
+      comparison: 'ink'
+    }
+  ] satisfies InvitePart[]
+} as const;
+
+/** How much taller Inviter is than the capture: 2px under the caption, 2px between the buttons. */
+const INVITE_ROUNDING = 4;
+
+test.describe(`against the Invite capture, at ${INVITE_CAPTURE.viewport.width}x${INVITE_CAPTURE.viewport.height}`, () => {
+  test.use({ viewport: INVITE_CAPTURE.viewport });
+
+  // Opens Inviter as on the capture, the mouse away from its buttons and the focus off the field.
+  const openAsCaptured = async (page: Page) => {
+    await stubSystemShare(page);
+    await routeSession({ page, answer: answerAsHostedSession });
+    await page.goto('/');
+
+    const dialog = await createSessionAsAdam(page);
+
+    await expect(dialog.getByText('Participants · 2 sur 4')).toBeVisible();
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.evaluate(() => document.fonts.ready);
+
+    return dialog;
+  };
+
+  test('draws the dialog as wide as the capture, in the middle of the window, taller by the rounding', async ({
+    page
+  }) => {
+    const actual = await getBox(await openAsCaptured(page));
+    const expected = INVITE_CAPTURE.dialogBox;
+    const middle = ({ y, height }: Box) => y + height / 2;
+
+    expect(Math.abs(actual.x - expected.x), 'the left of the dialog').toBeLessThanOrEqual(
+      POSITION_TOLERANCE
+    );
+    expect(Math.abs(actual.width - expected.width), 'the width of the dialog').toBeLessThanOrEqual(
+      POSITION_TOLERANCE
+    );
+    expect(
+      Math.abs(actual.height - (expected.height + INVITE_ROUNDING)),
+      'the height of the dialog'
+    ).toBeLessThanOrEqual(POSITION_TOLERANCE);
+    expect(
+      Math.abs(middle(actual) - middle(expected)),
+      'the middle of the dialog'
+    ).toBeLessThanOrEqual(POSITION_TOLERANCE);
+  });
+
+  test('draws each part as the capture does, its text included', async ({ page }) => {
+    const dialog = await openAsCaptured(page);
+    const dialogBox = roundBox(await getBox(dialog));
+    const link = roundBox(await getBox(dialog.getByRole('textbox', { name: "Lien d'invitation" })));
+    const screenshots: { part: InvitePart; screenshotBase64: string; maskedBox?: Box }[] = [];
+
+    // Every screenshot first: the comparison page replaces the app.
+    for (const part of INVITE_CAPTURE.parts) {
+      const actual =
+        part.selector === null ? dialogBox : roundBox(await getBox(dialog.locator(part.selector)));
+
+      screenshots.push({
+        part,
+        screenshotBase64: await takeScreenshot({
+          page,
+          box: { ...actual, width: part.captureBox.width, height: part.captureBox.height }
+        }),
+        maskedBox:
+          part.selector === null
+            ? { ...link, x: link.x - dialogBox.x, y: link.y - dialogBox.y }
+            : undefined
+      });
+    }
+
+    for (const { part, screenshotBase64, maskedBox } of screenshots) {
+      const images = { page, screenshotBase64, captureName: INVITE_CAPTURE.name };
+
+      if (part.comparison === 'ink') {
+        const { ours, theirs } = await measureInkBoxes({ ...images, box: part.captureBox });
+        const ink = `the ink of the ${part.name}`;
+
+        expect
+          .soft(Math.abs(ours.x - theirs.x), `the left of ${ink}`)
+          .toBeLessThanOrEqual(POSITION_TOLERANCE);
+        expect
+          .soft(Math.abs(ours.y - theirs.y), `the top of ${ink}`)
+          .toBeLessThanOrEqual(POSITION_TOLERANCE);
+        expect
+          .soft(Math.abs(ours.width - theirs.width), `the width of ${ink}`)
+          .toBeLessThanOrEqual(INK_WIDTH_TOLERANCE);
+        expect
+          .soft(Math.abs(ours.height - theirs.height), `the height of ${ink}`)
+          .toBeLessThanOrEqual(POSITION_TOLERANCE);
+        continue;
+      }
+
+      const { compared, differing } = await countDifferingPixels({
+        ...images,
+        captureBox: part.captureBox,
+        maskedBox
+      });
+
+      expect
+        .soft(differing / compared, `${differing} of ${compared} pixels of the ${part.name} differ`)
+        .toBeLessThanOrEqual(part.maxDifferingRatio ?? INVITE_CAPTURE.maxDifferingRatio);
     }
   });
 });
