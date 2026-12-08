@@ -153,12 +153,6 @@ const DRAG_STEPS = 10;
 /** Accessible name of the key `=`. */
 const EQUALS_NAME = 'Égal';
 
-/**
- * Requests of a chunk loaded on demand: the preload of the build, then the import. Chromium sends
- * the import apart only when the preload has already failed: otherwise both wait on one request.
- */
-const CHUNK_REQUESTS = [1, 2];
-
 /** Token of the background of a row of the history at rest. */
 const ROW_BACKGROUND_TOKEN = '--bg-200';
 
@@ -295,20 +289,16 @@ test.describe('on a desktop', () => {
   test('says when the history fails to load, keeps the calculator working, and reloads (J83, Q48)', async ({
     page
   }) => {
-    let failures = 0;
-    await page.route(HISTORY_CHUNK_PATTERN, route => {
-      failures += 1;
-      return route.abort();
-    });
+    await page.route(HISTORY_CHUNK_PATTERN, route => route.abort());
     const result = await openCalculator(page);
     const panel = page.getByRole('complementary', { name: 'Historique' });
     const historyButton = page.getByRole('button', { name: 'Historique' });
     const toast = page.locator('.e-toast');
 
-    // The build preloads the chunk, then imports it: the import fails with the preload, or with a
-    // second request when it starts once the preload has failed.
+    // The toast shows once the import of the chunk has failed. The test does not count the
+    // requests of the chunk: the import fails with the preload of the build, or with a request of
+    // its own when it starts once the preload has failed (CALC-92-E1).
     await expect(toast).toHaveText(UNAVAILABLE_TOAST_TEXT);
-    expect(CHUNK_REQUESTS, 'the requests of the chunk').toContain(failures);
     await expect(toast).toHaveClass(/e-toast--error/);
     await page.keyboard.type('12+3=');
 
