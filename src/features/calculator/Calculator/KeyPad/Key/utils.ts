@@ -3,6 +3,7 @@ import {
   DEFAULT_KEY_FAMILY,
   KEY_CLASS,
   KEY_FAMILIES,
+  OPERATOR_FAMILY,
   PRESSED_KEY_CLASS,
   WIDE_KEY_CLASS
 } from './constants';
@@ -20,9 +21,20 @@ interface KeyClassNameParams {
   isArmed?: boolean;
 }
 
+/** Parameters of {@link getKeyAriaPressed}. */
+interface KeyAriaPressedParams {
+  /** Family of the key; only an operator is a toggle button. @default undefined */
+  family?: unknown;
+  /** Whether the operator waits for its operand; only `true` presses it. @default false */
+  isArmed?: unknown;
+}
+
 /** Tells whether a value is one of the families of the keys. */
 const isKeyFamily = (value: unknown): value is KeyFamily =>
   KEY_FAMILIES.includes(value as KeyFamily);
+
+/** Tells whether a family is the one of the operators, the only keys that can be armed. */
+const isOperatorFamily = (family: unknown): boolean => family === OPERATOR_FAMILY;
 
 /**
  * Gives the classes of a key of the design system: its family, its width, and its states.
@@ -37,7 +49,7 @@ export const getKeyClassName = ({
   isArmed = false
 }: KeyClassNameParams = {}): string => {
   const keyFamily = isKeyFamily(family) ? family : DEFAULT_KEY_FAMILY;
-  const showsArmed = isArmed && keyFamily === 'op';
+  const showsArmed = isArmed && isOperatorFamily(keyFamily);
   const classes = [KEY_CLASS, `${KEY_CLASS}--${keyFamily}`];
 
   if (isWide) {
@@ -54,3 +66,17 @@ export const getKeyClassName = ({
 
   return classes.join(' ');
 };
+
+/**
+ * Gives the `aria-pressed` state of a key. An operator is a toggle button, pressed while it waits
+ * for its right operand, so that screen readers tell which operator is pending, as its magenta glow
+ * shows it; it is not pressed otherwise, so that it never changes from a plain button to a toggle
+ * button. The other keys are plain buttons, with no state.
+ *
+ * @returns `true` or `false` for an operator, `undefined` for any other key, which leaves the
+ * attribute out.
+ * @example getKeyAriaPressed({ family: 'op', isArmed: true }) // true
+ * @example getKeyAriaPressed({ family: 'digit', isArmed: true }) // undefined
+ */
+export const getKeyAriaPressed = ({ family, isArmed = false }: KeyAriaPressedParams = {}):
+  boolean | undefined => (isOperatorFamily(family) ? isArmed === true : undefined);

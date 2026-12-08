@@ -80,11 +80,29 @@ describe('Key', () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  it('shows an operator armed', () => {
+  it('shows an operator armed, and tells screen readers that it is pressed', () => {
     render(<Key label="+" name="Plus" family="op" isArmed />);
 
     expect(getKey('Plus')).toHaveClass('e-key e-key--op is-armed');
+    expect(getKey('Plus')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Plus', pressed: true })).toBe(getKey('Plus'));
   });
+
+  it('keeps an operator that is not armed a toggle button, not pressed', () => {
+    render(<Key label="+" name="Plus" family="op" />);
+
+    expect(getKey('Plus')).not.toHaveClass('is-armed');
+    expect(getKey('Plus')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it.each(['digit', 'fn', 'eq'] as const)(
+    'keeps a %s key a plain button, with no pressed state, even armed',
+    family => {
+      render(<Key label="7" family={family} isArmed />);
+
+      expect(getKey('7')).not.toHaveAttribute('aria-pressed');
+    }
+  );
 
   it('spans two columns when it is wide', () => {
     render(<Key label="0" isWide />);
@@ -117,6 +135,7 @@ describe('Key', () => {
 
     expect(key).toBeEmptyDOMElement();
     expect(key).toHaveClass('e-key e-key--digit', { exact: true });
+    expect(key).not.toHaveAttribute('aria-pressed');
     expect(() => fireEvent.click(key)).not.toThrow();
   });
 });

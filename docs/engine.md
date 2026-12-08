@@ -25,7 +25,7 @@ Every key is a button: Tab reaches it and outlines it, and Enter or Space presse
 | Escape or Backspace | `C`, then `AC`                                                    |
 | `%`                 | `%`                                                               |
 
-A key held down on the keyboard shows pressed. A key combined with Ctrl, Cmd or Alt is left to the browser, such as Ctrl and `-` to zoom out. Screen readers announce each change of the result, but not the expression above it, and read the symbol keys by their names, such as "Multiplier".
+A key held down on the keyboard shows pressed. A key combined with Ctrl, Cmd or Alt is left to the browser, such as Ctrl and `-` to zoom out. Screen readers announce each change of the result, but not the expression above it, and read the symbol keys by their names, such as "Multiplier". The four operators are toggle buttons: the one that waits for its right operand, lit in magenta on the screen and on its key, reads as pressed (`aria-pressed`) until that operand is typed.
 
 The page has shortcuts of its own, listened to by [`PageShortcuts`](../src/features/shortcuts/PageShortcuts/PageShortcuts.tsx) and matched by `matchPageShortcut` in [`utils.ts`](../src/features/shortcuts/utils.ts), also ignored in a field and for a key held down:
 

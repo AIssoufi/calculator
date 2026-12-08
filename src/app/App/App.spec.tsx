@@ -66,6 +66,9 @@ const getResult = () => within(getBody()).getByRole('status');
 
 const getExpression = () => getBody().querySelector('.e-screen__expr');
 
+// The keys that screen readers read as pressed: the armed operator, if any.
+const getPressedKeys = () => within(getBody()).queryAllByRole('button', { pressed: true });
+
 describe('App', () => {
   it('renders the header, the calculator and the footer, in that order', () => {
     renderApp();
@@ -155,6 +158,39 @@ describe('App', () => {
 
     expect(getExpression()).toHaveTextContent('48 × 3 + 12 =');
     expect(getResult()).toHaveTextContent(/^156$/);
+  });
+
+  it('shows the operator pending after 5 +, its key pressed for screen readers', async () => {
+    const { user } = renderApp();
+
+    await user.click(getKey('5'));
+    await user.click(getKey('+'));
+
+    expect(getPressedKeys()).toEqual([getKey('+')]);
+    expect(getKey('+')).toHaveClass('is-armed');
+    expect(getExpression()).toHaveTextContent(/^5 \+$/);
+    expect(getExpression()?.querySelector('.op')).toHaveTextContent(/^\+$/);
+    expect(getResult()).toHaveTextContent(/^5$/);
+
+    await user.click(getKey('5'));
+
+    expect(getKey('+')).toHaveAttribute('aria-pressed', 'false');
+    expect(getKey('+')).not.toHaveClass('is-armed');
+    expect(getPressedKeys()).toEqual([]);
+    expect(getExpression()).toHaveTextContent(/^5 \+$/);
+  });
+
+  it('presses the operator typed on the keyboard, and the last of two', async () => {
+    const { user } = renderApp();
+
+    await user.keyboard('5+');
+
+    expect(getPressedKeys()).toEqual([getKey('+')]);
+
+    await user.keyboard('*');
+
+    expect(getPressedKeys()).toEqual([getKey('×')]);
+    expect(getExpression()).toHaveTextContent(/^5 ×$/);
   });
 
   // Labels of the keys to click, separated by spaces: `×` multiplies and `−` subtracts.

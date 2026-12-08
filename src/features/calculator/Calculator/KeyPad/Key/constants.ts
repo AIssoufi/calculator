@@ -3,6 +3,9 @@ import type { KeyFamily } from './types';
 /** Families of the keys, each with its class of the design system. */
 export const KEY_FAMILIES: readonly KeyFamily[] = Object.freeze(['digit', 'fn', 'op', 'eq']);
 
+/** Family of the operator keys, the only ones that can be armed. */
+export const OPERATOR_FAMILY: KeyFamily = 'op';
+
 /** Family of a key that names none, or a family that does not exist. */
 export const DEFAULT_KEY_FAMILY: KeyFamily = 'digit';
 

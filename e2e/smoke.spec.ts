@@ -15,6 +15,13 @@ const CLICKED_KEY_NAMES = ['2', 'Plus', '3', 'Multiplier', '4', 'Égal'];
 // The expression that the screen shows above the result once the calculation is entered.
 const EXPECTED_EXPRESSION = '2 + 3 × 4 =';
 
+// A first operand and an operator that waits for the second one, which the next digit gives.
+const PENDING_KEYS = '5+';
+const PENDING_OPERATOR_NAME = 'Plus';
+const PENDING_EXPRESSION = '5 +';
+const PENDING_OPERATOR = '+';
+const SECOND_OPERAND = '5';
+
 // Opens the app and waits until React has rendered the screen, right after which the keys attach
 // their keydown listeners in an effect: a key typed before them would be lost (see #36). Returns
 // the body of the calculator and its result.
@@ -54,4 +61,27 @@ test('computes with the mouse, and shows the expression above the result', async
 
   await expect(result).toHaveText(EXPECTED_RESULT);
   await expect(body.locator('.e-screen__expr')).toHaveText(EXPECTED_EXPRESSION);
+});
+
+test('shows the pending operator on its key and on the screen, and tells screen readers', async ({
+  page
+}) => {
+  const { body } = await openCalculator(page);
+  const pressedKeys = body.getByRole('button', { pressed: true });
+  const operator = body.getByRole('button', { name: PENDING_OPERATOR_NAME, exact: true });
+  const expression = body.locator('.e-screen__expr');
+
+  await page.keyboard.type(PENDING_KEYS);
+
+  await expect(pressedKeys).toHaveCount(1);
+  await expect(operator).toHaveAttribute('aria-pressed', 'true');
+  await expect(operator).toHaveClass(/is-armed/);
+  await expect(expression).toHaveText(PENDING_EXPRESSION);
+  await expect(expression.locator('.op')).toHaveText(PENDING_OPERATOR);
+
+  await page.keyboard.type(SECOND_OPERAND);
+
+  await expect(pressedKeys).toHaveCount(0);
+  await expect(operator).toHaveAttribute('aria-pressed', 'false');
+  await expect(operator).not.toHaveClass(/is-armed/);
 });

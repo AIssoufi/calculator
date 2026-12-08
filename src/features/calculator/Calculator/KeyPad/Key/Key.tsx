@@ -3,7 +3,7 @@ import type { MouseEvent } from 'react';
 import { KEYBOARD_CLICK_DETAIL } from '../../../constants';
 import { useKeyboardShortcut } from './hooks';
 import type { KeyFamily } from './types';
-import { getKeyClassName } from './utils';
+import { getKeyAriaPressed, getKeyClassName } from './utils';
 import './Key.css';
 
 /** Props of {@link Key}. */
@@ -19,7 +19,10 @@ interface KeyProps {
   family?: KeyFamily;
   /** Whether the key spans two columns, like the `0`. @default false */
   isWide?: boolean;
-  /** Whether an operator key waits for its right operand, which it shows. @default false */
+  /**
+   * Whether an operator key waits for its right operand, which it shows, and tells screen readers
+   * with `aria-pressed`. @default false
+   */
   isArmed?: boolean;
   /** Values of `KeyboardEvent.key` that press the key from anywhere on the page. @default [] */
   shortcuts?: readonly string[];
@@ -37,7 +40,7 @@ interface KeyProps {
  * Renders a key of the keypad (`Key` guideline of the design system): a real button, pressed by a
  * click, by the keyboard once focused, or by one of its shortcuts, which also shows it pressed. A
  * key clicked with a pointer gives the focus back to the page, so that Enter then means `=` rather
- * than this key again.
+ * than this key again. An operator key is a toggle button, pressed while it is armed.
  */
 export function Key({
   label = '',
@@ -69,6 +72,7 @@ export function Key({
       type="button"
       onClick={handleClick}
       aria-label={name}
+      aria-pressed={getKeyAriaPressed({ family, isArmed })}
       data-key-id={keyId}
       className={getKeyClassName({ family, isWide, isPressed, isArmed })}
     >
