@@ -43,8 +43,11 @@ describe('ShareDialogHost', () => {
     act(() => {
       store.dispatch(openShareDialog(entry.id));
     });
+    // The dialog loads its code on demand, which can take over a second on a loaded machine: wait
+    // for that load, after which act lets React render the dialog and run the effect that opens it.
+    await act(() => vi.dynamicImportSettled());
 
-    expect(await screen.findByRole('dialog', { name: 'Partager ce calcul' })).toBeVisible();
+    expect(screen.getByRole('dialog', { name: 'Partager ce calcul' })).toBeVisible();
   });
 
   it('closes, and says « Partage indisponible » with « Recharger », when the dialog fails to load', async () => {
