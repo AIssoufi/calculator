@@ -6,6 +6,7 @@ import {
   INITIAL_STATE,
   PERCENT_SUFFIX
 } from './constants';
+import { isEntryRounded } from './engine';
 import { formatFrenchNumber, formatOperator } from './format';
 import { toComputedNumber, toExpressionNumber } from './fullValue';
 import type {
@@ -88,10 +89,14 @@ const toOperatorTerm = (operator: Operator): ExpressionTerm => ({ type: 'operato
 
 /**
  * Gives the number of the entry of a state: its text, with the full value of a result the text
- * rounds, as after `1 ÷ 3 =`.
+ * rounds, as after `1 ÷ 3 =`, and the mark of a rounded number.
  */
 const getEntryNumber = (state: CalculatorState): ExpressionNumber =>
-  toExpressionNumber({ text: state.entry, value: state.result });
+  toExpressionNumber({
+    text: state.entry,
+    value: state.result,
+    isRounded: isEntryRounded(state)
+  });
 
 /**
  * Gives the term the entry becomes once an operator or `=` follows it: the number `%` was applied

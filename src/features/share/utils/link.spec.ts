@@ -1,4 +1,5 @@
 import calculatorReducer, {
+  pressDecimalPoint,
   pressDigit,
   pressEquals,
   pressOperator,
@@ -6,8 +7,10 @@ import calculatorReducer, {
 } from '../../calculator/calculatorSlice';
 import { THOUSANDS_SEPARATOR } from '../../calculator/constants';
 import { formatTerms } from '../../calculator/expression';
+import { markAsRead } from '../../calculator/fullValue';
 import type { ReplayedTerm } from '../../calculator/replay';
 import { MAX_NOTE_LENGTH } from '../../history/constants';
+import { getRecordedCalculation } from '../../history/utils/recording';
 import {
   cleanSharedNote,
   createSharedLink,
@@ -47,6 +50,7 @@ describe('parseSharedLink', () => {
     expect(shared?.recorded).toEqual({
       expression: VAT_TERMS,
       result: '150',
+      isResultRounded: false,
       note: 'TVA facture Dupont'
     });
   });
@@ -71,11 +75,17 @@ describe('parseSharedLink', () => {
     expect(shared?.calculator.engine.entry).toBe('1');
     expect(shared?.recorded).toEqual({
       expression: [
-        { type: 'number', value: '0.333333333333', fullValue: '0.3333333333333333' },
+        {
+          type: 'number',
+          value: '0.333333333333',
+          fullValue: '0.3333333333333333',
+          isRounded: true
+        },
         { type: 'operator', operator: '*' },
         { type: 'number', value: '3' }
       ],
       result: '1',
+      isResultRounded: true,
       note: ''
     });
   });
@@ -190,7 +200,7 @@ describe('createSharedLink', () => {
 
   it('writes the full value of a rounded result, which gives it back (Q59)', () => {
     const terms: ReplayedTerm[] = [
-      { type: 'number', value: '0.333333333333', fullValue: '0.3333333333333333' },
+      { type: 'number', value: '0.333333333333', fullValue: '0.3333333333333333', isRounded: true },
       { type: 'operator', operator: '*' },
       { type: 'number', value: '3' }
     ];
@@ -215,7 +225,12 @@ describe('createSharedLink', () => {
 
   it('writes the full value of a rounded integer, which gives back its rounded result', () => {
     const terms: ReplayedTerm[] = [
-      { type: 'number', value: '5.3700394091e+15', fullValue: '5370039409100289' },
+      {
+        type: 'number',
+        value: '5.3700394091e+15',
+        fullValue: '5370039409100289',
+        isRounded: true
+      },
       { type: 'operator', operator: '+' },
       { type: 'number', value: '1' }
     ];
@@ -225,14 +240,124 @@ describe('createSharedLink', () => {
     expect(parseSharedLink(new URL(link).search)?.recorded.result).toBe('5.3700394091e+15');
   });
 
-  it('writes no link for an exact integer of 16 digits taken from a result (CALC-88-E2)', () => {
-    const terms: ReplayedTerm[] = [
-      { type: 'number', value: '1234567890123456' },
+  describe('the rounded mark of each number (#182)', () => {
+    /** Presses the keys of a calculation, and gives the row the history adds for its last `=`. */
+    const recordKeys = (keys: string) => {
+      const actions = [...keys.replace(/ /g, '')].map(key => {
+        if (key === '=') {
+          return pressEquals();
+        }
+
+        if (key === '.') {
+          return pressDecimalPoint();
+        }
+
+        const isOperatorKey = ['+', '-', '*', '/'].includes(key);
+
+        return isOperatorKey ? pressOperator(key as '+' | '-' | '*' | '/') : pressDigit(key);
+      });
+      const initial = calculatorReducer(undefined, { type: 'init' });
+      const before = actions.slice(0, -1).reduce(calculatorReducer, initial);
+      const after = calculatorReducer(before, pressEquals());
+
+      return getRecordedCalculation({
+        before: before.engine,
+        after: after.engine,
+        expression: after.expression
+      });
+    };
+
+    /** Writes the link of the row of a calculation, and gives the row the link opens with. */
+    const shareKeys = (keys: string) => {
+      const row = recordKeys(keys);
+      const link = createSharedLink({
+        terms: row?.expression,
+        result: row?.result,
+        origin: ORIGIN
+      });
+
+      return { row, link, opened: link ? parseSharedLink(new URL(link).search) : null };
+    };
+
+    it('writes the link of an exact integer of 16 digits taken from a result', () => {
+      const { row, link, opened } = shareKeys('123456789 * 10000000 = + 123456 = + 1 =');
+
+      expect(formatTerms(row?.expression)).toBe(
+        `1${THOUSANDS_SEPARATOR}234${THOUSANDS_SEPARATOR}567${THOUSANDS_SEPARATOR}890` +
+          `${THOUSANDS_SEPARATOR}123${THOUSANDS_SEPARATOR}456 + 1`
+      );
+      expect(link).toBe(`${ORIGIN}/?c=!1234567890123456+1`);
+      expect(opened?.recorded.result).toBe('1234567890123457');
+      expect(opened?.recorded.expression).toEqual(row?.expression);
+    });
+
+    it('gives back 5,3700394091e+15 for 9539234.09 × 562942408 = + 1 =', () => {
+      const { link, opened } = shareKeys('9539234.09 * 562942408 = + 1 =');
+
+      expect(link).toBe(`${ORIGIN}/?c=5370039409100289+1`);
+      expect(opened?.recorded.result).toBe('5.3700394091e+15');
+    });
+
+    it('marks a rounded integer whose trailing zero leaves 15 digits', () => {
+      const { link, opened } = shareKeys('9539234.09 * 562942408 = + 1 = + 1 =');
+
+      expect(link).toBe(`${ORIGIN}/?c=~5370039409100290+1`);
+      expect(opened?.recorded.result).toBe('5.3700394091e+15');
+    });
+
+    it('marks a rounded result the screen shows in full: 1 ÷ 3 = × 300000000 = × 1000 =', () => {
+      const { row, link, opened } = shareKeys('1 / 3 = * 300000000 = * 1000 =');
+
+      expect(row?.result).toBe('1e+11');
+      expect(link).toBe(`${ORIGIN}/?c=~100000000x1000`);
+      expect(opened?.recorded).toEqual({ ...row, note: '' });
+    });
+
+    it('gives back the row of each calculation, its full value and its mark included', () => {
+      const keys = [
+        '1 / 3 = * 3 =',
+        '1 / 3 = * 300000000 =',
+        '123456789 * 123456789 = / 123456789 =',
+        '123456789 * 1001 = * 100000 = / 100000 =',
+        '2 * 1.1 = =',
+        '0.1 * 3 = * 100000000 = * 10000 ='
+      ];
+
+      keys.forEach(sequence => {
+        const { row, opened } = shareKeys(sequence);
+
+        expect(opened?.recorded).toEqual({ ...row, note: '' });
+      });
+    });
+  });
+
+  describe('a link written before #182, without marks', () => {
+    it.each([
+      ['0.3333333333333333x3', '1'],
+      ['5370039409100289+1', '5.3700394091e+15'],
+      ['5370039409100290+1', '5370039409100291'],
+      ['1234567890123456+1', '1.23456789012e+15'],
+      ['100000000x1000', '100000000000'],
+      ['1.23456789013e+11x1', '1.23456789013e+11'],
+      ['1e+21/100000000', '10000000000000']
+    ])('opens %j with the same result as before, %j', (code, result) => {
+      expect(parseSharedLink(`?c=${code}`)?.recorded.result).toBe(result);
+    });
+  });
+
+  it('writes the link of a row kept before #182 as before', () => {
+    const oldTerms: ReplayedTerm[] = [
+      { type: 'number', value: '5.3700394091e+15', fullValue: '5370039409100289' },
       { type: 'operator', operator: '+' },
       { type: 'number', value: '1' }
     ];
+    const terms = oldTerms.map(term =>
+      term.type === 'operator' ? term : { ...term, ...markAsRead(term) }
+    );
 
-    expect(createSharedLink({ terms, result: '1234567890123457', origin: ORIGIN })).toBe('');
+    expect(createSharedLink({ terms, result: '5.3700394091e+15', origin: ORIGIN })).toBe(
+      `${ORIGIN}/?c=5370039409100289+1`
+    );
   });
 
   it('writes the link of an exact integer product, which gives it back', () => {

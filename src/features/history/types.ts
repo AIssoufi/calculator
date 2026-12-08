@@ -16,11 +16,24 @@ export interface HistoryEntry {
   id: string;
   /**
    * Terms of the calculation, without its `=`, as in `1250 × 12 %`, a number taken from a rounded
-   * result with its full value (Q59); none in a deletion mark.
+   * result with its full value (Q59) and its rounded mark (#182); none in a deletion mark.
    */
   expression: HistoryTerm[];
   /** Result, as the engine writes it, such as `'150'` or `'-0.5'`; `''` in a deletion mark. */
   result: string;
+  /**
+   * Full value of the result when `result` rounds it, as JavaScript writes it with up to 17
+   * significant digits, such as `'0.3333333333333333'`, which « Réutiliser » puts back (#182);
+   * left out otherwise.
+   */
+  resultFullValue?: string;
+  /**
+   * Whether the result is rounded, as the engine knew it, which « Réutiliser » puts back with it
+   * (#182). Left out in a deletion mark, and in an entry kept before #182: « Réutiliser » then
+   * reads its result from its writing, and each number of its expression is read as its link
+   * read it then.
+   */
+  isResultRounded?: boolean;
   /** Note of the user, at most 60 characters; `''` when the entry has none. */
   note: string;
   /**
@@ -49,6 +62,10 @@ export interface RecordedCalculation {
   expression: HistoryTerm[];
   /** Result, as the engine writes it. */
   result: string;
+  /** Full value of the result when `result` rounds it; left out otherwise. */
+  resultFullValue?: string;
+  /** Whether the result is rounded, as the engine knew it. Defaults to `false`. */
+  isResultRounded?: boolean;
   /**
    * Note of the calculation, such as the one a shared link carries, which the entry keeps cleaned
    * as a typed note is; none when it is left out.
@@ -64,10 +81,11 @@ export interface StoredHistory {
   entries: HistoryEntry[];
 }
 
-/** A row of the history whose result « Réutiliser » puts back on the screen. */
-export interface ReusedEntry {
-  /** Identifier of the entry, which the Envol effect finds its row by. */
-  id: string;
-  /** Result of the entry, as the engine writes it. */
-  result: string;
-}
+/**
+ * A row of the history whose result « Réutiliser » puts back on the screen, with its full value
+ * and its rounded mark.
+ */
+export type ReusedEntry = Pick<
+  HistoryEntry,
+  'id' | 'result' | 'resultFullValue' | 'isResultRounded'
+>;

@@ -115,8 +115,8 @@ export const historySlice = createSlice({
   initialState: createHistoryState(),
   reducers: {
     /**
-     * Adds a calculation at the top of the history, with its note cleaned as a typed one, then
-     * keeps the 500 newest shown entries.
+     * Adds a calculation at the top of the history, with the full value and the rounded mark of
+     * its result and its note cleaned as a typed one, then keeps the 500 newest shown entries.
      */
     addHistoryEntry: {
       reducer: (state, action: PayloadAction<HistoryEntry>) => {
@@ -124,10 +124,13 @@ export const historySlice = createSlice({
       },
       prepare: (calculation: RecordedCalculation) => {
         const at = Date.now();
+        const { resultFullValue } = calculation;
         const entry: HistoryEntry = {
           id: createEntryId(),
           expression: calculation.expression,
           result: calculation.result,
+          ...(resultFullValue === undefined ? {} : { resultFullValue }),
+          isResultRounded: calculation.isResultRounded === true,
           note: cleanNote(calculation.note),
           pinned: false,
           createdAt: at,
@@ -185,8 +188,11 @@ export const historySlice = createSlice({
           return;
         }
 
+        const mark = createDeletionMark({ ...entry, deletedAt: action.payload.at });
+
         state.lastRemoved = [current(entry)];
-        Object.assign(entry, createDeletionMark({ ...entry, deletedAt: action.payload.at }));
+        // The mark replaces the entry, so that no field of the calculation stays in it.
+        state.entries = state.entries.map(stored => (stored === entry ? mark : stored));
       },
       prepare: prepareEntryChange
     },
@@ -203,10 +209,11 @@ export const historySlice = createSlice({
         }
 
         state.lastRemoved = shownEntries.map(entry => current(entry));
-
-        for (const entry of shownEntries) {
-          Object.assign(entry, createDeletionMark({ ...entry, deletedAt: action.payload.at }));
-        }
+        state.entries = state.entries.map(entry =>
+          isShownEntry(entry)
+            ? createDeletionMark({ ...entry, deletedAt: action.payload.at })
+            : entry
+        );
       },
       prepare: prepareTimed
     },

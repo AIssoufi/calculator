@@ -6,6 +6,7 @@ import {
   isDigit,
   isFiniteEngineNumber,
   isOperator,
+  isWrittenAsRounded,
   parseEntry
 } from './utils';
 
@@ -96,6 +97,38 @@ describe('parseEntry', () => {
     // @ts-expect-error -- an entry of another type can still reach the helper at run time
     expect(parseEntry(entry)).toBe(0);
   });
+});
+
+describe('isWrittenAsRounded', () => {
+  it.each([
+    '1.23456789013e+11',
+    '-1.23456789013e+11',
+    '1e+11',
+    '9.00719925474e+15',
+    '1.52415787502e+16',
+    '-1.52415787502e+16',
+    '1.23456789012e+20'
+  ])('reads %j, written with a positive exponent, as rounded', text => {
+    expect(isWrittenAsRounded(text)).toBe(true);
+  });
+
+  it.each([
+    ['an exponent past 2^53 with a short mantissa', '1e+21'],
+    ['an exponent past 2^53 with 11 digits', '1.2345678901e+20'],
+    ['a negative exponent', '1e-7'],
+    ['an integer in full', '5370039409100289'],
+    ['a fraction', '0.333333333333'],
+    ['zero', '0']
+  ])('reads %s as exact', (_case, text) => {
+    expect(isWrittenAsRounded(text)).toBe(false);
+  });
+
+  it.each(['', 'e+', '1,5e+11', '1e+400', 'Infinity', 1e11, null, undefined])(
+    'reads %j, which is not a finite number as the engine writes it, as exact',
+    text => {
+      expect(isWrittenAsRounded(text)).toBe(false);
+    }
+  );
 });
 
 describe('formatNumber', () => {

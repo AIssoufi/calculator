@@ -3,8 +3,10 @@ import {
   DISPLAY_PRECISION_DIGITS,
   ENGINE_NUMBER_PATTERN,
   EXPONENT_FRACTION_DIGITS,
+  EXPONENT_MARKER,
   MANTISSA_TRAILING_ZEROS_PATTERN,
   OPERATOR_SYMBOLS,
+  POSITIVE_EXPONENT_MARKER,
   ROUNDED_INTEGER_THRESHOLD,
   SINGLE_DIGIT_PATTERN,
   ZERO_ENTRY
@@ -58,6 +60,41 @@ export const countDigits = (entry: string): number => (entry.match(ANY_DIGIT_PAT
 export const parseEntry = (entry: string): number => {
   const value = Number.parseFloat(entry);
   return Number.isFinite(value) ? value : 0;
+};
+
+/**
+ * Tells whether a number written with an exponent keeps every digit the screen shows, as
+ * `1.52415787502e+16`, so that the screen may have rounded a longer value to it.
+ */
+const fillsDisplayPrecision = (text: string): boolean => {
+  const [mantissa = ''] = text.split(EXPONENT_MARKER);
+
+  return countDigits(mantissa) >= DISPLAY_PRECISION_DIGITS;
+};
+
+/**
+ * Tells whether a number reads as rounded from its writing alone: written with a positive
+ * exponent, which the screen writes for a rounded value. Past `2^53 - 1` the engine writes exact
+ * values that way too, such as `1e+21`: there, only a number whose mantissa keeps every digit the
+ * screen shows, as `1.52415787502e+16`, counts as rounded. It reads a number kept or shared
+ * without its rounded mark, before #182.
+ *
+ * @param text - Number as the engine writes it, such as `'1.23456789013e+11'`; any other value
+ * reads as exact.
+ * @returns Whether its writing reads as rounded.
+ * @example isWrittenAsRounded('1.23456789013e+11') // true
+ * @example isWrittenAsRounded('1e+21') // false
+ */
+export const isWrittenAsRounded = (text: unknown): boolean => {
+  const hasPositiveExponent = isFiniteEngineNumber(text) && text.includes(POSITIVE_EXPONENT_MARKER);
+
+  if (!hasPositiveExponent) {
+    return false;
+  }
+
+  const isSafeMagnitude = Math.abs(parseEntry(text)) <= Number.MAX_SAFE_INTEGER;
+
+  return isSafeMagnitude || fillsDisplayPrecision(text);
 };
 
 /**

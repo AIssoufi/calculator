@@ -236,11 +236,17 @@ describe('ShareDialog', () => {
     const { user } = renderDialog({
       entry: createTestEntry({
         expression: [
-          { type: 'number', value: '0.333333333333', fullValue: '0.3333333333333333' },
+          {
+            type: 'number',
+            value: '0.333333333333',
+            fullValue: '0.3333333333333333',
+            isRounded: true
+          },
           { type: 'operator', operator: '*' },
           { type: 'number', value: '3' }
         ],
-        result: '1'
+        result: '1',
+        isResultRounded: true
       }),
       share
     });

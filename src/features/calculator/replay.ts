@@ -1,7 +1,6 @@
 import { EMPTY_EXPRESSION, INITIAL_STATE } from './constants';
 import { applyPercent, chooseOperator, evaluate } from './engine';
 import { followKey } from './expression';
-import { isRoundedFullValue } from './fullValue';
 import type {
   CalculatorState,
   Expression,
@@ -68,13 +67,13 @@ const pressReplayedKey = ({ step, key, apply }: PressReplayedKeyParams): ReplayS
 /**
  * Types a number as an entry, digits and point at once: the replay starts from an empty entry,
  * at the start or after an operator, so the number is the whole entry. It may hold more digits
- * than a typed entry, since the expression keeps results too, such as `1250000000`. A number with
- * a full value becomes a computed entry, as after `=`: the screen shows it rounded, and the
- * engine computes with its full value, as a rounded one when {@link isRoundedFullValue} says so.
+ * than a typed entry, since the expression keeps results too, such as `1250000000`. The engine
+ * computes with its full value, if any, while the screen shows it rounded, and as a rounded one
+ * when it carries the mark, whatever its writing: `100000000` taken from `1 ÷ 3 × 300000000`
+ * stays rounded, and `1234567890123456` taken from an exact result stays exact (#182).
  */
 const typeNumber = ({ step, number }: TypeNumberParams): ReplayStep => {
-  const { value, fullValue } = number;
-  const result = fullValue === undefined ? null : Number.parseFloat(fullValue);
+  const { value, fullValue, isRounded = false } = number;
 
   return pressReplayedKey({
     step,
@@ -82,8 +81,8 @@ const typeNumber = ({ step, number }: TypeNumberParams): ReplayStep => {
     apply: engine => ({
       ...engine,
       entry: value,
-      result,
-      isResultRounded: isRoundedFullValue(fullValue)
+      result: Number.parseFloat(fullValue ?? value),
+      isResultRounded: isRounded
     })
   });
 };
@@ -126,9 +125,9 @@ const isReplayableTerm = (term: ReplayedTerm): boolean => {
  * Replays a calculation with the engine, from an empty calculator, as if its keys were typed then
  * `=` pressed: the engine computes the result again, whatever result came with the calculation.
  * Each number is typed as the expression writes it, and a number taken from a rounded result
- * computes with its full value, as it did on the screen it comes from (Q59); without its full
- * value, as in a row of the history kept before #149, such a calculation can give another last
- * digit. It lives next to the engine, never in it.
+ * computes with its full value and its rounded mark, as it did on the screen it comes from (Q59,
+ * #182); without its full value, as in a row of the history kept before #149, such a calculation
+ * can give another last digit. It lives next to the engine, never in it.
  *
  * @param terms - Terms of the calculation, without its `=`, alternating numbers and operators;
  * the caller checks their order.

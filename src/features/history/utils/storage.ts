@@ -1,5 +1,6 @@
 import { ENGINE_NUMBER_PATTERN } from '../../calculator/constants';
-import { readFullValue } from '../../calculator/fullValue';
+import { markAsRead, readFullValue } from '../../calculator/fullValue';
+import type { ExpressionNumber } from '../../calculator/types';
 import { isOperator } from '../../calculator/utils';
 import {
   CLOSED_PANEL_VALUE,
@@ -41,6 +42,31 @@ interface WriteHistoryParams {
   entries: readonly HistoryEntry[];
 }
 
+/** The fields of a number as the storage keeps them, written by this app or altered by hand. */
+interface StoredNumberFields {
+  /** Number as the screen shows it, as the engine writes it. */
+  value: string;
+  /** Full value, any value until it is checked. */
+  fullValue?: unknown;
+  /** Rounded mark, any value until it is checked. */
+  isRounded?: unknown;
+}
+
+/** Parameters of {@link toStoredResult}. */
+interface StoredResultParams {
+  /** Result, as the engine writes it. */
+  result: string;
+  /** Full value of the result, any value until it is checked. */
+  resultFullValue: unknown;
+  /** Rounded mark of the result, any value until it is checked. */
+  isResultRounded: unknown;
+  /** Terms of the calculation, already read. */
+  expression: HistoryTerm[];
+}
+
+/** What {@link toStoredResult} reads: the terms, and the full value and the mark of the result. */
+type StoredResult = Pick<HistoryEntry, 'expression' | 'resultFullValue' | 'isResultRounded'>;
+
 /** Tells whether a value is an object whose fields can be read. */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -54,9 +80,20 @@ const isTimestamp = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
 /**
+ * Reads a number as the storage keeps it: its text, its full value only when it is one the screen
+ * shows rounded as the text, and its rounded mark only when it is `true`. A number kept before
+ * #149 has no full value, and one kept before #182 no mark: it stays as it is.
+ */
+const toStoredNumber = ({ value, fullValue, isRounded }: StoredNumberFields): ExpressionNumber => {
+  const readValue = readFullValue({ value, fullValue });
+  const number = readValue === undefined ? { value } : { value, fullValue: readValue };
+
+  return isRounded === true ? { ...number, isRounded } : number;
+};
+
+/**
  * Reads a term of an expression; `null` for anything else, an `=` included. A number keeps its
- * full value only when it is one the screen shows rounded as the number: a term kept before #149
- * has none, and stays as it is.
+ * full value and its rounded mark as {@link toStoredNumber} reads them.
  */
 const toHistoryTerm = (value: unknown): HistoryTerm | null => {
   if (!isRecord(value)) {
@@ -74,12 +111,17 @@ const toHistoryTerm = (value: unknown): HistoryTerm | null => {
   }
 
   const type = value.type === 'percent' ? 'percent' : 'number';
-  const fullValue = readFullValue({ value: value.value, fullValue: value.fullValue });
+  const { fullValue, isRounded } = value;
 
-  return fullValue === undefined
-    ? { type, value: value.value }
-    : { type, value: value.value, fullValue };
+  return { type, ...toStoredNumber({ value: value.value, fullValue, isRounded }) };
 };
+
+/**
+ * Gives a term of an entry kept before #182, whose numbers have no rounded mark, the mark its link
+ * read it with then, so that its link gives the same result as before.
+ */
+const markTermAsRead = (term: HistoryTerm): HistoryTerm =>
+  term.type === 'operator' ? term : { ...term, ...markAsRead(term) };
 
 /** Reads the terms of an expression; `null` unless it is a list of valid terms, at least one. */
 const toExpression = (value: unknown): HistoryTerm[] | null => {
@@ -94,9 +136,33 @@ const toExpression = (value: unknown): HistoryTerm[] | null => {
 };
 
 /**
+ * Reads the result of an entry, with its full value and its rounded mark. An entry kept before
+ * #182 has no mark: its result keeps none, so that « Réutiliser » reads it from its writing, and
+ * its numbers get the mark their link read them with ({@link markTermAsRead}).
+ */
+const toStoredResult = ({
+  result,
+  resultFullValue,
+  isResultRounded,
+  expression
+}: StoredResultParams): StoredResult => {
+  if (typeof isResultRounded !== 'boolean') {
+    return { expression: expression.map(markTermAsRead) };
+  }
+
+  const { fullValue } = toStoredNumber({ value: result, fullValue: resultFullValue });
+
+  return fullValue === undefined
+    ? { expression, isResultRounded }
+    : { expression, resultFullValue: fullValue, isResultRounded };
+};
+
+/**
  * Reads an entry of the history from the storage, written by this app or altered by hand.
  *
- * A deletion mark is read with its identifier and its dates only, whatever else it holds.
+ * A deletion mark is read with its identifier and its dates only, whatever else it holds. An entry
+ * kept before #182, without the rounded mark of its result, reads as it did then (see
+ * {@link toStoredResult}).
  *
  * @param value - Any value, from the parsed JSON of the storage.
  * @returns The entry, its note cut to 60 characters; `null` when a field is missing or invalid.
@@ -130,7 +196,23 @@ export const toHistoryEntry = (value: unknown): HistoryEntry | null => {
     return null;
   }
 
-  return { id, expression, result, note: cleanNote(note), pinned, createdAt, updatedAt, deletedAt };
+  const storedResult = toStoredResult({
+    result,
+    resultFullValue: value.resultFullValue,
+    isResultRounded: value.isResultRounded,
+    expression
+  });
+
+  return {
+    id,
+    result,
+    ...storedResult,
+    note: cleanNote(note),
+    pinned,
+    createdAt,
+    updatedAt,
+    deletedAt
+  };
 };
 
 /** Parses the text of the storage into an object; `null` for anything else. */

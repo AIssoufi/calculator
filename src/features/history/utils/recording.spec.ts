@@ -60,7 +60,8 @@ describe('getRecordedCalculation', () => {
         { type: 'operator', operator: '+' },
         { type: 'number', value: '12' }
       ],
-      result: '156'
+      result: '156',
+      isResultRounded: false
     });
   });
 
@@ -78,7 +79,8 @@ describe('getRecordedCalculation', () => {
         { type: 'operator', operator: '*' },
         { type: 'percent', value: '12' }
       ],
-      result: '150'
+      result: '150',
+      isResultRounded: false
     });
   });
 
@@ -91,7 +93,8 @@ describe('getRecordedCalculation', () => {
         { type: 'operator', operator: '+' },
         { type: 'number', value: '3' }
       ],
-      result: '11'
+      result: '11',
+      isResultRounded: false
     });
   });
 
@@ -128,7 +131,11 @@ describe('getRecordedCalculation', () => {
     const ONE_THIRD = [...type('1'), pressOperator(OPERATORS.DIVIDE), ...type('3'), pressEquals()];
 
     /** A third as the screen shows it, with its full value. */
-    const THIRD = { value: '0.333333333333', fullValue: '0.3333333333333333' };
+    const THIRD = {
+      value: '0.333333333333',
+      fullValue: '0.3333333333333333',
+      isRounded: true
+    };
 
     it('keeps its full value: 1 ÷ 3 = then × 3 = records 0,333333333333 × 3 = 1', () => {
       const actions = [...ONE_THIRD, pressOperator(OPERATORS.MULTIPLY), ...type('3')];
@@ -139,7 +146,8 @@ describe('getRecordedCalculation', () => {
           { type: 'operator', operator: '*' },
           { type: 'number', value: '3' }
         ],
-        result: '1'
+        result: '1',
+        isResultRounded: true
       });
     });
 
@@ -157,7 +165,9 @@ describe('getRecordedCalculation', () => {
           { type: 'operator', operator: '*' },
           { type: 'number', value: '3' }
         ],
-        result: '0.01'
+        result: '0.01',
+        resultFullValue: '0.009999999999999998',
+        isResultRounded: true
       });
     });
 
@@ -171,11 +181,17 @@ describe('getRecordedCalculation', () => {
 
       expect(recordAfter(actions)).toEqual({
         expression: [
-          { type: 'number', value: '-0.333333333333', fullValue: '-0.3333333333333333' },
+          {
+            type: 'number',
+            value: '-0.333333333333',
+            fullValue: '-0.3333333333333333',
+            isRounded: true
+          },
           { type: 'operator', operator: '*' },
           { type: 'number', value: '3' }
         ],
-        result: '-1'
+        result: '-1',
+        isResultRounded: true
       });
     });
 
@@ -193,7 +209,8 @@ describe('getRecordedCalculation', () => {
       expect(recordAfter(actions)?.expression[0]).toEqual({
         type: 'number',
         value: '-0.333333333333',
-        fullValue: '-0.3333333333333333'
+        fullValue: '-0.3333333333333333',
+        isRounded: true
       });
       expect(recordAfter(actions)?.result).toBe('-1');
     });
@@ -222,12 +239,13 @@ describe('getRecordedCalculation', () => {
           { type: 'operator', operator: '*' },
           { type: 'number', value: '3' }
         ],
-        result: '1'
+        result: '1',
+        isResultRounded: true
       });
       expect(recordAfter(percentOperand)?.expression).toEqual([
-        { type: 'number', value: '0.022', fullValue: '0.022000000000000002' },
+        { type: 'number', value: '0.022', fullValue: '0.022000000000000002', isRounded: true },
         { type: 'operator', operator: '*' },
-        { type: 'number', value: '0.011', fullValue: '0.011000000000000001' }
+        { type: 'number', value: '0.011', fullValue: '0.011000000000000001', isRounded: true }
       ]);
     });
 
@@ -243,11 +261,18 @@ describe('getRecordedCalculation', () => {
 
       expect(recordAfter(actions)).toEqual({
         expression: [
-          { type: 'number', value: '1.52415787502e+16', fullValue: '15241578750190520' },
+          {
+            type: 'number',
+            value: '1.52415787502e+16',
+            fullValue: '15241578750190520',
+            isRounded: true
+          },
           { type: 'operator', operator: '/' },
           { type: 'number', value: '123456789' }
         ],
-        result: '123456789'
+        result: '123456789',
+        resultFullValue: '123456788.99999999',
+        isResultRounded: true
       });
     });
 
@@ -272,13 +297,50 @@ describe('getRecordedCalculation', () => {
           { type: 'operator', operator: '+' },
           { type: 'number', value: '3' }
         ],
-        result: '5.5'
+        result: '5.5',
+        isResultRounded: false
       });
     });
 
-    it('keeps no full value for a row reused from the history, whose result is rounded', () => {
+    it('records the full value and the mark of a reused row: 0,333333333333 × 3 = 1 (#182)', () => {
       const actions = [
-        reuseResult('0.333333333333'),
+        reuseResult({ value: THIRD.value, fullValue: THIRD.fullValue, isRounded: true }),
+        pressOperator(OPERATORS.MULTIPLY),
+        ...type('3')
+      ];
+
+      expect(recordAfter(actions)).toEqual({
+        expression: [
+          { type: 'number', ...THIRD },
+          { type: 'operator', operator: '*' },
+          { type: 'number', value: '3' }
+        ],
+        result: '1',
+        isResultRounded: true
+      });
+    });
+
+    it('marks a reused row the screen shows in full: 100 000 000 × 1 000 = 1e+11 (#182)', () => {
+      const actions = [
+        reuseResult({ value: '100000000', isRounded: true }),
+        pressOperator(OPERATORS.MULTIPLY),
+        ...type('1000')
+      ];
+
+      expect(recordAfter(actions)).toEqual({
+        expression: [
+          { type: 'number', value: '100000000', isRounded: true },
+          { type: 'operator', operator: '*' },
+          { type: 'number', value: '1000' }
+        ],
+        result: '1e+11',
+        isResultRounded: true
+      });
+    });
+
+    it('keeps no full value for a row kept before #182, reused without its mark', () => {
+      const actions = [
+        reuseResult({ value: '0.333333333333' }),
         pressOperator(OPERATORS.MULTIPLY),
         ...type('3')
       ];
@@ -289,7 +351,9 @@ describe('getRecordedCalculation', () => {
           { type: 'operator', operator: '*' },
           { type: 'number', value: '3' }
         ],
-        result: '0.999999999999'
+        result: '0.999999999999',
+        resultFullValue: '0.9999999999990001',
+        isResultRounded: true
       });
     });
   });

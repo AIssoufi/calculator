@@ -15,7 +15,7 @@ import {
 } from './engine';
 import { followKey } from './expression';
 import { reuseValue } from './reuse';
-import type { CalculatorState, Expression, ExpressionKey, Operator } from './types';
+import type { CalculatorState, Expression, ExpressionKey, Operator, ReusedResult } from './types';
 
 /** State of the calculator slice: the engine, and the expression that follows its key presses. */
 export interface CalculatorSliceState {
@@ -88,11 +88,11 @@ export const calculatorSlice = createSlice({
     pressAllClear: state => pressKey({ state, key: { type: 'clearAll' }, apply: clearAll }),
     /**
      * Puts a result of the history back on the screen, as « Réutiliser » does: the calculation
-     * starts again from it, and the expression empties (M4). A value that is not a number changes
-     * nothing.
+     * starts again from it, with its full value and its rounded mark, and the expression empties
+     * (M4). A value that is not a number changes nothing.
      */
-    reuseResult: (state, action: PayloadAction<string>) => {
-      const engine = reuseValue({ state: state.engine, value: action.payload });
+    reuseResult: (state, action: PayloadAction<ReusedResult>) => {
+      const engine = reuseValue({ ...action.payload, state: state.engine });
 
       if (engine === state.engine) {
         return state;

@@ -61,6 +61,7 @@ describe('historySlice', () => {
           id: expect.stringMatching(/^[0-9a-f-]{36}$/),
           expression: PERCENT_EXPRESSION,
           result: '150',
+          isResultRounded: false,
           note: '',
           pinned: false,
           createdAt: LATER,
@@ -69,6 +70,28 @@ describe('historySlice', () => {
         },
         older
       ]);
+    });
+
+    it('keeps the full value and the mark of a rounded result (#182)', () => {
+      const { payload } = addHistoryEntry({
+        expression: PERCENT_EXPRESSION,
+        result: '0.333333333333',
+        resultFullValue: '0.3333333333333333',
+        isResultRounded: true
+      });
+
+      expect(payload).toMatchObject({
+        result: '0.333333333333',
+        resultFullValue: '0.3333333333333333',
+        isResultRounded: true
+      });
+    });
+
+    it('marks an exact result as such, and keeps no full value it was not given', () => {
+      const { payload } = addHistoryEntry({ expression: PERCENT_EXPRESSION, result: '150' });
+
+      expect(payload.isResultRounded).toBe(false);
+      expect(payload).not.toHaveProperty('resultFullValue');
     });
 
     it.each([
@@ -208,6 +231,30 @@ describe('historySlice', () => {
       expect(selectShownEntries(toRoot(state))).toEqual([kept]);
       expect(state.lastRemoved).toEqual([deleted]);
       expect(selectCanUndoRemoval(toRoot(state))).toBe(true);
+    });
+
+    it('keeps neither the full value nor the mark of the result in the mark (#182)', () => {
+      const deleted = createTestEntry({
+        result: '0.333333333333',
+        resultFullValue: '0.3333333333333333',
+        isResultRounded: true
+      });
+      const deletedState = historyReducer(
+        createHistoryState([deleted]),
+        deleteHistoryEntry(deleted.id)
+      );
+      const clearedState = historyReducer(createHistoryState([deleted]), clearHistory());
+      const mark = createDeletionMark({
+        id: deleted.id,
+        createdAt: deleted.createdAt,
+        deletedAt: LATER
+      });
+
+      expect(deletedState.entries).toEqual([mark]);
+      expect(deletedState.entries[0]).not.toHaveProperty('resultFullValue');
+      expect(clearedState.entries).toEqual([mark]);
+      expect(clearedState.entries[0]).not.toHaveProperty('isResultRounded');
+      expect(deletedState.lastRemoved).toEqual([deleted]);
     });
 
     it('leaves an unknown or already deleted entry', () => {

@@ -2,6 +2,7 @@ import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 
 import calculatorReducer, {
   pressDigit,
+  pressEquals,
   pressOperator,
   selectDisplayValue,
   selectExpression
@@ -148,6 +149,24 @@ describe('addHistoryUiListeners', () => {
 
     expect(selectDisplayValue(store.getState())).toBe('-7.25');
     expect(selectExpression(store.getState())).toEqual(EMPTY_EXPRESSION);
+  });
+
+  it('puts back the full value and the mark of the result: × 3 = then gives 1 (#182)', () => {
+    const { store, entries } = setup();
+
+    store.dispatch(
+      reuseHistoryEntry({
+        id: entries[0].id,
+        result: '0.333333333333',
+        resultFullValue: '0.3333333333333333',
+        isResultRounded: true
+      })
+    );
+    store.dispatch(pressOperator('*'));
+    store.dispatch(pressDigit('3'));
+    store.dispatch(pressEquals());
+
+    expect(selectDisplayValue(store.getState())).toBe('1');
   });
 
   it('closes the sheet once a result is reused, so that the screen shows', () => {

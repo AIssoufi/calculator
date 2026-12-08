@@ -97,7 +97,11 @@ export const addHistoryUiListeners = ({
   const removeReuse = startListening({
     actionCreator: reuseHistoryEntry,
     effect: async (action, listenerApi) => {
-      listenerApi.dispatch(reuseResult(action.payload.result));
+      const { result, resultFullValue, isResultRounded } = action.payload;
+
+      listenerApi.dispatch(
+        reuseResult({ value: result, fullValue: resultFullValue, isRounded: isResultRounded })
+      );
 
       // On a phone, the sheet covers the screen that shows the reused number (journal J94).
       if (selectIsSheetOpen(listenerApi.getState())) {

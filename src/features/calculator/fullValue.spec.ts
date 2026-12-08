@@ -1,6 +1,8 @@
 import {
   countSignificantDigits,
+  isReadAsRounded,
   isRoundedFullValue,
+  markAsRead,
   readFullValue,
   readSharedNumber,
   toComputedNumber,
@@ -51,6 +53,32 @@ describe('toExpressionNumber', () => {
   ])('gives no full value for %s', (_case, params) => {
     expect(toExpressionNumber(params)).toEqual({ value: params.text });
   });
+
+  it('marks a rounded number, with or without a full value (#182)', () => {
+    expect(toExpressionNumber({ text: '0.333333333333', value: THIRD, isRounded: true })).toEqual({
+      value: '0.333333333333',
+      fullValue: '0.3333333333333333',
+      isRounded: true
+    });
+    expect(toExpressionNumber({ text: '100000000', value: 100000000, isRounded: true })).toEqual({
+      value: '100000000',
+      isRounded: true
+    });
+    expect(toExpressionNumber({ text: '1.23456789013e+11', isRounded: true })).toEqual({
+      value: '1.23456789013e+11',
+      isRounded: true
+    });
+  });
+
+  it('leaves the mark out of an exact number', () => {
+    expect(toExpressionNumber({ text: '150', value: 150, isRounded: false })).toEqual({
+      value: '150'
+    });
+    expect(toExpressionNumber({ text: '1.23456789013e+11', value: 123456789012.5 })).toEqual({
+      value: '1.23456789013e+11',
+      fullValue: '123456789012.5'
+    });
+  });
 });
 
 describe('toComputedNumber', () => {
@@ -82,23 +110,27 @@ describe('toComputedNumber', () => {
     }
   );
 
-  it('writes a rounded integer in exponent notation, with its full value', () => {
+  it('writes a rounded integer in exponent notation, with its full value and its mark', () => {
     expect(toComputedNumber({ value: ROUNDED_PRODUCT, isRounded: true })).toEqual({
       value: '5.3700394091e+15',
-      fullValue: '5370039409100289'
+      fullValue: '5370039409100289',
+      isRounded: true
     });
   });
 
   it('writes a rounded integer whose notation holds it as the exponent notation alone', () => {
-    expect(toComputedNumber({ value: 100000000000, isRounded: true })).toEqual({ value: '1e+11' });
+    expect(toComputedNumber({ value: 100000000000, isRounded: true })).toEqual({
+      value: '1e+11',
+      isRounded: true
+    });
   });
 
   it.each([
     [150, '150'],
     [99999999999, '99999999999'],
     [Number.NaN, '0']
-  ])('gives the rounded number %d as the screen shows it', (value, text) => {
-    expect(toComputedNumber({ value, isRounded: true })).toEqual({ value: text });
+  ])('gives the rounded number %d as the screen shows it, with its mark', (value, text) => {
+    expect(toComputedNumber({ value, isRounded: true })).toEqual({ value: text, isRounded: true });
   });
 
   it('shows an integer the engine did not round in full', () => {
@@ -170,48 +202,100 @@ describe('isRoundedFullValue', () => {
   );
 });
 
+describe('isReadAsRounded', () => {
+  it.each([
+    ['a full value of more than 15 significant digits', '0.3333333333333333'],
+    ['a rounded integer of 16 digits', '5370039409100289'],
+    ['an exact integer of 16 digits, which the writing alone cannot tell', '1234567890123456'],
+    ['an exponent below 2^53', '1.23456789013e+11'],
+    ['a negative exponent below 2^53', '-1e+11'],
+    ['an exponent past 2^53 that keeps the 12 digits of the screen', '1.52415787502e+16']
+  ])('reads %s as rounded', (_case, text) => {
+    expect(isReadAsRounded(text)).toBe(true);
+  });
+
+  it.each([
+    ['a typed number', '1.50'],
+    ['a number shown in full', '100000000'],
+    ['a rounded result written with 12 digits', '0.333333333333'],
+    ['a full value of 15 significant digits', '123456789012345'],
+    ['a full value whose trailing zeros leave 15 digits', '5370039409100290'],
+    ['an exact full value with a fraction', '123456789012.5'],
+    ['an exponent past 2^53 with a short mantissa', '1e+21'],
+    ['a negative exponent', '1e-7'],
+    ['zero', '0']
+  ])('reads %s as exact', (_case, text) => {
+    expect(isReadAsRounded(text)).toBe(false);
+  });
+
+  it.each([undefined, null, '', 'abc', '1,5', 1e11, '1e+400'])(
+    'reads %j, which is not a number as the engine writes it, as exact',
+    text => {
+      expect(isReadAsRounded(text)).toBe(false);
+    }
+  );
+});
+
 describe('readSharedNumber', () => {
   it('reads a number past 12 significant digits as the full value of a result', () => {
-    expect(readSharedNumber('0.3333333333333333')).toEqual({
+    expect(readSharedNumber({ text: '0.3333333333333333', isRounded: true })).toEqual({
       value: '0.333333333333',
-      fullValue: '0.3333333333333333'
+      fullValue: '0.3333333333333333',
+      isRounded: true
     });
-    expect(readSharedNumber('-0.3333333333333333')).toEqual({
+    expect(readSharedNumber({ text: '-0.3333333333333333', isRounded: true })).toEqual({
       value: '-0.333333333333',
-      fullValue: '-0.3333333333333333'
+      fullValue: '-0.3333333333333333',
+      isRounded: true
     });
-    expect(readSharedNumber('15241578750190520')).toEqual({
+    expect(readSharedNumber({ text: '15241578750190520', isRounded: true })).toEqual({
       value: '1.52415787502e+16',
-      fullValue: '15241578750190520'
+      fullValue: '15241578750190520',
+      isRounded: true
     });
   });
 
   it('writes a full value with more digits than a number holds as JavaScript writes it', () => {
-    expect(readSharedNumber('0.33333333333333333333')).toEqual({
+    expect(readSharedNumber({ text: '0.33333333333333333333', isRounded: true })).toEqual({
       value: '0.333333333333',
-      fullValue: '0.3333333333333333'
+      fullValue: '0.3333333333333333',
+      isRounded: true
     });
   });
 
-  it('keeps a number with many digits that the screen shows in full as it is written', () => {
-    expect(readSharedNumber('123456789012345')).toEqual({ value: '123456789012345' });
-    expect(readSharedNumber('8999999910000000')).toEqual({ value: '8999999910000000' });
-    expect(readSharedNumber('0.1000000000000000000')).toEqual({ value: '0.1' });
+  it('keeps an exact number of many digits that the screen shows in full as written', () => {
+    expect(readSharedNumber({ text: '123456789012345', isRounded: false })).toEqual({
+      value: '123456789012345'
+    });
+    expect(readSharedNumber({ text: '8999999910000000', isRounded: false })).toEqual({
+      value: '8999999910000000'
+    });
+    expect(readSharedNumber({ text: '0.1000000000000000000', isRounded: false })).toEqual({
+      value: '0.1'
+    });
   });
 
-  it('reads an integer of more than 15 significant digits as rounded, in exponent notation', () => {
-    expect(readSharedNumber('5370039409100289')).toEqual({
+  it('shows a rounded integer of 16 digits in exponent notation, with its mark', () => {
+    expect(readSharedNumber({ text: '5370039409100289', isRounded: true })).toEqual({
       value: '5.3700394091e+15',
-      fullValue: '5370039409100289'
+      fullValue: '5370039409100289',
+      isRounded: true
     });
-    expect(readSharedNumber('1234567890123456')).toEqual({
-      value: '1.23456789012e+15',
-      fullValue: '1234567890123456'
+    expect(readSharedNumber({ text: '5370039409100290', isRounded: true })).toEqual({
+      value: '5.3700394091e+15',
+      fullValue: '5370039409100290',
+      isRounded: true
+    });
+  });
+
+  it('shows an exact integer of 16 digits in full, as its row did (#182)', () => {
+    expect(readSharedNumber({ text: '1234567890123456', isRounded: false })).toEqual({
+      value: '1234567890123456'
     });
   });
 
   it('reads an exact full value with a fraction as it shows, with its full value', () => {
-    expect(readSharedNumber('123456789012.5')).toEqual({
+    expect(readSharedNumber({ text: '123456789012.5', isRounded: false })).toEqual({
       value: '1.23456789013e+11',
       fullValue: '123456789012.5'
     });
@@ -222,17 +306,56 @@ describe('readSharedNumber', () => {
     ['a typed number with its point', '0.'],
     ['a typed negative zero', '-0'],
     ['a typed small number', '0.0000001'],
-    ['a rounded result', '0.333333333333'],
-    ['a rounded result in exponent notation', '1.23456789013e+11'],
     ['a number with 12 significant digits after zeros', '0.00000333333333333']
   ])('keeps %s as it is written', (_case, text) => {
-    expect(readSharedNumber(text)).toEqual({ value: text });
+    expect(readSharedNumber({ text, isRounded: false })).toEqual({ value: text });
+  });
+
+  it.each([
+    ['a rounded result', '0.333333333333'],
+    ['a rounded result in exponent notation', '1.23456789013e+11'],
+    ['a rounded integer shown in full', '100000000']
+  ])('keeps %s as it is written, with its mark', (_case, text) => {
+    expect(readSharedNumber({ text, isRounded: true })).toEqual({ value: text, isRounded: true });
   });
 
   it('keeps a number past the largest one as it is written, for the replay to refuse', () => {
-    expect(readSharedNumber('1.0000000000000000000e+400')).toEqual({
+    expect(readSharedNumber({ text: '1.0000000000000000000e+400', isRounded: false })).toEqual({
       value: '1.0000000000000000000e+400'
     });
+  });
+});
+
+describe('markAsRead', () => {
+  it.each([
+    [{ value: '0.333333333333', fullValue: '0.3333333333333333' }],
+    [{ value: '1.23456789013e+11' }],
+    [{ value: '1234567890123456' }],
+    [{ value: '5.3700394091e+15', fullValue: '5370039409100289' }]
+  ])('marks %j, which its link read as rounded', number => {
+    expect(markAsRead(number)).toEqual({ ...number, isRounded: true });
+  });
+
+  it.each([
+    [{ value: '150' }],
+    [{ value: '100000000' }],
+    [{ value: '1e+21' }],
+    [{ value: '1.23456789013e+11', fullValue: '123456789012.5' }],
+    [{ value: '5.3700394091e+15', fullValue: '5370039409100290' }]
+  ])('leaves %j, which its link read as exact, as it is', number => {
+    expect(markAsRead(number)).toBe(number);
+  });
+
+  it('keeps the mark of a number marked already', () => {
+    const number = { value: '100000000', isRounded: true };
+
+    expect(markAsRead(number)).toBe(number);
+  });
+
+  it('reads a number that is not one as exact', () => {
+    const number = { value: 'Erreur' };
+
+    expect(markAsRead(number)).toBe(number);
   });
 });
 
