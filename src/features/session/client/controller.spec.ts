@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setupStore } from '../../../app/store';
 import { readTokenProperty } from '../../effects/testUtils';
-import { pressDigit } from '../../calculator/calculatorSlice';
+import { pressDigit, pressEquals, pressOperator } from '../../calculator/calculatorSlice';
+import { OPERATORS } from '../../calculator/constants';
 import { selectShownToast } from '../../toast/toastSlice';
 import { HEARTBEAT_REQUEST } from '../constants';
 import type { Participant } from '../types';
@@ -20,8 +21,10 @@ import {
   EMPTY_CALCULATOR,
   FakeSocket,
   HOST,
+  HOST_ID,
   OWN,
   OWN_ID,
+  PEER_ID,
   SECRET,
   SESSION_ID,
   buildParticipant,
@@ -625,6 +628,152 @@ describe('createSessionController', () => {
       lastSocket().receive({ type: 'closed', reason: 'disconnected' });
 
       expect(controller.getSnapshot()).toMatchObject({ screen: 'closed', reason: 'disconnected' });
+    });
+  });
+
+  describe('the history', () => {
+    /** The participants of the session, Sarah included. */
+    const WITH_SARAH = buildWelcome({ participants: [HOST, OWN, SARAH] });
+
+    /** Builds the result of `12 + 3 =` that the session sends, pressed by a participant. */
+    const buildResult = (by: string) => ({
+      type: 'result',
+      calculation: {
+        expression: [
+          { type: 'number', value: '12' },
+          { type: 'operator', operator: '+' },
+          { type: 'number', value: '3' }
+        ],
+        result: '15',
+        isResultRounded: false
+      },
+      by
+    });
+
+    /** The participant of this browser, as the history keeps it. */
+    const SELF_AUTHOR = { initial: 'K', color: 'peer-2', isSelf: true };
+
+    /** Types `12 + 3 =` on the calculator of this browser. */
+    const typeTwelvePlusThree = (store: ReturnType<typeof setup>['store']) => {
+      store.dispatch(pressDigit('1'));
+      store.dispatch(pressDigit('2'));
+      store.dispatch(pressOperator(OPERATORS.ADD));
+      store.dispatch(pressDigit('3'));
+      store.dispatch(pressEquals());
+    };
+
+    it('lets the session record the calculations once it welcomes this browser', () => {
+      const { store } = setupLive();
+
+      expect(store.getState().history.sessionRecording).toEqual({
+        author: SELF_AUTHOR,
+        isOnline: true
+      });
+    });
+
+    it('keeps the initial of another participant, and their first name in memory only', () => {
+      const { store, lastSocket } = setupLive(WITH_SARAH);
+
+      lastSocket().receive(buildResult(PEER_ID));
+      const { entries, sessionAuthorNames } = store.getState().history;
+
+      expect(entries).toEqual([
+        expect.objectContaining({
+          result: '15',
+          author: { initial: 'S', color: 'peer-1', isSelf: false }
+        })
+      ]);
+      expect(sessionAuthorNames).toEqual({ [entries[0].id]: 'Sarah' });
+    });
+
+    it('keeps the result of this browser once the session sends it, and only then', () => {
+      const { store, lastSocket } = setupLive();
+
+      typeTwelvePlusThree(store);
+      const before = store.getState().history.entries;
+      lastSocket().receive(buildResult(OWN_ID));
+
+      expect(before).toEqual([]);
+      expect(store.getState().history.entries).toMatchObject([
+        { result: '15', author: SELF_AUTHOR }
+      ]);
+    });
+
+    it('finds a participant who came after the welcome', () => {
+      const { store, lastSocket } = setupLive();
+
+      lastSocket().receive({
+        type: 'participants',
+        participants: [HOST, OWN, SARAH],
+        guestRole: 'calculate'
+      });
+      lastSocket().receive(buildResult(PEER_ID));
+
+      expect(store.getState().history.entries[0].author).toMatchObject({ initial: 'S' });
+      expect(Object.values(store.getState().history.sessionAuthorNames)).toEqual(['Sarah']);
+    });
+
+    it('keeps a result without author when nobody has its identifier', () => {
+      const { store, lastSocket } = setupLive();
+
+      lastSocket().receive(buildResult('gone-id'));
+
+      expect(store.getState().history.entries).toHaveLength(1);
+      expect(store.getState().history.entries[0]).not.toHaveProperty('author');
+    });
+
+    it('keeps no result before the welcome', () => {
+      const { controller, store, lastSocket } = setupOnJoin();
+
+      controller.join('Karim');
+      lastSocket().receive(buildResult(HOST_ID));
+
+      expect(store.getState().history.entries).toEqual([]);
+    });
+
+    it('records the calculations made here while the connection is lost, as this browser', () => {
+      const { store, lastSocket } = setupLive();
+
+      lastSocket().disconnect();
+      typeTwelvePlusThree(store);
+
+      expect(store.getState().history.sessionRecording).toEqual({
+        author: SELF_AUTHOR,
+        isOnline: false
+      });
+      expect(store.getState().history.entries).toMatchObject([
+        { result: '15', author: SELF_AUTHOR }
+      ]);
+    });
+
+    it('lets the session record again once it welcomes this browser back', () => {
+      const { store, lastSocket } = setupLive();
+
+      lastSocket().disconnect();
+      vi.advanceTimersByTime(RETRY_DELAY_MS);
+      lastSocket().open();
+      lastSocket().receive(buildWelcome());
+
+      expect(store.getState().history.sessionRecording).toMatchObject({ isOnline: true });
+    });
+
+    it('records alone again and forgets the first names once the session closes', () => {
+      const { store, lastSocket } = setupLive(WITH_SARAH);
+
+      lastSocket().receive(buildResult(PEER_ID));
+      lastSocket().receive({ type: 'closed', reason: 'ended', hostName: 'Adam' });
+
+      expect(store.getState().history.sessionRecording).toBeNull();
+      expect(store.getState().history.sessionAuthorNames).toEqual({});
+      expect(store.getState().history.entries[0].author).toMatchObject({ initial: 'S' });
+    });
+
+    it('records the calculations alone again once the client stops', () => {
+      const { controller, store } = setupLive();
+
+      controller.stop();
+
+      expect(store.getState().history.sessionRecording).toBeNull();
     });
   });
 

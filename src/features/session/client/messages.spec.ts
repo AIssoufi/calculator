@@ -147,8 +147,71 @@ describe('parseServerMessage', () => {
     });
   });
 
+  describe('a result', () => {
+    /** The calculation `12 + 3 = 15`, as the session sends it. */
+    const CALCULATION = {
+      expression: [
+        { type: 'number', value: '12' },
+        { type: 'operator', operator: '+' },
+        { type: 'number', value: '3' }
+      ],
+      result: '15',
+      isResultRounded: false
+    };
+
+    it('reads the calculation and who pressed =', () => {
+      expect(parse({ type: 'result', calculation: CALCULATION, by: OWN_ID })).toEqual({
+        type: 'result',
+        calculation: CALCULATION,
+        by: OWN_ID
+      });
+    });
+
+    it('keeps the full value and the mark of a rounded result', () => {
+      const calculation = {
+        expression: [
+          { type: 'number', value: '1' },
+          { type: 'operator', operator: '/' },
+          { type: 'number', value: '3' }
+        ],
+        result: '0.333333333333',
+        resultFullValue: '0.3333333333333333',
+        isResultRounded: true
+      };
+
+      expect(parse({ type: 'result', calculation, by: OWN_ID })).toMatchObject({ calculation });
+    });
+
+    it('leaves out the fields a calculation does not have, an author included', () => {
+      const calculation = { ...CALCULATION, note: 'TVA', author: { name: 'Eve' } };
+
+      expect(parse({ type: 'result', calculation, by: OWN_ID })).toEqual({
+        type: 'result',
+        calculation: CALCULATION,
+        by: OWN_ID
+      });
+    });
+
+    it.each([
+      ['no calculation', { by: OWN_ID }],
+      ['a calculation that is not an object', { calculation: '15', by: OWN_ID }],
+      ['an empty expression', { calculation: { ...CALCULATION, expression: [] }, by: OWN_ID }],
+      [
+        'a result that is not a number',
+        { calculation: { ...CALCULATION, result: 'Erreur' }, by: OWN_ID }
+      ],
+      [
+        'an = in the expression',
+        { calculation: { ...CALCULATION, expression: [{ type: 'equals' }] }, by: OWN_ID }
+      ],
+      ['no participant', { calculation: CALCULATION }],
+      ['a participant that is not a text', { calculation: CALCULATION, by: 7 }]
+    ])('reads nothing for %s', (_case, fields) => {
+      expect(parse({ type: 'result', ...fields })).toBeNull();
+    });
+  });
+
   it.each([
-    ['a result, which a later ticket reads', JSON.stringify({ type: 'result' })],
     ['a cursor, which a later ticket reads', JSON.stringify({ type: 'cursor' })],
     ['an unknown type', JSON.stringify({ type: 'hello' })],
     ['a message without a type', JSON.stringify({ reason: 'full' })],

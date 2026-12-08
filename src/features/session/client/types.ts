@@ -2,9 +2,21 @@ import type { Dispatch } from '@reduxjs/toolkit';
 
 import type { CalculatorSliceState } from '../../calculator/calculatorSlice';
 import type { KeyId } from '../../calculator/types';
+import type { HistoryAuthor } from '../../history/types';
 import type { Participant, ParticipantColor, SessionClosedReason } from '../types';
 import type { SeatStorage } from './seat';
 import type { SocketLike } from './socket';
+
+/**
+ * Who pressed `=` in a shared session: the author that the history keeps, an initial, and the first
+ * name that the screen shows while the session lives (écart #269).
+ */
+export interface FoundAuthor {
+  /** The author, as the history keeps them. */
+  author: HistoryAuthor;
+  /** First name of the participant, which the storage never keeps. */
+  name: string;
+}
 
 /**
  * State of the connection of a session that runs: `online`, `lost` until the next attempt, whose

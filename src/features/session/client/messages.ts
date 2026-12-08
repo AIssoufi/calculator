@@ -1,4 +1,5 @@
 import type { CalculatorSliceState } from '../../calculator/calculatorSlice';
+import { toRecordedCalculation } from '../../history/utils/storage';
 import { GUEST_COLORS, GUEST_ROLES, HOST_COLOR } from '../constants';
 import { isKeyId } from '../protocol';
 import type { Participant, ParticipantColor, ServerMessage, SessionClosedReason } from '../types';
@@ -98,6 +99,12 @@ const readMessage = (message: UncheckedMessage): ServerMessage | null => {
 
       return isState ? { type: 'state', calculator, key, by } : null;
     }
+    case 'result': {
+      const calculation = toRecordedCalculation(message.calculation);
+      const isResult = calculation !== null && typeof by === 'string';
+
+      return isResult ? { type: 'result', calculation, by } : null;
+    }
     case 'refused':
       return isKeyId(key) ? { type: 'refused', key } : null;
     case 'participants': {
@@ -113,8 +120,8 @@ const readMessage = (message: UncheckedMessage): ServerMessage | null => {
 };
 
 /**
- * Reads a message that a session sent to this browser. The results and the cursors of the others
- * come with the tickets that show them (T10d), and read as nothing until then.
+ * Reads a message that a session sent to this browser. The cursors of the others come with the
+ * ticket that shows them (T10d), and read as nothing until then.
  *
  * @param data - The message as the WebSocket received it.
  * @returns The message, with only the fields of its type, or `null` for binary data, invalid
