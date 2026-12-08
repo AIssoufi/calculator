@@ -18,14 +18,8 @@ import type {
   Operator,
   RepeatableOperation
 } from './types';
-import {
-  computeOperation,
-  countDigits,
-  formatComputedNumber,
-  isDigit,
-  isOperator,
-  parseEntry
-} from './utils';
+import { computeOperation } from './operation';
+import { countDigits, formatComputedNumber, isDigit, isOperator, parseEntry } from './utils';
 
 /** Parameters of {@link inputDigit}. */
 interface InputDigitParams {
