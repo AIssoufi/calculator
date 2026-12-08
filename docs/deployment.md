@@ -1,6 +1,6 @@
 # Deployment
 
-One [Cloudflare Worker](https://developers.cloudflare.com/workers/), `calculator`, serves the app, and will serve its API and its shared sessions, at https://calculator.issoufi.fr ([decision 0015](decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md)). [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) builds it from GitHub:
+One [Cloudflare Worker](https://developers.cloudflare.com/workers/), `calculator`, serves the app and its shared sessions, and will serve its API, at https://calculator.issoufi.fr ([decision 0015](decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md)). [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) builds it from GitHub:
 
 - every push to `master` deploys the production Worker;
 - every other branch, pull requests included, gets a [Worker Preview](https://developers.cloudflare.com/workers/previews/) at its own URL, `<branch>-calculator.<subdomain>.workers.dev`, with its own Durable Objects. Cloudflare comments the URL on the pull request, and posts the `Workers Builds: calculator` check run on each commit.
@@ -19,7 +19,8 @@ The code of the Worker, in [`worker/`](../worker/index.ts), answers those paths:
 
 - `/`, the page of the app, gets `index.html` with the cache of the page. For a shared link whose calculation reads, it carries the title of the [preview of that link](#the-preview-of-a-shared-link); any other visit gets the page of the static assets as it is, its 304 included;
 - `/s/<id>`, the invitation to a shared session, a route of the app that has no file, gets `index.html` with a 200 status and the cache of the page;
-- any other of its paths gets the 404 page of the static assets, until the API (`/api/*`) and the sessions (`/session/*`) come with their features;
+- `/session/<id>`, where a browser opens the WebSocket of a shared session, goes to the Durable Object of that session ([The shared sessions](#the-shared-sessions)), whose answer goes as it is; a request that opens no WebSocket gets a 426 status, and one sent by a page of another site a 403 status;
+- any other of its paths, such as a session identifier that is not one of 128 bits, gets the 404 page of the static assets, until the API (`/api/*`) comes with the accounts;
 - a request that fails, when the API or the database fail, gets a 503 status: a navigation gets [`503.html`](../503.html) at the address asked, so that « Réessayer » opens it again, and any other request the status alone.
 
 Cloudflare applies `_headers` to the static assets only, never to a response of the code of the Worker. The Worker sets the same security headers on each response it produces, from [`worker/constants.ts`](../worker/constants.ts), which [`e2e/headers.spec.ts`](../e2e/headers.spec.ts) checks against `_headers`.
@@ -39,6 +40,17 @@ A link without `c`, or whose calculation does not read, as the app reads it (too
 The preview keeps the image of the site: drawing the card of the calculation in the Worker costs more CPU than the 10 ms that the Workers Free plan gives a request, and the Worker stays on that plan ([CALC-219](https://github.com/AIssoufi/calculator/issues/219)).
 
 Until the domain moves from Pages ([Moving from Cloudflare Pages](#moving-from-cloudflare-pages)), the production site serves the static files alone: a shared link keeps the card of the site there.
+
+## The shared sessions
+
+Each shared session is one [Durable Object](https://developers.cloudflare.com/durable-objects/) of the class `CalculatorSession`, named by the identifier of its invitation link, 128 random bits in base64url ([decision 0016](decisions/0016-run-each-shared-session-in-a-durable-object.md)):
+
+- [`wrangler.jsonc`](../wrangler.jsonc) binds the class as `SESSIONS`, and its migration `v1` creates it in `new_sqlite_classes`, the storage of the Workers Free plan. A deployed migration never changes: a new class, a rename or a deletion takes a new tag. The `previews` block declares the binding again, so that each preview gets Durable Objects of its own, deleted with it; without it, `SESSIONS` would not exist in the previews.
+- The class, in [`worker/session/`](../worker/session/CalculatorSession.ts), uses the WebSocket Hibernation API: between two messages it sleeps, its connections stay open, and Cloudflare bills no duration. It answers `ping` with `pong` without waking up.
+- It keeps the state of the calculator and the seats in its storage after each change, and the time of the last activity at most once a minute. One alarm frees a dropped seat after 60 seconds, closes the session after 30 minutes without a key, a cursor or a new participant, and forgets a closed session a day later.
+- The browser and the session speak the protocol of [`src/features/session/`](../src/features/session/types.ts): a message that is not valid closes its connection with the code 1008.
+
+On the Workers Free plan, the Durable Objects of an account allow 100,000 requests a day, where 20 incoming WebSocket messages count as one request and outgoing messages are free, and 100,000 rows written a day; past a limit, the sessions fail until midnight UTC. The cursors cost the most: four participants who move their pointer all the time send at most 40 messages a second, 2 requests a second or 120 a minute, so nearly 14 hours of such a session a day; the 13,000 GB-s of duration a day would last twice as long. A key writes one row.
 
 ## The build
 
