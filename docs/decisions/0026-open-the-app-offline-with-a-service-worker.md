@@ -2,6 +2,7 @@
 
 - Date: 2026-12-08
 - Status: Accepted
+- Revised: 2026-12-08, by CALC-113 (#113): the service worker leaves out the new 503 page and the stylesheet of the error pages, like the 404 page
 
 ## Context
 
@@ -16,7 +17,7 @@ Two constraints shape it:
 
 The build writes a service worker of its own, without a dependency:
 
-- [`scripts/service-worker/vite-plugin.mjs`](../../scripts/service-worker/vite-plugin.mjs), a Vite plugin, runs on `vite build` once the bundle and the public folder are written. It lists the files of `build/` that the app loads (every file but the special files of Cloudflare Pages such as `_headers`, `404.html` and its background image, `og-image.png`, the `.txt` files and the hidden files), hashes their content, and writes `build/sw.js`: the code of [`service-worker.mjs`](../../scripts/service-worker/service-worker.mjs) called with the list of files and a cache name made of the hash of the whole list, `calculator-precache-<16 hexadecimal characters>`. Any change of a cached file changes `sw.js`, which the browser takes as a new version.
+- [`scripts/service-worker/vite-plugin.mjs`](../../scripts/service-worker/vite-plugin.mjs), a Vite plugin, runs on `vite build` once the bundle and the public folder are written. It lists the files of `build/` that the app loads (every file but the special files of Cloudflare Pages such as `_headers`, the error pages `404.html` and `503.html` and their stylesheet, `og-image.png`, the `.txt` files and the hidden files), hashes their content, and writes `build/sw.js`: the code of [`service-worker.mjs`](../../scripts/service-worker/service-worker.mjs) called with the list of files and a cache name made of the hash of the whole list, `calculator-precache-<16 hexadecimal characters>`. Any change of a cached file changes `sw.js`, which the browser takes as a new version.
 - The worker caches these 28 files on install (the page under `/`, since Cloudflare Pages redirects `/index.html`), revalidated with the server rather than read from the HTTP cache, then takes over at once (`skipWaiting`). On activate, it deletes the caches of the previous deployments, turns on the navigation preload and takes control of the open pages.
 - A page comes from the network first, with the navigation preload, so a new deployment shows on the next visit with no reload and no prompt; without a network, or when the network has not answered within 3 seconds (a stalled connection may never fail), the cached page answers, for any path and query, so a shared link opens offline too. Every other file of the site comes from the cache, then from the network; requests to other sites and methods other than GET never reach the worker's code.
 - The cache ignores `Vary`: the files of a build never vary with a request header, and `vite preview` varies them on the `Origin` that Chromium sends with module scripts, which would hide every script from the cache.

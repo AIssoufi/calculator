@@ -35,9 +35,10 @@ export const NETWORK_TIMEOUT_MS = 3000;
  * service worker caches every other file, so that the app opens and works offline.
  */
 export const EXCLUDED_PATH_PATTERNS = [
-  // The page of the unknown paths and its background image, which the app never shows.
-  /^404\.html$/,
-  /^images\//,
+  // The error pages and their stylesheet, which the app never shows: Pages answers an unknown
+  // path with the 404 page, and the Worker a failed service with the 503 page.
+  /^(404|503)\.html$/,
+  /^assets\/error-pages-[^/]+\.css$/,
   // The image of the link previews, which only the crawlers fetch.
   /^og-image\.png$/,
   // robots.txt and the licences of the fonts.

@@ -1,0 +1,283 @@
+/* The static error pages, 404.html and 503.html, from the Error404 and ErrorServer mockups and
+   the « Erreurs » section of the design system README: the logo, the error in a few calm words, a
+   way back to the calculator, and the link to the source code. They run no script and draw no
+   particles (journal J7), and load this one stylesheet from the root of the site, with the fonts
+   of the app: no inline style, so the Content-Security-Policy allows none. The logo, the footer
+   and the screen in error are those of the calculator. */
+
+@import '../styles/tokens.css';
+@import '../styles/fonts.css';
+@import '../styles/base.css';
+@import '../app/App/Header/Header.css';
+@import '../app/App/Footer/Footer.css';
+@import '../features/calculator/Calculator/Screen/Screen.css';
+
+/* The page: the header, the error in the remaining height and the footer, with the margins of the
+   calculator, but for the space-6 under the footer of the ErrorServer mockup on a phone. Its one
+   column takes the width of the window, never the width of the screen of Error404. 100vh is the
+   fallback of browsers without the dynamic viewport unit. */
+.error-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-12);
+}
+
+/* The header holds the logo alone, as on Error404, and the pill « Hors ligne » on the right on
+   ErrorServer. It is as high as that pill on both pages, which keeps the logo at its place on
+   Error404, and as high as the header of the calculator on a phone, as on ErrorServer. */
+.error-page__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--pill-height);
+}
+
+.error-page__header .e-pill {
+  margin-left: auto;
+}
+
+/* The error in the middle of the remaining height: on Error404, the screen of the calculator on
+   the left of the text, both stacked, together in the middle, once the window is too narrow for
+   them side by side. */
+.error-page__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-16);
+}
+
+/* The screen keeps the width of the calculator, its height and the result-xl of its result
+   (deviation CALC-113-E1). */
+.error-page__screen {
+  width: var(--calc-width);
+  max-width: 100%;
+}
+
+.error-page__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: var(--calc-width);
+  max-width: 100%;
+}
+
+.error-page__content--server {
+  gap: var(--space-5);
+}
+
+.error-page__title {
+  margin: 0;
+  font-size: var(--fs-page-title);
+  line-height: var(--lh-page-title);
+  font-weight: var(--fw-page-title);
+}
+
+.error-page__text {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink-muted);
+}
+
+/* The red tile of ErrorServer, with the cloud of the failure in it. */
+.error-page__icon {
+  display: grid;
+  place-items: center;
+  width: var(--space-16);
+  height: var(--space-16);
+  border-radius: var(--radius-key);
+  color: var(--neon-red);
+  background: var(--red-soft);
+  box-shadow: var(--glow-red);
+}
+
+.error-page__icon svg {
+  width: var(--space-8);
+  height: var(--space-8);
+  stroke-width: var(--icon-stroke);
+}
+
+.error-page__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The error code, to give in a report, in the small print of the history panel. */
+.error-page__code {
+  margin: 0;
+  font-size: var(--fs-mono-sm);
+  line-height: var(--lh-mono-sm);
+  color: var(--ink-faint);
+}
+
+.error-page__code a {
+  color: var(--ink-muted);
+}
+
+.error-page__code a:hover {
+  color: var(--ink);
+}
+
+/* The full-width buttons of the design system, copied from
+   docs/design/refonte-neon/design-system/components.css with their names and values (journal J3). */
+.e-btn {
+  min-height: var(--control-lg);
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-decoration: none;
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-title);
+  background: var(--bg-200);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.e-btn:hover {
+  background: var(--bg-300);
+}
+
+.e-btn:focus-visible {
+  box-shadow: var(--glow-cyan);
+}
+
+.e-btn--primary {
+  background: var(--neon-amber);
+  color: var(--on-neon);
+  box-shadow: var(--glow-amber);
+}
+
+.e-btn--primary:hover {
+  background: var(--neon-amber);
+}
+
+/* The state pill of the design system, copied from components.css with its names and values. */
+.e-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--pill-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: var(--fs-mono-sm);
+  font-weight: var(--fw-title);
+  background: var(--bg-200);
+  color: var(--ink-muted);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.e-pill::before {
+  content: '';
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.e-pill--offline {
+  color: var(--neon-red);
+}
+
+/* Wider than a phone, the button of Error404 takes the width of its label, at the start of the
+   text. */
+@media (width > 600px) {
+  .error-page__action {
+    width: auto;
+    align-self: flex-start;
+    padding: 0 var(--space-6);
+  }
+}
+
+/* Tablet, from bp-compact to bp-wide. */
+@media (max-width: 960px) {
+  .error-page {
+    padding: var(--space-6) var(--space-8);
+  }
+}
+
+/* Mobile, below bp-compact: the header and the margins of ErrorServer, the screen above the text
+   and the title of a page on a phone, heading (tokens.json). */
+@media (max-width: 600px) {
+  .error-page {
+    padding: var(--space-2) var(--space-4) var(--space-6);
+  }
+
+  .error-page__header {
+    gap: var(--space-2);
+    min-height: calc(var(--hit-min) + var(--space-3));
+  }
+
+  .error-page__main {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-8);
+  }
+
+  .error-page__screen,
+  .error-page__content {
+    width: auto;
+  }
+}
+
+/* Phone in landscape, below bp-short of height: the margins of the calculator, and the screen of
+   Error404 beside the text, each taking half the width, rather than above it. */
+@media (max-height: 500px) {
+  .error-page {
+    padding: var(--space-2) var(--space-6);
+  }
+
+  .error-page__header {
+    gap: var(--space-2);
+  }
+
+  .error-page__main {
+    flex-wrap: nowrap;
+    gap: var(--space-6);
+  }
+
+  .error-page__screen,
+  .error-page__screen ~ .error-page__content {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .error-page__title {
+    font-size: var(--fs-heading);
+    line-height: var(--lh-heading);
+    font-weight: var(--fw-heading);
+  }
+}
+
+/* Forced colors drop the glows and the tinted backgrounds: the screen, the tile and the pill keep
+   a line in the color of the text, and the dot of the pill that color. The buttons keep their
+   transparent outline, which forced colors draw. */
+@media (forced-colors: active) {
+  .error-page__screen,
+  .error-page__icon,
+  .e-pill {
+    outline: 1px solid CanvasText;
+  }
+
+  .e-pill::before {
+    background: CanvasText;
+  }
+}

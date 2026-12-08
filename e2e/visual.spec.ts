@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CALCULATOR_NAME,
+  NOT_FOUND_PATH,
+  SERVICE_UNAVAILABLE_PATH,
   SHARE_CAPTURE_VIEWPORT,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS
@@ -251,22 +253,24 @@ const openComparisonPage = async (page: Page) => {
 };
 
 // Counts the pixels that differ between the screenshot of the app and a box of the same size of
-// the capture.
+// the capture, but those of the masked box, relative to both, such as the label of a button.
 const countDifferingPixels = async ({
   page,
   screenshotBase64,
   captureName,
-  captureBox
+  captureBox,
+  maskedBox
 }: {
   page: Page;
   screenshotBase64: string;
   captureName: string;
   captureBox: Box;
+  maskedBox?: Box;
 }) => {
   await openComparisonPage(page);
 
   return page.evaluate(
-    async ({ screenshotUrl, captureUrl, box, threshold, channelCount }) => {
+    async ({ screenshotUrl, captureUrl, box, mask, threshold, channelCount }) => {
       const readPixels = async ({ source, x, y }: { source: string; x: number; y: number }) => {
         const image = new Image();
 
@@ -284,29 +288,48 @@ const countDifferingPixels = async ({
 
         return context.getImageData(0, 0, box.width, box.height).data;
       };
+      const isMasked = (pixel: number) => {
+        const column = pixel % box.width;
+        const row = Math.floor(pixel / box.width);
+
+        return (
+          mask !== null &&
+          column >= mask.x &&
+          column < mask.x + mask.width &&
+          row >= mask.y &&
+          row < mask.y + mask.height
+        );
+      };
 
       const [ours, theirs] = await Promise.all([
         readPixels({ source: screenshotUrl, x: 0, y: 0 }),
         readPixels({ source: captureUrl, x: box.x, y: box.y })
       ]);
+      let compared = 0;
       let differing = 0;
 
       for (let index = 0; index < ours.length; index += channelCount) {
+        if (isMasked(index / channelCount)) {
+          continue;
+        }
+
         const channelDifference = Math.max(
           Math.abs(ours[index] - theirs[index]),
           Math.abs(ours[index + 1] - theirs[index + 1]),
           Math.abs(ours[index + 2] - theirs[index + 2])
         );
 
+        compared += 1;
         differing += channelDifference > threshold ? 1 : 0;
       }
 
-      return { compared: ours.length / channelCount, differing };
+      return { compared, differing };
     },
     {
       screenshotUrl: `data:image/png;base64,${screenshotBase64}`,
       captureUrl: `${CAPTURE_URL_PREFIX}${captureName}.png`,
       box: captureBox,
+      mask: maskedBox ?? null,
       threshold: CHANNEL_THRESHOLD,
       channelCount: RGBA_CHANNEL_COUNT
     }
@@ -760,3 +783,365 @@ test.describe(`against the Settings capture, at ${SETTINGS_CAPTURE.viewport.widt
     }
   });
 });
+
+/** How a part of an error page is compared with its capture: its place alone, or its look too. */
+type ErrorPageComparison = SettingsComparison | 'place';
+
+/** A part of an error page, compared on its own with the same part of its capture. */
+interface ErrorPagePart {
+  /** Name of the part in the messages. */
+  name: string;
+  /** Selector of the part in the page. */
+  selector: string;
+  /** Box of the part on the capture. */
+  captureBox: Box;
+  /**
+   * How the part is compared: pixel by pixel, by the box of its ink for a text, whose glyphs Linux
+   * spaces its own way, or by its place alone for a part that a deviation redraws.
+   * @default 'pixels'
+   */
+  comparison?: ErrorPageComparison;
+  /** Edges of the part that the page must place as the capture does. */
+  checkedEdges: readonly Edge[];
+  /** Share of its pixels that may differ, when it has a reason of its own. */
+  maxDifferingRatio?: number;
+  /**
+   * Whether the pixels of its label, and {@link LABEL_MASK_MARGIN} around it, are left out of the
+   * comparison, for a button or a pill whose frame matters more than the glyphs. @default false
+   */
+  masksLabel?: boolean;
+  /**
+   * Distance in pixels allowed between the width of its ink and the same width on the capture,
+   * for a long line of text. @default INK_WIDTH_TOLERANCE
+   */
+  inkWidthTolerance?: number;
+}
+
+/**
+ * Pixels kept around the label of a button or a pill when it is left out of the comparison: its
+ * glyphs stand up to a pixel apart on the capture.
+ */
+const LABEL_MASK_MARGIN = 2;
+
+/**
+ * Distance in pixels allowed between the width of the ink of a line of about 400px and the same
+ * width on the capture: Linux spaces the glyphs of the sentence of Error404 5px wider than macOS
+ * does, and those of its title 4px.
+ */
+const LONG_LINE_INK_WIDTH_TOLERANCE = 6;
+
+/**
+ * Gives the box of the text of an element, relative to the element, such as the label of a button.
+ *
+ * @param locator - The element, whose own text is its label.
+ * @returns The box of its text.
+ */
+const getLabelBox = (locator: Locator): Promise<Box> =>
+  locator.evaluate(element => {
+    const range = document.createRange();
+
+    range.selectNodeContents(element);
+
+    const label = range.getBoundingClientRect();
+    const part = element.getBoundingClientRect();
+
+    return { x: label.x - part.x, y: label.y - part.y, width: label.width, height: label.height };
+  });
+
+/** Parameters of {@link growBox}. */
+interface GrowBoxParams {
+  /** The box to grow. */
+  box: Box;
+  /** Pixels added on every side. */
+  margin: number;
+}
+
+/**
+ * Grows a box by a margin on every side, to whole pixels.
+ *
+ * @param params - The box and the margin, in pixels.
+ * @returns The box grown, its edges rounded outward.
+ */
+const growBox = ({ box, margin }: GrowBoxParams): Box => {
+  const x = Math.floor(box.x - margin);
+  const y = Math.floor(box.y - margin);
+
+  return {
+    x,
+    y,
+    width: Math.ceil(box.x + box.width + margin) - x,
+    height: Math.ceil(box.y + box.height + margin) - y
+  };
+};
+
+/**
+ * A capture of an error page, and the places measured on it with Pillow: the center of the logo
+ * dot, the vertical center of the GitHub logo, and the parts compared one by one.
+ */
+interface ErrorPageCapture {
+  /** Name of the file of the capture, without its `.png` extension. */
+  name: string;
+  /** Address of the page, as `vite preview` serves its file. */
+  address: string;
+  /** Size of the capture, at which the page opens. */
+  viewport: { width: number; height: number };
+  /** Center of the logo dot, on the capture. */
+  logoDotCenter: Point;
+  /** Vertical center of the GitHub logo of the footer, on the capture. */
+  githubLogoCenterY: number;
+  /** The parts compared one by one. */
+  parts: readonly ErrorPagePart[];
+}
+
+/**
+ * The captures of the static error pages. The pages round the gaps of the mockups to the spacing
+ * tokens, and draw the GitHub link of the footer in the label style with a 20px logo (journal J36).
+ *
+ * On Error404, the text stands where the capture has it. The screen of the calculator, on its left,
+ * keeps the width, the height and the result of the screen of the calculator, where the mockup
+ * draws a screen of 420 × 200 with a result of 96px that no token holds (deviation CALC-113-E1):
+ * only its right edge is checked.
+ *
+ * On ErrorServer, the title takes the heading style of a page on a phone, 24/30 where the mockup
+ * writes 26/32 (deviation CALC-113-E2), which moves the column up by 3px: the parts under the
+ * header are checked from their left and right edges, and compared at their own place. The tile
+ * draws its cloud at space-8, 32px for the 30px of the mockup (journal J24).
+ */
+const ERROR_PAGE_CAPTURES: readonly ErrorPageCapture[] = [
+  {
+    name: 'Error404',
+    address: NOT_FOUND_PATH,
+    viewport: { width: 1440, height: 900 },
+    logoDotCenter: { x: 53, y: 37 },
+    githubLogoCenterY: 854,
+    parts: [
+      {
+        name: 'screen',
+        selector: '.e-screen',
+        captureBox: { x: 268, y: 341, width: 420, height: 200 },
+        comparison: 'place',
+        checkedEdges: ['right']
+      },
+      {
+        name: 'title',
+        selector: '.error-page__title',
+        captureBox: { x: 752, y: 360, width: 420, height: 38 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'y'],
+        inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
+      },
+      {
+        name: 'sentence',
+        selector: '.error-page__text',
+        captureBox: { x: 752, y: 414, width: 420, height: 44 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'y'],
+        inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
+      },
+      {
+        name: 'button',
+        selector: '.e-btn',
+        captureBox: { x: 752, y: 474, width: 207, height: 48 },
+        checkedEdges: ['x', 'y', 'right', 'bottom'],
+        masksLabel: true
+      }
+    ]
+  },
+  {
+    name: 'ErrorServer',
+    address: SERVICE_UNAVAILABLE_PATH,
+    viewport: { width: 390, height: 844 },
+    logoDotCenter: { x: 20, y: 36 },
+    githubLogoCenterY: 798,
+    parts: [
+      {
+        name: 'pill',
+        selector: '.e-pill',
+        captureBox: { x: 271, y: 22, width: 103, height: 28 },
+        checkedEdges: ['x', 'y', 'right', 'bottom'],
+        masksLabel: true,
+        // Linux writes « Hors ligne » wider, which moves the right end of the pill: 4.7 % of its
+        // pixels differ there, the label left out, and less than 1.5 % on macOS.
+        maxDifferingRatio: 0.06
+      },
+      {
+        name: 'tile',
+        selector: '.error-page__icon',
+        captureBox: { x: 16, y: 187, width: 64, height: 64 },
+        checkedEdges: ['x', 'right'],
+        // The cloud at space-8, 32px for the 30px of the mockup (journal J24): 4.7 % of the pixels
+        // of the tile differ, on macOS as on Linux.
+        maxDifferingRatio: 0.06
+      },
+      {
+        name: 'sentence',
+        selector: '.error-page__text',
+        captureBox: { x: 16, y: 387, width: 358, height: 88 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right'],
+        inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
+      },
+      {
+        name: 'button « Continuer hors ligne »',
+        selector: '.e-btn--primary',
+        captureBox: { x: 16, y: 495, width: 358, height: 48 },
+        checkedEdges: ['x', 'right'],
+        masksLabel: true
+      },
+      {
+        name: 'button « Réessayer »',
+        selector: '.e-btn:not(.e-btn--primary)',
+        captureBox: { x: 16, y: 553, width: 358, height: 48 },
+        checkedEdges: ['x', 'right'],
+        masksLabel: true
+      },
+      {
+        name: 'error code',
+        selector: '.error-page__code',
+        captureBox: { x: 16, y: 621, width: 358, height: 32 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right']
+      }
+    ]
+  }
+];
+
+for (const capture of ERROR_PAGE_CAPTURES) {
+  test.describe(`against the ${capture.name} capture, at ${capture.viewport.width}x${capture.viewport.height}`, () => {
+    test.use({ viewport: capture.viewport });
+
+    // Opens the page as on the capture, its fonts loaded and the mouse away from its buttons.
+    const openAsCaptured = async (page: Page) => {
+      await page.goto(capture.address);
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.fonts.ready);
+    };
+
+    test('places the logo dot and the GitHub logo as the capture does', async ({ page }) => {
+      await openAsCaptured(page);
+
+      const dot = await getBox(page.locator('.header__dot'));
+      const githubLogo = await getBox(page.getByRole('contentinfo').locator('svg'));
+
+      expect(
+        Math.abs(dot.x + dot.width / 2 - capture.logoDotCenter.x),
+        'the dot x'
+      ).toBeLessThanOrEqual(POSITION_TOLERANCE);
+      expect(
+        Math.abs(dot.y + dot.height / 2 - capture.logoDotCenter.y),
+        'the dot y'
+      ).toBeLessThanOrEqual(POSITION_TOLERANCE);
+      expect(
+        Math.abs(githubLogo.y + githubLogo.height / 2 - capture.githubLogoCenterY),
+        'the GitHub logo y'
+      ).toBeLessThanOrEqual(POSITION_TOLERANCE);
+    });
+
+    test('writes the logo as the capture does, in its font, size and spacing', async ({ page }) => {
+      await openAsCaptured(page);
+
+      const logo = await getBox(page.locator('.e-logo'));
+      const box = roundBox({
+        x: logo.x - LOGO_MARGIN,
+        y: logo.y - LOGO_MARGIN,
+        width: logo.width + 2 * LOGO_MARGIN,
+        height: logo.height + 2 * LOGO_MARGIN
+      });
+      const screenshotBase64 = await takeScreenshot({ page, box });
+      const { ours, theirs } = await measureInkBoxes({
+        page,
+        screenshotBase64,
+        captureName: capture.name,
+        box
+      });
+      const ourEdges = getEdges(ours);
+      const theirEdges = getEdges(theirs);
+
+      for (const edge of Object.keys(ourEdges) as Edge[]) {
+        expect(
+          Math.abs(ourEdges[edge] - theirEdges[edge]),
+          `the ${edge} of the ink of the logo`
+        ).toBeLessThanOrEqual(POSITION_TOLERANCE);
+      }
+    });
+
+    test('places each part as the capture does', async ({ page }) => {
+      await openAsCaptured(page);
+
+      for (const part of capture.parts) {
+        const actualEdges = getEdges(await getBox(page.locator(part.selector)));
+        const expectedEdges = getEdges(part.captureBox);
+
+        for (const edge of part.checkedEdges) {
+          expect
+            .soft(
+              Math.abs(actualEdges[edge] - expectedEdges[edge]),
+              `the ${edge} of the ${part.name}`
+            )
+            .toBeLessThanOrEqual(POSITION_TOLERANCE);
+        }
+      }
+    });
+
+    test('draws each part as the capture does, its text included', async ({ page }) => {
+      await openAsCaptured(page);
+
+      const comparedParts = capture.parts.filter(part => part.comparison !== 'place');
+      const screenshots: { part: ErrorPagePart; screenshotBase64: string; maskedBox?: Box }[] = [];
+
+      // Every screenshot first: the comparison page replaces the error page.
+      for (const part of comparedParts) {
+        const locator = page.locator(part.selector);
+        const actual = roundBox(await getBox(locator));
+        const maskedBox = part.masksLabel
+          ? growBox({ box: await getLabelBox(locator), margin: LABEL_MASK_MARGIN })
+          : undefined;
+
+        screenshots.push({
+          part,
+          maskedBox,
+          screenshotBase64: await takeScreenshot({
+            page,
+            box: { ...actual, width: part.captureBox.width, height: part.captureBox.height }
+          })
+        });
+      }
+
+      for (const { part, screenshotBase64, maskedBox } of screenshots) {
+        const images = { page, screenshotBase64, captureName: capture.name };
+
+        if (part.comparison === 'ink') {
+          const { ours, theirs } = await measureInkBoxes({ ...images, box: part.captureBox });
+          const ink = `the ink of the ${part.name}`;
+
+          expect
+            .soft(Math.abs(ours.x - theirs.x), `the left of ${ink}`)
+            .toBeLessThanOrEqual(POSITION_TOLERANCE);
+          expect
+            .soft(Math.abs(ours.y - theirs.y), `the top of ${ink}`)
+            .toBeLessThanOrEqual(POSITION_TOLERANCE);
+          expect
+            .soft(Math.abs(ours.width - theirs.width), `the width of ${ink}`)
+            .toBeLessThanOrEqual(part.inkWidthTolerance ?? INK_WIDTH_TOLERANCE);
+          expect
+            .soft(Math.abs(ours.height - theirs.height), `the height of ${ink}`)
+            .toBeLessThanOrEqual(POSITION_TOLERANCE);
+          continue;
+        }
+
+        const { compared, differing } = await countDifferingPixels({
+          ...images,
+          captureBox: part.captureBox,
+          maskedBox
+        });
+
+        expect
+          .soft(
+            differing / compared,
+            `${differing} of ${compared} pixels of the ${part.name} differ`
+          )
+          .toBeLessThanOrEqual(part.maxDifferingRatio ?? MAX_DIFFERING_RATIO);
+      }
+    });
+  });
+}

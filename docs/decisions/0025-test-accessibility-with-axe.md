@@ -2,6 +2,7 @@
 
 - Date: 2026-10-28
 - Status: Accepted
+- Revised: 2026-12-08, by CALC-113 (#113), which adds the 503 page, and checks both error pages on a phone in landscape too, as the calculator already was
 
 ## Context
 
@@ -9,7 +10,7 @@ An accessibility regression only showed in a manual audit: the repository audit 
 
 ## Decision
 
-`e2e/accessibility.spec.ts` runs `@axe-core/playwright` 4.14 on `/` and on `/404.html`, at 390x844 and 1280x800, the `VIEWPORTS` shared in `e2e/constants.ts`:
+`e2e/accessibility.spec.ts` runs `@axe-core/playwright` 4.14 on `/` and on the error pages `/404.html` and `/503.html`, at 390x844 and 1280x800, the `VIEWPORTS` shared in `e2e/constants.ts`, and at 844x390, the `LANDSCAPE_VIEWPORT`:
 
 - the tags are `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa` and `best-practice`. `wcag21a` holds `label-content-name-mismatch`, and axe 4.14 has no `wcag22a` tag;
 - no rule is excluded;

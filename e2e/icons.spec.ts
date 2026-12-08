@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { NOT_FOUND_PATH, SERVICE_UNAVAILABLE_PATH } from './constants';
 import { readImageSize } from './utils';
 
 // The sizes of the icons that Chrome needs to install the app and to draw it on a home screen.
@@ -29,7 +30,7 @@ const CONTENT_TYPE_HEADER = 'content-type';
 const SIZED_FAVICON_LINK_SELECTOR = 'link[rel="icon"][sizes]';
 
 // The pages of the site, which share their icons and the color of the browser chrome.
-const PAGE_PATHS = ['/', '/404.html'];
+const PAGE_PATHS = ['/', NOT_FOUND_PATH, SERVICE_UNAVAILABLE_PATH];
 const THEME_COLOR_META_SELECTOR = 'meta[name="theme-color"]';
 
 // The darkest background of the design system, which the browser chrome, the splash screen of the

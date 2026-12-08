@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { NOT_FOUND_PATH, SERVICE_UNAVAILABLE_PATH } from './constants';
 
 // The headers file of Cloudflare Pages. Pages keeps it private, but `vite preview` serves it with
 // the other files of the build, so the tests read the file that a deployment applies.
@@ -23,8 +24,12 @@ const REQUIRED_DIRECTIVES = {
 // Sources that would let an injected script or style run.
 const UNSAFE_SOURCES = ["'unsafe-inline'", "'unsafe-eval'"];
 
-// The directive that allows the inline style of the 404 page by its hash.
+// The directive of the styles, and the one it falls back to when the policy leaves it out. The
+// site and the error pages load every style from a stylesheet of the site: the policy allows
+// neither an inline style nor any style by its hash.
 const STYLE_DIRECTIVE = 'style-src';
+const DEFAULT_DIRECTIVE = 'default-src';
+const SITE_SOURCES = ["'self'"];
 
 // HSTS for a year, in seconds.
 const STRICT_TRANSPORT_SECURITY = 'max-age=31536000';
@@ -38,9 +43,10 @@ const INDEX_PATH = '/';
 // How long the service worker may take to cache the build and control the page.
 const CONTROL_TIMEOUT_MS = 15_000;
 
-// The page that Cloudflare Pages serves for every unknown path. `vite preview` has no such
-// fallback, so the tests open the file itself.
-const NOT_FOUND_PATH = '/404.html';
+// The static error pages, as `vite preview` serves their files, and a rule of their stylesheet:
+// only the stylesheet lays the page out as a grid.
+const ERROR_PAGE_PATHS = [NOT_FOUND_PATH, SERVICE_UNAVAILABLE_PATH];
+const ERROR_PAGE_DISPLAY = 'grid';
 
 // The example of "How it computes" in docs/engine.md, as the smoke tests type it.
 const TYPED_KEYS = '2+3*4=';
@@ -174,30 +180,22 @@ test('sends the security headers on every path', async ({ request }) => {
   }
 });
 
-// Every edit of a `<style>` block of the 404 page changes its hash: the message of a failure
-// gives the new one, to write in the policy of `_headers`.
-test('allows the inline style of the 404 page by its hash', async ({ page, request }) => {
+test('allows the styles of the site only, none inline nor by its hash', async ({ request }) => {
   const headers = await readEveryPathHeaders(request);
-  const styleSources =
-    parseDirectives(headers[CONTENT_SECURITY_POLICY_HEADER]).get(STYLE_DIRECTIVE) ?? [];
+  const directives = parseDirectives(headers[CONTENT_SECURITY_POLICY_HEADER]);
+  const styleSources = directives.get(STYLE_DIRECTIVE) ?? directives.get(DEFAULT_DIRECTIVE);
 
-  await page.goto(NOT_FOUND_PATH);
-
-  const styleHashes = await page.locator('style').evaluateAll(styles =>
-    Promise.all(
-      styles.map(async style => {
-        const text = new TextEncoder().encode(style.textContent ?? '');
-        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', text));
-
-        return `'sha256-${btoa(String.fromCharCode(...digest))}'`;
-      })
-    )
-  );
-
-  for (const styleHash of styleHashes) {
-    expect(styleSources, `the ${STYLE_DIRECTIVE} of the policy`).toContain(styleHash);
-  }
+  expect(styleSources, `the ${STYLE_DIRECTIVE} of the policy`).toEqual(SITE_SOURCES);
 });
+
+for (const pathname of ERROR_PAGE_PATHS) {
+  test(`keeps every style of ${pathname} in its stylesheet`, async ({ page }) => {
+    await page.goto(pathname);
+
+    await expect(page.locator('style'), 'the style blocks').toHaveCount(0);
+    await expect(page.locator('[style]'), 'the style attributes').toHaveCount(0);
+  });
+}
 
 test('runs the calculator under these headers', async ({ page, request }) => {
   const headers = await readEveryPathHeaders(request);
@@ -249,11 +247,13 @@ test.describe('with service workers', () => {
   });
 });
 
-test('styles the 404 page under these headers', async ({ page, request }) => {
-  const headers = await readEveryPathHeaders(request);
-  const consoleErrors = await openWithHeaders({ page, pathname: NOT_FOUND_PATH, headers });
+for (const pathname of ERROR_PAGE_PATHS) {
+  test(`styles ${pathname} under these headers`, async ({ page, request }) => {
+    const headers = await readEveryPathHeaders(request);
+    const consoleErrors = await openWithHeaders({ page, pathname, headers });
 
-  // Only the inline style centers the text of the card.
-  await expect(page.locator('main')).toHaveCSS('text-align', 'center');
-  expect(consoleErrors, 'the console errors').toEqual([]);
-});
+    await expect(page.locator('body')).toHaveCSS('display', ERROR_PAGE_DISPLAY);
+    await page.evaluate(() => document.fonts.ready);
+    expect(consoleErrors, 'the console errors').toEqual([]);
+  });
+}

@@ -1,6 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { LANDSCAPE_VIEWPORT, SHARED_CARD_NAME, SHARED_VAT_ADDRESS, VIEWPORTS } from './constants';
+import {
+  LANDSCAPE_VIEWPORT,
+  NOT_FOUND_PATH,
+  SERVICE_UNAVAILABLE_PATH,
+  SHARED_CARD_NAME,
+  SHARED_VAT_ADDRESS,
+  VIEWPORTS
+} from './constants';
 import { holdsChip, openSettingsPanel, openShareDialog, stubSystemShare } from './utils';
 
 // The rules of WCAG 2.0, 2.1 and 2.2 at levels A and AA, with the best practices of axe. axe 4.14
@@ -22,8 +29,8 @@ const readViolations = async (page: Page) => {
   );
 };
 
-// The calculator, and the not found page as `vite preview` serves it (see `not-found.spec.ts`).
-// The calculator has a layout of its own for a phone in landscape.
+// The calculator, and the error pages as `vite preview` serves them (see `not-found.spec.ts`).
+// Each has a layout of its own for a phone in landscape.
 const PAGES = [
   {
     name: 'the calculator',
@@ -31,7 +38,18 @@ const PAGES = [
     readyRole: 'status',
     viewports: [...VIEWPORTS, LANDSCAPE_VIEWPORT]
   },
-  { name: 'the not found page', route: '/404.html', readyRole: 'heading', viewports: VIEWPORTS }
+  {
+    name: 'the not found page',
+    route: NOT_FOUND_PATH,
+    readyRole: 'heading',
+    viewports: [...VIEWPORTS, LANDSCAPE_VIEWPORT]
+  },
+  {
+    name: 'the page of a service unavailable',
+    route: SERVICE_UNAVAILABLE_PATH,
+    readyRole: 'heading',
+    viewports: [...VIEWPORTS, LANDSCAPE_VIEWPORT]
+  }
 ] as const;
 
 for (const { name, route, readyRole, viewports } of PAGES) {
