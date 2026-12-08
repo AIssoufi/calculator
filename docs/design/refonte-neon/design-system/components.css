@@ -176,7 +176,7 @@
 .e-seg button { min-height: var(--hit-min); padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-muted); font-family: var(--font-sans); font-size: var(--fs-label); font-weight: var(--fw-label); cursor: pointer; }
 .e-seg button[aria-pressed="true"] { background: var(--bg-300); color: var(--neon-cyan); box-shadow: var(--glow-cyan); }
 /* Focus du clavier : la lueur ; sur le segment pressé, qui l'a déjà, un anneau en plus (règle de Q46). */
-.e-seg button { outline: 2px solid transparent; outline-offset: 2px; }
+.e-seg button:focus-visible { outline: 2px solid transparent; outline-offset: 2px; }
 .e-seg button:focus-visible { box-shadow: var(--glow-cyan); }
 .e-seg button[aria-pressed="true"]:focus-visible { outline-color: var(--neon-cyan); }
 
@@ -303,6 +303,6 @@
   .e-switch::after { background: CanvasText; }
   .e-switch[aria-checked="true"]::after { background: Highlight; }
   .e-seg { outline: 1px solid CanvasText; }
-  .e-seg button[aria-pressed="true"] { forced-color-adjust: none; background: SelectedItem; color: SelectedItemText; }
-  .e-seg button:focus-visible { outline: 2px solid Highlight; }
+  .e-seg button[aria-pressed="true"] { forced-color-adjust: none; background: SelectedItem; color: SelectedItemText; box-shadow: none; }
+  .e-seg button:focus-visible, .e-seg button[aria-pressed="true"]:focus-visible { outline: 2px solid Highlight; }
 }

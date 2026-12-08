@@ -15,7 +15,7 @@ Le 0 prend `e-key--wide` (deux colonnes), libellé aligné à gauche.
 
 ## États
 
-Repos : bord `line-strong`, seule la touche = garde une lueur douce. Pressé (`is-pressed`, posé aussi pendant l'appui clavier) : échelle 0,94 en `dur-press`, lueur de la famille, retour en `dur-release`. Armé (`is-armed`, opérateurs uniquement) : lueur magenta tant que le second nombre n'est pas saisi. Focus clavier : `glow-cyan`.
+Repos : bord `line-strong`, seule la touche = garde une lueur douce. Pressé (`is-pressed`, posé aussi pendant l'appui clavier) : échelle 0,94 en `dur-press`, lueur de la famille, retour en `dur-release`. Armé (`is-armed`, opérateurs uniquement) : lueur magenta tant que le second nombre n'est pas saisi. Les quatre opérateurs sont des boutons bascule : `aria-pressed="true"` sur l'opérateur armé, `"false"` sur les autres, toujours présent pour qu'ils ne changent jamais de rôle ; les autres touches sont des boutons simples. Focus clavier : `glow-cyan`.
 
 ## Ce que fournit l'intégration
 

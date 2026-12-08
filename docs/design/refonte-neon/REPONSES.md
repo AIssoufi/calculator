@@ -270,3 +270,20 @@ Reportés dans le design system, comme le journal le demandait :
 Les captures ne changent pas.
 
 Fichiers modifiés dans la copie de travail de `master`, sans commit : `REPONSES.md`, `readme/README.md` ; dans le design system, le README, `tokens.json`, `components.css`, les fiches Switch, SegmentedControl, Kbd, Display et Toast ; la maquette Settings (`maquettes-source/Settings.dc.html`), dont la touche Retour arrière suit la nouvelle fiche Kbd.
+
+## Réponses aux questions de #148, #157 et de la relecture
+
+Réponses du designer, le 2026-12-08, aux questions Q70 à Q75 (journal J135 à J141). Les six recommandations sont acceptées.
+
+| Question | Réponse |
+| --- | --- |
+| Q70 | Accepté : dans `components.css`, le contour transparent est sur `.e-seg button:focus-visible` seulement, le segment pressé du contraste forcé a `box-shadow: none`, et `.e-seg button[aria-pressed="true"]:focus-visible` prend le contour `Highlight`, comme l'app. |
+| Q71 | Accepté : sur un téléphone en portrait, la carte tient au-dessus du corps dès `bp-tall`, la même hauteur que la mise en page. La fiche SharedCard le dit. |
+| Q72 | Accepté : en paysage, la carte se pose toujours par-dessus le haut de la colonne de l'écran, `space-2` sous l'en-tête, sans seuil. |
+| Q73 | Accepté : la carte finit `space-2` au-dessus des touches, ou part du haut de l'en-tête quand la place manque ; les outils de l'en-tête restent au-dessus d'elle. Deux jetons : `z-shared-card` (2) pour la carte et `z-header` (3) pour les outils de l'en-tête, entre `z-content` et `z-cursor`. Pas de carte compacte : le cas reste rare et la carte se ferme d'un geste. |
+| Q74 | Accepté : jeton `bp-shared-card` (870px). Sous cette hauteur, la carte se pose par-dessus l'écran d'une tablette ou d'un desktop ; au-dessus, elle reste au-dessus du corps, et à 1440 × 900 le pied de page défile. |
+| Q75 | Accepté, texte proposé repris mot pour mot. `readme/sources/workflow.html` et `readme/images/workflow.png` décrivent maintenant la session maître, les sessions de ticket qui mergent elles-mêmes et la vérification dans un navigateur, et l'encart de passage de relais parle de `docs/deviations/`. Le paragraphe et le texte alternatif sont dans `readme/README.md` ; reporte-les, avec l'image, dans le README racine. |
+
+La fiche SharedCard donne maintenant la place de la carte dans un tableau, pour chaque fenêtre.
+
+Fichiers modifiés dans la copie de travail de `master`, sans commit : `REPONSES.md`, `readme/README.md`, `readme/images/workflow.png`, `readme/sources/workflow.html` ; dans le design system, le README, `tokens.json`, `tokens.css`, `components.css`, les fiches SharedCard et Key ; la maquette `Error404.dc.html` et sa capture.
