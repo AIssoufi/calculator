@@ -42,6 +42,12 @@ export const CLEAR_ENTRY_KEY = Object.freeze({ label: 'C', name: 'C, effacer la 
 /** Keys that press the clear key, which clears the entry first, then everything. */
 export const CLEAR_SHORTCUTS: readonly string[] = Object.freeze(['Escape', 'Backspace']);
 
+/** Label of the percent key, which is also the value of `KeyboardEvent.key` that presses it. */
+export const PERCENT_LABEL = '%';
+
+/** Label of the equals key, which is also the value of `KeyboardEvent.key` that presses it. */
+export const EQUALS_LABEL = '=';
+
 /**
  * The keys after the clear key, in reading order, which is also the order of Tab: row by row, four
  * keys a row, the `0` on two columns. The operators show the division sign, the multiplication sign
@@ -50,7 +56,13 @@ export const CLEAR_SHORTCUTS: readonly string[] = Object.freeze(['Escape', 'Back
  */
 export const KEYS: readonly KeyDefinition[] = Object.freeze([
   { label: '±', name: 'Changer de signe', family: 'fn', action: pressToggleSign() },
-  { label: '%', name: 'Pourcentage', family: 'fn', action: pressPercent(), shortcuts: ['%'] },
+  {
+    label: PERCENT_LABEL,
+    name: 'Pourcentage',
+    family: 'fn',
+    action: pressPercent(),
+    shortcuts: [PERCENT_LABEL]
+  },
   {
     label: DISPLAY_OPERATOR_SYMBOLS[OPERATORS.DIVIDE],
     name: 'Diviser',
@@ -100,5 +112,11 @@ export const KEYS: readonly KeyDefinition[] = Object.freeze([
     action: pressDecimalPoint(),
     shortcuts: [DECIMAL_POINT, DECIMAL_COMMA]
   },
-  { label: '=', name: 'Égal', family: 'eq', action: pressEquals(), shortcuts: ['=', 'Enter'] }
+  {
+    label: EQUALS_LABEL,
+    name: 'Égal',
+    family: 'eq',
+    action: pressEquals(),
+    shortcuts: [EQUALS_LABEL, 'Enter']
+  }
 ]);
