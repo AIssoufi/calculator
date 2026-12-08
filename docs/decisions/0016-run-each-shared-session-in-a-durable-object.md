@@ -2,7 +2,7 @@
 
 - Date: 2026-12-06
 - Status: Accepted; the Durable Object of a session, its rules and the protocol it shares with the browser are implemented by the pull request of #115, the screens of the sessions come with T10b, T10c and T10d (#235, #236, #237)
-- Revised: 2026-12-06, after the gap report of the redesign (Q5, Q6, Q17, M11, R16)
+- Revised: 2026-12-06, after the gap report of the redesign (Q5, Q6, Q17, M11, R16); 2026-12-08, with the peek of a session before its entry (écart #248)
 
 ## Context
 
@@ -11,6 +11,7 @@ A shared session lets up to four people press the keys of one calculator and see
 ## Decision
 
 - Each session is one Durable Object, named by a random identifier of at least 128 bits, which is also the secret of the invitation link.
+- Before it takes a seat, a browser may look at the session: its first message on the WebSocket of the session is then `peek` rather than `hello`. The Durable Object answers `preview` with the participants, so that the page « Rejoindre » names the host and those already there, or `closed` with its reason, and closes the connection; a peek takes no seat and writes nothing, and the same connection can then say `hello`. A `peek` after `hello` closes the connection as an invalid message. Implemented by the pull request of #235.
 - The Durable Object holds the only state of the calculator. A participant sends a key; the Durable Object applies it with `src/features/calculator/engine.ts`, the engine the browser uses alone, and sends the new state to every participant. Keys are applied in the order the Durable Object receives them.
 - The browser lights the key and plays its particles at once, then shows the state the server sends back. A refused key (read-only participant, closed session) shakes and returns to rest.
 - Cursors are relayed, never stored: at most 10 updates a second, only while the pointer moves over the calculator, in coordinates relative to the calculator so that screens of different sizes agree.
