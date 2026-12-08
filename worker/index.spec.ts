@@ -10,6 +10,10 @@ import type { Env } from './types';
 
 const SITE = 'https://calculator.issoufi.fr';
 
+// The policy of public/_headers, and the security headers that the dev server of Vite sends:
+// all but the policy (#243).
+const { 'Content-Security-Policy': POLICY, ...HEADERS_WITHOUT_POLICY } = SECURITY_HEADERS;
+
 // The pages of the build, as the static assets serve them: `/` for index.html, `/503` for
 // 503.html, and 404.html for any path that matches no file.
 const INDEX_HTML = '<head><title>Calculatrice</title></head>';
@@ -168,6 +172,47 @@ describe('the page of the app', () => {
       expect(response.headers.get('ETag')).toBe('"index"');
       expect(response.headers.get('Cache-Control')).toBe(PAGE_CACHE_CONTROL);
       expectSecurityHeaders(response);
+    });
+  }
+});
+
+describe('the mode of Vite', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('gives the page of a build the whole Content-Security-Policy', async () => {
+    vi.stubEnv('MODE', 'production');
+    const { env } = createEnv();
+
+    const response = await fetchFromWorker({ pathname: '/', env });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Security-Policy')).toBe(POLICY);
+    expectSecurityHeaders(response);
+  });
+
+  // Vite writes the preamble of React Refresh into the page of its dev server as an inline script,
+  // which the policy blocks: React would never start (#243).
+  const DEV_SERVER_PAGES = [
+    { pathname: '/', html: INDEX_HTML },
+    { pathname: '/s/7f3a9c', html: INDEX_HTML },
+    { pathname: '/api/history', html: NOT_FOUND_HTML }
+  ];
+
+  for (const { pathname, html } of DEV_SERVER_PAGES) {
+    it(`sends the other security headers, but no policy, under the dev server at ${pathname}`, async () => {
+      vi.stubEnv('MODE', 'development');
+      const { env } = createEnv();
+
+      const response = await fetchFromWorker({ pathname, env });
+
+      expect(await response.text()).toBe(html);
+      expect(response.headers.get('Content-Security-Policy')).toBeNull();
+
+      for (const [name, value] of Object.entries(HEADERS_WITHOUT_POLICY)) {
+        expect(response.headers.get(name), name).toBe(value);
+      }
     });
   }
 });

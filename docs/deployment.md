@@ -62,6 +62,8 @@ On the Workers Free plan, the Durable Objects of an account allow 100,000 reques
 
 `pnpm start` and `pnpm preview` run the Worker locally in workerd, the runtime of Cloudflare, with the build as its static assets: the end-to-end tests run against `pnpm preview`, with the 404 page, the headers and the routes of the Worker.
 
+Under `pnpm start`, the Worker sends the security headers but the Content-Security-Policy ([#243](https://github.com/AIssoufi/calculator/issues/243)): the dev server of Vite writes the preamble of React Refresh into the page as an inline script, which the policy would block, and React would never start. The Worker reads the mode of Vite, `development` there only: the build replaces it with `production`, so `pnpm preview`, the previews and the site send the whole policy, as [`e2e/headers.spec.ts`](../e2e/headers.spec.ts) checks, and [`e2e/dev-server.spec.ts`](../e2e/dev-server.spec.ts) checks that React starts on the page of the dev server.
+
 Three kinds of files of the build matter to the Worker:
 
 - [`public/_headers`](../public/_headers) is copied into `build/` and sets the cache and security headers of the static assets:
