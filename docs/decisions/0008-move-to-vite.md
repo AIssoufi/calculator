@@ -38,4 +38,4 @@ What it costs:
 - The build no longer writes source maps, `asset-manifest.json` or the license file of the bundle.
 - Lighthouse's performance score went from 99 to 97 on the local build: Chrome fetches the module script at a high priority, and the simulated throttling counts its download before the first paint. The largest paint is unchanged.
 - The Cloudflare Pages project needed no new output folder, but the cache rule of `public/_headers` follows the new `assets/` folder.
-- ESLint 9 is no longer supported; the move to ESLint 10 waits for `eslint-plugin-react` (#22).
+- ESLint 9 is no longer supported; the move to ESLint 10 waits for `eslint-plugin-react` (#22). [0020](0020-lint-react-with-eslint-react-on-eslint-10.md) made it by replacing that plugin.
