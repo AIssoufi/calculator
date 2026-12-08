@@ -803,11 +803,6 @@ interface ErrorPagePart {
   comparison?: ErrorPageComparison;
   /** Edges of the part that the page must place as the capture does. */
   checkedEdges: readonly Edge[];
-  /**
-   * Distance in pixels allowed between an edge of the part and the same edge on the capture, when
-   * a deviation moves the part. @default POSITION_TOLERANCE
-   */
-  positionTolerance?: number;
   /** Share of its pixels that may differ, when it has a reason of its own. */
   maxDifferingRatio?: number;
   /**
@@ -834,14 +829,6 @@ const LABEL_MASK_MARGIN = 2;
  * does, and those of its title 4px.
  */
 const LONG_LINE_INK_WIDTH_TOLERANCE = 6;
-
-/**
- * Distance in pixels allowed between an edge of a part of Error404 and the same edge on its
- * capture: the column of the text takes `calc-width`, 424px, where the mockup writes 420px, so
- * the screen and the text, centered together, stand 2px left of the capture (deviation
- * CALC-180-E1).
- */
-const ERROR_404_POSITION_TOLERANCE = 2;
 
 /**
  * Gives the box of the text of an element, relative to the element, such as the label of a button.
@@ -912,8 +899,9 @@ interface ErrorPageCapture {
  *
  * On Error404, the screen of the calculator, on the left of the text, keeps the width, the height
  * and the result of the screen of the calculator, as the capture does since the answer to
- * deviation CALC-113-E1; its text is left to the other tests, and its four edges are checked. Each
- * part stands up to 2px left of the capture (deviation CALC-180-E1).
+ * deviation CALC-113-E1; its text is left to the other tests, and its four edges are checked. The
+ * column of the text takes `calc-width` too, as the capture does since the answer to deviation
+ * CALC-180-E1.
  *
  * On ErrorServer, the title takes the heading style of a page on a phone, 24/30 where the mockup
  * writes 26/32 (deviation CALC-113-E2), which moves the column up by 3px: the parts under the
@@ -931,35 +919,31 @@ const ERROR_PAGE_CAPTURES: readonly ErrorPageCapture[] = [
       {
         name: 'screen',
         selector: '.e-screen',
-        captureBox: { x: 266, y: 359, width: 424, height: 164 },
+        captureBox: { x: 264, y: 359, width: 424, height: 164 },
         comparison: 'place',
-        checkedEdges: ['x', 'y', 'right', 'bottom'],
-        positionTolerance: ERROR_404_POSITION_TOLERANCE
+        checkedEdges: ['x', 'y', 'right', 'bottom']
       },
       {
         name: 'title',
         selector: '.error-page__title',
-        captureBox: { x: 754, y: 360, width: 420, height: 38 },
+        captureBox: { x: 752, y: 360, width: 424, height: 38 },
         comparison: 'ink',
         checkedEdges: ['x', 'y'],
-        positionTolerance: ERROR_404_POSITION_TOLERANCE,
         inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
       },
       {
         name: 'sentence',
         selector: '.error-page__text',
-        captureBox: { x: 754, y: 414, width: 420, height: 44 },
+        captureBox: { x: 752, y: 414, width: 424, height: 44 },
         comparison: 'ink',
         checkedEdges: ['x', 'y'],
-        positionTolerance: ERROR_404_POSITION_TOLERANCE,
         inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
       },
       {
         name: 'button',
         selector: '.e-btn',
-        captureBox: { x: 754, y: 474, width: 207, height: 48 },
+        captureBox: { x: 752, y: 474, width: 207, height: 48 },
         checkedEdges: ['x', 'y', 'right', 'bottom'],
-        positionTolerance: ERROR_404_POSITION_TOLERANCE,
         masksLabel: true
       }
     ]
@@ -1095,7 +1079,7 @@ for (const capture of ERROR_PAGE_CAPTURES) {
               Math.abs(actualEdges[edge] - expectedEdges[edge]),
               `the ${edge} of the ${part.name}`
             )
-            .toBeLessThanOrEqual(part.positionTolerance ?? POSITION_TOLERANCE);
+            .toBeLessThanOrEqual(POSITION_TOLERANCE);
         }
       }
     });
