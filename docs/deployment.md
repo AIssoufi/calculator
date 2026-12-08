@@ -43,7 +43,11 @@ Three kinds of files of the build matter to the Worker:
   - every response gets the security headers, as [`e2e/headers.spec.ts`](../e2e/headers.spec.ts) checks:
     - a Content-Security-Policy that loads only the files of the site, forbids any frame around the page and, with Trusted Types, keeps the scripts from writing strings into the page as HTML or code;
     - HSTS, which keeps the browsers on HTTPS for a year;
-    - a Permissions-Policy that turns off the camera, the microphone and the geolocation.
+    - a Permissions-Policy that turns off the camera, the microphone and the geolocation;
+    - `X-Content-Type-Options: nosniff`, which keeps the browsers from running a file of another type as a script or a stylesheet;
+    - `Referrer-Policy: strict-origin-when-cross-origin`, which gives another site the origin of the page only, never the calculation and the note of a shared link.
+
+    Cloudflare Pages added the last two to every response by itself, with `Access-Control-Allow-Origin: *`; the Worker sends only what `_headers` sets. The app loads every file from its own origin, which needs no `Access-Control-Allow-Origin`, so the Worker sends none ([#226](https://github.com/AIssoufi/calculator/issues/226)).
 - [`404.html`](../404.html) and [`503.html`](../503.html) are the static error pages of the neon redesign, built by Vite next to `index.html`, with no script and one stylesheet, [`src/error-pages/error-pages.css`](../src/error-pages/error-pages.css), built from the tokens. They load their files from the root, since they answer at any depth, as [`e2e/not-found.spec.ts`](../e2e/not-found.spec.ts) and [`e2e/service-unavailable.spec.ts`](../e2e/service-unavailable.spec.ts) check. The static assets also serve them at `/404` and `/503`, and redirect `/404.html` and `/503.html` there.
 - `sw.js`, the service worker that opens the app offline ([decision 0026](decisions/0026-open-the-app-offline-with-a-service-worker.md)), which the build writes at the root of `build/`, so that it controls every page of the site. Each deployment that changes a file of the app changes `sw.js`, which the browsers check on each visit: the visitors get the new deployment at their next visit, and the new worker replaces the cache of the previous one. Never delete `sw.js` from a deployment: the installed workers would keep answering from their caches. To remove the worker, deploy a `sw.js` that deletes the `calculator-precache-` caches and unregisters itself, and keep serving it.
 
@@ -73,7 +77,7 @@ The owner moves the site in this order, from the Cloudflare dashboard; productio
 
 1. **Connect the Worker.** Workers & Pages, Create, Import a repository: `AIssoufi/calculator`, Worker name `calculator`, with the settings of [Workers Builds](#workers-builds). Until the pull request that adds `wrangler.jsonc` is merged, a build of `master` deploys `build/` as a static site, with no Worker code: Wrangler writes a configuration of its own when it finds none (`build/wrangler.json`), and Pages keeps serving the production domain.
 2. **Check the preview of the pull request.** The next push to its branch builds a preview, whose URL Cloudflare comments on the pull request: the end-to-end tests run against it (`E2E_BASE_URL=<preview URL> pnpm test:e2e`), and [`check-live-site.sh`](../scripts/live-check/check-live-site.sh) checks it from outside. The name of the check run that Workers Builds posts on the commit is the one that [`check-production-deployment.sh`](../scripts/live-check/check-production-deployment.sh) reads.
-3. **Merge.** Workers Builds deploys `master` to `calculator.<subdomain>.workers.dev`, and Pages deploys the same `build/` folder to the production domain, as before. `check-live-site.sh` checks the workers.dev URL.
+3. **Merge.** Workers Builds deploys `master` to `calculator.<subdomain>.workers.dev`, and Pages deploys the same `build/` folder to the production domain, as before. `check-live-site.sh` checks the workers.dev URL, its security headers included: move the domain only once it passes.
 4. **Move the domain.** In the Pages project, Custom domains: remove `calculator.issoufi.fr`. In the Worker `calculator`, Settings, Domains & Routes: add `calculator.issoufi.fr` as a custom domain, which writes its DNS record and its certificate. The site may answer with errors for a few minutes in between.
 5. **Check production.** Run the Live check from the Actions tab (`gh workflow run live-check.yml`), and open the site in a browser once.
 6. **Stop Pages.** In the Pages project, Settings, Builds: turn the automatic deployments off. Keep the project a few weeks as the way back, then delete it.
@@ -86,10 +90,11 @@ The [Live check workflow](../.github/workflows/live-check.yml) checks the produc
 
 It runs [`scripts/live-check/check-live-site.sh`](../scripts/live-check/check-live-site.sh), which requests the site with curl and fails, with one line naming each failed check, unless:
 
-- the page answers 200, holds `<title>Calculatrice</title>` and sends a Content-Security-Policy header;
+- the page answers 200 and holds `<title>Calculatrice</title>`;
 - the hashed `assets/index-*.js` and `assets/index-*.css` files that the page references answer 200;
 - `/manifest.json` answers 200 with a JSON object;
-- `/does-not-exist` answers 404.
+- `/does-not-exist` answers 404;
+- each of these answers sends the security headers of `_headers`: a Content-Security-Policy, a Permissions-Policy and HSTS with any value, `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`. The end-to-end tests check the other values against the file.
 
 Its second step, `Check the production deployment`, covers what the site cannot show: after a failed deployment, the Worker keeps serving its previous version.
 
@@ -125,4 +130,4 @@ GitHub runs few of the scheduled live checks, so [Better Stack Uptime](https://b
 - an incident e-mails the owner of the Better Stack account;
 - the public status page, <https://issoufi-fr.betteruptime.com/>, shows both monitors and their history, next to the other site of the owner;
 - the monitors live in the Better Stack account of the owner, not in this repository: a change of a path that they request, such as `manifest.json`, needs a change in its dashboard;
-- the live check keeps the deeper checks: the hashed files of the page, the Content-Security-Policy, the 404 page and the deployment of `master`.
+- the live check keeps the deeper checks: the hashed files of the page, the security headers, the 404 page and the deployment of `master`.

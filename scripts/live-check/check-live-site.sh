@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 #
 # Checks a deployment of the calculator from outside, as a browser reaches it: the home page with
-# its title and its Content-Security-Policy header, the hashed script and stylesheet it loads, the
-# web app manifest, and the 404 status of a path that matches no file. Each check prints one line
-# that names it. The script exits 0 when every check passes, 1 when one fails, and 2 on a usage
-# error. It needs curl and jq only, which macOS and the GitHub runners provide.
+# its title, the hashed script and stylesheet it loads, the web app manifest, and the 404 status of
+# a path that matches no file, each of them with the security headers of public/_headers. Each
+# check prints one line that names it. The script exits 0 when every check passes, 1 when one
+# fails, and 2 on a usage error. It needs curl and jq only, which macOS and the GitHub runners
+# provide.
 #
 # Usage: scripts/live-check/check-live-site.sh <URL or host>
 #   scripts/live-check/check-live-site.sh https://calculator.issoufi.fr
@@ -15,6 +16,17 @@ set -u
 readonly EXPECTED_TITLE='<title>Calculatrice</title>'
 # Matches no file of the build, so the Worker must answer it with the built 404.html.
 readonly UNKNOWN_PATH='/does-not-exist'
+# The security headers that public/_headers sets on every response, as `name=value`, in lower
+# case: the value that the header must have, or none when any value will do. The end-to-end tests
+# check the longer values against the file; Cloudflare Pages sent the last two by itself, the
+# Worker sends them only from the file (#226).
+readonly SECURITY_HEADERS=(
+  'content-security-policy='
+  'permissions-policy='
+  'strict-transport-security='
+  'x-content-type-options=nosniff'
+  'referrer-policy=strict-origin-when-cross-origin'
+)
 readonly REQUEST_TIMEOUT_SECONDS=20
 # curl retries a timeout and a 408, 429, 500, 502, 503 or 504 status, so a blip raises no alarm.
 readonly REQUEST_RETRIES=2
@@ -106,8 +118,48 @@ expect_status() {
   fi
 }
 
+# Prints the value of a header of an answer, without the spaces around it nor the carriage return
+# that ends its line, or nothing when the answer has no such header. After a retry, the headers of
+# the last answer count. Arguments: the name of the answer (see request), the name of the header
+# in lower case.
+header_value() {
+  tr -d '\r' < "$work_dir/$1.headers" | grep -i "^$2:" | tail -n 1 |
+    sed -E 's/^[^:]*:[[:space:]]*//; s/[[:space:]]+$//'
+}
+
+# Checks that an answer carries each of the SECURITY_HEADERS, with its value where one is
+# required, and names each header missing or with another value. Arguments: the name of the
+# check, the name of the answer (see request).
+expect_security_headers() {
+  local check=$1 answer=$2 entry name expected actual problems=''
+
+  if [ ! -s "$work_dir/$answer.headers" ]; then
+    fail "$check" 'no answer'
+    return
+  fi
+  for entry in "${SECURITY_HEADERS[@]}"; do
+    name=${entry%%=*}
+    expected=${entry#*=}
+    actual=$(header_value "$answer" "$name")
+    if [ -z "$actual" ]; then
+      problems="${problems:+$problems, }no $name"
+      continue
+    fi
+    # A header listed without a value takes any value.
+    if [ -n "$expected" ] && [ "$actual" != "$expected" ]; then
+      problems="${problems:+$problems, }$name is $actual"
+    fi
+  done
+  if [ -n "$problems" ]; then
+    fail "$check" "$problems"
+    return
+  fi
+  pass "$check"
+}
+
 # Checks that the home page references at least one hashed index file with the given extension,
-# and that each one answers 200. Arguments: the extension, the kind of file shown in the checks.
+# and that each one answers 200 with the security headers. Arguments: the extension, the kind of
+# file shown in the checks.
 expect_assets() {
   local extension=$1 kind=$2 assets asset
 
@@ -118,6 +170,7 @@ expect_assets() {
   fi
   for asset in $assets; do
     expect_status "$kind $asset answers 200" "/$asset" 200 asset
+    expect_security_headers "$kind $asset sends the security headers" asset
   done
 }
 
@@ -156,13 +209,7 @@ else
   fail "home page holds $EXPECTED_TITLE" "$(describe_home_title)"
 fi
 
-# A header line with a value: the name is case-insensitive, and the line ends with a carriage
-# return.
-if grep -qiE '^content-security-policy:[[:space:]]*[^[:space:]]' "$work_dir/home.headers"; then
-  pass 'home page sends a Content-Security-Policy header'
-else
-  fail 'home page sends a Content-Security-Policy header' 'no such header, or an empty one'
-fi
+expect_security_headers 'home page sends the security headers' home
 
 expect_assets js script
 expect_assets css stylesheet
@@ -175,7 +222,10 @@ else
   fail 'manifest.json is a JSON object' "$(describe_body manifest)"
 fi
 
+expect_security_headers 'manifest.json sends the security headers' manifest
+
 expect_status "$UNKNOWN_PATH answers 404" "$UNKNOWN_PATH" 404 unknown
+expect_security_headers "$UNKNOWN_PATH sends the security headers" unknown
 
 if [ "$failed" -gt 0 ]; then
   echo "$failed of $((passed + failed)) checks failed on $base_url"

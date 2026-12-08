@@ -22,22 +22,64 @@ const HOME_PAGE = `<!doctype html>
   <body></body>
 </html>`;
 
+/**
+ * The security headers that public/_headers sets on every answer of a deployment, the error pages
+ * included. The script requires the value of the last two only.
+ */
+const SECURITY_HEADERS = {
+  'content-security-policy': "default-src 'self'",
+  'permissions-policy': 'camera=()',
+  'strict-transport-security': 'max-age=31536000',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin'
+};
+
+/** The names of {@link SECURITY_HEADERS}, as a failed check lists them when none is sent. */
+const NO_SECURITY_HEADERS =
+  'no content-security-policy, no permissions-policy, no strict-transport-security, ' +
+  'no x-content-type-options, no referrer-policy';
+
 /** Answer of every path that the fake site does not list, as the built 404.html gives it. */
-const NOT_FOUND = { status: 404, body: '<!doctype html><title>Page introuvable</title>' };
+const NOT_FOUND = {
+  status: 404,
+  headers: SECURITY_HEADERS,
+  body: '<!doctype html><title>Page introuvable</title>'
+};
 
 /** Answers of a healthy deployment, by path; the status defaults to 200. */
 const HEALTHY_SITE = {
-  '/': { headers: { 'content-security-policy': "default-src 'self'" }, body: HOME_PAGE },
-  [`/${SCRIPT_ASSET}`]: { body: 'export {};' },
-  [`/${STYLESHEET_ASSET}`]: { body: 'body {}' },
+  '/': { headers: SECURITY_HEADERS, body: HOME_PAGE },
+  [`/${SCRIPT_ASSET}`]: { headers: SECURITY_HEADERS, body: 'export {};' },
+  [`/${STYLESHEET_ASSET}`]: { headers: SECURITY_HEADERS, body: 'body {}' },
   '/manifest.json': {
-    headers: { 'content-type': 'application/json' },
+    headers: { ...SECURITY_HEADERS, 'content-type': 'application/json' },
     body: '{ "name": "Calculatrice" }'
   }
 };
 
 /** Checks that the script makes on a page with one script and one stylesheet, as HEALTHY_SITE. */
-const HEALTHY_SITE_CHECK_COUNT = 8;
+const HEALTHY_SITE_CHECK_COUNT = 12;
+
+/**
+ * Checks that fail on a host that does not answer: the page references no asset, so the checks of
+ * each asset give way to one check per kind of asset.
+ */
+const UNREACHABLE_SITE_CHECK_COUNT = 10;
+
+/**
+ * Gives an answer of the healthy deployment with some of its security headers changed.
+ *
+ * @param {{ path: string, headers: Record<string, string | undefined> }} params - The path of the
+ * answer, and its headers to change: a header set to `undefined` is not sent.
+ */
+const withSecurityHeaders = ({ path, headers }) => {
+  const answer = HEALTHY_SITE[path];
+  const changedHeaders = Object.entries({ ...answer.headers, ...headers }).filter(
+    ([, value]) => value !== undefined
+  );
+
+  return { ...HEALTHY_SITE, [path]: { ...answer, headers: Object.fromEntries(changedHeaders) } };
+};
 
 /**
  * Environment of this process without FORCE_COLOR, and with NO_COLOR, so that no tool colors the
@@ -130,12 +172,16 @@ describe('check-live-site.sh', () => {
         `Checking ${baseUrl}`,
         'ok   home page answers 200',
         'ok   home page holds <title>Calculatrice</title>',
-        'ok   home page sends a Content-Security-Policy header',
+        'ok   home page sends the security headers',
         `ok   script ${SCRIPT_ASSET} answers 200`,
+        `ok   script ${SCRIPT_ASSET} sends the security headers`,
         `ok   stylesheet ${STYLESHEET_ASSET} answers 200`,
+        `ok   stylesheet ${STYLESHEET_ASSET} sends the security headers`,
         'ok   manifest.json answers 200',
         'ok   manifest.json is a JSON object',
+        'ok   manifest.json sends the security headers',
         'ok   /does-not-exist answers 404',
+        'ok   /does-not-exist sends the security headers',
         `All ${HEALTHY_SITE_CHECK_COUNT} checks passed on ${baseUrl}`,
         ''
       ].join('\n')
@@ -187,15 +233,36 @@ describe('check-live-site.sh', () => {
     const site = {
       ...HEALTHY_SITE,
       '/': { ...HEALTHY_SITE['/'], body: page },
-      '/assets/index-Xy9.js': { body: '' }
+      '/assets/index-Xy9.js': { headers: SECURITY_HEADERS, body: '' }
     };
     const { exitCode, stdout } = await checkSite(site);
 
     assert.equal(exitCode, 0);
     assert.match(stdout, /^ok {3}script assets\/index-Xy9\.js answers 200$/m);
-    assert.equal(stdout.match(/^ok {3}stylesheet /gm).length, 1);
-    // One check more than a healthy site, for the second script.
-    assert.match(stdout, new RegExp(`^All ${HEALTHY_SITE_CHECK_COUNT + 1} checks passed`, 'm'));
+    assert.match(stdout, /^ok {3}script assets\/index-Xy9\.js sends the security headers$/m);
+    assert.equal(stdout.match(/^ok {3}stylesheet .* answers 200$/gm).length, 1);
+    // Two checks more than a healthy site, for the status and the headers of the second script.
+    assert.match(stdout, new RegExp(`^All ${HEALTHY_SITE_CHECK_COUNT + 2} checks passed`, 'm'));
+  });
+
+  it('reads the names of the headers in any case', async () => {
+    const headers = Object.fromEntries(
+      Object.entries(SECURITY_HEADERS).map(([name, value]) => [name.toUpperCase(), value])
+    );
+    const { exitCode, stdout } = await checkSite(withSecurityHeaders({ path: '/', headers }));
+
+    assert.equal(exitCode, 0);
+    assert.match(stdout, /^ok {3}home page sends the security headers$/m);
+  });
+
+  it('takes any value of a header whose value it does not require', async () => {
+    const site = withSecurityHeaders({
+      path: '/',
+      headers: { 'strict-transport-security': 'max-age=63072000; includeSubDomains' }
+    });
+    const { exitCode } = await checkSite(site);
+
+    assert.equal(exitCode, 0);
   });
 
   const FAILURES = [
@@ -240,21 +307,76 @@ describe('check-live-site.sh', () => {
       ]
     },
     {
-      title: 'a home page without a Content-Security-Policy header',
+      title: 'a home page without any security header',
       site: { ...HEALTHY_SITE, '/': { body: HOME_PAGE } },
+      expected: [`FAIL home page sends the security headers: ${NO_SECURITY_HEADERS}`]
+    },
+    {
+      title: 'a home page without the headers that Cloudflare Pages added by itself (#226)',
+      site: withSecurityHeaders({
+        path: '/',
+        headers: { 'x-content-type-options': undefined, 'referrer-policy': undefined }
+      }),
       expected: [
-        'FAIL home page sends a Content-Security-Policy header: no such header, or an empty one'
+        'FAIL home page sends the security headers: no x-content-type-options, no referrer-policy'
       ]
     },
     {
       title: 'an empty Content-Security-Policy header',
+      site: withSecurityHeaders({ path: '/', headers: { 'content-security-policy': '' } }),
+      expected: ['FAIL home page sends the security headers: no content-security-policy']
+    },
+    {
+      title: 'a Content-Security-Policy that only reports, which blocks nothing',
+      site: withSecurityHeaders({
+        path: '/',
+        headers: {
+          'content-security-policy': undefined,
+          'content-security-policy-report-only': "default-src 'self'"
+        }
+      }),
+      expected: ['FAIL home page sends the security headers: no content-security-policy']
+    },
+    {
+      title: 'a Referrer-Policy that gives the path to another site',
+      site: withSecurityHeaders({ path: '/', headers: { 'referrer-policy': 'unsafe-url' } }),
+      expected: ['FAIL home page sends the security headers: referrer-policy is unsafe-url']
+    },
+    {
+      title: 'an X-Content-Type-Options header with another value',
+      site: withSecurityHeaders({ path: '/', headers: { 'x-content-type-options': 'sniff' } }),
+      expected: ['FAIL home page sends the security headers: x-content-type-options is sniff']
+    },
+    {
+      title: 'a hashed script without the security headers',
+      site: { ...HEALTHY_SITE, [`/${SCRIPT_ASSET}`]: { body: 'export {};' } },
+      expected: [`FAIL script ${SCRIPT_ASSET} sends the security headers: ${NO_SECURITY_HEADERS}`]
+    },
+    {
+      title: 'a stylesheet without the Referrer-Policy',
+      site: withSecurityHeaders({
+        path: `/${STYLESHEET_ASSET}`,
+        headers: { 'referrer-policy': undefined }
+      }),
+      expected: [
+        `FAIL stylesheet ${STYLESHEET_ASSET} sends the security headers: no referrer-policy`
+      ]
+    },
+    {
+      title: 'a manifest without the X-Content-Type-Options header',
+      site: withSecurityHeaders({
+        path: '/manifest.json',
+        headers: { 'x-content-type-options': undefined }
+      }),
+      expected: ['FAIL manifest.json sends the security headers: no x-content-type-options']
+    },
+    {
+      title: 'a 404 page without the security headers, as a Worker that forgets to set them',
       site: {
         ...HEALTHY_SITE,
-        '/': { headers: { 'content-security-policy': '' }, body: HOME_PAGE }
+        '/does-not-exist': { status: 404, body: '<!doctype html><title>Page introuvable</title>' }
       },
-      expected: [
-        'FAIL home page sends a Content-Security-Policy header: no such header, or an empty one'
-      ]
+      expected: [`FAIL /does-not-exist sends the security headers: ${NO_SECURITY_HEADERS}`]
     },
     {
       title: 'a missing script',
@@ -285,7 +407,10 @@ describe('check-live-site.sh', () => {
     },
     {
       title: 'a manifest answered with the home page, as a single-page fallback does',
-      site: { ...HEALTHY_SITE, '/manifest.json': { body: HOME_PAGE } },
+      site: {
+        ...HEALTHY_SITE,
+        '/manifest.json': { ...HEALTHY_SITE['/manifest.json'], body: HOME_PAGE }
+      },
       expected: [
         'FAIL manifest.json is a JSON object: the body starts with <!doctype html> ' +
           '<html lang="fr"> <head> <title>Calcula'
@@ -293,17 +418,23 @@ describe('check-live-site.sh', () => {
     },
     {
       title: 'an empty manifest',
-      site: { ...HEALTHY_SITE, '/manifest.json': { body: '' } },
+      site: { ...HEALTHY_SITE, '/manifest.json': { ...HEALTHY_SITE['/manifest.json'], body: '' } },
       expected: ['FAIL manifest.json is a JSON object: the body is empty']
     },
     {
       title: 'a manifest that is JSON but not an object',
-      site: { ...HEALTHY_SITE, '/manifest.json': { body: '["Calculatrice"]' } },
+      site: {
+        ...HEALTHY_SITE,
+        '/manifest.json': { ...HEALTHY_SITE['/manifest.json'], body: '["Calculatrice"]' }
+      },
       expected: ['FAIL manifest.json is a JSON object: the body starts with ["Calculatrice"]']
     },
     {
       title: 'a manifest cut in the middle',
-      site: { ...HEALTHY_SITE, '/manifest.json': { body: '{ "name": "Calcu' } },
+      site: {
+        ...HEALTHY_SITE,
+        '/manifest.json': { ...HEALTHY_SITE['/manifest.json'], body: '{ "name": "Calcu' }
+      },
       expected: ['FAIL manifest.json is a JSON object: the body starts with { "name": "Calcu']
     },
     {
@@ -329,13 +460,15 @@ describe('check-live-site.sh', () => {
     const failures = failedChecks(stdout);
 
     assert.equal(exitCode, 1);
-    assert.equal(failures.length, HEALTHY_SITE_CHECK_COUNT);
+    assert.equal(failures.length, UNREACHABLE_SITE_CHECK_COUNT);
     // Error 7 of curl: it could not connect.
     assert.match(failures[0], /^FAIL home page answers 200: no answer, curl: \(7\) /);
+    assert.match(stdout, /^FAIL home page sends the security headers: no answer$/m);
+    assert.match(stdout, /^FAIL \/does-not-exist sends the security headers: no answer$/m);
     assert.match(
       stdout,
       new RegExp(
-        `^${HEALTHY_SITE_CHECK_COUNT} of ${HEALTHY_SITE_CHECK_COUNT} checks failed on ${baseUrl}$`,
+        `^${UNREACHABLE_SITE_CHECK_COUNT} of ${UNREACHABLE_SITE_CHECK_COUNT} checks failed on ${baseUrl}$`,
         'm'
       )
     );
