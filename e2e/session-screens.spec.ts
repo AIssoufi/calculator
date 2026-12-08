@@ -48,6 +48,9 @@ const enterAsKarim = async (page: Page) => {
   await expect(getCalculator(page)).toBeVisible();
 };
 
+/** Time without a move after which the cursor of another shows as away (design system). */
+const CURSOR_AWAY_DELAY_MS = 5_000;
+
 /** The last message of a type that the page sent. */
 const lastRequestOf = ({ session, type }: { session: FakeSession; type: string }) =>
   session.requests.filter(request => request.type === type).at(-1);
@@ -179,6 +182,127 @@ test.describe('the page of a shared session', () => {
     await getKey({ page, keyId: 'digit-5' }).click();
 
     await expect(page.getByText('Touche non prise en compte')).toBeVisible();
+  });
+
+  test('draws the cursor of another, grey once still, gone once it leaves', async ({ page }) => {
+    await page.clock.install();
+    const session = await routeSession({ page, answer: answerAsRunningSession });
+
+    await enterAsKarim(page);
+    session.send({
+      type: 'cursor',
+      participantId: SESSION_GUEST.id,
+      position: { x: 0.5, y: 0.25 }
+    });
+
+    const cursor = page.locator('.e-cursor');
+
+    await expect(cursor).toHaveText('Sarah');
+    await expect(page.locator('.remote-cursors')).toHaveAttribute('aria-hidden', 'true');
+
+    const body = await getCalculator(page).boundingBox();
+    const tip = await cursor.boundingBox();
+
+    expect(body).not.toBeNull();
+    expect(tip).not.toBeNull();
+    // The cursor smooths its move over dur-cursor: it starts where the first point puts it.
+    expect(Math.abs((tip?.x ?? 0) - ((body?.x ?? 0) + (body?.width ?? 0) * 0.5))).toBeLessThan(1);
+    expect(Math.abs((tip?.y ?? 0) - ((body?.y ?? 0) + (body?.height ?? 0) * 0.25))).toBeLessThan(1);
+
+    await page.clock.runFor(CURSOR_AWAY_DELAY_MS);
+
+    await expect(cursor).toHaveText('Sarah · inactif');
+    await expect(cursor).toHaveClass(/is-away/);
+
+    session.send({ type: 'cursor', participantId: SESSION_GUEST.id, position: null });
+
+    await expect(cursor).toHaveCount(0);
+  });
+
+  test('sends the cursor of the mouse over the calculator, and its departure', async ({ page }) => {
+    const session = await routeSession({ page, answer: answerAsRunningSession });
+
+    await enterAsKarim(page);
+
+    const body = await getCalculator(page).boundingBox();
+
+    expect(body).not.toBeNull();
+
+    const { x = 0, y = 0, width = 0, height = 0 } = body ?? {};
+
+    await page.mouse.move(x + width / 2, y + height / 2);
+
+    await expect
+      .poll(() => lastRequestOf({ session, type: 'cursor' }))
+      .toEqual({
+        type: 'cursor',
+        position: { x: expect.closeTo(0.5, 2), y: expect.closeTo(0.5, 2) }
+      });
+
+    await page.mouse.move(x + width + 40, y + height / 2);
+
+    await expect
+      .poll(() => lastRequestOf({ session, type: 'cursor' }))
+      .toEqual({ type: 'cursor', position: null });
+  });
+
+  test('names who pressed the last key in the corner of the screen', async ({ page }) => {
+    const session = await routeSession({ page, answer: answerAsRunningSession });
+
+    await enterAsKarim(page);
+    session.send({
+      type: 'state',
+      calculator: calculatorAt('4'),
+      key: 'digit-4',
+      by: SESSION_GUEST.id
+    });
+
+    const author = page.locator('.e-screen .key-author');
+
+    await expect(author).toHaveText('SSarah');
+    await expect(author).toHaveAttribute('aria-hidden', 'true');
+
+    await getKey({ page, keyId: 'digit-2' }).click();
+    session.send({
+      type: 'state',
+      calculator: calculatorAt('42'),
+      key: 'digit-2',
+      by: SESSION_SELF.id
+    });
+
+    await expect(author).toHaveText('KVous');
+  });
+
+  test.describe('on a phone, whose finger draws no cursor', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    test('puts the initial of another on the key they press, and draws no cursor', async ({
+      page
+    }) => {
+      const session = await routeSession({ page, answer: answerAsRunningSession });
+
+      await enterAsKarim(page);
+      session.send({
+        type: 'cursor',
+        participantId: SESSION_GUEST.id,
+        position: { x: 0.5, y: 0.5 }
+      });
+      session.send({
+        type: 'state',
+        calculator: calculatorAt('8'),
+        key: 'digit-8',
+        by: SESSION_GUEST.id
+      });
+
+      const key = getKey({ page, keyId: 'digit-8' });
+      const initial = key.locator('.e-key__peer-initial');
+
+      await expect(initial).toHaveText('S');
+      await expect(initial).toHaveClass(/is-peer-1/);
+      await expect(key).toHaveAccessibleName('8');
+      await expect(page.locator('.remote-cursors')).toBeHidden();
+      await expect(initial).toHaveCount(0);
+    });
   });
 
   test('goes on alone when the connection drops, then takes the session back', async ({ page }) => {
