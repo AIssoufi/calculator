@@ -1,7 +1,9 @@
 import {
   DECIMAL_POINT,
+  DISPLAY_PRECISION_DIGITS,
   EMPTY_ENTRY,
   ERROR_MESSAGE,
+  EXPONENT_MARKER,
   INITIAL_STATE,
   MAX_ENTRY_DIGITS,
   MINUS_SIGN,
@@ -84,12 +86,30 @@ const getEditableState = (state: CalculatorState): CalculatorState => {
 const readEntry = (state: CalculatorState): number => state.result ?? parseEntry(state.entry);
 
 /**
- * Tells whether a typed entry is rounded: a number up to `2^53 - 1` written with a positive
- * exponent, which only a rounded value is, such as a result put back by « Réutiliser ».
+ * Tells whether a number written with an exponent keeps every digit the screen shows, as
+ * `1.52415787502e+16`, so that the screen may have rounded a longer value to it.
  */
-const isTypedEntryRounded = (entry: string): boolean =>
-  entry.includes(POSITIVE_EXPONENT_MARKER) &&
-  Math.abs(parseEntry(entry)) <= Number.MAX_SAFE_INTEGER;
+const fillsDisplayPrecision = (entry: string): boolean => {
+  const [mantissa = EMPTY_ENTRY] = entry.split(EXPONENT_MARKER);
+
+  return countDigits(mantissa) >= DISPLAY_PRECISION_DIGITS;
+};
+
+/**
+ * Tells whether a typed entry is rounded: a number written with a positive exponent, which the
+ * screen writes for a rounded value, such as a result put back by « Réutiliser ». Past `2^53 - 1`
+ * the engine writes exact values that way too, such as `1e+21`: there, only a number whose
+ * mantissa keeps every digit the screen shows, as `1.52415787502e+16`, counts as rounded.
+ */
+const isTypedEntryRounded = (entry: string): boolean => {
+  if (!entry.includes(POSITIVE_EXPONENT_MARKER)) {
+    return false;
+  }
+
+  const isSafeMagnitude = Math.abs(parseEntry(entry)) <= Number.MAX_SAFE_INTEGER;
+
+  return isSafeMagnitude || fillsDisplayPrecision(entry);
+};
 
 /**
  * Tells whether the value of the entry is rounded: a computed result the engine knows to be, or a

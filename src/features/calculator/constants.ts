@@ -87,7 +87,7 @@ export const MAX_SAFE_INTEGER_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
  * Start of a positive exponent, as the engine writes it, such as `1.23456789013e+11`. Up to
  * `2^53 - 1`, the engine writes one only for a value it rounded, so a number up to there written
  * with it is rounded too; past it, the engine writes exact values that way as well, such as
- * `1e+21`.
+ * `1e+21`, and only a mantissa that keeps every digit the screen shows marks a rounded value.
  */
 export const POSITIVE_EXPONENT_MARKER = 'e+';
 
