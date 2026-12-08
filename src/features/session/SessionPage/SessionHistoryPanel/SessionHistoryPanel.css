@@ -1,7 +1,17 @@
-/* « Historique de la session » (Collab mockup): its heading stays on one line beside its pill, and
-   the reminder keeps to the bottom of the panel, even under a short list. */
+/* « Historique de la session » (Collab mockup): its heading stays on one line, its pill right
+   against it, as the mockup sets them without a gap, its rows take the whole width, without the
+   space-1 that the Main mockup keeps on the right of its list, and the reminder keeps to the
+   bottom of the panel, even under a short list. */
+.session-history .history__header {
+  gap: 0;
+}
+
 .session-history .history__title {
   white-space: nowrap;
+}
+
+.session-history .history__list {
+  padding-right: 0;
 }
 
 .session-history .history__footer {

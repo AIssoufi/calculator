@@ -32,6 +32,7 @@
   flex: none;
   width: var(--icon-sm);
   height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
 }
 
 @media (forced-colors: active) {

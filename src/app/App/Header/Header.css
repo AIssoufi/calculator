@@ -97,6 +97,18 @@
   }
 }
 
+/* On a phone in portrait, the pill of a shared session joins the participants and the tools on
+   the right, a space-2 before them, as the CollabMobile mockup draws it. */
+@media (max-width: 600px) {
+  .header--crowded > .e-pill {
+    margin-left: auto;
+  }
+
+  .header--crowded > .e-pill ~ .header__tools {
+    margin-left: 0;
+  }
+}
+
 @media (forced-colors: active) {
   .header__dot {
     background: CanvasText;
