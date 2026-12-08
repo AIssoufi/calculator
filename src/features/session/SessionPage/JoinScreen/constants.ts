@@ -16,6 +16,3 @@ export const JOIN_FOOTNOTE =
 
 /** Title when the session names no host, which a session that runs always does. */
 export const ANONYMOUS_INVITATION_TITLE = 'Vous êtes invité à calculer ensemble';
-
-/** Language of the lists of first names, « Adam, Sarah et Karim ». */
-export const NAMES_LOCALE = 'fr';

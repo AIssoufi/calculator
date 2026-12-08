@@ -38,6 +38,6 @@ export const SETTINGS_BUTTONS: Readonly<Record<SettingsSection, SettingsButtonCo
       title: SETTINGS_LABEL,
       iconPath:
         'M20 7h-9M14 17H5M20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM10 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
-      className: ICON_BUTTON_CLASS
+      className: `${ICON_BUTTON_CLASS} settings-button--effects`
     }
   });

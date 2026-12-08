@@ -8,7 +8,9 @@ import {
   getTabStorage,
   isPanelLayout,
   openHistory,
-  toSessionSocketUrl
+  toOfName,
+  toSessionSocketUrl,
+  toThatName
 } from './utils';
 
 /** A session identifier of the tests. */
@@ -141,5 +143,28 @@ describe('isPanelLayout', () => {
     vi.stubGlobal('matchMedia', undefined);
 
     expect(isPanelLayout()).toBe(false);
+  });
+});
+
+describe('toOfName', () => {
+  it.each([
+    ['Adam', "d'Adam"],
+    ['Hugo', "d'Hugo"],
+    ['Élodie', "d'Élodie"],
+    ['Yann', "d'Yann"],
+    ['Sarah', 'de Sarah'],
+    ['', 'de ']
+  ])('writes « de » before %s as French does', (name, expected) => {
+    expect(toOfName(name)).toBe(expected);
+  });
+});
+
+describe('toThatName', () => {
+  it.each([
+    ['Adam', "qu'Adam"],
+    ['Œlya', "qu'Œlya"],
+    ['Karim', 'que Karim']
+  ])('writes « que » before %s as French does', (name, expected) => {
+    expect(toThatName(name)).toBe(expected);
   });
 });

@@ -1,0 +1,48 @@
+/* The avatars of the Collab mockup, centered on the height of the buttons of the header. */
+.session-tools__presence {
+  align-self: center;
+  flex: none;
+  margin-right: var(--space-1);
+}
+
+/* « Quitter la session », a chip at the height of the header buttons (Collab mockup). */
+.session-tools__leave {
+  flex: none;
+  min-height: var(--hit-min);
+}
+
+/* Below bp-wide and in landscape, the header of a session holds the participants as well:
+   « Inviter » and « Quitter la session » keep their chip but show their icon alone, their label
+   staying as their name, hidden, so that four participants fit from bp-compact. */
+@media (max-width: 960px), (max-height: 500px) {
+  .session-tools__wide {
+    width: var(--hit-min);
+    padding: 0;
+    justify-content: center;
+  }
+
+  .session-tools__wide .invite-button__label,
+  .session-tools__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* On a phone in portrait, « Inviter » and « Quitter la session » leave the header for the row under
+   the keys, as the CollabMobile mockup draws it (SessionFooterTools). */
+@media (max-width: 600px) and (height > 500px) {
+  .session-tools__wide {
+    display: none;
+  }
+
+  /* The avatars sit space-2 before « Historique », the gap of the tools, so that two participants
+     keep the header on one line from 375px wide. */
+  .session-tools__presence {
+    margin-right: 0;
+  }
+}

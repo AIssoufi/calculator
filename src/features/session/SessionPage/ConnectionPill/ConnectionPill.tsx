@@ -1,5 +1,5 @@
 import type { LiveConnection } from '../../client/types';
-import { OFFLINE_LABEL, RECONNECTING_LABEL } from './constants';
+import { LIVE_LABEL, OFFLINE_LABEL, RECONNECTING_LABEL } from './constants';
 
 /** Props of {@link ConnectionPill}. */
 interface ConnectionPillProps {
@@ -8,18 +8,18 @@ interface ConnectionPillProps {
 }
 
 /**
- * Renders the pill of the ConnectionLost mockup after the logo while the connection of a session
- * is down: « Hors ligne » in red, then « Reconnexion… » in cyan during an attempt. Nothing while
- * the connection is up: the pill « En direct » comes with the presence of the participants.
+ * Renders the pill of the state of the connection of a session, after the logo: « En direct » in
+ * lime while it is up (Collab mockup), « Hors ligne » in red while it is down, then
+ * « Reconnexion… » in cyan during an attempt (ConnectionLost mockup).
  */
 export function ConnectionPill({ connection = 'online' }: ConnectionPillProps) {
-  if (connection === 'online') {
-    return null;
+  switch (connection) {
+    case 'lost':
+      return <span className="e-pill e-pill--offline">{OFFLINE_LABEL}</span>;
+    case 'reconnecting':
+      return <span className="e-pill e-pill--sync">{RECONNECTING_LABEL}</span>;
+    case 'online':
+    default:
+      return <span className="e-pill e-pill--live">{LIVE_LABEL}</span>;
   }
-
-  return connection === 'lost' ? (
-    <span className="e-pill e-pill--offline">{OFFLINE_LABEL}</span>
-  ) : (
-    <span className="e-pill e-pill--sync">{RECONNECTING_LABEL}</span>
-  );
 }

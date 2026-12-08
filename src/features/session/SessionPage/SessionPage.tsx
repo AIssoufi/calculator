@@ -1,50 +1,99 @@
 // The components of the design system first, so that the style of each screen overrides them.
 import './designSystem.css';
 
+import { useState } from 'react';
 import { useStore } from 'react-redux';
 
 import { CalculatorPage } from '../../../app/App/CalculatorPage';
 import type { AppStore } from '../../../app/types';
 import type { SessionController } from '../client/types';
 import { ConnectingScreen } from './ConnectingScreen';
+import { InviteButton } from '../InviteButton';
 import { ConnectionPill } from './ConnectionPill';
 import { useSessionController } from './hooks/useSessionController';
+import { InviteDialog } from './InviteDialog';
 import { JoinScreen } from './JoinScreen';
 import { LostConnectionBanner } from './LostConnectionBanner';
 import { SessionAnnouncer } from './SessionAnnouncer';
 import { SessionErrorScreen } from './SessionErrorScreen';
+import { SessionFooterTools } from './SessionFooterTools';
 import { SessionFrame } from './SessionFrame';
-import { createBrowserSessionController } from './utils';
+import { SessionSummary } from './SessionSummary';
+import { SessionTools } from './SessionTools';
+import { createBrowserSessionController, toInvitationLink } from './utils';
 
 /** Props of {@link SessionPage}. */
 interface SessionPageProps {
   /**
-   * Creates the client of the session from the store of the app. By default, the client of the
-   * invitation link of the page, in this browser.
+   * Whether the page prepares a session that this browser hosts, as « Calculer à plusieurs » asks,
+   * rather than the session of the invitation link of the address. @default false
    */
-  createController?: (store: AppStore) => SessionController;
+  startsHosting?: boolean;
+  /**
+   * Creates the client of the session from the store of the app. By default, the client of the
+   * invitation link of the page, or of a new session, in this browser.
+   */
+  createController?: (params: CreateControllerParams) => SessionController;
+}
+
+/** Parameters of {@link SessionPageProps.createController}. */
+interface CreateControllerParams {
+  /** The store of the app. */
+  store: AppStore;
+  /** Whether the client prepares a session that this browser hosts. */
+  startsHosting: boolean;
 }
 
 /** `useStore` of react-redux, typed with the store of the app. */
 const useAppStore = useStore.withTypes<AppStore>();
 
-/** Creates the client of the invitation link of the page, in this browser. */
-const createDefaultController = (store: AppStore): SessionController =>
-  createBrowserSessionController({ store, location: window.location });
+/** Creates the client of the invitation link of the page, or of a new session, in this browser. */
+const createDefaultController = ({ store, startsHosting }: CreateControllerParams) =>
+  createBrowserSessionController({ store, location: window.location, startsHosting });
 
 /**
- * Renders the page of a shared session at its invitation link, `/s/<id>` (decision 0016), from
- * the chunk of the sessions: Connecting while the browser looks at the session, the page
+ * Renders the page of a shared session (decision 0016), from the chunk of the sessions. At its
+ * invitation link, `/s/<id>`: Connecting while the browser looks at the session, the page
  * « Rejoindre », Connecting again while it enters, then the calculator of the app, shared, with
- * the pill and the banner of a lost connection, which announces only its results and errors (R16);
- * or the page ErrorSession for a session it cannot enter or had to leave; or the solo calculator
- * once the participant left. Must be rendered inside a react-redux `<Provider>`.
+ * « En direct », whose session it is, the participants, « Inviter » and « Quitter la session » in
+ * its header (those two buttons under the keys of a phone, where « Réglages » leaves the header),
+ * the banner of a lost connection, and only its results and errors announced (R16); or the page
+ * ErrorSession for a session it cannot enter or had to leave; or the solo calculator once the
+ * participant left. From « Calculer à plusieurs », the solo calculator with Inviter open, until
+ * the link of the new session first goes out. Inviter closes on the solo calculator, and closing it
+ * before the session exists gives the session up (écart #279). Must be rendered inside a
+ * react-redux `<Provider>`.
  */
-export function SessionPage({ createController = createDefaultController }: SessionPageProps) {
+export function SessionPage({
+  startsHosting = false,
+  createController = createDefaultController
+}: SessionPageProps) {
   const store = useAppStore();
-  const { view, controller } = useSessionController({ create: () => createController(store) });
+  const { view, controller } = useSessionController({
+    create: () => createController({ store, startsHosting })
+  });
+  const [isInviteOpen, setIsInviteOpen] = useState(startsHosting);
   const leave = () => controller.leave();
   const retry = () => controller.retry();
+
+  const openInvite = () => {
+    setIsInviteOpen(true);
+  };
+
+  const closeInvite = () => {
+    const isSessionUnborn = view.screen === 'hosting' && !view.isCreating;
+
+    setIsInviteOpen(false);
+
+    if (isSessionUnborn) {
+      controller.leave();
+    }
+  };
+
+  const hostAgain = () => {
+    controller.host();
+    setIsInviteOpen(true);
+  };
 
   switch (view.screen) {
     case 'join':
@@ -66,10 +115,71 @@ export function SessionPage({ createController = createDefaultController }: Sess
           />
         </SessionFrame>
       );
-    case 'live':
+    case 'hosting':
       return (
         <CalculatorPage
-          status={<ConnectionPill connection={view.connection} />}
+          tools={<InviteButton onClick={openInvite} />}
+          dialog={
+            isInviteOpen && (
+              <InviteDialog
+                link={toInvitationLink({
+                  origin: window.location.origin,
+                  sessionId: view.sessionId
+                })}
+                isHost
+                isDraft
+                guestRole={view.guestRole}
+                onCreate={name => controller.create(name)}
+                onChooseGuestRole={role => controller.chooseGuestRole(role)}
+                onClose={closeInvite}
+              />
+            )
+          }
+        />
+      );
+    case 'live': {
+      const isHost = view.participants.some(
+        participant => participant.id === view.you && participant.isHost
+      );
+
+      return (
+        <CalculatorPage
+          status={
+            <>
+              <ConnectionPill connection={view.connection} />
+              <SessionSummary participants={view.participants} you={view.you} />
+            </>
+          }
+          tools={
+            <SessionTools
+              participants={view.participants}
+              you={view.you}
+              onInvite={openInvite}
+              onLeave={leave}
+            />
+          }
+          footerTools={<SessionFooterTools onInvite={openInvite} onLeave={leave} />}
+          hidesSettingsOnPhone
+          dialog={
+            isInviteOpen && (
+              <InviteDialog
+                link={toInvitationLink({
+                  origin: window.location.origin,
+                  sessionId: view.sessionId
+                })}
+                isHost={isHost}
+                canManage={view.connection === 'online'}
+                participants={view.participants}
+                you={view.you}
+                guestRole={view.guestRole}
+                onRename={name => controller.rename(name)}
+                onChooseGuestRole={role => controller.chooseGuestRole(role)}
+                onRemove={participant => controller.remove(participant.id)}
+                onEnd={() => controller.end()}
+                onClose={closeInvite}
+              />
+            )
+          }
           banner={
             <>
               <LostConnectionBanner
@@ -83,8 +193,9 @@ export function SessionPage({ createController = createDefaultController }: Sess
           isResultLive={false}
         />
       );
+    }
     case 'solo':
-      return <CalculatorPage />;
+      return <CalculatorPage tools={<InviteButton onClick={hostAgain} />} />;
     case 'connecting':
     default:
       return (

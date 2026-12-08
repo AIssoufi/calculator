@@ -1,4 +1,5 @@
-import { ANONYMOUS_CONNECTING_TITLE, ELISION_PATTERN } from './constants';
+import { toOfName } from '../utils';
+import { ANONYMOUS_CONNECTING_TITLE } from './constants';
 
 /**
  * Gives the title of the page Connecting, after the host of the session when known, with « de »
@@ -12,7 +13,5 @@ export const getConnectingTitle = (hostName: string | null): string => {
     return ANONYMOUS_CONNECTING_TITLE;
   }
 
-  const preposition = ELISION_PATTERN.test(hostName) ? "d'" : 'de ';
-
-  return `Connexion à la session ${preposition}${hostName}…`;
+  return `Connexion à la session ${toOfName(hostName)}…`;
 };

@@ -1,5 +1,7 @@
 // Fixtures of the tests of the client of the sessions: participants, states of the calculator, a
 // WebSocket driven by hand, and the messages of a session.
+import { vi } from 'vitest';
+
 import calculatorReducer, { type CalculatorSliceState } from '../../calculator/calculatorSlice';
 import type { KeyId } from '../../calculator/types';
 import type { Participant } from '../types';
@@ -7,6 +9,7 @@ import { SOCKET_OPEN } from './constants';
 import { predictState } from './prediction';
 import type { SeatStorage } from './seat';
 import type { SocketLike } from './socket';
+import type { SessionController, SessionView } from './types';
 
 /** `readyState` of a WebSocket that is opening. */
 const SOCKET_CONNECTING = 0;
@@ -156,6 +159,45 @@ export const createSeatStorage = (entries: Record<string, string> = {}): SeatSto
     },
     removeItem: key => {
       values.delete(key);
+    }
+  };
+};
+
+/**
+ * Creates a client whose view the test sets, with spies for its methods.
+ *
+ * @param initial - The view the client shows first.
+ * @returns The client, and `show`, which changes its view and tells its subscribers.
+ */
+export const createFakeController = (initial: SessionView) => {
+  const listeners = new Set<() => void>();
+  let view = initial;
+  const controller: SessionController = {
+    getSnapshot: () => view,
+    subscribe: listener => {
+      listeners.add(listener);
+
+      return () => listeners.delete(listener);
+    },
+    start: vi.fn(),
+    stop: vi.fn(),
+    join: vi.fn(() => true),
+    cancel: vi.fn(),
+    host: vi.fn(),
+    create: vi.fn(() => true),
+    rename: vi.fn(() => true),
+    chooseGuestRole: vi.fn(),
+    remove: vi.fn(),
+    end: vi.fn(),
+    retry: vi.fn(),
+    leave: vi.fn()
+  };
+
+  return {
+    controller,
+    show: (next: SessionView) => {
+      view = next;
+      listeners.forEach(listener => listener());
     }
   };
 };

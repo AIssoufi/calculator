@@ -42,6 +42,14 @@ const SARAH = buildParticipant();
 /** Key of the seat of the session of the tests. */
 const STORAGE_KEY = `${SEAT_STORAGE_KEY_PREFIX}${SESSION_ID}`;
 
+/** What the view of the shared calculator tells of the session of {@link buildWelcome}. */
+const LIVE_SESSION = {
+  sessionId: SESSION_ID,
+  participants: [HOST, OWN],
+  you: OWN_ID,
+  guestRole: 'calculate'
+};
+
 /** Builds the welcome of the session for this browser. */
 const buildWelcome = ({
   calculator = EMPTY_CALCULATOR,
@@ -61,6 +69,7 @@ const setup = (overrides: Partial<CreateSessionControllerParams> = {}) => {
   const storage = createSeatStorage();
   const feedback = { playPeerKey: vi.fn(), shakeKey: vi.fn() };
   const goToSolo = vi.fn();
+  const goToSession = vi.fn();
   const openHistory = vi.fn();
   const network = new EventTarget();
   const controller = createSessionController({
@@ -77,6 +86,7 @@ const setup = (overrides: Partial<CreateSessionControllerParams> = {}) => {
     slowDelayMs: SLOW_DELAY_MS,
     feedback,
     goToSolo,
+    goToSession,
     openHistory,
     network,
     ...overrides
@@ -99,9 +109,49 @@ const setup = (overrides: Partial<CreateSessionControllerParams> = {}) => {
     storage,
     feedback,
     goToSolo,
+    goToSession,
     openHistory,
     network
   };
+};
+
+/** Identifier of the session that the client of the tests prepares as its host. */
+const HOSTED_ID = 'H0st3dSess10nId0000000';
+
+/** Secret of the host in the session it prepares. */
+const HOST_SECRET = 'H0stS3cr3tH0stS3cr3t00';
+
+/** Makes the identifiers of a prepared session, in order: the session, then the secret. */
+const createIds = () => {
+  const ids = [HOSTED_ID, HOST_SECRET];
+
+  return () => ids.shift() ?? SECRET;
+};
+
+/** Starts a client that prepares a session as its host. */
+const setupHosting = (overrides: Partial<CreateSessionControllerParams> = {}) => {
+  const context = setup({ startsHosting: true, createId: createIds(), ...overrides });
+
+  context.controller.start();
+
+  return context;
+};
+
+/** Starts a client in a session it created as its host, Sarah already there. */
+const setupHostLive = ({ participants = [HOST, SARAH] }: { participants?: Participant[] } = {}) => {
+  const context = setupHosting();
+
+  context.controller.create('Adam');
+  context.lastSocket().open();
+  context.lastSocket().receive({
+    type: 'welcome',
+    you: HOST_ID,
+    calculator: EMPTY_CALCULATOR,
+    participants,
+    guestRole: 'calculate'
+  });
+
+  return context;
 };
 
 /** Starts a client on the page « Rejoindre », the host and Sarah in the session. */
@@ -355,7 +405,8 @@ describe('createSessionController', () => {
       expect(controller.getSnapshot()).toEqual({
         screen: 'live',
         connection: 'online',
-        retryAt: null
+        retryAt: null,
+        ...LIVE_SESSION
       });
       expect(store.getState().calculator).toEqual(calculator);
     });
@@ -517,7 +568,8 @@ describe('createSessionController', () => {
       expect(controller.getSnapshot()).toEqual({
         screen: 'live',
         connection: 'lost',
-        retryAt: Date.now() + RETRY_DELAY_MS
+        retryAt: Date.now() + RETRY_DELAY_MS,
+        ...LIVE_SESSION
       });
     });
 
@@ -541,7 +593,8 @@ describe('createSessionController', () => {
       expect(controller.getSnapshot()).toEqual({
         screen: 'live',
         connection: 'reconnecting',
-        retryAt: null
+        retryAt: null,
+        ...LIVE_SESSION
       });
 
       lastSocket().open();
@@ -880,6 +933,402 @@ describe('createSessionController', () => {
       controller.retry();
 
       expect(sockets).toHaveLength(1);
+    });
+  });
+
+  describe('hosting', () => {
+    it('shows the solo calculator before it starts, rather than Connecting', () => {
+      const { controller } = setup({ startsHosting: true, createId: createIds() });
+
+      expect(controller.getSnapshot()).toEqual({ screen: 'solo' });
+    });
+
+    it('prepares a session with a new link, and opens nothing', () => {
+      const { controller, sockets, goToSession } = setupHosting();
+
+      expect(controller.getSnapshot()).toEqual({
+        screen: 'hosting',
+        sessionId: HOSTED_ID,
+        guestRole: 'calculate',
+        isCreating: false
+      });
+      expect(sockets).toHaveLength(0);
+      expect(goToSession).not.toHaveBeenCalled();
+    });
+
+    it('creates the session with the first name the first time its link is given out', () => {
+      const { controller, lastSocket, sockets, goToSession, storage } = setupHosting();
+
+      expect(controller.create('  Adam ')).toBe(true);
+      expect(goToSession).toHaveBeenCalledExactlyOnceWith(HOSTED_ID);
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'hosting', isCreating: true });
+      expect(readSeat({ storage, sessionId: HOSTED_ID })).toEqual({
+        secret: HOST_SECRET,
+        name: 'Adam',
+        hostName: 'Adam'
+      });
+
+      lastSocket().open();
+
+      expect(lastSocket().messages).toEqual([
+        { type: 'hello', intent: 'create', secret: HOST_SECRET, name: 'Adam' }
+      ]);
+      expect(controller.create('Adam')).toBe(true);
+      expect(sockets).toHaveLength(1);
+    });
+
+    it.each([
+      ['an empty first name', ''],
+      ['spaces only', '   '],
+      ['a first name too long', 'a'.repeat(31)]
+    ])('creates nothing with %s', (_, name) => {
+      const { controller, sockets, goToSession } = setupHosting();
+
+      expect(controller.create(name)).toBe(false);
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'hosting', isCreating: false });
+      expect(sockets).toHaveLength(0);
+      expect(goToSession).not.toHaveBeenCalled();
+    });
+
+    it('creates nothing outside a session being prepared', () => {
+      const { controller, sockets } = setupLive();
+
+      expect(controller.create('Adam')).toBe(false);
+      expect(sockets).toHaveLength(1);
+    });
+
+    it('enters the session it created, as its host', () => {
+      const { controller } = setupHostLive({ participants: [HOST] });
+
+      expect(controller.getSnapshot()).toEqual({
+        screen: 'live',
+        connection: 'online',
+        retryAt: null,
+        sessionId: HOSTED_ID,
+        participants: [HOST],
+        you: HOST_ID,
+        guestRole: 'calculate'
+      });
+    });
+
+    it('sends the role of the guests chosen before the session existed, once in it', () => {
+      const { controller, lastSocket } = setupHosting();
+
+      controller.chooseGuestRole('watch');
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'hosting', guestRole: 'watch' });
+
+      controller.create('Adam');
+      lastSocket().open();
+      lastSocket().receive({
+        type: 'welcome',
+        you: HOST_ID,
+        calculator: EMPTY_CALCULATOR,
+        participants: [HOST],
+        guestRole: 'calculate'
+      });
+
+      expect(lastSocket().messages.at(-1)).toEqual({ type: 'guestRole', role: 'watch' });
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'live', guestRole: 'watch' });
+    });
+
+    it('sends no role when the host came back to the one of the session', () => {
+      const { controller, lastSocket } = setupHosting();
+
+      controller.chooseGuestRole('watch');
+      controller.chooseGuestRole('calculate');
+      controller.create('Adam');
+      lastSocket().open();
+      lastSocket().receive({
+        type: 'welcome',
+        you: HOST_ID,
+        calculator: EMPTY_CALCULATOR,
+        participants: [HOST],
+        guestRole: 'calculate'
+      });
+
+      expect(lastSocket().messages).toHaveLength(1);
+    });
+
+    it('tries to create the session again after a dropped connection, with the same secret', () => {
+      const { controller, lastSocket, sockets } = setupHosting();
+
+      controller.create('Adam');
+      lastSocket().disconnect();
+      vi.advanceTimersByTime(RETRY_DELAY_MS - 1);
+
+      expect(sockets).toHaveLength(1);
+
+      vi.advanceTimersByTime(1);
+      lastSocket().open();
+
+      expect(sockets).toHaveLength(2);
+      expect(lastSocket().messages).toEqual([
+        { type: 'hello', intent: 'create', secret: HOST_SECRET, name: 'Adam' }
+      ]);
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'hosting', isCreating: true });
+    });
+
+    it('goes back to the solo calculator when the host gives up before the link is out', () => {
+      const { controller, sockets } = setupHosting();
+
+      controller.leave();
+
+      expect(controller.getSnapshot()).toEqual({ screen: 'solo' });
+      expect(sockets).toHaveLength(0);
+    });
+
+    it('prepares a new session from the solo calculator', () => {
+      const { controller } = setupLive();
+
+      controller.leave();
+      controller.host();
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'hosting', isCreating: false });
+      expect(controller.getSnapshot()).not.toMatchObject({ sessionId: SESSION_ID });
+    });
+
+    it('keeps a session that runs, or one being prepared, when asked to host', () => {
+      const live = setupLive();
+      const hosting = setupHosting();
+
+      live.controller.host();
+      hosting.controller.host();
+
+      expect(live.controller.getSnapshot()).toMatchObject({ screen: 'live' });
+      expect(hosting.controller.getSnapshot()).toMatchObject({
+        screen: 'hosting',
+        sessionId: HOSTED_ID
+      });
+    });
+
+    it('enters the session it created again when it starts over', () => {
+      const { controller, lastSocket } = setupHostLive();
+
+      controller.stop();
+      controller.start();
+      lastSocket().open();
+
+      expect(lastSocket().messages).toEqual([
+        { type: 'hello', intent: 'create', secret: HOST_SECRET, name: 'Adam' }
+      ]);
+    });
+
+    it('prepares another session when it starts over before the link was out', () => {
+      const { controller } = setupHosting({
+        createId: (() => {
+          const ids = [HOSTED_ID, HOST_SECRET, SESSION_ID, SECRET];
+
+          return () => ids.shift() ?? SECRET;
+        })()
+      });
+
+      controller.stop();
+      controller.start();
+
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'hosting', sessionId: SESSION_ID });
+    });
+  });
+
+  describe('the commands of the host', () => {
+    it('chooses the role of the guests at once, and tells the session', () => {
+      const { controller, lastSocket } = setupHostLive();
+
+      controller.chooseGuestRole('watch');
+
+      expect(lastSocket().messages.at(-1)).toEqual({ type: 'guestRole', role: 'watch' });
+      expect(controller.getSnapshot()).toMatchObject({ guestRole: 'watch' });
+    });
+
+    it('sends nothing for the role the guests already have', () => {
+      const { controller, lastSocket } = setupHostLive();
+      const sentCount = lastSocket().sent.length;
+
+      controller.chooseGuestRole('calculate');
+
+      expect(lastSocket().sent).toHaveLength(sentCount);
+    });
+
+    it('removes a guest at once, with a toast, and tells no departure after', () => {
+      const { controller, lastSocket, store } = setupHostLive();
+
+      controller.remove(PEER_ID);
+
+      expect(lastSocket().messages.at(-1)).toEqual({ type: 'remove', participantId: PEER_ID });
+      expect(controller.getSnapshot()).toMatchObject({ participants: [HOST] });
+      expect(selectShownToast(store.getState())).toMatchObject({
+        message: 'Vous avez retiré Sarah de la session'
+      });
+
+      lastSocket().receive({ type: 'participants', participants: [HOST], guestRole: 'calculate' });
+
+      expect(selectShownToast(store.getState())).toMatchObject({
+        message: 'Vous avez retiré Sarah de la session'
+      });
+    });
+
+    it('removes neither the host nor someone who is not in the session', () => {
+      const { controller, lastSocket } = setupHostLive();
+      const sentCount = lastSocket().sent.length;
+
+      controller.remove(HOST_ID);
+      controller.remove('nobody');
+      controller.remove('');
+
+      expect(lastSocket().sent).toHaveLength(sentCount);
+      expect(controller.getSnapshot()).toMatchObject({ participants: [HOST, SARAH] });
+    });
+
+    it('ends the session for everyone, then opens the solo calculator', () => {
+      const { controller, lastSocket, goToSolo, storage } = setupHostLive();
+      const socket = lastSocket();
+
+      controller.end();
+
+      expect(socket.messages.at(-1)).toEqual({ type: 'end' });
+      expect(socket.isClosedByPage).toBe(true);
+      expect(goToSolo).toHaveBeenCalledOnce();
+      expect(controller.getSnapshot()).toEqual({ screen: 'solo' });
+      expect(readSeat({ storage, sessionId: HOSTED_ID })).toBeNull();
+    });
+
+    it('ignores the commands of the host from a guest', () => {
+      const { controller, lastSocket } = setupLive(
+        buildWelcome({ participants: [HOST, OWN, SARAH] })
+      );
+      const sentCount = lastSocket().sent.length;
+
+      controller.chooseGuestRole('watch');
+      controller.remove(PEER_ID);
+      controller.end();
+
+      expect(lastSocket().sent).toHaveLength(sentCount);
+      expect(controller.getSnapshot()).toMatchObject({
+        screen: 'live',
+        guestRole: 'calculate',
+        participants: [HOST, OWN, SARAH]
+      });
+    });
+
+    it('sends no command of the host while the connection is lost', () => {
+      const { controller, lastSocket, goToSolo } = setupHostLive();
+      const socket = lastSocket();
+      const sentCount = socket.sent.length;
+
+      socket.disconnect();
+      controller.chooseGuestRole('watch');
+      controller.remove(PEER_ID);
+      controller.end();
+
+      expect(socket.sent).toHaveLength(sentCount);
+      expect(goToSolo).not.toHaveBeenCalled();
+      expect(controller.getSnapshot()).toMatchObject({ screen: 'live', connection: 'lost' });
+    });
+  });
+
+  describe('a new first name', () => {
+    it('tells the session, and shows it at once', () => {
+      const { controller, lastSocket, storage } = setupHostLive();
+
+      expect(controller.rename(' Adèle ')).toBe(true);
+      expect(lastSocket().messages.at(-1)).toEqual({ type: 'rename', name: 'Adèle' });
+      expect(controller.getSnapshot()).toMatchObject({
+        participants: [{ ...HOST, name: 'Adèle' }, SARAH]
+      });
+      expect(readSeat({ storage, sessionId: HOSTED_ID })).toMatchObject({
+        name: 'Adèle',
+        hostName: 'Adèle'
+      });
+    });
+
+    it('keeps the first name of the host for a guest who changes theirs', () => {
+      const { controller, storage, lastSocket } = setupLive();
+
+      controller.rename('Karima');
+
+      expect(lastSocket().messages.at(-1)).toEqual({ type: 'rename', name: 'Karima' });
+      expect(readSeat({ storage, sessionId: SESSION_ID })).toMatchObject({
+        name: 'Karima',
+        hostName: 'Adam'
+      });
+    });
+
+    it('sends nothing for the same first name, and refuses an empty one', () => {
+      const { controller, lastSocket } = setupHostLive();
+      const sentCount = lastSocket().sent.length;
+
+      expect(controller.rename('Adam')).toBe(true);
+      expect(controller.rename('   ')).toBe(false);
+      expect(controller.rename('a'.repeat(31))).toBe(false);
+      expect(lastSocket().sent).toHaveLength(sentCount);
+    });
+
+    it('changes nothing outside a session', () => {
+      const { controller, sockets } = setupHosting();
+
+      expect(controller.rename('Adam')).toBe(false);
+      expect(sockets).toHaveLength(0);
+    });
+
+    it('tells the session a first name changed while the connection was lost, once back', () => {
+      const { controller, lastSocket } = setupHostLive();
+
+      lastSocket().disconnect();
+      controller.rename('Adèle');
+      vi.advanceTimersByTime(RETRY_DELAY_MS);
+      lastSocket().open();
+      lastSocket().receive({
+        type: 'welcome',
+        you: HOST_ID,
+        calculator: EMPTY_CALCULATOR,
+        participants: [HOST, SARAH],
+        guestRole: 'calculate'
+      });
+
+      expect(lastSocket().messages).toEqual([
+        { type: 'hello', intent: 'resume', secret: HOST_SECRET, name: 'Adèle' },
+        { type: 'rename', name: 'Adèle' }
+      ]);
+    });
+  });
+
+  describe('the participants', () => {
+    it('shows the new participants and the role of the guests', () => {
+      const { controller, lastSocket } = setupLive();
+
+      lastSocket().receive({
+        type: 'participants',
+        participants: [HOST, OWN, SARAH],
+        guestRole: 'watch'
+      });
+
+      expect(controller.getSnapshot()).toMatchObject({
+        screen: 'live',
+        participants: [HOST, OWN, SARAH],
+        guestRole: 'watch'
+      });
+    });
+
+    it('tells who left the session', () => {
+      const { lastSocket, store } = setupLive(buildWelcome({ participants: [HOST, OWN, SARAH] }));
+
+      lastSocket().receive({ type: 'participants', participants: [HOST, OWN], guestRole: 'watch' });
+
+      expect(selectShownToast(store.getState())).toMatchObject({
+        message: 'Sarah a quitté la session'
+      });
+    });
+
+    it('tells nothing when someone arrives or loses their connection', () => {
+      const { lastSocket, store } = setupLive();
+
+      lastSocket().receive({
+        type: 'participants',
+        participants: [{ ...HOST, isConnected: false }, OWN, SARAH],
+        guestRole: 'calculate'
+      });
+
+      expect(selectShownToast(store.getState())).toBeNull();
     });
   });
 

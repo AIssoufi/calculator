@@ -1,0 +1,20 @@
+/* « Votre session · 2 participants », in the label size of the Collab mockup (13px, ink-muted). It
+   takes the room the header leaves, without asking for any: it shortens with an ellipsis rather
+   than sending the tools to a second line, and leaves the header below bp-wide and in landscape,
+   as CollabMobile leaves it out. */
+.session-summary {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 960px), (max-height: 500px) {
+  .session-summary {
+    display: none;
+  }
+}

@@ -10,9 +10,6 @@ export const SOLO_WHILE_WAITING_LABEL = 'Calculer seul en attendant';
 /** Link that gives the attempt up. */
 export const CANCEL_LABEL = 'Annuler';
 
-/** First letters of a first name before which French elides « de » into « d' ». */
-export const ELISION_PATTERN = /^[aeiouyhàâäéèêëîïôöùûüœæ]/i;
-
 /**
  * Outline of the signal of the slow banner, the low bar alone: the three high ones are faded
  * (Lucide « signal-low », as the Connecting mockup draws it).

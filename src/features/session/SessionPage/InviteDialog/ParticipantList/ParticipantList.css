@@ -1,0 +1,86 @@
+/* The participants of the Invite mockup: rows of 48px, 4px apart, under a caption 6px higher, which
+   space-2 rounds (journal J24). */
+.participant-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.participant-list__caption {
+  margin: 0 0 var(--space-2);
+}
+
+.participant-list__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.participant-list__row,
+.participant-list__free {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-lg);
+}
+
+.participant-list__avatar {
+  display: flex;
+  flex: none;
+}
+
+.participant-list__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.participant-list__role {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--ink-muted);
+}
+
+.participant-list__remove {
+  flex: none;
+}
+
+.participant-list__remove[aria-disabled='true'] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.participant-list__free {
+  margin: 0;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--ink-faint);
+}
+
+/* The empty seat: a circle the size of an avatar, drawn by a line, with the icon « user-plus ». */
+.participant-list__seat {
+  flex: none;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.participant-list__seat svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+@media (forced-colors: active) {
+  .participant-list__seat {
+    outline: 1px solid CanvasText;
+  }
+}

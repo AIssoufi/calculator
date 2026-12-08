@@ -14,7 +14,7 @@ describe('SettingsButton', () => {
     expect(store.getState().settings.openSection).toBe('effects');
     expect(button).toHaveAttribute('title', 'Réglages');
     expect(button).not.toHaveAttribute('aria-keyshortcuts');
-    expect(button).toHaveClass('e-iconbtn');
+    expect(button).toHaveClass('e-iconbtn', 'settings-button--effects');
   });
 
   it('opens the panel on the list of the shortcuts as « Raccourcis clavier »', async () => {

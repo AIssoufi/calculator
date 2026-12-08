@@ -70,4 +70,30 @@ describe('Header', () => {
 
     expect(container.querySelector('.e-pill')).toBeNull();
   });
+
+  it('puts the tools it is given before the shortcuts, in the navigation', () => {
+    render(
+      <Provider store={setupStore()}>
+        <Header tools={<button type="button">Calculer à plusieurs</button>} />
+      </Provider>
+    );
+
+    expect(
+      screen.getAllByRole('button').map(button => button.textContent || button.ariaLabel)
+    ).toEqual(['Calculer à plusieurs', 'Raccourcis clavier', 'Réglages', 'Historique']);
+  });
+
+  it('is crowded only in a shared session, whose header leaves « Réglages » on a phone', () => {
+    const { rerender } = renderHeader();
+
+    expect(screen.getByRole('banner')).not.toHaveClass('header--crowded');
+
+    rerender(
+      <Provider store={setupStore()}>
+        <Header hidesSettingsOnPhone />
+      </Provider>
+    );
+
+    expect(screen.getByRole('banner')).toHaveClass('header', 'header--crowded');
+  });
 });

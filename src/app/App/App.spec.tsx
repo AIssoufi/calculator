@@ -104,7 +104,7 @@ describe('App', () => {
   it('reaches the tools of the header, the copy of the result, each key in order, then the footer link', async () => {
     const { user } = renderApp();
 
-    for (const name of ['Raccourcis clavier', 'Réglages', 'Historique']) {
+    for (const name of ['Calculer à plusieurs', 'Raccourcis clavier', 'Réglages', 'Historique']) {
       await user.tab();
 
       expect(screen.getByRole('button', { name })).toHaveFocus();
@@ -264,8 +264,9 @@ describe('App', () => {
     const { user } = renderApp();
 
     await user.keyboard('5');
-    // « Raccourcis clavier », « Réglages », « Historique », « Copier le résultat », C, then ±.
-    const tabsToSignKey = 6;
+    // « Calculer à plusieurs », « Raccourcis clavier », « Réglages », « Historique », « Copier le
+    // résultat », C, then ±.
+    const tabsToSignKey = 7;
 
     for (let press = 0; press < tabsToSignKey; press += 1) {
       await user.tab();

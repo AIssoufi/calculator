@@ -3,7 +3,7 @@ import type { Dispatch } from '@reduxjs/toolkit';
 import type { CalculatorSliceState } from '../../calculator/calculatorSlice';
 import type { KeyId } from '../../calculator/types';
 import type { HistoryAuthor } from '../../history/types';
-import type { Participant, ParticipantColor, SessionClosedReason } from '../types';
+import type { GuestRole, Participant, ParticipantColor, SessionClosedReason } from '../types';
 import type { SeatStorage } from './seat';
 import type { SocketLike } from './socket';
 
@@ -41,13 +41,34 @@ export type SessionView =
     }
   /** The page « Rejoindre », with the participants already there, the host first. */
   | { screen: 'join'; participants: readonly Participant[] }
-  /** The shared calculator, with the state of its connection. */
+  /**
+   * The calculator alone, under Inviter, while this browser prepares a session it will host: the
+   * session exists once its link is first given out, which {@link SessionController.create} does.
+   */
+  | {
+      screen: 'hosting';
+      /** Identifier of the session to come, the end of its invitation link. */
+      sessionId: string;
+      /** What the guests will be allowed to do, as the host chose it before the session exists. */
+      guestRole: GuestRole;
+      /** Whether the session is on its way, created but not entered yet. */
+      isCreating: boolean;
+    }
+  /** The shared calculator, with the state of its connection and its participants. */
   | {
       screen: 'live';
       /** State of the connection. */
       connection: LiveConnection;
       /** When the next attempt starts, in milliseconds since 1970, while the connection is lost. */
       retryAt: number | null;
+      /** Identifier of the session, the end of its invitation link. */
+      sessionId: string;
+      /** Participants, in order of arrival, this browser included. */
+      participants: readonly Participant[];
+      /** Identifier of the participant that this browser is. */
+      you: string;
+      /** What the guests may do. */
+      guestRole: GuestRole;
     }
   /** The page ErrorSession, for the reason the session gave. */
   | {
@@ -95,8 +116,21 @@ export type NetworkEvents = Pick<Window, 'addEventListener' | 'removeEventListen
 
 /** Parameters of `createSessionController`. */
 export interface CreateSessionControllerParams {
-  /** Identifier of the session, from the invitation link, not checked yet. */
-  sessionId: string;
+  /**
+   * Identifier of the session, from the invitation link, not checked yet; ignored when
+   * `startsHosting` prepares a new one.
+   */
+  sessionId?: string;
+  /**
+   * Whether the client starts by preparing a session that this browser hosts, as « Calculer à
+   * plusieurs » asks, rather than looking at the session of `sessionId`; once that session exists,
+   * a new start enters it again with the seat the tab keeps. @default false
+   */
+  startsHosting?: boolean;
+  /** Puts the invitation link of a session in the address bar, once this browser created it. */
+  goToSession?: (sessionId: string) => void;
+  /** Makes a random identifier of 128 bits, for a new session and the secret of its host. */
+  createId?: () => string;
   /** The store of the app, whose calculator shows the session. */
   store: SessionStore;
   /** Opens a WebSocket to the session. */
@@ -142,6 +176,32 @@ export interface SessionController {
   join: (name: string) => boolean;
   /** « Annuler » of the page Connecting: gives the seat up and goes back to « Rejoindre ». */
   cancel: () => void;
+  /**
+   * « Calculer à plusieurs » on the solo calculator: prepares a new session that this browser will
+   * host, with a new link, which does not exist before {@link SessionController.create}.
+   */
+  host: () => void;
+  /**
+   * Creates the session being prepared, with this browser as its host, the first time its link is
+   * given out, and puts the link in the address bar.
+   *
+   * @returns `false` for a first name that is empty or too long once cleaned, or when no session
+   * is being prepared, which creates nothing.
+   */
+  create: (name: string) => boolean;
+  /**
+   * « Votre prénom, vu par les invités » changed once the session runs: tells the session the new
+   * first name.
+   *
+   * @returns `false` for a first name that is empty or too long once cleaned, or outside a session.
+   */
+  rename: (name: string) => boolean;
+  /** « Peuvent calculer » or « Peuvent regarder », the choice of the host. */
+  chooseGuestRole: (role: GuestRole) => void;
+  /** « Retirer », by the host: the guest leaves the session and cannot come back with this link. */
+  remove: (participantId: string) => void;
+  /** « Terminer », by the host: ends the session for everyone, and opens the solo calculator. */
+  end: () => void;
   /** « Réessayer », « Rouvrir le lien », or the new attempt of the banner, at once. */
   retry: () => void;
   /** Leaves the session for the solo calculator, with its history open or not. */

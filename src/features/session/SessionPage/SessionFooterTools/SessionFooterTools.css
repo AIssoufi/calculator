@@ -1,0 +1,41 @@
+/* « Quitter » and « Inviter quelqu'un d'autre » of the CollabMobile mockup: text buttons in the
+   label style, their 16px icon space-2 before the text, 44px high, « Quitter » in muted ink and the
+   invitation in cyan. */
+.session-footer-tools__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--hit-min);
+  padding: 0 var(--space-2);
+  margin: 0 calc(-1 * var(--space-2));
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: var(--fw-label);
+  cursor: pointer;
+}
+
+.session-footer-tools__button:hover {
+  color: var(--ink);
+}
+
+.session-footer-tools__button--invite,
+.session-footer-tools__button--invite:hover {
+  color: var(--neon-cyan);
+}
+
+.session-footer-tools__button svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+@media (forced-colors: active) {
+  .session-footer-tools__button {
+    color: ButtonText;
+  }
+}
