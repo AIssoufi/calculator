@@ -7,17 +7,25 @@ const PORT = process.env.E2E_PORT || '4173';
 const BASE_URL = `http://localhost:${PORT}/`;
 
 /**
- * Playwright runs the smoke tests of `e2e/` in Chromium, against the production build served by
- * `vite preview`, which it builds and starts before the tests and stops after them. A port already
- * taken fails the run, rather than testing whatever app answers on it. On the CI, a `test.only`
- * left in a spec fails the run too.
+ * Playwright runs the end-to-end tests of `e2e/` in Chromium, against the production build served
+ * by `vite preview`, which it builds and starts before the tests and stops after them. A port
+ * already taken fails the run, rather than testing whatever app answers on it. On the CI, a
+ * `test.only` left in a spec fails the run too.
+ *
+ * A failed test leaves its trace and a screenshot of its page in `test-results/`, which the CI
+ * uploads; a passed test leaves nothing. The trace keeps the page before and after each action,
+ * but not the film of screenshots that Playwright records by default: that film made every run of
+ * the suite a third longer, passed tests included. A failed test is not retried: a retry that
+ * passes would turn a flaky test green instead of showing it.
  */
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   use: {
-    baseURL: BASE_URL
+    baseURL: BASE_URL,
+    trace: { mode: 'retain-on-failure', screenshots: false },
+    screenshot: 'only-on-failure'
   },
   projects: [
     {

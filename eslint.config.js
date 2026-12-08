@@ -8,7 +8,7 @@ import tseslint from 'typescript-eslint';
 /** TypeScript files of the app, the specs included. */
 const APP_FILES = ['src/**/*.{ts,tsx}'];
 
-/** TypeScript files of the smoke tests of the production build. */
+/** TypeScript files of the end-to-end tests of the production build. */
 const E2E_FILES = ['e2e/**/*.ts'];
 
 /**
@@ -43,12 +43,12 @@ const RULES_OF_ESLINT_PLUGIN_REACT = {
 
 /**
  * ESLint checks the code of the repository: the recommended rules everywhere, plus the
- * typescript-eslint rules for the app and its smoke tests, which are written in TypeScript, and the
- * React rules of @eslint-react and the Rules of Hooks of eslint-plugin-react-hooks for the app. The
- * app runs in the browser; its specs also get the Vitest globals. The smoke tests, which Playwright
- * runs, and the configuration files and the commit tooling, still in JavaScript, run in Node.js.
- * eslint-config-prettier comes last: it turns off the rules that only check the layout, which
- * Prettier owns.
+ * typescript-eslint rules for the app and its end-to-end tests, which are written in TypeScript,
+ * and the React rules of @eslint-react and the Rules of Hooks of eslint-plugin-react-hooks for the
+ * app. The app runs in the browser; its specs also get the Vitest globals. The end-to-end tests,
+ * which Playwright runs, and the configuration files and the commit tooling, still in JavaScript,
+ * run in Node.js. eslint-config-prettier comes last: it turns off the rules that only check the
+ * layout, which Prettier owns.
  */
 export default [
   // The design handoff holds a reference script for the browser, not code of the app.
