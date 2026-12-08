@@ -581,3 +581,54 @@ export const createSessionAsAdam = async (page: Page): Promise<Locator> => {
 
   return dialog;
 };
+
+/**
+ * Builds the calculator of a session whose entry holds a number, nothing pending, as the session
+ * sends it.
+ *
+ * @param entry - The number of the entry, as the engine writes it.
+ * @returns The calculator.
+ */
+export const buildSessionCalculator = (entry: string) => ({
+  ...EMPTY_SESSION_CALCULATOR,
+  engine: { ...EMPTY_SESSION_CALCULATOR.engine, entry }
+});
+
+/** Parameters of {@link buildSessionResult}. */
+interface BuildSessionResultParams {
+  /** The two numbers of the calculation, as the engine writes them. */
+  operands: readonly [string, string];
+  /** Its operator, as the engine writes it. */
+  operator: string;
+  /** Its result, as the engine writes it. */
+  result: string;
+  /** Identifier of the participant who pressed `=`. */
+  by: string;
+}
+
+/**
+ * Builds the result of a calculation of two numbers that the session sends to every participant.
+ *
+ * @returns The message.
+ * @example
+ *   // 5 × 4 = 20, by Sarah
+ *   buildSessionResult({ operands: ['5', '4'], operator: '*', result: '20', by: 'guest-sarah' });
+ */
+export const buildSessionResult = ({
+  operands,
+  operator,
+  result,
+  by
+}: BuildSessionResultParams) => ({
+  type: 'result',
+  calculation: {
+    expression: [
+      { type: 'number', value: operands[0] },
+      { type: 'operator', operator },
+      { type: 'number', value: operands[1] }
+    ],
+    result,
+    isResultRounded: false
+  },
+  by
+});

@@ -5,6 +5,7 @@ import {
   NOT_FOUND_PATH,
   SERVICE_UNAVAILABLE_PATH,
   SESSION_ADDRESS,
+  SESSION_GUEST,
   SESSION_HISTORY_ENTRIES,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS,
@@ -15,6 +16,9 @@ import {
   INVITE_DIALOG_NAME,
   answerAsHostedSession,
   answerAsRunningSession,
+  buildSessionCalculator,
+  buildSessionResult,
+  createSessionAsAdam,
   holdsChip,
   openSettingsPanel,
   openShareDialog,
@@ -317,6 +321,61 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
       expect(await readViolations(page), 'the axe violations of the Inviter of a guest').toEqual(
         []
       );
+    });
+  });
+}
+
+/**
+ * `dur-release` while axe runs, which times how long a key pressed by another participant stays
+ * lit: axe waits on timers, which a stopped clock would hold.
+ */
+const LIT_KEY_DURATION = '60s';
+
+// The shared calculator of a host while Sarah plays, in each layout: the author of her last key,
+// her initial on that key, kept lit while axe runs, then her cursor, and, where the panel shows,
+// « Historique de la session » with her result. Every part of them is hidden from screen readers,
+// which hear the calculations from the screen and the history.
+for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the shared calculator while a guest plays has no axe violation', async ({ page }) => {
+      const session = await routeSession({ page, answer: answerAsHostedSession });
+
+      await page.goto('/');
+      await page.evaluate(
+        duration => document.documentElement.style.setProperty('--dur-release', duration),
+        LIT_KEY_DURATION
+      );
+      await (await createSessionAsAdam(page)).getByRole('button', { name: 'Fermer' }).click();
+      session.send(
+        buildSessionResult({
+          operands: ['35', '4'],
+          operator: '*',
+          result: '140',
+          by: SESSION_GUEST.id
+        })
+      );
+      session.send({
+        type: 'state',
+        calculator: buildSessionCalculator('8'),
+        key: 'digit-8',
+        by: SESSION_GUEST.id
+      });
+      await expect(page.locator('.key-author')).toHaveText('SSarah');
+      await expect(page.locator('.e-key__peer-initial')).toHaveText('S');
+
+      expect(await readViolations(page), 'the axe violations of a key of a guest').toEqual([]);
+      await expect(page.locator('.e-key__peer-initial'), 'the initial, axe done').toHaveCount(1);
+
+      session.send({
+        type: 'cursor',
+        participantId: SESSION_GUEST.id,
+        position: { x: 0.5, y: 0.5 }
+      });
+      await expect(page.locator('.e-cursor')).toHaveText('Sarah');
+
+      expect(await readViolations(page), 'the axe violations of a cursor').toEqual([]);
     });
   });
 }

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import {
   CALCULATOR_NAME,
-  EMPTY_SESSION_CALCULATOR,
+  NARROW_VIEWPORTS,
   RESULT_SELECTOR,
   SESSION_ADDRESS,
   SESSION_CHUNK_PATTERN,
@@ -11,7 +11,13 @@ import {
   SESSION_SELF,
   SESSION_WELCOME
 } from './constants';
-import { answerAsRunningSession, routeSession, type FakeSession } from './utils';
+import {
+  answerAsRunningSession,
+  buildSessionCalculator,
+  buildSessionResult,
+  routeSession,
+  type FakeSession
+} from './utils';
 
 // This spec opens the screens of a shared session (T10b) at an invitation link, with a fake
 // session that the test drives: Connecting, slow or cancelled, « Rejoindre », the shared
@@ -20,12 +26,6 @@ import { answerAsRunningSession, routeSession, type FakeSession } from './utils'
 
 /** The participants of the session that the page enters. */
 const PARTICIPANTS = [SESSION_HOST, SESSION_GUEST];
-
-/** The calculator of the session, its entry at a value. */
-const calculatorAt = (entry: string) => ({
-  ...EMPTY_SESSION_CALCULATOR,
-  engine: { ...EMPTY_SESSION_CALCULATOR.engine, entry }
-});
 
 /** The key of the keypad with an identifier. */
 const getKey = ({ page, keyId }: { page: Page; keyId: string }) =>
@@ -50,6 +50,12 @@ const enterAsKarim = async (page: Page) => {
 
 /** Time without a move after which the cursor of another shows as away (design system). */
 const CURSOR_AWAY_DELAY_MS = 5_000;
+
+/** Time the clock stops ahead, so that a key lit by another participant stays lit. */
+const KEY_LIGHT_PAUSE_MS = 2_000;
+
+/** The color of Sarah, `peer-1`, as `getComputedStyle` writes it. */
+const SARAH_COLOR = 'rgb(181, 140, 255)';
 
 /** The last message of a type that the page sent. */
 const lastRequestOf = ({ session, type }: { session: FakeSession; type: string }) =>
@@ -108,7 +114,7 @@ test.describe('the page of a shared session', () => {
       name: 'Karim'
     });
 
-    session.send({ ...SESSION_WELCOME, calculator: calculatorAt('42') });
+    session.send({ ...SESSION_WELCOME, calculator: buildSessionCalculator('42') });
 
     await expect(getResult(page)).toContainText('42');
     expect(new URL(page.url()).pathname).toBe(SESSION_ADDRESS);
@@ -134,13 +140,13 @@ test.describe('the page of a shared session', () => {
 
     session.send({
       type: 'state',
-      calculator: calculatorAt('74'),
+      calculator: buildSessionCalculator('74'),
       key: 'digit-4',
       by: SESSION_GUEST.id
     });
     session.send({
       type: 'state',
-      calculator: calculatorAt('74'),
+      calculator: buildSessionCalculator('74'),
       key: 'digit-7',
       by: SESSION_SELF.id
     });
@@ -252,7 +258,7 @@ test.describe('the page of a shared session', () => {
     await enterAsKarim(page);
     session.send({
       type: 'state',
-      calculator: calculatorAt('4'),
+      calculator: buildSessionCalculator('4'),
       key: 'digit-4',
       by: SESSION_GUEST.id
     });
@@ -265,7 +271,7 @@ test.describe('the page of a shared session', () => {
     await getKey({ page, keyId: 'digit-2' }).click();
     session.send({
       type: 'state',
-      calculator: calculatorAt('42'),
+      calculator: buildSessionCalculator('42'),
       key: 'digit-2',
       by: SESSION_SELF.id
     });
@@ -289,7 +295,7 @@ test.describe('the page of a shared session', () => {
       });
       session.send({
         type: 'state',
-        calculator: calculatorAt('8'),
+        calculator: buildSessionCalculator('8'),
         key: 'digit-8',
         by: SESSION_GUEST.id
       });
@@ -324,19 +330,14 @@ test.describe('the page of a shared session', () => {
     await expect(panel).toContainText("Aucun calcul pour l'instant");
     await expect(panel).toContainText("Les invités peuvent calculer, au choix d'Adam.");
 
-    session.send({
-      type: 'result',
-      calculation: {
-        expression: [
-          { type: 'number', value: '12' },
-          { type: 'operator', operator: '+' },
-          { type: 'number', value: '3' }
-        ],
+    session.send(
+      buildSessionResult({
+        operands: ['12', '3'],
+        operator: '+',
         result: '15',
-        isResultRounded: false
-      },
-      by: SESSION_GUEST.id
-    });
+        by: SESSION_GUEST.id
+      })
+    );
 
     const rows = panel.getByRole('listitem');
 
@@ -344,6 +345,93 @@ test.describe('the page of a shared session', () => {
     await expect(rows).toContainText('= 15');
     await expect(rows.locator('.e-avatar')).toHaveText('S');
   });
+
+  test.describe('on a large screen, where the panel of the session shows', () => {
+    test.use({ viewport: { width: 1440, height: 900 } });
+
+    test('outlines the cursor, the author, the initial and the panel in forced colors', async ({
+      page
+    }) => {
+      const session = await routeSession({ page, answer: answerAsRunningSession });
+
+      await page.clock.install();
+      await page.emulateMedia({ forcedColors: 'active' });
+      await enterAsKarim(page);
+      session.send(
+        buildSessionResult({
+          operands: ['35', '4'],
+          operator: '*',
+          result: '140',
+          by: SESSION_GUEST.id
+        })
+      );
+      // The clock stops while the key of Sarah is lit.
+      await page.clock.pauseAt(Date.now() + KEY_LIGHT_PAUSE_MS);
+      session.send({
+        type: 'state',
+        calculator: buildSessionCalculator('8'),
+        key: 'digit-8',
+        by: SESSION_GUEST.id
+      });
+
+      const key = getKey({ page, keyId: 'digit-8' });
+      const author = page.locator('.key-author');
+      const textColor = await page.locator('body').evaluate(body => getComputedStyle(body).color);
+
+      await expect(key.locator('.e-avatar')).toHaveCSS('outline-style', 'solid');
+      await expect(key).toHaveCSS('outline-style', 'dashed');
+      await expect(author).toHaveText('SSarah');
+      await expect(author).toHaveCSS('color', textColor);
+      await expect(author.locator('.e-avatar')).toHaveCSS('outline-style', 'solid');
+      const panel = page.getByRole('complementary', { name: 'Historique de la session' });
+
+      await expect(panel).toHaveCSS('outline-style', 'solid');
+
+      session.send({
+        type: 'cursor',
+        participantId: SESSION_GUEST.id,
+        position: { x: 0.5, y: 0.5 }
+      });
+
+      await expect(page.locator('.e-cursor__flag')).toHaveCSS('outline-style', 'solid');
+      await expect(page.locator('.e-cursor path')).not.toHaveCSS('fill', SARAH_COLOR);
+    });
+  });
+
+  for (const viewport of NARROW_VIEWPORTS) {
+    test.describe(`at 200 % zoom, ${viewport.width}x${viewport.height} in CSS pixels`, () => {
+      test.use({ viewport });
+
+      test('keeps the author of the last key apart from the numbers of the screen', async ({
+        page
+      }) => {
+        const session = await routeSession({ page, answer: answerAsRunningSession });
+
+        await enterAsKarim(page);
+        session.send({
+          type: 'state',
+          calculator: buildSessionCalculator('123456789'),
+          key: 'digit-9',
+          by: SESSION_GUEST.id
+        });
+
+        const author = page.locator('.key-author');
+
+        await expect(author).toHaveText('SSarah');
+
+        const authorBox = await author.boundingBox();
+        const screenBox = await page.locator('.e-screen').boundingBox();
+        const resultBox = await page.locator('.e-screen__result-line').boundingBox();
+        const authorBottom = (authorBox?.y ?? 0) + (authorBox?.height ?? 0);
+
+        expect(authorBottom, 'the bottom of the author').toBeLessThanOrEqual(resultBox?.y ?? 0);
+        expect(
+          (authorBox?.x ?? 0) + (authorBox?.width ?? 0),
+          'the right of the author'
+        ).toBeLessThanOrEqual((screenBox?.x ?? 0) + (screenBox?.width ?? 0));
+      });
+    });
+  }
 
   test('goes on alone when the connection drops, then takes the session back', async ({ page }) => {
     const session = await routeSession({ page, answer: answerAsRunningSession });
