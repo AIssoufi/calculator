@@ -11,7 +11,7 @@ The Worker has served `calculator.issoufi.fr` since 2026-12-08, when the owner m
 
 [`wrangler.jsonc`](../wrangler.jsonc) declares the Worker. Its static assets are the files of the app, which Cloudflare serves before its code:
 
-- a path that matches a file gets it, with the headers of [`public/_headers`](../public/_headers);
+- a path that matches a file gets it, with the headers of [`public/_headers`](../public/_headers): `/confidentialite`, the privacy policy, gets `confidentialite.html`, and `/confidentialite.html` redirects there;
 - a path that matches no file gets the built `404.html` with a 404 status (`not_found_handling`), such as a chunk removed by a later deployment;
 - only the paths of `run_worker_first` reach the code of the Worker: `/api/*`, `/session/*`, `/s/*`, `/` and `/compte`. A pattern matches the path alone, never the query.
 
@@ -56,7 +56,7 @@ On the Workers Free plan, the Durable Objects of an account allow 100,000 reques
 
 `pnpm build` runs `vite build`, which the [Cloudflare plugin of Vite](https://developers.cloudflare.com/workers/vite-plugin/) extends ([`vite.config.js`](../vite.config.js)):
 
-- the app goes to `build/`: `index.html`, the two error pages, the hashed files under `assets/`, and the files of `public/`;
+- the app goes to `build/`: `index.html`, the two error pages, the privacy policy, the hashed files under `assets/`, and the files of `public/`;
 - the Worker goes to `build-worker/`, apart from the files that a deployment serves, with the `wrangler.json` that `wrangler deploy` and `wrangler preview` read, through `.wrangler/deploy/config.json`;
 - every page loads its files from the root of the site: the Worker answers an app route a folder deep, and an unknown path at any depth.
 
@@ -78,6 +78,7 @@ Three kinds of files of the build matter to the Worker:
 
     Cloudflare Pages added the last two to every response by itself, with `Access-Control-Allow-Origin: *`; the Worker sends only what `_headers` sets. The app loads every file from its own origin, which needs no `Access-Control-Allow-Origin`, so the Worker sends none ([#226](https://github.com/AIssoufi/calculator/issues/226)).
 - [`404.html`](../404.html) and [`503.html`](../503.html) are the static error pages of the neon redesign, built by Vite next to `index.html`, with no script and one stylesheet, [`src/error-pages/error-pages.css`](../src/error-pages/error-pages.css), built from the tokens. They load their files from the root, since they answer at any depth, as [`e2e/not-found.spec.ts`](../e2e/not-found.spec.ts) and [`e2e/service-unavailable.spec.ts`](../e2e/service-unavailable.spec.ts) check. The static assets also serve them at `/404` and `/503`, and redirect `/404.html` and `/503.html` there.
+- [`confidentialite.html`](../confidentialite.html) is the privacy policy, linked by the sign-in dialog: a static page built the same way, with no script and one stylesheet, [`src/privacy-page/privacy-page.css`](../src/privacy-page/privacy-page.css). The service worker caches neither it nor the error pages, which the app never shows.
 - `sw.js`, the service worker that opens the app offline ([decision 0026](decisions/0026-open-the-app-offline-with-a-service-worker.md)), which the build writes at the root of `build/`, so that it controls every page of the site. Each deployment that changes a file of the app changes `sw.js`, which the browsers check on each visit: the visitors get the new deployment at their next visit, and the new worker replaces the cache of the previous one. Never delete `sw.js` from a deployment: the installed workers would keep answering from their caches. To remove the worker, deploy a `sw.js` that deletes the `calculator-precache-` caches and unregisters itself, and keep serving it.
 
 ## Workers Builds
