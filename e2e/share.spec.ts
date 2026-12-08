@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  BP_COMPACT,
+  BP_SHARED_CARD,
   BP_TALL,
   BP_WIDE,
   CALCULATOR_NAME,
@@ -214,22 +216,33 @@ const TRANSPARENT_BACKGROUND = 'rgba(0, 0, 0, 0)';
 
 /**
  * Tells whether the card sits above the body in a window, where both fit without scrolling (answer
- * to Q56): in a window at least bp-tall high, a phone in portrait included, until a token gives the
- * 844px of the answer (journal J137, question Q71), and on a tablet or a desktop, which from 836 to
- * 961px high cannot hold both (journal J140, question Q74). Elsewhere, landscape included, it lies
+ * to Q56): on a phone in portrait at least bp-tall high (answer to Q71), and on a tablet or a
+ * desktop at least bp-shared-card high (answer to Q74). Elsewhere, landscape included, it lies
  * over the top of the screen.
  */
-const isCardAbove = ({ height }: Viewport) => height >= BP_TALL;
+const isCardAbove = ({ width, height }: Viewport) => {
+  const isPhone = width <= BP_COMPACT;
+
+  return height >= (isPhone ? BP_TALL : BP_SHARED_CARD);
+};
 
 /**
- * Every window of the layout tests, those around the thresholds of the answer to Q56, phones over
- * whose header the card rises (journal J139), and the lowest landscape (journal J138).
+ * Every window of the layout tests, those around the thresholds of the answers to Q56, Q71 and
+ * Q74, phones over whose header the card rises (journal J139), and the lowest landscape (journal
+ * J138).
  */
 const CARD_VIEWPORTS: readonly Viewport[] = [
   ...VIEWPORTS,
   { width: 1440, height: 900 },
   { width: 390, height: BP_TALL },
   { width: 390, height: BP_TALL - 1 },
+  { width: BP_COMPACT, height: BP_TALL },
+  { width: BP_COMPACT + 1, height: BP_TALL },
+  { width: 1280, height: BP_SHARED_CARD },
+  { width: 1280, height: BP_SHARED_CARD - 1 },
+  { width: 1280, height: BP_TALL },
+  { width: 768, height: BP_SHARED_CARD },
+  { width: 768, height: BP_SHARED_CARD - 1 },
   SMALL_PHONE_VIEWPORT,
   { width: 360, height: 640 },
   { width: 375, height: 553 },
@@ -241,13 +254,14 @@ const CARD_VIEWPORTS: readonly Viewport[] = [
 ];
 
 // Where the card and the body fit in the window together, the card sits above the body, clear of
-// the screen and the keys, and the body stays whole in the window; on a desktop, the top of the
-// history panel stays aligned on the top of the body (answer to Q56).
+// the screen and the keys, and the keys stay whole in the window, the bottom margin of the body
+// and the footer scrolling on a tablet or a desktop up to 893px high (answer to Q74); on a
+// desktop, the top of the history panel stays aligned on the top of the body (answer to Q56).
 for (const viewport of CARD_VIEWPORTS.filter(isCardAbove)) {
   test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
     test.use({ viewport });
 
-    test('shows the card above the body, which stays whole in the window (Q56)', async ({
+    test('shows the card above the body, its keys whole in the window (Q56, Q74)', async ({
       page
     }) => {
       const card = await getBox(await openSharedLink({ page }));
@@ -260,9 +274,7 @@ for (const viewport of CARD_VIEWPORTS.filter(isCardAbove)) {
       expect(overlap({ first: card, second: keys }), 'the card over the keys').toBe(false);
       expect(card.x, 'the left of the card').toBeGreaterThanOrEqual(0);
       expect(card.x + card.width, 'the right of the card').toBeLessThanOrEqual(viewport.width);
-      expect(bodyBox.y + bodyBox.height, 'the bottom of the body').toBeLessThanOrEqual(
-        viewport.height
-      );
+      expect(keys.y + keys.height, 'the bottom of the keys').toBeLessThanOrEqual(viewport.height);
 
       if (viewport.width > BP_WIDE) {
         const panel = await getBox(page.getByRole('complementary'));

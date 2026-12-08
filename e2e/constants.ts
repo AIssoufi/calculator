@@ -98,6 +98,12 @@ export const BP_COMPACT = 600;
 export const BP_TALL = 836;
 
 /**
+ * `bp-shared-card` of the tokens: from this height up, the card of a shared calculation sits above
+ * the body of a tablet or a desktop, and lower down over its screen (question Q74).
+ */
+export const BP_SHARED_CARD = 870;
+
+/**
  * `bp-tall-phone` of the tokens: below this height, a phone shows no chip « Ajouter une note »
  * (question Q51).
  */

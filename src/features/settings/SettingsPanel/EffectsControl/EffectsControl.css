@@ -50,10 +50,10 @@
   box-shadow: var(--glow-cyan);
 }
 
-/* The keyboard focus of a segment, which components.css leaves out: glow-cyan and the transparent
-   ring of every control in base.css, and on the pressed segment, which already glows, the ring of
-   a lit button, neon-cyan 2px away, as Q46 decided for « Historique » (journal J130). No ring at
-   rest, which forced colors would draw around each segment. */
+/* The keyboard focus of a segment, as components.css writes it since the answer to Q70: glow-cyan
+   and the transparent ring of every control in base.css, and on the pressed segment, which already
+   glows, the ring of a lit button, neon-cyan 2px away, as Q46 decided for « Historique » (journal
+   J130). No ring at rest, which forced colors would draw around each segment. */
 .e-seg button[aria-pressed='true']:focus-visible {
   outline-color: var(--neon-cyan);
 }
