@@ -57,6 +57,11 @@ jobs:
       - name: Build the app
         run: pnpm build
 
+      # Fails when the scripts that the first page loads, gzipped, weigh more than the budget of
+      # the redesign (method of J134, issue #263), and writes their sizes in the summary of the job.
+      - name: Check the script budget of the first page
+        run: pnpm check:budget
+
       # The cache of the browser is keyed on the Playwright version, which pins its Chromium build.
       - name: Read the Playwright version
         id: playwright
