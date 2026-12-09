@@ -1,3 +1,5 @@
+import type { Ref } from 'react';
+
 import { Icon } from '../../../components/Icon';
 import { START_SESSION_LABEL, USER_PLUS_ICON_PATH } from './constants';
 import './InviteButton.css';
@@ -11,6 +13,11 @@ interface InviteButtonProps {
   label?: string;
   /** Class added to the button, such as the one that keeps it off the header of a phone. */
   className?: string;
+  /**
+   * Ref of the button, such as the one through which a session being created notes whether it held
+   * the focus as « Inviter » takes its place.
+   */
+  ref?: Ref<HTMLButtonElement>;
   /** Opens Inviter. Without it, the button does nothing. */
   onClick?: () => void;
 }
@@ -23,12 +30,19 @@ interface InviteButtonProps {
 export function InviteButton({
   label = START_SESSION_LABEL,
   className,
+  ref,
   onClick
 }: InviteButtonProps) {
   const classes = className ? `e-chip invite-button ${className}` : 'e-chip invite-button';
 
   return (
-    <button type="button" className={classes} aria-haspopup="dialog" onClick={() => onClick?.()}>
+    <button
+      ref={ref}
+      type="button"
+      className={classes}
+      aria-haspopup="dialog"
+      onClick={() => onClick?.()}
+    >
       <Icon path={USER_PLUS_ICON_PATH} />
       <span className="invite-button__label">{label}</span>
     </button>

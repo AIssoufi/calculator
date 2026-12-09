@@ -20,6 +20,7 @@ import { MAX_NAME_LENGTH } from '../../constants';
 import { normalizeName } from '../../protocol';
 import type { GuestRole, Participant } from '../../types';
 import { findHostName } from '../../utils';
+import { focusInviteOpener, takesFocus } from '../inviteFocus';
 import {
   CLOSE_ICON_PATH,
   CLOSE_LABEL,
@@ -30,7 +31,6 @@ import {
   INVITE_TITLE,
   LINK_LABEL,
   NAME_LABEL,
-  OPENER_SELECTOR,
   SHARE_FAILED_TOAST,
   SHARE_LINK_LABEL,
   SHARE_TITLE
@@ -99,8 +99,9 @@ export interface InviteDialogProps {
  * link create the session, and without a first name the field is marked invalid and takes the
  * focus. A guest sees the link, the participants and « Envoyer l'invitation… » only (M12). A modal
  * dialog that keeps the focus, first on the field of the host, or « Fermer » for a guest, whose
- * toasts show inside it; the focus goes back to the button that opened it. Must be rendered inside
- * a react-redux `<Provider>`.
+ * toasts show inside it; the focus goes back to the button that opened it, or, when that one went
+ * away or cannot take it, to the first button of the page that opens Inviter and can. Must be
+ * rendered inside a react-redux `<Provider>`.
  */
 export function InviteDialog({
   link = '',
@@ -155,11 +156,11 @@ export function InviteDialog({
 
     return () => {
       const opener = openerRef.current;
-      const target = isFocusReturnTarget(opener)
-        ? opener
-        : document.querySelector<HTMLElement>(OPENER_SELECTOR);
+      const hasOpenerTakenFocus = isFocusReturnTarget(opener) && takesFocus(opener);
 
-      target?.focus();
+      if (!hasOpenerTakenFocus) {
+        focusInviteOpener(document);
+      }
     };
     // The dialog opens once, with the focus where its first render puts it.
     // eslint-disable-next-line react-hooks/exhaustive-deps

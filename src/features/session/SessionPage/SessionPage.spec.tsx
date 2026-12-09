@@ -300,6 +300,41 @@ describe('SessionPage', () => {
       expect(getInvite()).toBeInTheDocument();
     });
 
+    it('gives the focus to « Inviter » once the session runs, after it closed while the session was being created', async () => {
+      const { user, show } = renderPage(
+        { ...HOSTING_VIEW, isCreating: true },
+        { startsHosting: true }
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Fermer' }));
+
+      expect(screen.getByRole('button', { name: 'Calculer à plusieurs' })).toHaveFocus();
+
+      act(() => {
+        show(HOST_VIEW);
+      });
+
+      expect(screen.getByRole('button', { name: 'Inviter' })).toHaveFocus();
+    });
+
+    it('leaves the focus that moved away from « Calculer à plusieurs » once the session runs', async () => {
+      const { user, show } = renderPage(
+        { ...HOSTING_VIEW, isCreating: true },
+        { startsHosting: true }
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Fermer' }));
+
+      const settings = screen.getByRole('button', { name: 'Réglages' });
+
+      settings.focus();
+      act(() => {
+        show(HOST_VIEW);
+      });
+
+      expect(settings).toHaveFocus();
+    });
+
     it('stays closed at an invitation link until « Inviter »', async () => {
       const { user } = renderPage(LIVE_VIEW);
 

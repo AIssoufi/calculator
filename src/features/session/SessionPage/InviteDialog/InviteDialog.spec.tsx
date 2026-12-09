@@ -395,6 +395,31 @@ describe('InviteDialog', () => {
 
       expect(inviteButton).toHaveFocus();
     });
+
+    it("gives the focus to « Inviter quelqu'un d'autre » of a phone when « Inviter » cannot take it", () => {
+      const { unmount, opener } = renderDialog({ props: hostProps() });
+      const headerButton = document.createElement('button');
+      const footerButton = document.createElement('button');
+
+      // A disabled button stands for the header of a phone, which hides « Inviter ».
+      headerButton.className = 'e-chip invite-button session-tools__wide';
+      headerButton.disabled = true;
+      footerButton.className = 'session-footer-tools__button session-footer-tools__button--invite';
+      opener.disabled = true;
+      document.body.append(headerButton, footerButton);
+      unmount();
+
+      expect(footerButton).toHaveFocus();
+    });
+
+    it('leaves the focus on the page when no button that opens Inviter can take it', () => {
+      const { unmount, opener } = renderDialog({ props: hostProps() });
+
+      opener.remove();
+      unmount();
+
+      expect(document.body).toHaveFocus();
+    });
   });
 
   it('renders a guest view without a link nor participants, given no props', () => {

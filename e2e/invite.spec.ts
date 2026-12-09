@@ -1,6 +1,11 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
-import { CALCULATOR_NAME, NARROW_VIEWPORTS, RESULT_SELECTOR } from './constants';
+import {
+  CALCULATOR_NAME,
+  NARROW_VIEWPORTS,
+  RESULT_SELECTOR,
+  SESSION_SOCKET_PATTERN
+} from './constants';
 import { HOST_NAME_LABEL, INVITE_DIALOG_NAME } from './utils';
 
 // This spec opens shared sessions from « Calculer à plusieurs » of the solo calculator (T10c,
@@ -92,6 +97,35 @@ const joinAs = async ({ page, link, name }: JoinAsParams) => {
 /** The avatars of the header, named together as one picture. */
 const getPresence = (page: Page) => page.getByRole('img', { name: /^Participants :/ });
 
+/**
+ * Holds what the session sends to a page until the test lets it through, so that the page stays on
+ * a session being created, « En direct » not shown yet, as on a slow network. What the page sends
+ * goes to the session at once.
+ *
+ * @returns Lets through what was held, and what comes after.
+ */
+const holdSessionMessages = async (page: Page) => {
+  const heldSends: (() => void)[] = [];
+  let isHolding = true;
+
+  await page.routeWebSocket(SESSION_SOCKET_PATTERN, socket => {
+    socket.connectToServer().onMessage(message => {
+      const send = () => socket.send(message);
+
+      if (isHolding) {
+        heldSends.push(send);
+      } else {
+        send();
+      }
+    });
+  });
+
+  return () => {
+    isHolding = false;
+    heldSends.splice(0).forEach(send => send());
+  };
+};
+
 test.afterEach(async () => {
   await Promise.all(contexts.splice(0).map(context => context.close()));
 });
@@ -172,6 +206,36 @@ test.describe('Inviter', () => {
     await expect(adam).toHaveURL(/\/$/);
     expect(sockets).toEqual([]);
   });
+
+  // Inviter that closes before the session runs gives the focus back to « Calculer à plusieurs »,
+  // which « Inviter » replaces once the session runs: the focus goes with it (#351).
+  for (const { layout, viewport, inviteName } of [
+    { layout: 'a desktop', viewport: undefined, inviteName: 'Inviter' },
+    { layout: 'a phone', viewport: PHONE_VIEWPORT, inviteName: "Inviter quelqu'un d'autre" }
+  ]) {
+    test(`gives the focus to « ${inviteName} » once the session runs, after it closed while the session was being created, on ${layout}`, async ({
+      browser
+    }) => {
+      const adam = await openPage({ browser, viewport });
+      const letSessionThrough = await holdSessionMessages(adam);
+      const dialog = getInvite(adam);
+
+      await adam.getByRole('button', { name: 'Calculer à plusieurs' }).click();
+      await dialog.getByRole('textbox', { name: HOST_NAME_LABEL }).fill('Adam');
+      await dialog.getByRole('button', { name: 'Copier le lien' }).click();
+      await expect(adam).toHaveURL(SESSION_PATH_PATTERN);
+      await dialog.getByRole('button', { name: 'Fermer' }).click();
+
+      await expect(dialog).toBeHidden();
+      await expect(adam.getByRole('button', { name: 'Calculer à plusieurs' })).toBeFocused();
+      await expect(adam.getByText('En direct')).toBeHidden();
+
+      letSessionThrough();
+
+      await expect(adam.getByText('En direct')).toBeVisible();
+      await expect(adam.getByRole('button', { name: inviteName, exact: true })).toBeFocused();
+    });
+  }
 
   test('lets the host let the guests watch, remove one and end the session after a confirmation', async ({
     browser
@@ -267,13 +331,17 @@ test.describe('Inviter', () => {
 
     await dialog.getByRole('button', { name: 'Fermer' }).click();
 
+    const footer = adam.getByRole('contentinfo');
+    const inviteAnother = footer.getByRole('button', { name: "Inviter quelqu'un d'autre" });
+
+    // The header hides « Inviter », so the focus goes to the invitation under the keys.
+    await expect(inviteAnother).toBeFocused();
     await expect(adam.getByRole('button', { name: 'Inviter', exact: true })).toBeHidden();
     await expect(adam.getByRole('button', { name: 'Réglages' })).toBeHidden();
     await expect(adam.getByText('Votre session · 1 participant')).toBeHidden();
     await expect(adam.getByText('En direct')).toBeVisible();
     await expect(getPresence(adam)).toBeVisible();
 
-    const footer = adam.getByRole('contentinfo');
     const lastKeyBottom = await adam
       .locator('[data-key-id="equals"]')
       .evaluate(key => key.getBoundingClientRect().bottom);
@@ -284,8 +352,6 @@ test.describe('Inviter', () => {
       expect(box?.height, name).toBeGreaterThanOrEqual(HIT_MIN);
       expect(box?.y, name).toBeGreaterThanOrEqual(lastKeyBottom);
     }
-
-    const inviteAnother = footer.getByRole('button', { name: "Inviter quelqu'un d'autre" });
 
     await inviteAnother.click();
     await expect(dialog).toBeVisible();
