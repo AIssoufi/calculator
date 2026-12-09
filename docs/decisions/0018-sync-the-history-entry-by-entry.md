@@ -1,7 +1,7 @@
 # 0018. Sync the history entry by entry, last write wins
 
 - Date: 2026-12-06
-- Status: Accepted; the identifiers, the fields, the deletion marks and the cap of the local history are implemented by the pull requests of #110; the table, the routes and the CSV export of the server by the first pull request of T11b (#117), the queue, the merge and the loop of the sync of the browser by its second, which the app does not run yet; their wiring, the import and the settings by the next ones
+- Status: Accepted; implemented: the identifiers, the fields, the deletion marks and the cap of the local history by the pull requests of #110; the table, the routes and the CSV export of the server, the queue, the merge and the loop of the sync of the browser, their wiring, the import and the settings by the pull requests of T11b (#117)
 - Revised: 2026-12-06, after the gap report of the redesign (Q18, R10, R14); 2026-12-08, by the pull request of #149 (Q59), which adds the full value of a number taken from a result to the terms of the expression, in the same version of the format; 2026-12-08, by the pull request of #182, which adds the full value and the rounded mark of the result, and the rounded mark of each number, in the same version of the format; 2026-12-08, by the second pull request of #235 (T10b), which adds the author of a calculation of a shared session, in the same version of the format
 
 ## Context

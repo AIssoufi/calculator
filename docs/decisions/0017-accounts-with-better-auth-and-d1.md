@@ -1,7 +1,7 @@
 # 0017. Accounts with Better Auth and D1, social sign-in first
 
 - Date: 2026-12-06
-- Status: Accepted; implemented by the pull request of #116 (T11a): the Worker, the D1 schema, sign-in, « Mon compte » and the privacy page. The sync of the settings comes with T11b.
+- Status: Accepted; implemented by the pull request of #116 (T11a): the Worker, the D1 schema, sign-in, « Mon compte » and the privacy page; the `settings` column and its sync by the last pull request of T11b (#117), the switch off until the user turns it on, as the privacy page says
 - Revised: 2026-12-06, after the gap report of the redesign (Q2, Q11, Q18, R13); 2026-12-08, at the implementation: no Drizzle (CALC-241)
 
 ## Context
