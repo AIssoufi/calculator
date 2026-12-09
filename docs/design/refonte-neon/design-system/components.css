@@ -249,6 +249,7 @@
 .e-cursor__flag { box-sizing: border-box; display: flex; }
 .e-cursor__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .e-cursor__away { flex: none; white-space: pre; }
+
 .e-key.is-peer { box-shadow: inset 0 0 0 1px var(--peer), 0 0 var(--space-4) var(--peer); transform: scale(var(--press-scale)); }
 
 /* Boutons pleine largeur */

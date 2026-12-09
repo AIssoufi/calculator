@@ -130,7 +130,7 @@ Le calcul ne dépend jamais du réseau quand on est seul. En session, une touche
 
 ## Comptes et synchronisation
 
-Le compte est facultatif : sans compte, l'historique reste sur l'appareil. La connexion se fait sans mot de passe : avec Google ou GitHub (#258), ou par un lien reçu par e-mail. Les boutons de comptes externes viennent en premier, dans cet ordre, puis le séparateur « ou par e-mail », puis le champ e-mail et le bouton principal. Version livrée d'abord : Google et GitHub seulement, Facebook étant abandonné (#258) ; l'e-mail arrive quand son envoi est choisi. Les réglages (effets) se synchronisent avec l'historique si l'interrupteur de Mon compte est activé. À la première connexion, les calculs de l'appareil sont proposés à l'import dans le compte. L'état de synchronisation est une pastille dans l'en-tête de l'historique :
+Le compte est facultatif : sans compte, l'historique reste sur l'appareil. La connexion se fait sans mot de passe : avec Google ou GitHub (#258), ou par un lien reçu par e-mail. Les boutons de comptes externes viennent en premier, dans cet ordre, puis le séparateur « ou par e-mail », puis le champ e-mail et le bouton principal. Version livrée d'abord : Google et GitHub seulement ; Facebook arrive après la revue de Facebook, l'e-mail quand son envoi est choisi. Les réglages (effets) se synchronisent avec l'historique si l'interrupteur de Mon compte est activé. À la première connexion, les calculs de l'appareil sont proposés à l'import dans le compte. L'état de synchronisation est une pastille dans l'en-tête de l'historique :
 
 | État | Pastille | Texte |
 | --- | --- | --- |
@@ -148,7 +148,7 @@ Import : proposé une fois par navigateur ; Échap ferme sans choisir et la ques
 
 Prénom : 30 caractères au plus partout, dans Mon compte comme dans une session ; Join propose le prénom du compte, coupé à 30 caractères pour un compte plus ancien (#310). Une personne connectée ne voit pas « Me connecter d'abord » sur Join : l'avatar de l'en-tête suffit (#309).
 
-Mon compte : ni pastille de synchronisation ni chiffres (calculs, notes, appareils) (#328). « Exporter mon historique (CSV) » est un lien `e-btn` qui télécharge le fichier du service ; à l'appui, toast « Téléchargement lancé : historique-calculatrice.csv » (#327). « Synchroniser aussi les réglages » vaut pour tout le compte, désactivé pour un nouveau compte ; son nom accessible est son libellé visible et sa description « Effets identiques sur tous vos appareils. » ; un échec le remet en place avec le toast « Réglage non enregistré » (#330, #331, #333). Les réglages d'un autre appareil s'appliquent au prochain chargement de la page (#332). Après une connexion arrivée sur Mon compte, l'import est proposé au retour sur la calculatrice (#342).
+Mon compte : ni pastille de synchronisation ni chiffres (calculs, notes, appareils) (#328). « Exporter mon historique (CSV) » est un lien `e-btn` qui télécharge le fichier du service ; à l'appui, toast « Téléchargement lancé » (#327, #363). « Synchroniser aussi les réglages » vaut pour tout le compte, désactivé pour un nouveau compte ; son nom accessible est son libellé visible et sa description « Effets identiques sur tous vos appareils. » ; un échec le remet en place avec le toast « Réglage non enregistré » (#330, #331, #333). Les réglages d'un autre appareil s'appliquent au prochain chargement de la page (#332). Après une connexion arrivée sur Mon compte, l'import est proposé au retour sur la calculatrice (#342).
 
 ## États de chargement et de connexion
 
@@ -165,7 +165,7 @@ Mon compte : ni pastille de synchronisation ni chiffres (calculs, notes, apparei
 | Recherche sans résultat | texte dans la liste | Aucun calcul ne correspond à « 1250 » |
 | Historique du compte illisible | `e-banner--lost` dans le panneau | Impossible de charger l'historique. Réessayer |
 | Historique qui ne se charge pas (hors ligne, ou après une mise en ligne) | `e-toast--error` avec action | Historique indisponible · Recharger |
-| Connexion refusée ou annulée chez Google ou GitHub | `e-banner--lost` dans Se connecter | La connexion avec GitHub n'a pas abouti. Réessayez ou choisissez un autre compte. |
+| Connexion refusée ou annulée chez Google, Facebook ou GitHub | `e-banner--lost` dans Se connecter | La connexion avec GitHub n'a pas abouti. Réessayez ou choisissez un autre compte. |
 | Lien de calcul partagé illisible | toast d'erreur, calculatrice vide | Ce lien de calcul est incomplet |
 | Partage système absent | bouton masqué | aucun |
 | Fenêtre Partager qui ne se charge pas | `e-toast--error` avec action | Partage indisponible · Recharger |
@@ -202,7 +202,7 @@ Une page d'erreur garde la calculatrice dans le décor, garde le ton calme et do
 
 ## Iconographie
 
-Icônes Lucide, contour `icon-stroke`, 20px dans un bouton de 44px, couleur `ink-muted` au repos et `ink` au survol. Jeu utilisé : `history` (historique), `share-2` (partager), `copy` (copier), `sticky-note` (note), `pin` (épingler), `corner-down-left` (réutiliser), `trash-2` (supprimer), `settings-2` (réglages), `user-plus` (inviter), `users` (participants), `log-in` (connexion), `mail` (lien par e-mail), `wifi-off` (connexion perdue), `signal-low` (connexion lente), `refresh-cw` (réessayer), `circle-alert` (échec dans un toast), `keyboard` (raccourcis), `x` (fermer), `search` (rechercher), et les logos officiels de GitHub et Google, dans leurs couleurs d'origine, jamais redessinés ni recolorés en néon. Pas d'émoji dans l'interface.
+Icônes Lucide, contour `icon-stroke`, 20px dans un bouton de 44px, couleur `ink-muted` au repos et `ink` au survol. Jeu utilisé : `history` (historique), `share-2` (partager), `copy` (copier), `sticky-note` (note), `pin` (épingler), `corner-down-left` (réutiliser), `trash-2` (supprimer), `settings-2` (réglages), `user-plus` (inviter), `users` (participants), `log-in` (connexion), `mail` (lien par e-mail), `wifi-off` (connexion perdue), `signal-low` (connexion lente), `refresh-cw` (réessayer), `circle-alert` (échec dans un toast), `keyboard` (raccourcis), `x` (fermer), `search` (rechercher), et les logos officiels de GitHub, Google et Facebook, dans leurs couleurs d'origine, jamais redessinés ni recolorés en néon. Pas d'émoji dans l'interface.
 
 ## Accessibilité
 
