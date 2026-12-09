@@ -1,5 +1,12 @@
 import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 
+import accountReducer from '../features/account/accountSlice';
+import {
+  addAccountListeners,
+  type AccountListenerState,
+  type AccountPage
+} from '../features/account/listeners';
+import { startAccount } from '../features/account/startAccount';
 import calculatorReducer from '../features/calculator/calculatorSlice';
 import { addScreenListeners, type ScreenListenerState } from '../features/calculator/listeners';
 import {
@@ -71,13 +78,19 @@ interface SetupStoreParams {
    * @default `location.reload` of the window
    */
   reload?: () => void;
+  /**
+   * The page, whose address a sign-in starts from and which a sign-out leaves for the calculator.
+   * @default `location` of the window
+   */
+  page?: AccountPage;
 }
 
 /**
  * Creates a store holding the calculator, the setting of the effects, the history, where it shows,
- * the Share dialog, the Settings panel and the toast, with its own listener middleware, which plays
- * the effects of each key action, records each calculation, writes the history and the setting of
- * the effects to the storage, shows and hides the toasts and copies the results (decision 0019).
+ * the Share dialog, the Settings panel, the account and the toast, with its own listener
+ * middleware, which plays the effects of each key action, records each calculation, writes the
+ * history and the setting of the effects to the storage, shows and hides the toasts, copies the
+ * results and talks to the Worker for the account (decisions 0017 and 0019).
  * The app uses the single `store` below; each test creates its own, so no state leaks between
  * tests.
  *
@@ -87,10 +100,12 @@ export const setupStore = ({
   storage = null,
   clipboard = null,
   readProperty = readDocumentProperty,
-  reload = reloadDocument
+  reload = reloadDocument,
+  page = window.location
 }: SetupStoreParams = {}) => {
   const listenerMiddleware = createListenerMiddleware<
-    ClipboardListenerState &
+    AccountListenerState &
+      ClipboardListenerState &
       EffectsListenerState &
       EffectsSettingListenerState &
       HistoryListenerState &
@@ -101,6 +116,7 @@ export const setupStore = ({
       ToastListenerState
   >();
 
+  addAccountListeners({ startListening: listenerMiddleware.startListening, storage, page });
   addEffectsListeners(listenerMiddleware.startListening);
   addEffectsSettingListeners({ startListening: listenerMiddleware.startListening, storage });
   addHistoryListeners({ startListening: listenerMiddleware.startListening, storage });
@@ -121,6 +137,7 @@ export const setupStore = ({
 
   return configureStore({
     reducer: {
+      account: accountReducer,
       calculator: calculatorReducer,
       effects: effectsReducer,
       history: historyReducer,
@@ -151,3 +168,12 @@ export const store = setupStore({
 if (browserStorage) {
   followOtherTabs({ target: window, storage: browserStorage, dispatch: store.dispatch });
 }
+
+startAccount({
+  dispatch: store.dispatch,
+  storage: browserStorage,
+  href: window.location.href,
+  replaceAddress: address => {
+    window.history.replaceState(window.history.state, '', address);
+  }
+});

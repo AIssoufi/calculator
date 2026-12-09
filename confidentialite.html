@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#05060d" />
+    <meta
+      name="description"
+      content="Ce que la Calculatrice garde, et ce qu'elle ne garde pas, avec et sans compte."
+    />
+    <!--
+      The privacy policy (Privacy mockup), which the static assets serve at /confidentialite and
+      the sign-in dialog links (journal J12). Its texts are the final ones of the mockup and of the
+      answer Q2, dated the day the accounts go live. It runs no script and holds no inline style:
+      its stylesheet, src/privacy-page/privacy-page.css, is built from the tokens, and the build
+      writes the paths of its files from the root (vite.config.js).
+    -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/privacy-page/privacy-page.css" />
+    <title>Politique de confidentialité | Calculatrice</title>
+  </head>
+  <body class="privacy-page">
+    <header class="privacy-page__header">
+      <a class="privacy-page__back" href="/">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M12 19 5 12l7-7M19 12H5" />
+        </svg>
+        Retour à la calculatrice
+      </a>
+      <p class="privacy-page__date">
+        Mise à jour : <time datetime="2026-12-09">9 décembre 2026</time>
+      </p>
+    </header>
+    <main class="privacy-page__main">
+      <h1 class="privacy-page__title">Politique de confidentialité</h1>
+      <section class="privacy-page__section" aria-labelledby="sans-compte">
+        <h2 id="sans-compte">Sans compte</h2>
+        <p>
+          Rien ne quitte votre appareil. L'historique, les notes et les réglages sont enregistrés
+          dans votre navigateur et disparaissent si vous effacez ses données.
+        </p>
+      </section>
+      <section class="privacy-page__section" aria-labelledby="avec-un-compte">
+        <h2 id="avec-un-compte">Avec un compte</h2>
+        <p>
+          Nous gardons votre adresse e-mail, le prénom affiché dans les sessions, vos calculs, vos
+          notes et, si vous l'activez, vos réglages. Avec Google, GitHub ou Facebook, nous ne
+          récupérons que votre nom et votre adresse e-mail. Nous ne gardons ni votre photo de
+          profil, ni votre adresse IP.
+        </p>
+      </section>
+      <section class="privacy-page__section" aria-labelledby="calculer-a-plusieurs">
+        <h2 id="calculer-a-plusieurs">Calculer à plusieurs</h2>
+        <p>
+          Pendant une session, votre prénom, la position de votre curseur et vos touches sont
+          transmis en direct aux autres participants. Rien n'est conservé par la session quand elle
+          se termine : les calculs faits ensemble restent dans l'historique de chaque personne, sur
+          son appareil ou dans son compte.
+        </p>
+      </section>
+      <section class="privacy-page__section" aria-labelledby="calculs-partages">
+        <h2 id="calculs-partages">Calculs partagés par lien</h2>
+        <p>
+          Le calcul et sa note sont contenus dans l'adresse du lien. Nous ne les enregistrons pas.
+        </p>
+      </section>
+      <section class="privacy-page__section" aria-labelledby="cookies">
+        <h2 id="cookies">Cookies</h2>
+        <p>
+          Seulement les cookies nécessaires à votre connexion, posés quand vous vous connectez. Sans
+          compte, aucun cookie. Aucune publicité, aucune mesure d'audience.
+        </p>
+      </section>
+      <section class="privacy-page__section" aria-labelledby="hebergement">
+        <h2 id="hebergement">Hébergement et durée</h2>
+        <p>
+          Les données sont hébergées par Cloudflare, Inc. (États-Unis), sur son réseau mondial. À la
+          suppression de votre compte, elles sont effacées de nos serveurs sous 30 jours.
+        </p>
+      </section>
+      <section class="privacy-page__section" aria-labelledby="vos-droits">
+        <h2 id="vos-droits">Vos droits</h2>
+        <p>
+          Vous pouvez exporter votre historique ou supprimer votre compte depuis
+          <a href="/compte">Mon compte</a>. Pour toute question :
+          <a href="mailto:contact@issoufi.fr">contact@issoufi.fr</a>.
+        </p>
+      </section>
+    </main>
+    <footer class="footer">
+      <a class="footer__link" href="https://github.com/AIssoufi/calculator">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+          <path
+            d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.03 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+          />
+        </svg>
+        Code source sur GitHub
+      </a>
+    </footer>
+  </body>
+</html>

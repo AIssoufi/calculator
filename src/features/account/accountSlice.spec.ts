@@ -1,0 +1,152 @@
+import { accountDeletionRequested } from './actions';
+import reducer, {
+  accountDeleted,
+  accountDeletionFailed,
+  createAccountState,
+  displayNameChanged,
+  selectAccountStatus,
+  selectAccountUser,
+  selectIsDeletionPending,
+  selectSignIn,
+  sessionCheckFailed,
+  sessionCheckStarted,
+  sessionChecked,
+  signInClosed,
+  signInFailed,
+  signInOpened,
+  signInRequested,
+  signedOut
+} from './accountSlice';
+import type { AccountUser } from './types';
+
+const ADA: AccountUser = {
+  name: 'Ada Lovelace',
+  email: 'ada@example.org',
+  displayName: 'Ada',
+  provider: 'github'
+};
+
+/** The state of a signed-in user. */
+const signedIn = () => reducer(createAccountState(), sessionChecked(ADA));
+
+describe('accountSlice', () => {
+  it('starts signed out, everything closed', () => {
+    expect(reducer(undefined, { type: 'init' })).toEqual({
+      status: 'signedOut',
+      user: null,
+      signIn: { isOpen: false, failedProvider: null, pendingProvider: null },
+      isDeletionPending: false
+    });
+  });
+
+  it('checks the session, then signs the user in', () => {
+    const checking = reducer(undefined, sessionCheckStarted());
+    const signedIn = reducer(checking, sessionChecked(ADA));
+
+    expect(checking.status).toBe('checking');
+    expect(signedIn).toMatchObject({ status: 'signedIn', user: ADA });
+  });
+
+  it('stays signed out when the session ended or the check failed', () => {
+    const checking = reducer(undefined, sessionCheckStarted());
+
+    expect(reducer(checking, sessionChecked(null))).toMatchObject({
+      status: 'signedOut',
+      user: null
+    });
+    expect(reducer(checking, sessionCheckFailed()).status).toBe('signedOut');
+  });
+
+  it('opens the sign-in dialog, with or without the banner of a refusal', () => {
+    expect(reducer(undefined, signInOpened()).signIn).toEqual({
+      isOpen: true,
+      failedProvider: null,
+      pendingProvider: null
+    });
+    expect(reducer(undefined, signInOpened({ failedProvider: 'github' })).signIn).toEqual({
+      isOpen: true,
+      failedProvider: 'github',
+      pendingProvider: null
+    });
+  });
+
+  it('waits on the service pressed, drops an earlier banner, then shows a refusal', () => {
+    const refused = reducer(undefined, signInOpened({ failedProvider: 'github' }));
+    const pending = reducer(refused, signInRequested('google'));
+    const failed = reducer(pending, signInFailed('google'));
+
+    expect(pending.signIn).toEqual({
+      isOpen: true,
+      failedProvider: null,
+      pendingProvider: 'google'
+    });
+    expect(failed.signIn).toEqual({
+      isOpen: true,
+      failedProvider: 'google',
+      pendingProvider: null
+    });
+  });
+
+  it('closes the sign-in dialog and forgets its banner', () => {
+    const closed = reducer(reducer(undefined, signInFailed('github')), signInClosed());
+
+    expect(closed.signIn).toEqual({ isOpen: false, failedProvider: null, pendingProvider: null });
+  });
+
+  it.each([
+    ['a sign-out', signedOut()],
+    ['a deletion', accountDeleted()]
+  ])('leaves the account after %s', (_name, action) => {
+    expect(reducer(signedIn(), action)).toMatchObject({ status: 'signedOut', user: null });
+  });
+
+  it('waits for the deletion until the Worker deleted the account or refused', () => {
+    const pending = reducer(signedIn(), accountDeletionRequested());
+
+    expect(selectIsDeletionPending({ account: pending })).toBe(true);
+    expect(reducer(pending, accountDeletionFailed())).toMatchObject({
+      isDeletionPending: false,
+      status: 'signedIn'
+    });
+    expect(reducer(pending, accountDeleted())).toMatchObject({
+      isDeletionPending: false,
+      status: 'signedOut'
+    });
+  });
+
+  it('changes the first name of the user, and nothing while signed out', () => {
+    expect(reducer(signedIn(), displayNameChanged('Grace')).user?.displayName).toBe('Grace');
+    expect(reducer(undefined, displayNameChanged('Grace')).user).toBeNull();
+  });
+
+  it('gives back the same state when an action changes nothing, so that no selector sees one', () => {
+    const visitor = reducer(undefined, { type: 'init' });
+    const pending = reducer(signedIn(), accountDeletionRequested());
+
+    expect(reducer(visitor, signInClosed())).toBe(visitor);
+    expect(reducer(visitor, signedOut())).toBe(visitor);
+    expect(reducer(visitor, sessionCheckFailed())).toBe(visitor);
+    expect(reducer(visitor, displayNameChanged('Grace'))).toBe(visitor);
+    expect(reducer(pending, accountDeletionRequested())).toBe(pending);
+  });
+
+  it('leaves the state it receives as it was', () => {
+    const account = signedIn();
+    const before = structuredClone(account);
+
+    reducer(account, displayNameChanged('Grace'));
+    reducer(account, signInRequested('google'));
+    reducer(account, signInFailed('github'));
+    reducer(account, accountDeleted());
+
+    expect(account).toEqual(before);
+  });
+
+  it('selects its parts', () => {
+    const account = signedIn();
+
+    expect(selectAccountStatus({ account })).toBe('signedIn');
+    expect(selectAccountUser({ account })).toEqual(ADA);
+    expect(selectSignIn({ account }).isOpen).toBe(false);
+  });
+});

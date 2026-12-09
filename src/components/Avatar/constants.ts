@@ -4,5 +4,6 @@ import type { AvatarSize } from './types';
 export const SIZE_CLASSES: Readonly<Record<AvatarSize, string>> = Object.freeze({
   sm: ' e-avatar--sm',
   md: '',
+  target: ' e-avatar--target',
   lg: ' e-avatar--lg'
 });

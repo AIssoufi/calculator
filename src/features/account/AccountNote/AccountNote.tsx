@@ -1,0 +1,67 @@
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import { LazyChunk } from '../../../components/LazyChunk';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import { selectAccountStatus, signInOpened } from '../accountSlice';
+import { reportAccountUnavailable } from '../actions';
+import { LazyAccountMenuButton } from '../AccountMenuButton';
+import { COMPACT_LAYOUT_QUERY, HISTORY_SIGN_IN_TEXTS } from '../constants';
+import './AccountNote.css';
+
+/** Props of {@link AccountNote}. */
+interface AccountNoteProps {
+  /** The reminder of the history, « Les calculs restent sur cet appareil. ». @default '' */
+  text?: string;
+  /** The classes of the note, those of the footer of the history. @default '' */
+  className?: string;
+}
+
+/** The avatar of the history sheet, whose menu opens above it. */
+function SheetAccountMenuButton() {
+  return <LazyAccountMenuButton placement="above" />;
+}
+
+/**
+ * Renders the note at the bottom of the history about where the calculations stay: for a visitor,
+ * « Les calculs restent sur cet appareil. Se connecter pour les retrouver partout. », whose « Se
+ * connecter » opens the sign-in dialog (Main and MobileHistory mockups); once signed in, the
+ * reminder alone, beside the avatar and its menu on a phone, upright or in landscape, whose header
+ * leaves them out (M12). Must be rendered inside a react-redux `<Provider>`.
+ */
+export function AccountNote({ text = '', className = '' }: AccountNoteProps) {
+  const dispatch = useAppDispatch();
+  const status = useAppSelector(selectAccountStatus);
+  const isCompact = useMediaQuery(COMPACT_LAYOUT_QUERY);
+
+  const openSignIn = () => {
+    dispatch(signInOpened());
+  };
+
+  const reportFailure = () => {
+    dispatch(reportAccountUnavailable());
+  };
+
+  if (status === 'signedOut') {
+    return (
+      <p className={className}>
+        {text}{' '}
+        <button type="button" className="account-note__link" onClick={openSignIn}>
+          {HISTORY_SIGN_IN_TEXTS.link}
+        </button>
+        {HISTORY_SIGN_IN_TEXTS.end}
+      </p>
+    );
+  }
+
+  const showsAvatar = status === 'signedIn' && isCompact;
+
+  if (!showsAvatar) {
+    return <p className={className}>{text}</p>;
+  }
+
+  return (
+    <div className={`${className} account-note`}>
+      <p className="account-note__text">{text}</p>
+      <LazyChunk chunk={SheetAccountMenuButton} onError={reportFailure} />
+    </div>
+  );
+}

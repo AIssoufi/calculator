@@ -1,6 +1,7 @@
 import { act, screen, within } from '@testing-library/react';
 
 import { renderWithStore } from '../../../app/testUtils';
+import { sessionChecked } from '../../account/accountSlice';
 import { undoHistoryRemoval } from '../historySlice';
 import { createTestEntries, createTestEntry, TEST_NOW } from '../testUtils';
 import { editHistoryNote } from '../viewSlice';
@@ -30,10 +31,38 @@ describe('HistoryContent', () => {
     expect(screen.queryByRole('button', { name: 'Tout effacer' })).toBeNull();
   });
 
-  it('reminds that the calculations stay on the device', () => {
-    renderWithStore({ ui: <HistoryContent /> });
+  it('reminds that the calculations stay on the device, and offers to sign in', async () => {
+    const { store, user } = renderWithStore({ ui: <HistoryContent /> });
+    const signIn = screen.getByRole('button', { name: 'Se connecter' });
 
-    expect(screen.getByText('Les calculs restent sur cet appareil.')).toBeInTheDocument();
+    expect(signIn.closest('p')).toHaveTextContent(
+      'Les calculs restent sur cet appareil. Se connecter pour les retrouver partout.'
+    );
+    expect(signIn.closest('p')).toHaveClass('history__footer');
+
+    await user.click(signIn);
+
+    expect(store.getState().account.signIn.isOpen).toBe(true);
+  });
+
+  it('reminds that the calculations stay on the device once signed in, sync to come', () => {
+    const { store } = renderWithStore({ ui: <HistoryContent /> });
+
+    act(() => {
+      store.dispatch(
+        sessionChecked({
+          name: 'Ada',
+          email: 'ada@example.org',
+          displayName: 'Ada',
+          provider: null
+        })
+      );
+    });
+
+    expect(screen.getByText('Les calculs restent sur cet appareil.')).toHaveClass(
+      'history__footer'
+    );
+    expect(screen.queryByRole('button', { name: 'Se connecter' })).toBeNull();
   });
 
   it('deletes every calculation with « Tout effacer », which « Annuler » puts back', async () => {

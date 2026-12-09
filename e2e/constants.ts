@@ -289,3 +289,46 @@ export const SESSION_WELCOME = {
 
 /** The result of the screen, which a shared session keeps out of the live regions (R16). */
 export const RESULT_SELECTOR = '.e-screen__result';
+
+/** « Mon compte », a route of the app that the Worker serves with its page. */
+export const ACCOUNT_PATH = '/compte';
+
+/** The privacy policy, a static page without script, from `confidentialite.html`. */
+export const PRIVACY_PATH = '/confidentialite';
+
+/**
+ * The key of the local storage where the app notes that this browser signed in: without it, the
+ * app never asks the Worker for a session, so a visitor sends no request to `/api`.
+ */
+export const SIGNED_IN_FLAG_KEY = 'calculator.signedIn';
+
+/** The routes of Better Auth in the Worker that the app calls. */
+export const AUTH_PATHS = {
+  session: '/api/auth/get-session',
+  signIn: '/api/auth/sign-in/social',
+  signOut: '/api/auth/sign-out',
+  updateUser: '/api/auth/update-user',
+  deleteUser: '/api/auth/delete-user'
+} as const;
+
+/**
+ * The session of the user of the Account and MainSignedIn mockups, as the Worker answers it: the
+ * tests serve it with `page.route`, since a real session takes a sign-in with Google or GitHub.
+ */
+export const MOCKUP_SESSION = {
+  session: { id: 'session-e2e', userId: 'user-e2e', provider: 'google', ipAddress: null },
+  user: {
+    id: 'user-e2e',
+    name: 'Adam Issoufi',
+    email: 'adam@issoufi.fr',
+    emailVerified: true,
+    image: null,
+    displayName: 'Adam'
+  }
+};
+
+/** Accessible name of the avatar of the user of {@link MOCKUP_SESSION}. */
+export const AVATAR_NAME = "Compte d'Adam Issoufi";
+
+/** Accessible name of the sign-in dialog, and of the button that opens it. */
+export const SIGN_IN_NAME = 'Se connecter';

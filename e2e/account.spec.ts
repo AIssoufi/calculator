@@ -1,0 +1,357 @@
+import { expect, test, type Page } from '@playwright/test';
+import {
+  ACCOUNT_PATH,
+  AUTH_PATHS,
+  AVATAR_NAME,
+  DESKTOP_VIEWPORT,
+  PRIVACY_PATH,
+  SIGN_IN_NAME,
+  SIGNED_IN_FLAG_KEY
+} from './constants';
+import { signInAsMockupUser } from './utils';
+
+// The accounts (T11a): « Se connecter », the sign-in dialog, the avatar and its menu, « Mon compte »
+// and the privacy policy. A real sign-in goes through Google or GitHub, which a test cannot do: the
+// tests of a signed-in user answer the routes of the Worker themselves (`signInAsMockupUser`), and
+// the Worker itself is tested in `worker/`.
+
+// The address that the Worker gives for the page of a service, served by the test.
+const SERVICE_PAGE_PATH = '/__e2e__/oauth';
+
+// A refused sign-in, as the Worker sends the browser back from GitHub.
+const REFUSED_SIGN_IN_ADDRESS = '/?connexion=github&error=access_denied';
+
+/** Gives « Se connecter » of the header, which the history panel of a desktop repeats. */
+const getHeaderSignInButton = (page: Page) =>
+  page.getByRole('navigation', { name: 'Outils' }).getByRole('button', { name: SIGN_IN_NAME });
+
+/** Reads the signed-in flag of the page. */
+const readSignedInFlag = (page: Page) =>
+  page.evaluate(key => window.localStorage.getItem(key), SIGNED_IN_FLAG_KEY);
+
+/** Records the path of every request that the page sends to `/api`. */
+const recordApiRequests = (page: Page) => {
+  const paths: string[] = [];
+
+  page.on('request', request => {
+    const { pathname } = new URL(request.url());
+
+    if (pathname.startsWith('/api/')) {
+      paths.push(pathname);
+    }
+  });
+
+  return paths;
+};
+
+test.use({ viewport: DESKTOP_VIEWPORT });
+
+test.describe('a visitor who never signed in', () => {
+  test('sends no request to /api, whatever they open', async ({ page }) => {
+    const apiPaths = recordApiRequests(page);
+
+    await page.goto('/');
+    await expect(page.getByRole('status').first()).toBeVisible();
+    await page.keyboard.type('12+3=');
+    await page.getByRole('button', { name: 'Réglages' }).click();
+
+    // The panel loads on demand: Escape closes it once it is open.
+    const settings = page.getByRole('dialog', { name: 'Réglages' });
+
+    await expect(settings).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeHidden();
+    await getHeaderSignInButton(page).click();
+    await expect(page.getByRole('dialog', { name: SIGN_IN_NAME })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await expect(page.getByRole('status').first()).toBeVisible();
+
+    expect(apiPaths).toEqual([]);
+  });
+
+  test('opens the sign-in dialog from the header, the focus on « Fermer »', async ({ page }) => {
+    await page.goto('/');
+
+    const signInButton = getHeaderSignInButton(page);
+
+    await signInButton.click();
+
+    const dialog = page.getByRole('dialog', { name: SIGN_IN_NAME });
+
+    await expect(dialog.getByRole('button', { name: 'Fermer' })).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Continuer avec Google' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Continuer avec GitHub' })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+
+    await expect(dialog).toBeHidden();
+    await expect(signInButton).toBeFocused();
+  });
+
+  test('goes to the page of the service given by the Worker, noting the sign-in', async ({
+    page,
+    baseURL
+  }) => {
+    const servicePage = new URL(SERVICE_PAGE_PATH, baseURL).href;
+    let signInBody: unknown = null;
+
+    await page.route(`**${AUTH_PATHS.signIn}`, async route => {
+      signInBody = route.request().postDataJSON();
+      await route.fulfill({ json: { url: servicePage, redirect: false } });
+    });
+    await page.route(`**${SERVICE_PAGE_PATH}`, route =>
+      route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>GitHub</title>' })
+    );
+    await page.goto('/');
+    await getHeaderSignInButton(page).click();
+    await page.getByRole('button', { name: 'Continuer avec GitHub' }).click();
+
+    await expect(page).toHaveURL(servicePage);
+    expect(signInBody).toMatchObject({ provider: 'github', disableRedirect: true });
+    expect(await readSignedInFlag(page)).toBe('1');
+  });
+
+  test('finds the banner of a refused sign-in, the address cleaned', async ({ page }) => {
+    await page.goto(REFUSED_SIGN_IN_ADDRESS);
+
+    const dialog = page.getByRole('dialog', { name: SIGN_IN_NAME });
+
+    await expect(dialog.getByRole('alert')).toHaveText(
+      "La connexion avec GitHub n'a pas abouti. Réessayez ou choisissez un autre compte."
+    );
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('opens the privacy policy from the sign-in dialog', async ({ page }) => {
+    await page.goto('/');
+    await getHeaderSignInButton(page).click();
+    await page.getByRole('link', { name: 'politique de confidentialité' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`${PRIVACY_PATH}$`));
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Politique de confidentialité' })
+    ).toBeVisible();
+  });
+
+  test('finds the calculator and the sign-in dialog at « Mon compte »', async ({ page }) => {
+    const apiPaths = recordApiRequests(page);
+
+    await page.goto(ACCOUNT_PATH);
+
+    await expect(page.getByRole('dialog', { name: SIGN_IN_NAME })).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    expect(apiPaths).toEqual([]);
+  });
+});
+
+test.describe('a signed-in user', () => {
+  test('finds the avatar last of the tools, in place of « Se connecter »', async ({ page }) => {
+    await signInAsMockupUser(page);
+    await page.goto('/');
+
+    const tools = page.getByRole('navigation', { name: 'Outils' });
+    const avatar = tools.getByRole('button', { name: AVATAR_NAME });
+
+    await expect(avatar).toBeVisible();
+    await expect(tools.getByRole('button', { name: SIGN_IN_NAME })).toHaveCount(0);
+    await expect(tools.getByRole('button').last()).toHaveAccessibleName(AVATAR_NAME);
+  });
+
+  test('moves in the menu with the arrows, Home and End, and leaves it with Escape', async ({
+    page
+  }) => {
+    await signInAsMockupUser(page);
+    await page.goto('/');
+
+    const avatar = page.getByRole('button', { name: AVATAR_NAME });
+    const menu = page.getByRole('menu', { name: AVATAR_NAME });
+    const item = (name: string) => menu.getByRole('menuitem', { name });
+
+    await avatar.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(item('Mon compte')).toBeFocused();
+    await expect(avatar).toHaveAttribute('aria-expanded', 'true');
+
+    await page.keyboard.press('ArrowDown');
+    await expect(item('Raccourcis clavier')).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(item('Se déconnecter')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(item('Mon compte')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(item('Se déconnecter')).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(item('Mon compte')).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(avatar).toBeFocused();
+    await expect(avatar).toHaveAttribute('aria-expanded', 'false');
+
+    await page.keyboard.press('ArrowUp');
+    await expect(item('Se déconnecter')).toBeFocused();
+  });
+
+  test('closes the menu with Tab and goes on from the avatar', async ({ page }) => {
+    await signInAsMockupUser(page);
+    await page.goto('/');
+
+    const avatar = page.getByRole('button', { name: AVATAR_NAME });
+
+    await avatar.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Mon compte' })).toBeFocused();
+
+    await page.keyboard.press('Shift+Tab');
+
+    await expect(page.getByRole('menu')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Historique' })).toBeFocused();
+  });
+
+  test('opens the shortcuts from the menu', async ({ page }) => {
+    await signInAsMockupUser(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: AVATAR_NAME }).click();
+    await page.getByRole('menuitem', { name: 'Raccourcis clavier' }).click();
+
+    await expect(page.getByRole('dialog', { name: 'Réglages' })).toBeVisible();
+  });
+
+  test('signs out from the menu', async ({ page }) => {
+    const requests = await signInAsMockupUser(page);
+
+    await page.goto('/');
+    await page.getByRole('button', { name: AVATAR_NAME }).click();
+    await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+
+    await expect(getHeaderSignInButton(page)).toBeVisible();
+    expect(requests.paths).toContain(AUTH_PATHS.signOut);
+    expect(await readSignedInFlag(page)).toBeNull();
+  });
+
+  test('opens « Mon compte » from the menu, and comes back', async ({ page }) => {
+    await signInAsMockupUser(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: AVATAR_NAME }).click();
+    await page.getByRole('menuitem', { name: 'Mon compte' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`${ACCOUNT_PATH}$`));
+    await expect(page).toHaveTitle('Mon compte | Calculatrice');
+
+    const main = page.getByRole('main');
+
+    await expect(main.getByRole('heading', { level: 1, name: 'Adam Issoufi' })).toBeVisible();
+    await expect(main.getByText('adam@issoufi.fr · connecté avec Google')).toBeVisible();
+    await expect(
+      main.getByRole('textbox', { name: 'Prénom affiché dans les sessions' })
+    ).toHaveValue('Adam');
+
+    await main.getByRole('link', { name: 'Retour à la calculatrice' }).click();
+
+    await expect(page.getByRole('region', { name: 'Calculatrice' })).toBeVisible();
+    await expect(page.getByRole('button', { name: AVATAR_NAME })).toBeVisible();
+  });
+
+  test('changes the first name shown in the sessions', async ({ page }) => {
+    const requests = await signInAsMockupUser(page);
+
+    await page.goto(ACCOUNT_PATH);
+
+    const field = page.getByRole('textbox', { name: 'Prénom affiché dans les sessions' });
+
+    await field.fill('  Adamo  ');
+    await field.press('Enter');
+
+    await expect(page.getByText('Prénom enregistré')).toBeInViewport();
+    expect(requests.bodies[AUTH_PATHS.updateUser]).toEqual({ displayName: 'Adamo' });
+  });
+
+  test('signs out from « Mon compte », back to the calculator', async ({ page }) => {
+    const requests = await signInAsMockupUser(page);
+
+    await page.goto(ACCOUNT_PATH);
+    await page.getByRole('main').getByRole('button', { name: 'Se déconnecter' }).click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(getHeaderSignInButton(page)).toBeVisible();
+    expect(requests.paths).toContain(AUTH_PATHS.signOut);
+    expect(await readSignedInFlag(page)).toBeNull();
+  });
+
+  test('deletes the account once SUPPRIMER is typed', async ({ page }) => {
+    const requests = await signInAsMockupUser(page);
+
+    await page.goto(ACCOUNT_PATH);
+
+    const main = page.getByRole('main');
+
+    await main.getByRole('button', { name: 'Supprimer mon compte' }).click();
+
+    const confirmation = main.getByRole('textbox', { name: 'Confirmation' });
+    const askedButton = main.getByRole('button', { name: 'Supprimer mon compte' });
+    const deleteButton = main.getByRole('button', { name: 'Supprimer définitivement' });
+
+    await expect(confirmation).toBeFocused();
+    await expect(main.getByRole('alert')).toHaveText(
+      'Cette action est définitive. Tapez SUPPRIMER pour confirmer.'
+    );
+    await expect(askedButton).toHaveAttribute('aria-disabled', 'true');
+
+    await confirmation.fill('SUPPRIME');
+    await confirmation.press('Enter');
+    await expect(askedButton).toHaveAttribute('aria-disabled', 'true');
+    expect(requests.paths).not.toContain(AUTH_PATHS.deleteUser);
+
+    await confirmation.fill('SUPPRIMER');
+    await expect(deleteButton).toHaveAttribute('aria-disabled', 'false');
+    await deleteButton.click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(getHeaderSignInButton(page)).toBeVisible();
+    expect(requests.paths).toContain(AUTH_PATHS.deleteUser);
+    expect(await readSignedInFlag(page)).toBeNull();
+  });
+});
+
+test.describe('the privacy policy', () => {
+  test('runs no script and links the calculator, « Mon compte » and the contact', async ({
+    page
+  }) => {
+    const response = await page.goto(PRIVACY_PATH);
+
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveTitle('Politique de confidentialité | Calculatrice');
+    await expect(page.locator('script')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Retour à la calculatrice' })).toHaveAttribute(
+      'href',
+      '/'
+    );
+    await expect(page.getByRole('link', { name: 'Mon compte' })).toHaveAttribute(
+      'href',
+      ACCOUNT_PATH
+    );
+    await expect(page.getByRole('link', { name: 'contact@issoufi.fr' })).toHaveAttribute(
+      'href',
+      'mailto:contact@issoufi.fr'
+    );
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+      'Sans compte',
+      'Avec un compte',
+      'Calculer à plusieurs',
+      'Calculs partagés par lien',
+      'Cookies',
+      'Hébergement et durée',
+      'Vos droits'
+    ]);
+  });
+
+  test('loads its stylesheet, with the fonts of the app', async ({ page }) => {
+    await page.goto(PRIVACY_PATH);
+
+    const title = page.getByRole('heading', { level: 1 });
+
+    await expect(title).toHaveCSS('font-family', /Sora/);
+    await expect(title).toHaveCSS('font-size', '32px');
+  });
+});

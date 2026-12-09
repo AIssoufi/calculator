@@ -18,8 +18,16 @@
     0 0 var(--space-3) var(--peer, transparent);
 }
 
-/* The avatars of the page « Rejoindre », twice the size of the header ones, with the initial in
-   the 22px of the mockup. */
+/* The avatar of the account, a target of hit-min in the header and the history sheet
+   (MainSignedIn), its initial in the body size, the nearest token to the 16px of the mockup. */
+.e-avatar--target {
+  width: var(--hit-min);
+  height: var(--hit-min);
+  font-size: var(--fs-body);
+}
+
+/* The avatars of the page « Rejoindre » and of « Mon compte », twice the size of the header ones,
+   with the initial in the 22px of the mockups. */
 .e-avatar--lg {
   width: calc(2 * var(--avatar-size));
   height: calc(2 * var(--avatar-size));

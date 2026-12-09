@@ -11,6 +11,7 @@ import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { useBackdropClose } from '../../../hooks/useBackdropClose';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import { getFocusReturnTarget } from '../../../utils/focusReturn';
 import { createSheetDragHandler } from '../../../utils/sheetDrag';
 import { PANEL_LAYOUT_QUERY } from '../../history/constants';
 import { SETTINGS_LABEL } from '../constants';
@@ -26,7 +27,7 @@ import {
 import { EffectsControl } from './EffectsControl';
 import { usePreviewSparks } from './hooks/usePreviewSparks';
 import { ShortcutList } from './ShortcutList';
-import { getFocusReturnTarget, scrollToChild } from './utils';
+import { scrollToChild } from './utils';
 import './SettingsPanel.css';
 
 /**

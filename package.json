@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@reduxjs/toolkit": "^2.13.0",
+    "better-auth": "^1.7.29",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.0"
@@ -21,7 +22,10 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit && tsc --noEmit --project e2e && tsc --noEmit --project worker"
+    "typecheck": "tsc --noEmit && tsc --noEmit --project e2e && tsc --noEmit --project worker && tsc --noEmit --project worker/tsconfig.spec.json",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "deploy:production": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "deploy:preview": "wrangler d1 migrations apply DB --remote --preview && wrangler preview"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
@@ -38,6 +42,7 @@
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
+    "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",

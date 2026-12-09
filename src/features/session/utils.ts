@@ -11,15 +11,15 @@ import type { Participant, ParticipantColor } from './types';
 export const toColorProperty = (color: ParticipantColor): string => `--${color}`;
 
 /**
- * Gives the initial of a participant, which their avatar shows: the first character of their
- * first name, in capitals, an accent or a character outside the basic plane included.
+ * Gives the initial that an avatar shows: the first character of a name, the spaces around it left
+ * out, in capitals, an accent or a character outside the basic plane included.
  *
- * @param name - The first name, as the session gives it.
+ * @param name - The first name, as the session gives it, or the name of the signed-in user.
  * @returns One character, or an empty text for an empty name.
  * @example getInitial('élodie'); // 'É'
  */
 export const getInitial = (name: string): string =>
-  (Array.from(name)[0] ?? '').toLocaleUpperCase('fr');
+  (Array.from(name.trim())[0] ?? '').toLocaleUpperCase('fr');
 
 /**
  * Puts the host of a session first among its participants, as the avatars and the names of the

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
+import { AccountNote } from '../../account/AccountNote';
 import { HISTORY_LABEL } from '../constants';
 import { clearHistory, selectShownEntries } from '../historySlice';
 import { filterEntries } from '../utils/search';
@@ -27,7 +28,8 @@ export interface HistoryContentProps {
 /**
  * Renders the history, in the panel of the desktop or in the sheet (Main and MobileHistory
  * mockups): its heading with the count of calculations, « Tout effacer », the search, the list and
- * the reminder that the calculations stay on the device. The page loads it on demand, the first
+ * the reminder that the calculations stay on the device, with « Se connecter » for a visitor and
+ * the avatar of a user signed in on a phone (M12). The page loads it on demand, the first
  * time the history shows. Must be rendered inside a react-redux `<Provider>`.
  */
 export default function HistoryContent({ onClose }: HistoryContentProps) {
@@ -104,7 +106,7 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
         />
       </label>
       <HistoryList entries={foundEntries} query={query.trim()} hasHistory={hasHistory} />
-      <p className="history__footer">{LOCAL_HISTORY_TEXT}</p>
+      <AccountNote className="history__footer" text={LOCAL_HISTORY_TEXT} />
     </div>
   );
 }

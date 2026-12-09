@@ -1,8 +1,8 @@
 # 0017. Accounts with Better Auth and D1, social sign-in first
 
 - Date: 2026-12-06
-- Status: Accepted
-- Revised: 2026-12-06, after the gap report of the redesign (Q2, Q11, Q18, R13)
+- Status: Accepted; implemented by the pull request of #116 (T11a): the Worker, the D1 schema, sign-in, « Mon compte » and the privacy page. The sync of the settings comes with T11b.
+- Revised: 2026-12-06, after the gap report of the redesign (Q2, Q11, Q18, R13); 2026-12-08, at the implementation: no Drizzle (CALC-241)
 
 ## Context
 
@@ -10,12 +10,13 @@ An account keeps the history, the notes and the pinned calculations across devic
 
 ## Decision
 
-- [Better Auth](https://www.better-auth.com/) runs in the Worker of [0015](0015-host-the-app-and-its-server-on-one-cloudflare-worker.md), with a D1 database through Drizzle, since Better Auth has no direct D1 adapter.
+- [Better Auth](https://www.better-auth.com/) runs in the Worker of [0015](0015-host-the-app-and-its-server-on-one-cloudflare-worker.md), under `/api/auth`, with a D1 database. Better Auth 1.7 takes the D1 binding itself, so the Worker passes `env.DB` and no ORM sits in between: Drizzle, which the first version of this decision planned for lack of a D1 adapter, is not used (CALC-241). The tables are those that the migration generator of Better Auth writes for SQLite, kept in `migrations/0001_accounts.sql` and applied with `wrangler d1 migrations apply`.
 - Google and GitHub sign-in ship first. The Facebook button stays hidden until Facebook accepts the app review. The e-mail link ships when the owner chooses how to send e-mail (the Workers Paid plan or another provider); until then, the e-mail part of the sign-in screen is hidden.
 - The session cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, on the same origin as the app.
-- Better Auth is configured to keep only what the privacy page promises: the name and the e-mail address. The profile image is not stored (the app shows the initial, which keeps `img-src 'self'` in the Content-Security-Policy), and the IP address and user agent are not stored with sessions. The cookies are the ones Better Auth needs for the session and the OAuth exchange, set only at sign-in; the privacy page says so.
-- The user table has a `settings` JSON column (the effects setting), synced last write wins when « Synchroniser aussi les réglages » is on.
-- Deleting an account deletes its rows at once; the privacy page promises erasure within 30 days, which covers the D1 backups.
+- Better Auth is configured to keep only what the privacy page promises: the name and the e-mail address, the first name shown in the sessions (`displayName`), and for each session the service it was opened with (`provider`, for « connecté avec Google »). The profile image is not stored (the app shows the initial, which keeps `img-src 'self'` in the Content-Security-Policy), and neither are the IP address, the user agent nor the tokens of Google and GitHub: hooks drop them before each write, and a `CHECK` of the schema refuses any value in their columns, which `worker/auth/schema.spec.ts` checks. The cookies are the ones Better Auth needs for the session and the OAuth exchange, set only at sign-in; the privacy page says so.
+- The app asks the Worker for the session only when the browser signed in before (the flag of [0015](0015-host-the-app-and-its-server-on-one-cloudflare-worker.md#signed-in-state-without-a-request)): a visitor sends no request to `/api`. The sign-in dialog, the account menu, « Mon compte » (`/compte`) and the client of the Worker load with `import()`, out of the main script. The privacy policy is a static page without script, `confidentialite.html`, served at `/confidentialite`.
+- With T11b, the user table gets a `settings` JSON column (the effects setting), synced last write wins when « Synchroniser aussi les réglages » is on.
+- Deleting an account deletes its rows at once, its sessions and its link to Google or GitHub with it; the privacy page promises erasure within 30 days, which covers the D1 backups. « Mon compte » asks to type SUPPRIMER first (CALC-242).
 - OAuth sign-in is tested on the production domain and on one fixed preview alias registered with each provider; other previews test the rest of the app signed out.
 
 ## Alternatives considered

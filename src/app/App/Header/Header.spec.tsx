@@ -1,16 +1,20 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 
+import { sessionChecked } from '../../../features/account/accountSlice';
+import { TEST_USER } from '../../../features/account/testUtils';
 import { setupStore } from '../../store';
 import { Header } from './Header';
 
 /** Renders the header with a store of its own. */
-const renderHeader = () =>
-  render(
-    <Provider store={setupStore()}>
+const renderHeader = (store = setupStore()) => ({
+  store,
+  ...render(
+    <Provider store={store}>
       <Header />
     </Provider>
-  );
+  )
+});
 
 describe('Header', () => {
   it('is the banner of the page', () => {
@@ -33,10 +37,11 @@ describe('Header', () => {
     expect(container.querySelector('.header__dot')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('holds the shortcuts, the settings and the history in its tools, and no feature not delivered yet', () => {
+  it('holds the sign-in, the shortcuts, the settings and the history in its tools, and no feature not delivered yet', () => {
     renderHeader();
     const tools = screen.getByRole('navigation', { name: 'Outils' });
     const buttons = [
+      screen.getByRole('button', { name: 'Se connecter' }),
       screen.getByRole('button', { name: 'Raccourcis clavier' }),
       screen.getByRole('button', { name: 'Réglages' }),
       screen.getByRole('button', { name: 'Historique' })
@@ -71,7 +76,7 @@ describe('Header', () => {
     expect(container.querySelector('.e-pill')).toBeNull();
   });
 
-  it('puts the tools it is given before the shortcuts, in the navigation', () => {
+  it('puts the tools it is given after « Se connecter » and before the shortcuts', () => {
     render(
       <Provider store={setupStore()}>
         <Header tools={<button type="button">Calculer à plusieurs</button>} />
@@ -80,7 +85,13 @@ describe('Header', () => {
 
     expect(
       screen.getAllByRole('button').map(button => button.textContent || button.ariaLabel)
-    ).toEqual(['Calculer à plusieurs', 'Raccourcis clavier', 'Réglages', 'Historique']);
+    ).toEqual([
+      'Se connecter',
+      'Calculer à plusieurs',
+      'Raccourcis clavier',
+      'Réglages',
+      'Historique'
+    ]);
   });
 
   it('is crowded only in a shared session, whose header leaves « Réglages » on a phone', () => {
@@ -95,5 +106,22 @@ describe('Header', () => {
     );
 
     expect(screen.getByRole('banner')).toHaveClass('header', 'header--crowded');
+  });
+
+  it('ends its tools with the avatar once signed in, as the MainSignedIn mockup', async () => {
+    const { store } = renderHeader();
+
+    act(() => {
+      store.dispatch(sessionChecked(TEST_USER));
+    });
+
+    const avatar = await screen.findByRole('button', { name: "Compte d'Adam Issoufi" });
+
+    expect(screen.getAllByRole('button')).toEqual([
+      screen.getByRole('button', { name: 'Raccourcis clavier' }),
+      screen.getByRole('button', { name: 'Réglages' }),
+      screen.getByRole('button', { name: 'Historique' }),
+      avatar
+    ]);
   });
 });

@@ -1,0 +1,133 @@
+/* The avatar and the account menu (Menu guideline, MainSignedIn mockup). The menu, e-menu of the
+   design system copied from docs/design/refonte-neon/design-system/components.css with its names
+   and values (journal J3), opens space-2 under the avatar in the header, or above it at the bottom
+   of the history sheet, on its right edge, menu-width wide. */
+.account-menu-button {
+  position: relative;
+  flex: none;
+}
+
+.account-menu-button__avatar {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.account-menu-button__avatar:hover .e-avatar {
+  background: var(--bg-200);
+}
+
+.account-menu-button__avatar:focus-visible .e-avatar {
+  box-shadow: var(--glow-cyan);
+}
+
+.e-menu {
+  position: absolute;
+  z-index: var(--z-menu);
+  min-width: var(--menu-width);
+  box-sizing: border-box;
+  padding: var(--space-2);
+  background: var(--bg-100);
+  border-radius: var(--radius-md);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    0 var(--space-6) var(--space-12) calc(-1 * var(--space-3)) var(--shadow-ink);
+  display: flex;
+  flex-direction: column;
+}
+
+.e-menu__head {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  margin-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The 18px icon and the 10px gap of the mockup take icon-md and space-2: the text starts 40px from
+   the edge of the item, as on the mockup. */
+.e-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--hit-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.e-menu__item:hover,
+.e-menu__item:focus-visible {
+  background: var(--bg-300);
+  outline: none;
+}
+
+.e-menu__item svg {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  stroke-width: var(--icon-stroke);
+}
+
+.account-menu-button--below .account-menu {
+  top: calc(100% + var(--space-2));
+  right: 0;
+}
+
+.account-menu-button--above .account-menu {
+  bottom: calc(100% + var(--space-2));
+  right: 0;
+}
+
+.account-menu__items {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-menu__name,
+.account-menu__details {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-menu__name {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-title);
+  color: var(--ink);
+}
+
+.account-menu__details {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--ink-muted);
+}
+
+/* Forced colors drop the shadows and the backgrounds: an outline draws the menu, and the focus of
+   an item in Highlight. */
+@media (forced-colors: active) {
+  .e-menu {
+    outline: 1px solid CanvasText;
+  }
+
+  .e-menu__item:focus-visible {
+    outline: 2px solid Highlight;
+  }
+
+  .account-menu-button__avatar:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

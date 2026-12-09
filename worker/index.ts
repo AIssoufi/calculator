@@ -1,13 +1,16 @@
 import {
   HTML_PAGE_CONTENT_TYPE,
   INDEX_PATH,
+  INTERNAL_ERROR_STATUS,
   PAGE_CACHE_CONTROL,
+  NO_STORE_CACHE_CONTROL,
   PLAIN_TEXT_CONTENT_TYPE,
   SERVICE_UNAVAILABLE_CACHE_CONTROL,
   SERVICE_UNAVAILABLE_PAGE_PATH,
   SERVICE_UNAVAILABLE_STATUS,
   SERVICE_UNAVAILABLE_TEXT
 } from './constants';
+import { isAuthPath, serveAuth } from './auth';
 import { servePage } from './linkPreview/serve';
 import { connectToSession, getSessionId } from './session/connect';
 import { isSessionsStatusPath, serveSessionsStatus } from './session/status';
@@ -36,28 +39,6 @@ interface FetchAssetParams extends ServeParams {
  */
 const fetchAsset = ({ request, env, pathname }: FetchAssetParams) =>
   env.ASSETS.fetch(new Request(new URL(pathname, request.url), request));
-
-/**
- * Answers a request that `run_worker_first` sends to the Worker, but the WebSocket of a session:
- * the page of the app at `/`, with the preview of a shared link it carries, an app route with the
- * page of the app and a 200 status, any other path as the static assets do, with the 404 page for
- * a path that matches no file. The API (`/api/*`) comes with the accounts.
- */
-const serveRequest = async ({ request, env }: ServeParams) => {
-  const { pathname } = new URL(request.url);
-
-  if (pathname === INDEX_PATH) {
-    return servePage({ request, env });
-  }
-
-  if (!isAppRoute(pathname)) {
-    return env.ASSETS.fetch(request);
-  }
-
-  const page = await fetchAsset({ request, env, pathname: INDEX_PATH });
-
-  return withHeaders({ response: page, headers: { 'Cache-Control': PAGE_CACHE_CONTROL } });
-};
 
 /**
  * Answers a request that failed: a navigation with the page of a service unavailable, at the
@@ -98,6 +79,58 @@ const serveServiceUnavailable = async ({ request, env }: ServeParams) => {
       }
     });
   }
+};
+
+/**
+ * Answers a request of the accounts, under `/api/auth`, with Better Auth (decision 0017), never
+ * kept by a cache. Accounts that are off, without the database or the secrets of the Worker, and
+ * a failure of Better Auth or of the database, answer as a service unavailable.
+ */
+const serveAccounts = async ({ request, env }: ServeParams) => {
+  const response = await serveAuth({ request, env });
+
+  if (response === null) {
+    return serveServiceUnavailable({ request, env });
+  }
+
+  const hasFailed = response.status >= INTERNAL_ERROR_STATUS;
+
+  if (hasFailed) {
+    console.error(
+      `${request.method} ${new URL(request.url).pathname} failed with ${response.status}.`
+    );
+
+    return serveServiceUnavailable({ request, env });
+  }
+
+  return withHeaders({ response, headers: { 'Cache-Control': NO_STORE_CACHE_CONTROL } });
+};
+
+/**
+ * Answers a request that `run_worker_first` sends to the Worker, but the WebSocket of a session:
+ * the accounts (`/api/auth/*`) with Better Auth, the page of the app at `/`, with the preview of a
+ * shared link it carries, an app route with the page of the app and a 200 status, any other path
+ * as the static assets do, with the 404 page for a path that matches no file. The rest of the API
+ * (`/api/*`) comes with its features.
+ */
+const serveRequest = async ({ request, env }: ServeParams) => {
+  const { pathname } = new URL(request.url);
+
+  if (isAuthPath(pathname)) {
+    return serveAccounts({ request, env });
+  }
+
+  if (pathname === INDEX_PATH) {
+    return servePage({ request, env });
+  }
+
+  if (!isAppRoute(pathname)) {
+    return env.ASSETS.fetch(request);
+  }
+
+  const page = await fetchAsset({ request, env, pathname: INDEX_PATH });
+
+  return withHeaders({ response: page, headers: { 'Cache-Control': PAGE_CACHE_CONTROL } });
 };
 
 /**

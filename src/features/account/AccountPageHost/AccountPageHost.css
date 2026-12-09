@@ -1,0 +1,32 @@
+/* The page of « Mon compte »: the card, then the link to the source code under it, with the margins
+   of the Account mockup, space-8 and space-2 around the card, and of the calculator on a phone.
+   100vh is the fallback of browsers without the dynamic viewport unit. */
+.account-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: calc(var(--space-8) + var(--space-2));
+}
+
+/* The card and the footer above the dust of the particles. The region of the toasts keeps its
+   fixed place at the bottom of the window. */
+.account-app > :not(canvas, .toast-region) {
+  position: relative;
+  z-index: var(--z-content);
+}
+
+.account-app > .footer {
+  align-self: center;
+  width: 100%;
+  max-width: calc(var(--modal-width-wide) + 2 * var(--space-8) + 2 * var(--space-2));
+}
+
+@media (max-width: 600px) {
+  .account-app {
+    padding: var(--space-2) var(--space-4) var(--space-6);
+  }
+}

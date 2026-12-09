@@ -1,3 +1,7 @@
+import type { DatabaseSync } from 'node:sqlite';
+
+import { serveAuth } from './auth/serveAuth';
+import { createTestDatabase } from './auth/testUtils';
 import {
   PAGE_CACHE_CONTROL,
   SECURITY_HEADERS,
@@ -7,6 +11,13 @@ import {
 import worker from './index';
 import { stubWebSocketRuntime, type UpgradedResponse } from './testing/webSocketRuntime';
 import type { Env } from './types';
+
+// Better Auth itself, which a test replaces once by an answer it cannot give on demand.
+vi.mock('./auth/serveAuth', async importOriginal => {
+  const original = await importOriginal<typeof import('./auth/serveAuth')>();
+
+  return { serveAuth: vi.fn(original.serveAuth) };
+});
 
 const SITE = 'https://calculator.issoufi.fr';
 
@@ -479,5 +490,174 @@ describe('a failure', () => {
     });
 
     expect(response.status).toBe(503);
+  });
+});
+
+describe('« Mon compte »', () => {
+  it('gets the page of the app at /compte, with a 200 status and no cache', async () => {
+    const { env } = createEnv();
+
+    const response = await fetchFromWorker({
+      pathname: '/compte',
+      env,
+      init: { headers: NAVIGATION_HEADERS }
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe(INDEX_HTML);
+    expect(response.headers.get('Cache-Control')).toBe(PAGE_CACHE_CONTROL);
+    expectSecurityHeaders(response);
+  });
+
+  it('gets the 404 page under /compte/', async () => {
+    const { env } = createEnv();
+
+    const response = await fetchFromWorker({ pathname: '/compte/export', env });
+
+    expect(response.status).toBe(404);
+  });
+});
+
+describe('the accounts', () => {
+  const AUTH_SECRETS = {
+    BETTER_AUTH_SECRET: 'a-secret-of-the-tests-long-enough-for-better-auth',
+    GITHUB_CLIENT_ID: 'github-id',
+    GITHUB_CLIENT_SECRET: 'github-secret'
+  };
+
+  /** Bindings of a Worker whose accounts are on, on a database of the tests. */
+  const createAccountsEnv = (database: DatabaseSync) => {
+    const { env } = createEnv();
+
+    return { ...env, ...AUTH_SECRETS, DB: database as unknown as D1Database } satisfies Env;
+  };
+
+  let database: DatabaseSync;
+
+  beforeEach(() => {
+    database = createTestDatabase();
+  });
+
+  afterEach(() => {
+    if (database.isOpen) {
+      database.close();
+    }
+  });
+
+  it('answers with Better Auth, never cached, with the security headers', async () => {
+    const response = await fetchFromWorker({
+      pathname: '/api/auth/get-session',
+      env: createAccountsEnv(database),
+      init: { headers: DATA_HEADERS }
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toBeNull();
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expectSecurityHeaders(response);
+  });
+
+  it('answers a route Better Auth does not have with its 404', async () => {
+    const response = await fetchFromWorker({
+      pathname: '/api/auth/does-not-exist',
+      env: createAccountsEnv(database),
+      init: { headers: DATA_HEADERS }
+    });
+
+    expect(response.status).toBe(404);
+  });
+
+  it('answers 503 while the Worker has no secret, as a preview never given one', async () => {
+    const { env, fetchAsset } = createEnv();
+
+    const response = await fetchFromWorker({
+      pathname: '/api/auth/get-session',
+      env: { ...env, DB: database as unknown as D1Database },
+      init: { headers: DATA_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe('');
+    expectSecurityHeaders(response);
+    expect(fetchAsset).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 while the Worker has no database', async () => {
+    const { env } = createEnv();
+
+    const response = await fetchFromWorker({
+      pathname: '/api/auth/get-session',
+      env: { ...env, ...AUTH_SECRETS },
+      init: { headers: DATA_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+  });
+
+  it('gives a navigation the page of a service unavailable when the database fails', async () => {
+    const env = createAccountsEnv(database);
+    database.close();
+
+    const response = await fetchFromWorker({
+      pathname: '/api/auth/callback/github?code=the-code&state=the-state',
+      env,
+      init: { headers: NAVIGATION_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe(SERVICE_UNAVAILABLE_HTML);
+    expectSecurityHeaders(response);
+  });
+
+  it('answers 503 to a request of data when the database fails, and says so in the logs', async () => {
+    const env = createAccountsEnv(database);
+    database.close();
+
+    const response = await fetchFromWorker({
+      pathname: '/api/auth/sign-in/social',
+      env,
+      init: {
+        method: 'POST',
+        headers: {
+          ...DATA_HEADERS,
+          Origin: SITE,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ provider: 'github', callbackURL: '/' })
+      }
+    });
+
+    expect(response.status).toBe(503);
+    expect(console.error).toHaveBeenCalledWith(
+      'POST /api/auth/sign-in/social failed.',
+      expect.any(Error)
+    );
+  });
+
+  it('answers 503 when Better Auth answers with a failure of the server', async () => {
+    vi.mocked(serveAuth).mockResolvedValueOnce(new Response('{}', { status: 500 }));
+
+    const response = await fetchFromWorker({
+      pathname: '/api/auth/get-session',
+      env: createAccountsEnv(database),
+      init: { headers: DATA_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe('');
+    expect(console.error).toHaveBeenCalledWith('GET /api/auth/get-session failed with 500.');
+  });
+
+  it('passes on an answer just below the failures of the server', async () => {
+    vi.mocked(serveAuth).mockResolvedValueOnce(new Response(null, { status: 499 }));
+
+    const response = await fetchFromWorker({
+      pathname: '/api/auth/get-session',
+      env: createAccountsEnv(database),
+      init: { headers: DATA_HEADERS }
+    });
+
+    expect(response.status).toBe(499);
   });
 });

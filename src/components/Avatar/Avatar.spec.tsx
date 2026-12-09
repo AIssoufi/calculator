@@ -31,6 +31,24 @@ describe('Avatar', () => {
     expect(container.firstChild).toHaveClass('e-avatar--me', 'e-avatar--sm', 'is-peer-2');
   });
 
+  it('takes the size of a target for the account in the header', () => {
+    const { container } = render(<Avatar name="adam Issoufi" size="target" isSelf />);
+
+    expect(container.firstChild).toHaveTextContent('A');
+    expect(container.firstChild).toHaveAttribute(
+      'class',
+      'e-avatar is-ink e-avatar--target e-avatar--me'
+    );
+  });
+
+  it('hides a decorative avatar from assistive technologies, and only that one', () => {
+    const { container: decorative } = render(<Avatar name="Élise" size="lg" isDecorative />);
+    const { container: named } = render(<Avatar name="Élise" size="lg" />);
+
+    expect(decorative.firstChild).toHaveAttribute('aria-hidden', 'true');
+    expect(named.firstChild).not.toHaveAttribute('aria-hidden');
+  });
+
   it('keeps the size of the design system for a size it does not know', () => {
     const { container } = render(<Avatar name="Sarah" size={'xl' as never} />);
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { SignInDialogHost } from '../../../features/account/SignInDialogHost';
 import Calculator from '../../../features/calculator/Calculator';
 import { Effects } from '../../../features/effects';
 import { History } from '../../../features/history/History';
@@ -73,11 +74,11 @@ interface CalculatorPageProps {
  * Renders the page of the calculator: the canvases of the particles, then the header, the
  * calculator, the history where the layout puts it and the footer, in the layout of the width and
  * height of the screen (design system README, « Largeurs d'écran »), the Share dialog while a
- * calculation is shared, the Settings panel while it is open, the dialog it is given, the toast of
- * the page, and the listener of its keyboard shortcuts. A shared session renders it too, with the
- * state of its connection, its tools, Inviter, the cursors of the others over the calculator, who
- * pressed the last key on its screen and the panel of its history. Must be rendered inside a
- * react-redux `<Provider>`.
+ * calculation is shared, the Settings panel and the sign-in dialog while they are open, the dialog
+ * it is given, the toast of the page, and the listener of its keyboard shortcuts. A shared session
+ * renders it too, with the state of its connection, its tools, Inviter, the cursors of the others
+ * over the calculator, who pressed the last key on its screen and the panel of its history. Must be
+ * rendered inside a react-redux `<Provider>`.
  */
 export function CalculatorPage({
   status,
@@ -105,6 +106,7 @@ export function CalculatorPage({
       <Footer tools={footerTools} />
       <ShareDialogHost />
       <SettingsPanelHost />
+      <SignInDialogHost />
       {dialog}
       <Toast />
       <PageShortcuts />

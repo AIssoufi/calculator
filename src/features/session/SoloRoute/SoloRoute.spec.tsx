@@ -33,12 +33,15 @@ describe('SoloRoute', () => {
     chunk.fails = false;
   });
 
-  it('shows the calculator with « Calculer à plusieurs » first in the tools of the header', () => {
+  it('shows the calculator with « Calculer à plusieurs » after « Se connecter », as the Main mockup', () => {
     renderWithStore({ ui: <SoloRoute /> });
 
     const tools = screen.getByRole('navigation', { name: 'Outils' });
 
-    expect(tools.querySelector('button')).toBe(getStartButton());
+    expect(tools.querySelectorAll('button')[0]).toBe(
+      screen.getByRole('button', { name: 'Se connecter' })
+    );
+    expect(tools.querySelectorAll('button')[1]).toBe(getStartButton());
     expect(screen.getByRole('region', { name: 'Calculatrice' })).toBeInTheDocument();
   });
 

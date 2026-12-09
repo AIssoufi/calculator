@@ -1,0 +1,40 @@
+/* « Se connecter » in the note of the history: a link of the text, in neon-cyan as in the Main and
+   MobileHistory mockups, which opens the sign-in dialog. */
+.account-note__link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--neon-cyan);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.account-note__link:hover {
+  color: var(--ink);
+}
+
+.account-note__link:focus-visible {
+  outline: 2px solid var(--neon-cyan);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+/* Signed in on a phone: the reminder, then the avatar on the right (M12). */
+.account-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.account-note__text {
+  margin: 0;
+}
+
+@media (forced-colors: active) {
+  .account-note__link {
+    color: LinkText;
+  }
+}

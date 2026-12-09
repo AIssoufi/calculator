@@ -1,15 +1,19 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+  ACCOUNT_PATH,
+  AVATAR_NAME,
   CALCULATOR_NAME,
   EMPTY_SESSION_CALCULATOR,
   NOT_FOUND_PATH,
+  PRIVACY_PATH,
   SERVICE_UNAVAILABLE_PATH,
   SESSION_ADDRESS,
   SESSION_HOST,
   SESSION_GUEST,
   SHARE_CAPTURE_VIEWPORT,
   SHARED_CARD_NAME,
-  SHARED_VAT_ADDRESS
+  SHARED_VAT_ADDRESS,
+  SIGN_IN_NAME
 } from './constants';
 import {
   answerAsHostedSession,
@@ -21,6 +25,7 @@ import {
   openSettingsPanel,
   openShareDialog,
   routeSession,
+  signInAsMockupUser,
   stubSystemShare,
   type Box,
   type Point
@@ -985,11 +990,11 @@ test.describe(`against the Invite capture, at ${INVITE_CAPTURE.viewport.width}x$
   });
 });
 
-/** How a part of an error page is compared with its capture: its place alone, or its look too. */
-type ErrorPageComparison = SettingsComparison | 'place';
+/** How a part of a page is compared with its capture: its place alone, or its look too. */
+type PartComparison = SettingsComparison | 'place';
 
-/** A part of an error page, compared on its own with the same part of its capture. */
-interface ErrorPagePart {
+/** A part of a page, such as an error page, compared on its own with the same part of its capture. */
+interface CapturePart {
   /** Name of the part in the messages. */
   name: string;
   /** Selector of the part in the page. */
@@ -1001,9 +1006,14 @@ interface ErrorPagePart {
    * spaces its own way, or by its place alone for a part that a deviation redraws.
    * @default 'pixels'
    */
-  comparison?: ErrorPageComparison;
+  comparison?: PartComparison;
   /** Edges of the part that the page must place as the capture does. */
   checkedEdges: readonly Edge[];
+  /**
+   * Distance in pixels allowed between an edge of the part and the same edge on the capture, when
+   * a deviation moves the part. @default POSITION_TOLERANCE
+   */
+  positionTolerance?: number;
   /** Share of its pixels that may differ, when it has a reason of its own. */
   maxDifferingRatio?: number;
   /**
@@ -1081,6 +1091,109 @@ const growBox = ({ box, margin }: GrowBoxParams): Box => {
   };
 };
 
+/** Parameters of {@link checkPartPlaces}. */
+interface CheckPartPlacesParams {
+  /** The page, open as on the capture. */
+  page: Page;
+  /** The parts whose edges are checked. */
+  parts: readonly CapturePart[];
+}
+
+/**
+ * Checks that each part stands where the capture draws it, on the edges the part names, each with
+ * a soft assertion, so that one run lists every part out of place.
+ */
+const checkPartPlaces = async ({ page, parts }: CheckPartPlacesParams) => {
+  for (const part of parts) {
+    const actualEdges = getEdges(await getBox(page.locator(part.selector)));
+    const expectedEdges = getEdges(part.captureBox);
+
+    for (const edge of part.checkedEdges) {
+      expect
+        .soft(Math.abs(actualEdges[edge] - expectedEdges[edge]), `the ${edge} of the ${part.name}`)
+        .toBeLessThanOrEqual(part.positionTolerance ?? POSITION_TOLERANCE);
+    }
+  }
+};
+
+/** Parameters of {@link compareParts}. */
+interface ComparePartsParams extends CheckPartPlacesParams {
+  /** Name of the file of the capture, without its `.png` extension. */
+  captureName: string;
+  /** Share of the pixels of a part that may differ, unless the part gives its own. */
+  maxDifferingRatio?: number;
+}
+
+/**
+ * Compares each part of the page with the same part of the capture, but those compared by their
+ * place alone: pixel by pixel, its label left out when the part asks, or by the box of its ink.
+ * Each comparison is a soft assertion, so that one run lists every part that differs.
+ */
+const compareParts = async ({
+  page,
+  captureName,
+  parts,
+  maxDifferingRatio = MAX_DIFFERING_RATIO
+}: ComparePartsParams) => {
+  const comparedParts = parts.filter(part => part.comparison !== 'place');
+  const screenshots: { part: CapturePart; screenshotBase64: string; maskedBox?: Box }[] = [];
+
+  // Every screenshot first: the comparison page replaces the page of the app.
+  for (const part of comparedParts) {
+    const locator = page.locator(part.selector);
+    const actual = roundBox(await getBox(locator));
+    const maskedBox = part.masksLabel
+      ? growBox({ box: await getLabelBox(locator), margin: LABEL_MASK_MARGIN })
+      : undefined;
+
+    screenshots.push({
+      part,
+      maskedBox,
+      screenshotBase64: await takeScreenshot({
+        page,
+        box: { ...actual, width: part.captureBox.width, height: part.captureBox.height }
+      })
+    });
+  }
+
+  for (const { part, screenshotBase64, maskedBox } of screenshots) {
+    const images = { page, screenshotBase64, captureName };
+
+    if (part.comparison === 'ink') {
+      const { ours, theirs } = await measureInkBoxes({ ...images, box: part.captureBox });
+      const ink = `the ink of the ${part.name}`;
+      const getInkX = (box: Box) => (part.isCentered ? box.x + box.width / 2 : box.x);
+
+      expect
+        .soft(
+          Math.abs(getInkX(ours) - getInkX(theirs)),
+          `the ${part.isCentered ? 'center' : 'left'} of ${ink}`
+        )
+        .toBeLessThanOrEqual(POSITION_TOLERANCE);
+      expect
+        .soft(Math.abs(ours.y - theirs.y), `the top of ${ink}`)
+        .toBeLessThanOrEqual(POSITION_TOLERANCE);
+      expect
+        .soft(Math.abs(ours.width - theirs.width), `the width of ${ink}`)
+        .toBeLessThanOrEqual(part.inkWidthTolerance ?? INK_WIDTH_TOLERANCE);
+      expect
+        .soft(Math.abs(ours.height - theirs.height), `the height of ${ink}`)
+        .toBeLessThanOrEqual(POSITION_TOLERANCE);
+      continue;
+    }
+
+    const { compared, differing } = await countDifferingPixels({
+      ...images,
+      captureBox: part.captureBox,
+      maskedBox
+    });
+
+    expect
+      .soft(differing / compared, `${differing} of ${compared} pixels of the ${part.name} differ`)
+      .toBeLessThanOrEqual(part.maxDifferingRatio ?? maxDifferingRatio);
+  }
+};
+
 /**
  * A capture of an error page, and the places measured on it with Pillow: the center of the logo
  * dot, the vertical center of the GitHub logo, and the parts compared one by one.
@@ -1105,7 +1218,7 @@ interface ErrorPageCapture {
    */
   githubLogoCenterY?: number;
   /** The parts compared one by one. */
-  parts: readonly ErrorPagePart[];
+  parts: readonly CapturePart[];
 }
 
 /**
@@ -1784,85 +1897,337 @@ for (const capture of [...ERROR_PAGE_CAPTURES, ...SESSION_CAPTURES]) {
 
     test('places each part as the capture does', async ({ page }) => {
       await openAsCaptured(page);
-
-      for (const part of capture.parts) {
-        const actualEdges = getEdges(await getBox(page.locator(part.selector)));
-        const expectedEdges = getEdges(part.captureBox);
-
-        for (const edge of part.checkedEdges) {
-          expect
-            .soft(
-              Math.abs(actualEdges[edge] - expectedEdges[edge]),
-              `the ${edge} of the ${part.name}`
-            )
-            .toBeLessThanOrEqual(POSITION_TOLERANCE);
-        }
-      }
+      await checkPartPlaces({ page, parts: capture.parts });
     });
 
     test('draws each part as the capture does, its text included', async ({ page }) => {
       await openAsCaptured(page);
+      await compareParts({ page, captureName: capture.name, parts: capture.parts });
+    });
+  });
+}
 
-      const comparedParts = capture.parts.filter(part => part.comparison !== 'place');
-      const screenshots: { part: ErrorPagePart; screenshotBase64: string; maskedBox?: Box }[] = [];
+/**
+ * A capture of a screen of the accounts (T11a), how to reach its state, and the parts compared one
+ * by one, each at the place measured on the capture, from the screenshots of the app.
+ */
+interface AccountCapture {
+  /** Name of the file of the capture, without its `.png` extension. */
+  name: string;
+  /** Size of the capture, at which the page opens. */
+  viewport: { width: number; height: number };
+  /** Opens the screen in the state of the capture. */
+  open: (page: Page) => Promise<void>;
+  /** The parts compared one by one. */
+  parts: readonly CapturePart[];
+  /** Share of the pixels of a part that may differ, unless the part gives its own. */
+  maxDifferingRatio: number;
+}
 
-      // Every screenshot first: the comparison page replaces the error page.
-      for (const part of comparedParts) {
-        const locator = page.locator(part.selector);
-        const actual = roundBox(await getBox(locator));
-        const maskedBox = part.masksLabel
-          ? growBox({ box: await getLabelBox(locator), margin: LABEL_MASK_MARGIN })
-          : undefined;
+/**
+ * The tops of the sections of the Privacy capture, their title and their text, and the height of
+ * their text, as measured on the capture: the page places them to the pixel.
+ */
+const PRIVACY_SECTION_TOPS = [
+  { title: 170, text: 202, textHeight: 48 },
+  { title: 278, text: 310, textHeight: 96 },
+  { title: 434, text: 466, textHeight: 96 },
+  { title: 590, text: 622, textHeight: 48 },
+  { title: 698, text: 730, textHeight: 72 },
+  { title: 830, text: 862, textHeight: 72 },
+  { title: 962, text: 994, textHeight: 48 }
+];
 
-        screenshots.push({
-          part,
-          maskedBox,
-          screenshotBase64: await takeScreenshot({
-            page,
-            box: { ...actual, width: part.captureBox.width, height: part.captureBox.height }
-          })
-        });
+/**
+ * Distance in pixels allowed between a back link and the same link on its capture: the mockups
+ * put 6px between the arrow and the text, which the pages round to space-2, so the text stands 2px
+ * right of the capture. The link is compared where its text matches, 2px left of its box.
+ */
+const BACK_LINK_POSITION_TOLERANCE = 2;
+
+/**
+ * Distance in pixels allowed between the width of the ink of a paragraph of the Privacy capture
+ * and the same width on the capture. Linux spaces the glyphs of a line of 624px its own way: the
+ * longest line of a paragraph stands up to 28px wider than on the capture, 6px on macOS. The
+ * paragraphs break at the same words, which the height of their ink checks to the pixel, as their
+ * left and their top.
+ */
+const PARAGRAPH_INK_WIDTH_TOLERANCE = 32;
+
+/**
+ * The captures of the accounts. The app does not draw yet what T11b brings: the pill
+ * « Synchronisé », the counts of the account, the switch of the settings and the export. A part
+ * under one of them is compared at its own place, its left and right edges checked, its top moved
+ * by the missing part. Their texts are those of the mockups, with the user of the mockups, whose
+ * session `signInAsMockupUser` serves. The texts alone, whose glyphs Linux spaces its own way, are
+ * compared by the box of their ink, and the rest pixel by pixel: up to 5.5 % of their pixels differ
+ * on macOS, where the text is bolder than on the captures, and up to 9.1 % on Linux. The CI runs
+ * on Linux: measure a new tolerance there too, in the image of Playwright.
+ */
+const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
+  {
+    // The dialog alone, in the middle of the window, the focus away from « Fermer ».
+    name: 'SignIn',
+    viewport: { width: 720, height: 640 },
+    open: async page => {
+      await page.goto('/');
+      await page
+        .getByRole('navigation', { name: 'Outils' })
+        .getByRole('button', { name: SIGN_IN_NAME })
+        .click();
+
+      const dialog = page.getByRole('dialog', { name: SIGN_IN_NAME });
+
+      await expect(dialog).toBeVisible();
+      await dialog.evaluate(element =>
+        Promise.all(element.getAnimations().map(animation => animation.finished))
+      );
+      await dialog.getByRole('button', { name: 'Fermer' }).blur();
+    },
+    maxDifferingRatio: 0.06,
+    parts: [
+      {
+        name: 'dialog',
+        selector: 'dialog[open]',
+        captureBox: { x: 140, y: 148, width: 440, height: 346 },
+        checkedEdges: ['x', 'y', 'right', 'bottom'],
+        // The dialog is mostly text: 5.5 % of its pixels differ on macOS, 8.5 % on Linux.
+        maxDifferingRatio: 0.09
       }
+    ]
+  },
+  {
+    // The menu open under the avatar, last of the tools; the capture holds the pill
+    // « Synchronisé » of T11b above the items, which stand 35px lower than in the app.
+    name: 'MainSignedIn',
+    viewport: { width: 1440, height: 900 },
+    open: async page => {
+      await signInAsMockupUser(page);
+      await page.goto('/');
+      await page.getByRole('button', { name: AVATAR_NAME }).click();
 
-      for (const { part, screenshotBase64, maskedBox } of screenshots) {
-        const images = { page, screenshotBase64, captureName: capture.name };
+      const menu = page.getByRole('menu', { name: AVATAR_NAME });
 
-        if (part.comparison === 'ink') {
-          const { ours, theirs } = await measureInkBoxes({ ...images, box: part.captureBox });
-          const ink = `the ink of the ${part.name}`;
-          const getInkX = (box: Box) => (part.isCentered ? box.x + box.width / 2 : box.x);
-
-          expect
-            .soft(
-              Math.abs(getInkX(ours) - getInkX(theirs)),
-              `the ${part.isCentered ? 'center' : 'left'} of ${ink}`
-            )
-            .toBeLessThanOrEqual(POSITION_TOLERANCE);
-          expect
-            .soft(Math.abs(ours.y - theirs.y), `the top of ${ink}`)
-            .toBeLessThanOrEqual(POSITION_TOLERANCE);
-          expect
-            .soft(Math.abs(ours.width - theirs.width), `the width of ${ink}`)
-            .toBeLessThanOrEqual(part.inkWidthTolerance ?? INK_WIDTH_TOLERANCE);
-          expect
-            .soft(Math.abs(ours.height - theirs.height), `the height of ${ink}`)
-            .toBeLessThanOrEqual(POSITION_TOLERANCE);
-          continue;
+      await expect(menu).toBeVisible();
+      await menu.getByRole('menuitem').first().blur();
+    },
+    maxDifferingRatio: 0.06,
+    parts: [
+      {
+        name: 'avatar',
+        selector: '.account-menu-button__avatar',
+        captureBox: { x: 1348, y: 24, width: 44, height: 44 },
+        checkedEdges: ['x', 'y', 'right', 'bottom']
+      },
+      {
+        name: 'menu',
+        selector: '.e-menu',
+        captureBox: { x: 1112, y: 75, width: 280, height: 267 },
+        comparison: 'place',
+        checkedEdges: ['x', 'y', 'right']
+      },
+      {
+        name: 'name',
+        selector: '.account-menu__name',
+        captureBox: { x: 1132, y: 93, width: 240, height: 22 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'y', 'right']
+      },
+      {
+        // The first line: the mockup leaves the height of the lines to the browser, 16px, where
+        // the app takes lh-label, 18px, which moves « Google » 2px lower.
+        name: 'details',
+        selector: '.account-menu__details',
+        captureBox: { x: 1132, y: 113, width: 240, height: 18 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'y', 'right']
+      },
+      ...['Mon compte', 'Raccourcis clavier', 'Se déconnecter'].map((name, index) => ({
+        name: `item « ${name} »`,
+        selector: `[role=menuitem] >> nth=${index}`,
+        captureBox: { x: 1120, y: 202 + index * 44, width: 264, height: 44 },
+        checkedEdges: ['x', 'right'] as const
+      }))
+    ]
+  },
+  {
+    // The card from its top, where the capture holds the pill of T11b on the right of the back
+    // link, then the counts and the switch above the field and the export above « Se déconnecter ».
+    name: 'Account',
+    viewport: { width: 720, height: 1060 },
+    open: async page => {
+      await signInAsMockupUser(page);
+      await page.goto(ACCOUNT_PATH);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    },
+    maxDifferingRatio: 0.03,
+    parts: [
+      {
+        name: 'card',
+        selector: 'main.account',
+        captureBox: { x: 40, y: 40, width: 640, height: 735 },
+        comparison: 'place',
+        checkedEdges: ['x', 'y', 'right']
+      },
+      {
+        name: 'back link',
+        selector: '.account__back',
+        captureBox: { x: 62, y: 64, width: 173, height: 44 },
+        checkedEdges: ['x', 'y'],
+        positionTolerance: BACK_LINK_POSITION_TOLERANCE,
+        // The arrow stands 2px right of the capture: 2.6 % of the pixels differ on macOS, 4.3 % on
+        // Linux.
+        maxDifferingRatio: 0.05
+      },
+      {
+        name: 'avatar',
+        selector: 'main .e-avatar',
+        captureBox: { x: 64, y: 128, width: 56, height: 56 },
+        checkedEdges: ['x', 'y', 'right', 'bottom']
+      },
+      {
+        name: 'name',
+        selector: '.account__name',
+        captureBox: { x: 136, y: 133, width: 265, height: 30 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'y']
+      },
+      {
+        name: 'details',
+        selector: '.account__details',
+        captureBox: { x: 136, y: 163, width: 265, height: 18 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'y']
+      },
+      {
+        name: 'field of the first name',
+        selector: 'main form.e-field',
+        captureBox: { x: 64, y: 310, width: 592, height: 65 },
+        checkedEdges: ['x', 'right']
+      },
+      {
+        name: 'button « Se déconnecter »',
+        selector: 'main .e-btn:not(.e-btn--danger)',
+        captureBox: { x: 64, y: 538, width: 592, height: 48 },
+        checkedEdges: ['x', 'right']
+      },
+      {
+        name: 'title of the deletion',
+        selector: '.account__deletion-title',
+        captureBox: { x: 64, y: 626, width: 592, height: 22 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right']
+      },
+      {
+        name: 'text of the deletion',
+        selector: '.account__deletion .account__note',
+        captureBox: { x: 64, y: 656, width: 592, height: 36 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right'],
+        inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
+      },
+      {
+        name: 'button « Supprimer mon compte »',
+        selector: '.e-btn--danger',
+        captureBox: { x: 64, y: 702, width: 592, height: 48 },
+        checkedEdges: ['x', 'right'],
+        // Linux writes the label 1px left of the capture: 3.9 % of the pixels differ there, 0.7 %
+        // on macOS.
+        maxDifferingRatio: 0.045
+      }
+    ]
+  },
+  {
+    // The whole page, delivered with T11a, dated the day the accounts go live where the capture
+    // writes 6 décembre 2026 as an example (answer to Q2).
+    name: 'Privacy',
+    viewport: { width: 720, height: 1240 },
+    open: async page => {
+      await page.goto(PRIVACY_PATH);
+    },
+    maxDifferingRatio: 0.05,
+    parts: [
+      {
+        name: 'back link',
+        selector: '.privacy-page__back',
+        captureBox: { x: 46, y: 33, width: 173, height: 44 },
+        checkedEdges: ['x', 'y'],
+        positionTolerance: BACK_LINK_POSITION_TOLERANCE,
+        // The arrow stands 2px right of the capture: 3.9 % of the pixels differ on macOS, 8 % on
+        // Linux.
+        maxDifferingRatio: 0.09
+      },
+      {
+        name: 'date',
+        selector: '.privacy-page__date',
+        captureBox: { x: 491, y: 47, width: 182, height: 16 },
+        comparison: 'ink',
+        checkedEdges: ['y', 'right']
+      },
+      {
+        name: 'title',
+        selector: '.privacy-page__title',
+        captureBox: { x: 48, y: 104, width: 624, height: 38 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'y', 'right', 'bottom']
+      },
+      ...PRIVACY_SECTION_TOPS.flatMap(({ title, text, textHeight }, index) => [
+        {
+          name: `title of section ${index + 1}`,
+          selector: `.privacy-page__section h2 >> nth=${index}`,
+          captureBox: { x: 48, y: title, width: 624, height: 24 },
+          comparison: 'ink' as const,
+          checkedEdges: ['x', 'y', 'right'] as const,
+          // Linux writes some titles 4px wider than the capture.
+          inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
+        },
+        {
+          name: `text of section ${index + 1}`,
+          selector: `.privacy-page__section p >> nth=${index}`,
+          captureBox: { x: 48, y: text, width: 624, height: textHeight },
+          comparison: 'ink' as const,
+          checkedEdges: ['x', 'y', 'right', 'bottom'] as const,
+          inkWidthTolerance: PARAGRAPH_INK_WIDTH_TOLERANCE
         }
-
-        const { compared, differing } = await countDifferingPixels({
-          ...images,
-          captureBox: part.captureBox,
-          maskedBox
-        });
-
-        expect
-          .soft(
-            differing / compared,
-            `${differing} of ${compared} pixels of the ${part.name} differ`
-          )
-          .toBeLessThanOrEqual(part.maxDifferingRatio ?? MAX_DIFFERING_RATIO);
+      ]),
+      {
+        name: 'link to the source code',
+        selector: '.footer__link',
+        captureBox: { x: 38, y: 1165, width: 203, height: 44 },
+        checkedEdges: ['x', 'y'],
+        // The GitHub logo takes icon-md, 20px for the 18px of the mockup, which moves the text
+        // 2px right of the capture: 4.3 % of the pixels differ on macOS, 9.1 % on Linux.
+        positionTolerance: 2,
+        maxDifferingRatio: 0.1
       }
+    ]
+  }
+];
+
+for (const capture of ACCOUNT_CAPTURES) {
+  test.describe(`against the ${capture.name} capture, at ${capture.viewport.width}x${capture.viewport.height}`, () => {
+    test.use({ viewport: capture.viewport });
+
+    // Opens the screen as on the capture, its fonts loaded and the mouse away from its buttons.
+    const openAsCaptured = async (page: Page) => {
+      await capture.open(page);
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.fonts.ready);
+    };
+
+    test('places each part as the capture does', async ({ page }) => {
+      await openAsCaptured(page);
+      await checkPartPlaces({ page, parts: capture.parts });
+    });
+
+    test('draws each part as the capture does, its text included', async ({ page }) => {
+      await openAsCaptured(page);
+      await compareParts({
+        page,
+        captureName: capture.name,
+        parts: capture.parts,
+        maxDifferingRatio: capture.maxDifferingRatio
+      });
     });
   });
 }

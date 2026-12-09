@@ -168,7 +168,7 @@ Most issues and pull requests are written by Claude Code sessions. A master sess
 | Interface | React 19, TypeScript strict, CSS variables from the design tokens, Canvas 2D |
 | State     | Redux Toolkit and its listener middleware                                    |
 | Server    | Cloudflare Workers, Durable Objects with WebSocket hibernation, D1           |
-| Accounts  | Better Auth, Drizzle                                                         |
+| Accounts  | Better Auth on D1, Google and GitHub sign-in                                 |
 | Build     | Vite, with the Cloudflare plugin for the Worker; pnpm, Node.js 26            |
 | Tests     | Vitest, Testing Library, Playwright, axe                                     |
 | Quality   | ESLint, Prettier, commitlint and husky, Dependabot                           |

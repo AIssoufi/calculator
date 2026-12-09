@@ -1,12 +1,18 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
+  ACCOUNT_PATH,
+  AVATAR_NAME,
+  BP_COMPACT,
+  BP_SHORT,
   LANDSCAPE_VIEWPORT,
   NOT_FOUND_PATH,
+  PRIVACY_PATH,
   SERVICE_UNAVAILABLE_PATH,
   SESSION_ADDRESS,
   SESSION_GUEST,
   SESSION_HISTORY_ENTRIES,
+  SIGN_IN_NAME,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS,
   VIEWPORTS
@@ -24,6 +30,7 @@ import {
   openShareDialog,
   routeSession,
   seedHistoryEntries,
+  signInAsMockupUser,
   stubSystemShare
 } from './utils';
 
@@ -46,8 +53,8 @@ const readViolations = async (page: Page) => {
   );
 };
 
-// The calculator, and the error pages as `vite preview` serves them (see `not-found.spec.ts`).
-// Each has a layout of its own for a phone in landscape.
+// The calculator, the error pages as `vite preview` serves them (see `not-found.spec.ts`) and the
+// privacy policy. Each has a layout of its own for a phone in landscape.
 const PAGES = [
   {
     name: 'the calculator',
@@ -64,6 +71,12 @@ const PAGES = [
   {
     name: 'the page of a service unavailable',
     route: SERVICE_UNAVAILABLE_PATH,
+    readyRole: 'heading',
+    viewports: [...VIEWPORTS, LANDSCAPE_VIEWPORT]
+  },
+  {
+    name: 'the privacy policy',
+    route: PRIVACY_PATH,
     readyRole: 'heading',
     viewports: [...VIEWPORTS, LANDSCAPE_VIEWPORT]
   }
@@ -376,6 +389,75 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
       await expect(page.locator('.e-cursor')).toHaveText('Sarah');
 
       expect(await readViolations(page), 'the axe violations of a cursor').toEqual([]);
+    });
+  });
+}
+
+// The sign-in dialog, with the banner of a refused sign-in, as a sign-in refused on GitHub opens it.
+for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the sign-in dialog has no axe violation', async ({ page }) => {
+      await page.goto('/?connexion=github&error=access_denied');
+      await expect(
+        page.getByRole('dialog', { name: SIGN_IN_NAME }).getByRole('alert')
+      ).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the dialog').toEqual([]);
+    });
+  });
+}
+
+// The account menu of a signed-in user: under the avatar of the header, or above the avatar of the
+// history sheet on a phone, where the header leaves the account to the sheet (M12).
+for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the account menu has no axe violation', async ({ page }) => {
+      await signInAsMockupUser(page);
+      await page.goto('/');
+      await expect(page.getByRole('status').first()).toBeVisible();
+
+      // The layout of a phone, upright or in landscape, as COMPACT_LAYOUT_QUERY of the app.
+      const isCompact = viewport.width <= BP_COMPACT || viewport.height <= BP_SHORT;
+
+      if (isCompact) {
+        await page.getByRole('button', { name: 'Historique' }).click();
+      }
+
+      const place = isCompact
+        ? page.getByRole('dialog', { name: 'Historique' })
+        : page.getByRole('banner');
+
+      await place.getByRole('button', { name: AVATAR_NAME }).click();
+      await expect(page.getByRole('menu', { name: AVATAR_NAME })).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the menu').toEqual([]);
+    });
+  });
+}
+
+// « Mon compte », the deletion of the account asked, its field of confirmation shown.
+for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('« Mon compte » has no axe violation', async ({ page }) => {
+      await signInAsMockupUser(page);
+      await page.goto(ACCOUNT_PATH);
+
+      const main = page.getByRole('main');
+
+      await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
+      const atFirst = await readViolations(page);
+
+      await main.getByRole('button', { name: 'Supprimer mon compte' }).click();
+      await expect(main.getByRole('textbox', { name: 'Confirmation' })).toBeFocused();
+      const withConfirmation = await readViolations(page);
+
+      expect({ atFirst, withConfirmation }).toEqual({ atFirst: [], withConfirmation: [] });
     });
   });
 }

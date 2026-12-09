@@ -6,12 +6,12 @@ import { defineConfig } from 'vitest/config';
 import { serviceWorkerPlugin } from './scripts/service-worker/vite-plugin.mjs';
 
 /**
- * The static error pages, built with the app from the tokens of the design system (journal J7 of
- * `docs/design/refonte-neon/ECARTS.md`): the not found page, which the Worker serves for every
- * path that matches no file, and the page of a service unavailable. Each holds no script and loads
- * one stylesheet.
+ * The static pages, built with the app from the tokens of the design system (journals J7 and J12
+ * of `docs/design/refonte-neon/ECARTS.md`): the not found page, which the Worker serves for every
+ * path that matches no file, the page of a service unavailable, and the privacy policy, served at
+ * `/confidentialite`. Each holds no script and loads one stylesheet.
  */
-const ERROR_PAGES = ['404.html', '503.html'];
+const STATIC_PAGES = ['404.html', '503.html', 'confidentialite.html'];
 
 /**
  * Output folder of the app, and the one of the Worker (`worker/`), apart from it: a deployment
@@ -37,7 +37,7 @@ const CLOUDFLARE_WORKERS_STAND_IN = fileURLToPath(
 );
 
 /**
- * Vite serves and builds the app from `index.html`, and the error pages from theirs, into `build/`.
+ * Vite serves and builds the app from `index.html`, and the static pages from theirs, into `build/`.
  * Every page loads its files from the root of the site: the Worker answers an app route such as
  * `/s/<id>` with `index.html`, and an unknown path at any depth with `404.html`, where a relative
  * path would resolve inside the folders of the address. The Cloudflare plugin builds the Worker of
@@ -57,7 +57,7 @@ const CLOUDFLARE_WORKERS_STAND_IN = fileURLToPath(
 export default defineConfig({
   environments: {
     client: {
-      build: { outDir: OUT_DIR, rolldownOptions: { input: ['index.html', ...ERROR_PAGES] } }
+      build: { outDir: OUT_DIR, rolldownOptions: { input: ['index.html', ...STATIC_PAGES] } }
     },
     [WORKER_ENVIRONMENT_NAME]: { build: { outDir: WORKER_OUT_DIR } }
   },

@@ -1,0 +1,1 @@
+export { getFocusReturnTarget } from './focusReturn';
