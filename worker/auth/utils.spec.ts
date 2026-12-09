@@ -37,6 +37,11 @@ describe('normalizeDisplayName', () => {
     expect(normalizeDisplayName('  Ada \t  Lovelace\n')).toBe('Ada Lovelace');
   });
 
+  it('allows as many characters as a session accepts, 30 (#310)', () => {
+    expect(DISPLAY_NAME_MAX_LENGTH).toBe(30);
+    expect(normalizeDisplayName('a'.repeat(31))).toBe('a'.repeat(30));
+  });
+
   it('keeps a name of the most characters allowed', () => {
     const name = 'a'.repeat(DISPLAY_NAME_MAX_LENGTH);
 

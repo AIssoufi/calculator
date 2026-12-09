@@ -1,3 +1,5 @@
+import { MAX_NAME_LENGTH } from '../../src/features/session/constants';
+
 /**
  * Where the routes of Better Auth answer: `/api/auth/sign-in/social`, `/api/auth/callback/google`,
  * `/api/auth/get-session`… The callback URLs registered with Google and GitHub follow it
@@ -19,9 +21,10 @@ export const CALLBACK_PATH_PATTERN = /\/callback\/[^/]+$/;
 
 /**
  * The most characters of the first name shown in the shared sessions, which « Mon compte » lets
- * the user change: enough for any first name, too few to paste a text into the presence chips.
+ * the user change: as many as a session accepts, so that a first name chosen once works
+ * everywhere (#310). A first name written before keeps its length until it is changed.
  */
-export const DISPLAY_NAME_MAX_LENGTH = 40;
+export const DISPLAY_NAME_MAX_LENGTH = MAX_NAME_LENGTH;
 
 /**
  * Fields of the tables of Better Auth that the app never keeps, so that the privacy page says the

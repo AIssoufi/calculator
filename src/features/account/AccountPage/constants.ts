@@ -5,8 +5,13 @@ export const BACK_ICON_PATH = 'M12 19 5 12l7-7M19 12H5';
 export const DELETE_ICON_PATH =
   'M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6';
 
-/** The most characters of a first name, as the Worker cuts it (worker/auth/constants.ts). */
-export const DISPLAY_NAME_MAX_LENGTH = 40;
+/**
+ * The most characters of a first name, as the Worker cuts it (worker/auth/constants.ts): as many
+ * as a session accepts (`MAX_NAME_LENGTH` of the sessions), so that a first name chosen once works
+ * everywhere (#310). Written here rather than imported, since the module of the sessions computes
+ * lists at load that this page does not need; a test keeps both equal.
+ */
+export const DISPLAY_NAME_MAX_LENGTH = 30;
 
 /** The word to type before deleting the account (Account mockup). */
 export const DELETION_CONFIRMATION_WORD = 'SUPPRIMER';
