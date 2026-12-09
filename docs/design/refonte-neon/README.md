@@ -49,7 +49,7 @@ Les versions en ligne, pour le propriétaire : [maquettes](https://claude.ai/art
 | Écran | Capture | Ce qu'il montre |
 | --- | --- | --- |
 | `SignIn` | [SignIn.png](ecrans/SignIn.png) | Version livrée : Google et GitHub, sans mot de passe ; variante « connexion refusée » dans la maquette source. |
-| `SignInLater` | [SignInLater.png](ecrans/SignInLater.png) | Version plus tard : avec Facebook (après sa revue) et le lien par e-mail ; erreur d'adresse, envoi, « Vérifiez votre boîte mail ». |
+| `SignInLater` | [SignInLater.png](ecrans/SignInLater.png) | Version plus tard : avec le lien par e-mail ; erreur d'adresse, envoi, « Vérifiez votre boîte mail ». |
 | `Import` | [Import.png](ecrans/Import.png) | Première connexion : importer l'historique de l'appareil. |
 | `Account` | [Account.png](ecrans/Account.png) | Mon compte : synchronisation, prénom affiché, export CSV, déconnexion, suppression avec saisie de confirmation. |
 | `MainSignedIn` | [MainSignedIn.png](ecrans/MainSignedIn.png) | Calculatrice desktop connectée, menu du compte ouvert depuis l'avatar. |
@@ -78,7 +78,7 @@ Les versions en ligne, pour le propriétaire : [maquettes](https://claude.ai/art
 * Historique, notes et épinglés sans compte dans le stockage du navigateur ; avec compte, synchronisés.
 * Partage d'un calcul par lien : le calcul et la note sont dans l'adresse, rien n'est stocké.
 * Session à plusieurs : jusqu'à 4 personnes, une seule calculatrice partagée, appuis appliqués dans l'ordre d'arrivée au serveur, pas de compte pour rejoindre.
-* Connexion sans mot de passe : Google et GitHub d'abord ; Facebook après sa revue ; lien par e-mail valable 15 minutes, plus tard.
+* Connexion sans mot de passe : avec Google ou GitHub, Facebook abandonné (#258) ; lien par e-mail valable 15 minutes, plus tard.
 
 ## Architecture
 
@@ -88,7 +88,7 @@ Décidée par Adam le 6 décembre 2026 et écrite dans `docs/decisions/` :
 | --- | --- |
 | Le site, l'API et les sessions dans un seul Worker Cloudflare, à la place de Pages | `0015-host-the-app-and-its-server-on-one-cloudflare-worker.md` |
 | Une session à plusieurs = un Durable Object qui applique les touches avec le même moteur que le navigateur | `0016-run-each-shared-session-in-a-durable-object.md` |
-| Comptes avec Better Auth et D1 ; Google et GitHub d'abord, Facebook après sa revue, le lien par e-mail plus tard | `0017-accounts-with-better-auth-and-d1.md` |
+| Comptes avec Better Auth et D1 ; Google et GitHub, Facebook abandonné (#258), le lien par e-mail plus tard | `0017-accounts-with-better-auth-and-d1.md` |
 | Historique synchronisé ligne par ligne, la dernière modification gagne | `0018-sync-the-history-entry-by-entry.md` |
 | Un dossier par fonctionnalité, effets pilotés par Redux, polices servies par le site | `0019-organize-the-app-by-feature-and-self-host-the-fonts.md` |
 
