@@ -1951,8 +1951,7 @@ interface AccountCapture {
 
 /**
  * The tops of the sections of the Privacy capture, their title and their text, and the height of
- * their text, as measured on the capture: the page places them to the pixel. A text longer than on
- * the capture is compared by its place alone, its left, its top and its right.
+ * their text, as measured on the capture: the page places them to the pixel.
  */
 const PRIVACY_SECTION_TOPS = [
   { title: 170, text: 202, textHeight: 48 },
@@ -1961,8 +1960,8 @@ const PRIVACY_SECTION_TOPS = [
   { title: 590, text: 622, textHeight: 48 },
   { title: 698, text: 730, textHeight: 72 },
   { title: 830, text: 862, textHeight: 72 },
-  // « Vos droits » names the data controller since CALC-336, a sentence the capture lacks.
-  { title: 962, text: 994, textHeight: 48, isLongerThanCapture: true }
+  // « Vos droits » with the data controller, which the capture draws since écart #337.
+  { title: 962, text: 994, textHeight: 72 }
 ];
 
 /**
@@ -1982,14 +1981,11 @@ const BACK_LINK_POSITION_TOLERANCE = 2;
 const PARAGRAPH_INK_WIDTH_TOLERANCE = 32;
 
 /**
- * The captures of the accounts. The app does not draw yet what T11b brings: the pill
- * « Synchronisé », the counts of the account, the switch of the settings and the export. A part
- * under one of them is compared at its own place, its left and right edges checked, its top moved
- * by the missing part. Their texts are those of the mockups, with the user of the mockups, whose
- * session `signInAsMockupUser` serves. The texts alone, whose glyphs Linux spaces its own way, are
- * compared by the box of their ink, and the rest pixel by pixel: up to 5.5 % of their pixels differ
- * on macOS, where the text is bolder than on the captures, and up to 9.1 % on Linux. The CI runs
- * on Linux: measure a new tolerance there too, in the image of Playwright.
+ * The captures of the accounts. Their texts are those of the mockups, with the user of the
+ * mockups, whose session `signInAsMockupUser` serves. The texts alone, whose glyphs Linux spaces
+ * its own way, are compared by the box of their ink, and the rest pixel by pixel: up to 5.5 % of
+ * their pixels differ on macOS, where the text is bolder than on the captures, and up to 9.1 % on
+ * Linux. The CI runs on Linux: measure a new tolerance there too, in the image of Playwright.
  */
 const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
   {
@@ -2258,9 +2254,11 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
     ]
   },
   {
-    // The card from its top, where the capture holds the pill of T11b on the right of the back
-    // link and the counts above the field, then the switch below it, on, as the account keeps
-    // settings, and the export above « Se déconnecter ».
+    // The card from its top, without the pill and the counts, as the capture now draws it (écart
+    // #328), then the switch below the field, on, as the account keeps settings, and the export
+    // above « Se déconnecter ». The page places each part down to the export as the capture does;
+    // from « Se déconnecter » on, it stands 2px to 9px lower, as the page rounds the 10px gaps of
+    // the mockup to space-3, and is placed by its left and right edges.
     name: 'Account',
     viewport: { width: 720, height: 1060 },
     open: async page => {
@@ -2281,7 +2279,7 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
       {
         name: 'card',
         selector: 'main.account',
-        captureBox: { x: 40, y: 40, width: 640, height: 735 },
+        captureBox: { x: 40, y: 40, width: 640, height: 629 },
         comparison: 'place',
         checkedEdges: ['x', 'y', 'right']
       },
@@ -2318,22 +2316,22 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
       {
         name: 'field of the first name',
         selector: 'main form.e-field',
-        captureBox: { x: 64, y: 310, width: 592, height: 65 },
-        checkedEdges: ['x', 'right']
+        captureBox: { x: 64, y: 204, width: 592, height: 65 },
+        checkedEdges: ['x', 'y', 'right']
       },
       {
         name: 'label of the switch',
         selector: '.account-setting__label',
-        captureBox: { x: 64, y: 398, width: 240, height: 22 },
+        captureBox: { x: 64, y: 292, width: 240, height: 22 },
         comparison: 'ink',
-        checkedEdges: ['x']
+        checkedEdges: ['x', 'y']
       },
       {
         name: 'hint of the switch',
         selector: '.account-setting__hint',
-        captureBox: { x: 64, y: 418, width: 259, height: 18 },
+        captureBox: { x: 64, y: 312, width: 259, height: 18 },
         comparison: 'ink',
-        checkedEdges: ['x'],
+        checkedEdges: ['x', 'y'],
         // The capture draws the muted glyphs thinner: the top of « Effets » and the tails of « q »
         // and « pp » stay under INK_THRESHOLD there, which makes its ink 2px shorter than on the
         // page.
@@ -2342,14 +2340,14 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
       {
         name: 'switch « Synchroniser aussi les réglages »',
         selector: 'main .e-switch',
-        captureBox: { x: 612, y: 403, width: 44, height: 28 },
-        checkedEdges: ['right']
+        captureBox: { x: 612, y: 297, width: 44, height: 28 },
+        checkedEdges: ['y', 'right']
       },
       {
         name: 'button « Exporter mon historique (CSV) »',
         selector: 'main a.e-btn[download]',
-        captureBox: { x: 64, y: 480, width: 592, height: 48 },
-        checkedEdges: ['x', 'right'],
+        captureBox: { x: 64, y: 374, width: 592, height: 48 },
+        checkedEdges: ['x', 'y', 'right'],
         // Linux writes the label its own way: 4.3 % of the pixels of the button differ with it,
         // none without it, on Linux as on macOS.
         masksLabel: true
@@ -2357,20 +2355,20 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
       {
         name: 'button « Se déconnecter »',
         selector: 'main button.e-btn:not(.e-btn--danger)',
-        captureBox: { x: 64, y: 538, width: 592, height: 48 },
+        captureBox: { x: 64, y: 432, width: 592, height: 48 },
         checkedEdges: ['x', 'right']
       },
       {
         name: 'title of the deletion',
         selector: '.account__deletion-title',
-        captureBox: { x: 64, y: 626, width: 592, height: 22 },
+        captureBox: { x: 64, y: 520, width: 592, height: 22 },
         comparison: 'ink',
         checkedEdges: ['x', 'right']
       },
       {
         name: 'text of the deletion',
         selector: '.account__deletion .account__note',
-        captureBox: { x: 64, y: 656, width: 592, height: 36 },
+        captureBox: { x: 64, y: 550, width: 592, height: 36 },
         comparison: 'ink',
         checkedEdges: ['x', 'right'],
         inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
@@ -2378,7 +2376,7 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
       {
         name: 'button « Supprimer mon compte »',
         selector: '.e-btn--danger',
-        captureBox: { x: 64, y: 702, width: 592, height: 48 },
+        captureBox: { x: 64, y: 596, width: 592, height: 48 },
         checkedEdges: ['x', 'right'],
         // Linux writes the label 1px left of the capture: 3.9 % of the pixels differ there, 0.7 %
         // on macOS.
@@ -2388,8 +2386,7 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
   },
   {
     // The whole page, delivered with T11a, dated the day the accounts go live where the capture
-    // writes 6 décembre 2026 as an example (answer to Q2). Its « Vos droits » names the data
-    // controller since CALC-336, which the capture does not.
+    // writes 6 décembre 2026 as an example (answer to Q2).
     name: 'Privacy',
     viewport: { width: 720, height: 1240 },
     open: async page => {
@@ -2421,7 +2418,7 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
         comparison: 'ink',
         checkedEdges: ['x', 'y', 'right', 'bottom']
       },
-      ...PRIVACY_SECTION_TOPS.flatMap(({ title, text, textHeight, isLongerThanCapture }, index) => [
+      ...PRIVACY_SECTION_TOPS.flatMap(({ title, text, textHeight }, index) => [
         {
           name: `title of section ${index + 1}`,
           selector: `.privacy-page__section h2 >> nth=${index}`,
@@ -2435,13 +2432,9 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
           name: `text of section ${index + 1}`,
           selector: `.privacy-page__section p >> nth=${index}`,
           captureBox: { x: 48, y: text, width: 624, height: textHeight },
-          ...(isLongerThanCapture
-            ? { comparison: 'place' as const, checkedEdges: ['x', 'y', 'right'] as const }
-            : {
-                comparison: 'ink' as const,
-                checkedEdges: ['x', 'y', 'right', 'bottom'] as const,
-                inkWidthTolerance: PARAGRAPH_INK_WIDTH_TOLERANCE
-              })
+          comparison: 'ink' as const,
+          checkedEdges: ['x', 'y', 'right', 'bottom'] as const,
+          inkWidthTolerance: PARAGRAPH_INK_WIDTH_TOLERANCE
         }
       ]),
       {
