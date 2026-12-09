@@ -24,9 +24,34 @@ describe('Toast', () => {
       store.dispatch(showToast({ message: 'Copié' }));
     });
 
-    expect(screen.getByText('Copié')).toHaveClass('e-toast');
+    expect(screen.getByText('Copié').closest('.e-toast')).toBeInTheDocument();
     expect(container.querySelector('.e-toast--error')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('keeps its text in an element of its own, after the icon, which may wrap a long text (#327)', () => {
+    const { store } = renderWithStore({ ui: <Toast /> });
+
+    act(() => {
+      store.dispatch(showToast({ message: 'Téléchargement lancé : historique-calculatrice.csv' }));
+    });
+
+    const text = screen.getByText('Téléchargement lancé : historique-calculatrice.csv');
+
+    expect(text).toHaveClass('toast__message');
+    expect(text.tagName).toBe('SPAN');
+    expect(text.previousElementSibling?.tagName.toLowerCase()).toBe('svg');
+  });
+
+  it('shows an empty text without breaking the toast', () => {
+    const { store, container } = renderWithStore({ ui: <Toast /> });
+
+    act(() => {
+      store.dispatch(showToast({ message: '' }));
+    });
+
+    expect(container.querySelector('.toast__message')).toBeEmptyDOMElement();
+    expect(container.querySelector('.e-toast svg')).toBeInTheDocument();
   });
 
   it('shows a failure in the tone of an error', () => {
@@ -36,7 +61,7 @@ describe('Toast', () => {
       store.dispatch(showToast({ message: 'Copie impossible', tone: 'error' }));
     });
 
-    expect(screen.getByText('Copie impossible')).toHaveClass('e-toast', 'e-toast--error');
+    expect(screen.getByText('Copie impossible').closest('.e-toast')).toHaveClass('e-toast--error');
   });
 
   it('dispatches the action of « Annuler », then hides the toast', async () => {
@@ -61,7 +86,9 @@ describe('Toast', () => {
       store.dispatch(reportHistoryUnavailable());
     });
 
-    expect(screen.getByText('Historique indisponible')).toHaveClass('e-toast', 'e-toast--error');
+    expect(screen.getByText('Historique indisponible').closest('.e-toast')).toHaveClass(
+      'e-toast--error'
+    );
     expect(container.querySelector('.e-toast')).toHaveTextContent(
       /^Historique indisponibleRecharger$/
     );

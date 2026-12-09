@@ -65,7 +65,9 @@ describe('HistoryPanel', () => {
       reload
     });
 
-    expect(await screen.findByText('Historique indisponible')).toHaveClass('e-toast--error');
+    expect((await screen.findByText('Historique indisponible')).closest('.e-toast')).toHaveClass(
+      'e-toast--error'
+    );
     expect(screen.getByRole('complementary', { name: 'Historique' })).toBeEmptyDOMElement();
 
     await user.click(screen.getByRole('button', { name: 'Recharger' }));
