@@ -17,6 +17,10 @@ import { signInAsMockupUser } from './utils';
 // the Worker itself is tested in `worker/`. « Me connecter d'abord » of « Rejoindre » is tested
 // with the screens of a shared session (`session-screens.spec.ts`).
 
+// The footer of the history in a browser that refuses the local storage (#323).
+const NO_SYNC_FOOTER_TEXT =
+  'Synchronisation impossible dans ce navigateur. Les calculs restent sur cet appareil.';
+
 // A refused sign-in, as the Worker sends the browser back from GitHub.
 const REFUSED_SIGN_IN_ADDRESS = '/?connexion=github&error=access_denied';
 
@@ -235,6 +239,40 @@ test.describe('a visitor who never signed in', () => {
     expect(signInBodies).toEqual([
       expect.objectContaining({ provider: 'github', callbackURL: '/' })
     ]);
+  });
+});
+
+test.describe('a visitor whose browser refuses the local storage (#323)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get: () => {
+          throw new DOMException('The operation is insecure.', 'SecurityError');
+        }
+      });
+    });
+  });
+
+  test('is offered no sign-in, and told the sync is impossible', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+
+    await page.goto('/');
+    await page.keyboard.type('7+8=');
+
+    await expect(page.getByText(NO_SYNC_FOOTER_TEXT, { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: SIGN_IN_NAME })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('finds the calculator at « Mon compte », without the sign-in dialog', async ({ page }) => {
+    await page.goto(ACCOUNT_PATH);
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText(NO_SYNC_FOOTER_TEXT, { exact: true })).toBeVisible();
+    // The dialog loads on demand: once nothing loads any more, it would have shown.
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });
 
