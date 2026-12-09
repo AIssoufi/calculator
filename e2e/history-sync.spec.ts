@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import {
   AUTH_PATHS,
+  AVATAR_NAME,
   CALCULATOR_NAME,
   HISTORY_API_PATH,
   IMPORT_DEVICE_ENTRIES,
@@ -15,6 +16,9 @@ import { seedHistoryEntries } from './utils';
 // answer the routes of the Worker themselves, from one history kept here, which stamps each change
 // it receives, as the Worker does.
 
+/** The chunk of the import dialog, apart from the code of the sync, in the build of the site. */
+const IMPORT_DIALOG_CHUNK = '**/assets/ImportDialog-*.js';
+
 /** An entry of the history of the account, as the Worker keeps it. */
 interface AccountEntry {
   /** Identifier of the entry, made by the browser. */
@@ -23,16 +27,23 @@ interface AccountEntry {
   updatedAt: number;
 }
 
+/** Parameters of `connect` of {@link AccountServer}. */
+interface ConnectParams {
+  /** The browser. */
+  context: BrowserContext;
+  /** Whether the browser is signed in before its first page. @default true */
+  isSignedIn?: boolean;
+}
+
 /** The history of the account, which both browsers read and write. */
 interface AccountServer {
   /** The entries, by identifier. */
   entries: Map<string, AccountEntry>;
   /**
-   * Signs a browser in before its first page, and answers its requests to the Worker.
-   *
-   * @param context - The browser.
+   * Answers the requests of a browser to the Worker, and signs it in before its first page unless
+   * `isSignedIn` is false: a visitor, until one of its tabs signs in.
    */
-  connect: (context: BrowserContext) => Promise<void>;
+  connect: (params: ConnectParams) => Promise<void>;
   /** Cuts or restores the network of a browser, its requests to the Worker included. */
   setOffline: (params: { context: BrowserContext; isOffline: boolean }) => Promise<void>;
 }
@@ -71,12 +82,15 @@ const createAccountServer = (): AccountServer => {
 
   return {
     entries,
-    connect: async context => {
-      await context.addInitScript(key => {
-        if (window.localStorage.getItem(key) === null) {
-          window.localStorage.setItem(key, '1');
-        }
-      }, SIGNED_IN_FLAG_KEY);
+    connect: async ({ context, isSignedIn = true }) => {
+      if (isSignedIn) {
+        await context.addInitScript(key => {
+          if (window.localStorage.getItem(key) === null) {
+            window.localStorage.setItem(key, '1');
+          }
+        }, SIGNED_IN_FLAG_KEY);
+      }
+
       await context.route('**/api/**', async route => {
         if (offlineContexts.has(context)) {
           await route.abort('internetdisconnected');
@@ -88,6 +102,11 @@ const createAccountServer = (): AccountServer => {
 
         if (url.pathname === AUTH_PATHS.session) {
           await route.fulfill({ json: MOCKUP_SESSION });
+          return;
+        }
+
+        if (url.pathname === AUTH_PATHS.signOut) {
+          await route.fulfill({ json: { success: true } });
           return;
         }
 
@@ -142,7 +161,7 @@ const openSignedIn = async ({ browser, server, deviceEntries }: OpenSignedInPara
   const context = await browser.newContext();
 
   contexts.push(context);
-  await server.connect(context);
+  await server.connect({ context });
 
   const page = await context.newPage();
 
@@ -318,4 +337,62 @@ test('says a sync that failed over the calculations it shows, and syncs again', 
   await banner.getByRole('button', { name: 'Réessayer' }).click();
   await expect(history.getByText('Synchronisé')).toBeVisible();
   await expect(banner).toBeHidden();
+});
+
+test('starts the sync in a tab open before another tab signed in, and stops it at the sign-out', async ({
+  browser
+}) => {
+  const server = createAccountServer();
+  const context = await browser.newContext();
+
+  contexts.push(context);
+  await server.connect({ context, isSignedIn: false });
+
+  // A visitor computes in a first tab, then signs in from a second one. The dialog of the first
+  // loads once the second answered the import, as on a slow network: that answer comes before
+  // the dialog listens to the other tabs.
+  const first = await context.newPage();
+  let answerImport = () => undefined as void;
+  const importAnswered = new Promise<void>(resolve => {
+    answerImport = resolve;
+  });
+
+  await first.route(IMPORT_DIALOG_CHUNK, async route => {
+    await importAnswered;
+    await route.continue();
+  });
+  await first.goto('/');
+  await expect(
+    first.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status')
+  ).toBeVisible();
+  await first.keyboard.type('7+5=');
+
+  const second = await context.newPage();
+
+  await second.goto('/');
+  await second.evaluate(key => window.localStorage.setItem(key, '1'), SIGNED_IN_FLAG_KEY);
+  await second.reload();
+
+  const dialog = second.getByRole('dialog', { name: IMPORT_DIALOG_NAME });
+
+  await dialog.getByRole('button', { name: 'Ajouter à mon compte' }).click();
+  await dialog.getByRole('button', { name: 'Ouvrir la calculatrice' }).click();
+  answerImport();
+  await expect.poll(() => server.entries.size).toBe(1);
+
+  // The first tab follows: it shows the avatar and syncs, its import answered in the second.
+  await expect(first.getByRole('button', { name: AVATAR_NAME })).toBeVisible();
+  await expect(getHistory(first).getByText('Synchronisé')).toBeVisible();
+  await expect(first.getByRole('dialog', { name: IMPORT_DIALOG_NAME })).toBeHidden();
+  await first.keyboard.type('2*4=');
+  await expect.poll(() => server.entries.size).toBe(2);
+
+  // The sign-out of the second tab stops the sync of the first.
+  await second.getByRole('button', { name: AVATAR_NAME }).click();
+  await second.getByRole('menuitem', { name: 'Se déconnecter' }).click();
+  await expect(second.getByRole('button', { name: AVATAR_NAME })).toBeHidden();
+  await expect(getHistory(first).getByText('Synchronisé')).toBeHidden();
+  await first.keyboard.type('9-1=');
+  await expect(getHistory(first).getByRole('listitem').first()).toContainText('= 8');
+  expect(server.entries.size).toBe(2);
 });

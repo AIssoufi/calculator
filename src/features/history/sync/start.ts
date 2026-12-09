@@ -126,10 +126,13 @@ export const startHistorySync = (params: StartHistorySyncParams) => {
 /**
  * Gives what the import offers: the calculations of the device, put aside at the sign-in.
  *
- * @returns The offer; no calculation while no account history syncs.
+ * @returns The offer; no calculation while no account history syncs, nor once the import was
+ * answered: another tab of the browser may answer it while the dialog of this one loads (#324).
  */
 export const readImportOffer = (): ImportOffer => {
-  const entries = sync.params ? readDeviceEntries(sync.params) : [];
+  const { params } = sync;
+  const isStillOffered = params !== null && !wasImportOffered(params.storage);
+  const entries = isStillOffered ? readDeviceEntries(params) : [];
 
   return { entries, ...countImport(entries) };
 };
