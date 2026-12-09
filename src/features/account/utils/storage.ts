@@ -1,5 +1,20 @@
+import { getLocalStorage } from '../../history/utils/storage';
 import { SIGNED_IN_FLAG_KEY, SIGNED_IN_FLAG_VALUE } from '../constants';
 import type { AccountStorage } from '../types';
+
+/**
+ * Tells whether a sign-in can succeed in this browser: only where it gives a local storage, which
+ * keeps the flag of the sign-in. A browser that refuses the storage of sites throws as its
+ * `localStorage` is read, and a sign-in there would always come back as a visitor: the app offers
+ * none (#323).
+ *
+ * @param scope - Where to read `localStorage`. Defaults to the global scope.
+ * @returns Whether the browser gives a local storage.
+ * @example
+ * canSignIn(); // false where the user blocks the storage of sites
+ */
+export const canSignIn = (scope?: Parameters<typeof getLocalStorage>[0]): boolean =>
+  getLocalStorage(scope) !== null;
 
 /**
  * Tells whether the flag of a sign-in is set on this device: only then does the app ask the Worker

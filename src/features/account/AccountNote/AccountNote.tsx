@@ -5,6 +5,8 @@ import { selectAccountStatus, signInOpened } from '../accountSlice';
 import { reportAccountUnavailable } from '../actions';
 import { LazyAccountMenuButton } from '../AccountMenuButton';
 import { COMPACT_LAYOUT_QUERY, HISTORY_SIGN_IN_TEXTS } from '../constants';
+import { canSignIn } from '../utils/storage';
+import { NO_SYNC_TEXT } from './constants';
 import './AccountNote.css';
 
 /** Props of {@link AccountNote}. */
@@ -23,7 +25,9 @@ function SheetAccountMenuButton() {
 /**
  * Renders the note at the bottom of the history about where the calculations stay: for a visitor,
  * « Les calculs restent sur cet appareil. Se connecter pour les retrouver partout. », whose « Se
- * connecter » opens the sign-in dialog (Main and MobileHistory mockups); once signed in, the
+ * connecter » opens the sign-in dialog (Main and MobileHistory mockups), or, in a browser that
+ * refuses the local storage, where a sign-in cannot succeed, « Synchronisation impossible dans ce
+ * navigateur. Les calculs restent sur cet appareil. », without the link (#323); once signed in, the
  * reminder alone, beside the avatar and its menu on a phone, upright or in landscape, whose header
  * leaves them out (M12). Without a text, a user signed in gets the avatar alone on a phone, and
  * nothing elsewhere. Must be rendered inside a react-redux `<Provider>`.
@@ -40,6 +44,16 @@ export function AccountNote({ text = '', className = '' }: AccountNoteProps) {
   const reportFailure = () => {
     dispatch(reportAccountUnavailable());
   };
+
+  const isVisitorWithoutSignIn = status === 'signedOut' && !canSignIn();
+
+  if (isVisitorWithoutSignIn) {
+    return (
+      <p className={className}>
+        {NO_SYNC_TEXT} {text}
+      </p>
+    );
+  }
 
   if (status === 'signedOut') {
     return (

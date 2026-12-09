@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithStore } from '../../../app/testUtils';
 import { sessionCheckStarted, sessionChecked } from '../../account/accountSlice';
-import { TEST_USER } from '../../account/testUtils';
+import { refuseLocalStorage, TEST_USER } from '../../account/testUtils';
 import type { AccountUser } from '../../account/types';
 import { stubMatchMedia } from '../../effects/testUtils';
 import { createSessionController } from '../client/controller';
@@ -67,6 +67,7 @@ const getInvite = () => screen.getByRole('dialog', { name: 'Calculer à plusieur
 describe('SessionPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('shows Connecting while it looks at the session', () => {
@@ -111,6 +112,17 @@ describe('SessionPage', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(signIn).toHaveFocus();
+  });
+
+  it("offers no « Me connecter d'abord » in a browser that refuses the storage (#323)", async () => {
+    refuseLocalStorage();
+    const { user, controller } = renderPage({ screen: 'join', participants: [HOST] });
+
+    expect(screen.queryByRole('button', { name: "Me connecter d'abord" })).toBeNull();
+
+    await user.type(screen.getByRole('textbox', { name: 'Votre prénom' }), 'Karim{Enter}');
+
+    expect(controller.join).toHaveBeenCalledWith('Karim');
   });
 
   it("proposes the first name of the account on « Rejoindre », without « Me connecter d'abord »", async () => {

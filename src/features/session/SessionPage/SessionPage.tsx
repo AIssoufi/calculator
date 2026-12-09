@@ -8,6 +8,7 @@ import { CalculatorPage } from '../../../app/App/CalculatorPage';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { AppStore } from '../../../app/types';
 import { selectAccountStatus, selectAccountUser, signInOpened } from '../../account/accountSlice';
+import { canSignIn } from '../../account/utils/storage';
 import type { SessionController } from '../client/types';
 import { ConnectingScreen } from './ConnectingScreen';
 import { InviteButton } from '../InviteButton';
@@ -61,8 +62,9 @@ const createDefaultController = ({ store, startsHosting }: CreateControllerParam
 /**
  * Renders the page of a shared session (decision 0016), from the chunk of the sessions. At its
  * invitation link, `/s/<id>`: Connecting while the browser looks at the session, the page
- * « Rejoindre », with « Me connecter d'abord » for a visitor and the first name of the account
- * proposed once signed in, Connecting again while it enters, then the calculator of the app,
+ * « Rejoindre », with « Me connecter d'abord » for a visitor whose browser gives a local storage
+ * (#323) and the first name of the account proposed once signed in, Connecting again while it
+ * enters, then the calculator of the app,
  * shared, with « En direct », whose session it is, the participants, « Inviter » and « Quitter la
  * session » in its header (those two buttons under the keys of a phone, where « Réglages » leaves
  * the header), the banner of a lost connection, the cursors of the others over the calculator
@@ -81,6 +83,7 @@ export function SessionPage({
   const store = useAppStore();
   const dispatch = useAppDispatch();
   const isSignedOut = useAppSelector(selectAccountStatus) === 'signedOut';
+  const offersSignIn = isSignedOut && canSignIn();
   const accountName = useAppSelector(selectAccountUser)?.displayName;
   const { view, controller } = useSessionController({
     create: () => createController({ store, startsHosting })
@@ -125,7 +128,7 @@ export function SessionPage({
           <JoinScreen
             participants={view.participants}
             accountName={accountName}
-            canSignIn={isSignedOut}
+            canSignIn={offersSignIn}
             onSignIn={openSignIn}
             onJoin={name => controller.join(name)}
           />

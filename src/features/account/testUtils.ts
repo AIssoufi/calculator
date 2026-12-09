@@ -33,3 +33,14 @@ export const stubRefusingWorker = () => {
 
   return send;
 };
+
+/**
+ * Makes the browser of the tests refuse its local storage, as one that blocks the storage of
+ * sites: reading `localStorage` throws a `SecurityError`, until `vi.restoreAllMocks()`.
+ *
+ * @returns The spy of the getter of `localStorage`.
+ */
+export const refuseLocalStorage = () =>
+  vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+    throw new DOMException('The operation is insecure.', 'SecurityError');
+  });

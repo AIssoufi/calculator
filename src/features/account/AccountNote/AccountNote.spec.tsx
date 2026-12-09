@@ -3,10 +3,19 @@ import { act, screen } from '@testing-library/react';
 import { renderWithStore } from '../../../app/testUtils';
 import { stubMatchMedia } from '../../effects/testUtils';
 import { sessionCheckStarted, sessionChecked } from '../accountSlice';
-import { TEST_USER } from '../testUtils';
+import { refuseLocalStorage, TEST_USER } from '../testUtils';
 import { AccountNote } from './AccountNote';
 
 const TEXT = 'Les calculs restent sur cet appareil.';
+
+// A Worker that never answers: the session that `sessionCheckStarted` asks for would otherwise
+// fail later, out of `act`, while a slow machine still runs the test.
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined))
+  );
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -101,5 +110,55 @@ describe('AccountNote', () => {
     expect(container.firstElementChild).toHaveTextContent(
       'Se connecter pour les retrouver partout.'
     );
+  });
+
+  describe('in a browser that refuses the local storage (#323)', () => {
+    beforeEach(() => {
+      refuseLocalStorage();
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('says the sync is impossible, without « Se connecter »', () => {
+      const { container } = renderWithStore({
+        ui: <AccountNote text={TEXT} className="history__footer" />
+      });
+
+      expect(container.firstElementChild?.tagName).toBe('P');
+      expect(container.firstElementChild).toHaveClass('history__footer');
+      expect(container.firstElementChild).toHaveTextContent(
+        /^Synchronisation impossible dans ce navigateur\. Les calculs restent sur cet appareil\.$/
+      );
+      expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it.each(['', '   '])('says the first sentence alone with the blank text %j', text => {
+      const { container } = renderWithStore({ ui: <AccountNote text={text} /> });
+
+      expect(container.firstElementChild).toHaveTextContent(
+        /^Synchronisation impossible dans ce navigateur\.$/
+      );
+    });
+
+    it('says the first sentence alone without props', () => {
+      const { container } = renderWithStore({ ui: <AccountNote /> });
+
+      expect(container.firstElementChild).toHaveTextContent(
+        /^Synchronisation impossible dans ce navigateur\.$/
+      );
+    });
+
+    it('keeps the reminder alone while the app asks the Worker for the session', () => {
+      const { store } = renderWithStore({ ui: <AccountNote text={TEXT} /> });
+
+      act(() => {
+        store.dispatch(sessionCheckStarted());
+      });
+
+      expect(screen.getByText(TEXT).tagName).toBe('P');
+      expect(screen.queryByText(/Synchronisation impossible/)).toBeNull();
+    });
   });
 });

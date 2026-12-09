@@ -3,11 +3,12 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { renderWithStore } from '../../../app/testUtils';
 import { stubMatchMedia } from '../../effects/testUtils';
 import { sessionCheckStarted, sessionChecked } from '../accountSlice';
-import { TEST_USER } from '../testUtils';
+import { refuseLocalStorage, TEST_USER } from '../testUtils';
 import { AccountEntry, type AccountEntryPart } from './AccountEntry';
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('AccountEntry', () => {
@@ -108,4 +109,14 @@ describe('AccountEntry', () => {
 
     expect(screen.getByRole('button', { name: 'Se connecter' })).toBeInTheDocument();
   });
+
+  it.each<AccountEntryPart | undefined>([undefined, 'signIn', 'avatar'])(
+    'offers no « Se connecter » in a browser that refuses the storage, part %s (#323)',
+    part => {
+      refuseLocalStorage();
+      const { container } = renderWithStore({ ui: <AccountEntry part={part} /> });
+
+      expect(container).toBeEmptyDOMElement();
+    }
+  );
 });

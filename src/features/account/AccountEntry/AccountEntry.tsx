@@ -6,6 +6,7 @@ import { reportAccountUnavailable } from '../actions';
 import { LazyAccountMenuButton } from '../AccountMenuButton';
 import { COMPACT_LAYOUT_QUERY } from '../constants';
 import { SignInButton } from '../SignInButton';
+import { canSignIn } from '../utils/storage';
 import { AccountSkeleton } from './AccountSkeleton';
 
 /** The avatar of the header, whose menu opens under it. */
@@ -26,7 +27,8 @@ export interface AccountEntryProps {
 }
 
 /**
- * Renders the account in the header: « Se connecter » for a visitor, the avatar and its menu once
+ * Renders the account in the header: « Se connecter » for a visitor, except in a browser that
+ * refuses the local storage, where a sign-in cannot succeed (#323), the avatar and its menu once
  * the Worker said the user signed in, loaded on demand, and a skeleton of the avatar while the app
  * asks (Loading mockup). The header renders it twice, once per part, since the mockups place them
  * at both ends of the tools. A phone, upright or in landscape, shows neither in its header: the
@@ -45,7 +47,9 @@ export function AccountEntry({ part }: AccountEntryProps) {
   }
 
   if (status === 'signedOut') {
-    return showsSignIn ? <SignInButton /> : null;
+    const offersSignIn = showsSignIn && canSignIn();
+
+    return offersSignIn ? <SignInButton /> : null;
   }
 
   if (!showsAvatar) {
