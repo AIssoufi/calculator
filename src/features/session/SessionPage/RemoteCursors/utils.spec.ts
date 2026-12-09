@@ -14,17 +14,27 @@ describe('toShownCursors', () => {
         participants: [HOST, SARAH]
       })
     ).toEqual([
-      { participantId: PEER_ID, label: 'Sarah', color: 'peer-1', position: POSITION, isAway: false }
+      { participantId: PEER_ID, name: 'Sarah', color: 'peer-1', position: POSITION, isAway: false }
     ]);
   });
 
-  it('says « inactif » after the first name of a cursor that stays still', () => {
+  it('keeps the first name alone for a cursor that stays still, which the label follows', () => {
     const [cursor] = toShownCursors({
       cursors: [{ participantId: HOST.id, position: POSITION, isAway: true }],
       participants: [HOST, SARAH]
     });
 
-    expect(cursor).toMatchObject({ label: 'Adam · inactif', color: 'ink', isAway: true });
+    expect(cursor).toMatchObject({ name: 'Adam', color: 'ink', isAway: true });
+  });
+
+  it('keeps a first name of 30 characters whole, which the label cuts', () => {
+    const longName = 'Maximilienne-Alexandrine Dupon';
+    const [cursor] = toShownCursors({
+      cursors: [{ participantId: PEER_ID, position: POSITION, isAway: true }],
+      participants: [{ ...SARAH, name: longName }]
+    });
+
+    expect(cursor?.name).toBe(longName);
   });
 
   it('keeps the order of the cursors', () => {
@@ -36,7 +46,7 @@ describe('toShownCursors', () => {
       participants: [HOST, SARAH]
     });
 
-    expect(cursors.map(cursor => cursor.label)).toEqual(['Sarah', 'Adam']);
+    expect(cursors.map(cursor => cursor.name)).toEqual(['Sarah', 'Adam']);
   });
 
   it('leaves out the cursor of a participant it does not know', () => {

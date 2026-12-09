@@ -245,6 +245,10 @@
 .e-cursor__flag { position: absolute; left: var(--space-4); top: var(--space-4); padding: 2px var(--space-2); border-radius: var(--radius-xs); background: var(--peer); color: var(--on-neon); font-family: var(--font-sans); font-size: var(--fs-mono-sm); font-weight: var(--fw-title); white-space: nowrap; max-width: calc(2 * var(--space-16)); overflow: hidden; text-overflow: ellipsis; }
 .e-cursor.is-away svg { filter: saturate(0); }
 .e-cursor.is-away .e-cursor__flag { filter: saturate(0); }
+/* #352 : 128px pour l'étiquette entière ; #353 : seul le prénom se coupe, « · inactif » reste lisible */
+.e-cursor__flag { box-sizing: border-box; display: flex; }
+.e-cursor__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.e-cursor__away { flex: none; white-space: pre; }
 .e-key.is-peer { box-shadow: inset 0 0 0 1px var(--peer), 0 0 var(--space-4) var(--peer); transform: scale(var(--press-scale)); }
 
 /* Boutons pleine largeur */
