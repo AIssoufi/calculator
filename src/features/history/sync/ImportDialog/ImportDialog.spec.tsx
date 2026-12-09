@@ -6,7 +6,7 @@ import { sessionChecked } from '../../../account/accountSlice';
 import { TEST_USER } from '../../../account/testUtils';
 import { createTestEntries } from '../../testUtils';
 import { historyImportOpened } from '../../viewSlice';
-import type { ImportCounts, ImportOffer } from '../start';
+import type { ImportOffer, ImportResult } from '../start';
 import { ImportDialog } from './ImportDialog';
 import type { ImportApi } from './types';
 
@@ -18,13 +18,13 @@ interface CreateApiParams {
   /** What the import offers. @default the two calculations, one with a note */
   offer?: ImportOffer;
   /** Gives what the import added, or a failure. @default the two calculations */
-  runImport?: () => Promise<ImportCounts>;
+  runImport?: () => Promise<ImportResult>;
 }
 
 /** A sync whose import resolves as asked. */
 const createApi = ({
   offer = { entries: ENTRIES, entryCount: 2, noteCount: 1 },
-  runImport = () => Promise.resolve({ entryCount: 2, noteCount: 1 })
+  runImport = () => Promise.resolve({ entryCount: 2, noteCount: 1, isPending: false })
 }: CreateApiParams = {}) => ({
   readImportOffer: vi.fn<ImportApi['readImportOffer']>(() => offer),
   importDeviceHistory: vi.fn<ImportApi['importDeviceHistory']>(runImport),
@@ -62,7 +62,7 @@ describe('ImportDialog', () => {
   });
 
   it('imports, shows the import that runs, then what it added', async () => {
-    let finish: (counts: ImportCounts) => void = () => undefined;
+    let finish: (result: ImportResult) => void = () => undefined;
     const api = createApi({ runImport: () => new Promise(resolve => (finish = resolve)) });
     const { user, store } = renderOpen(api);
 
@@ -72,7 +72,7 @@ describe('ImportDialog', () => {
     expect(screen.getByRole('dialog')).toHaveFocus();
 
     await act(async () => {
-      finish({ entryCount: 2, noteCount: 1 });
+      finish({ entryCount: 2, noteCount: 1, isPending: false });
     });
 
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -83,6 +83,20 @@ describe('ImportDialog', () => {
 
     expect(store.getState().historyView.isImportOpen).toBe(false);
     expect(api.declineImport).not.toHaveBeenCalled();
+  });
+
+  it('says that the calculations reach the other devices later while they wait for the server', async () => {
+    const { user } = renderOpen(
+      createApi({
+        runImport: () => Promise.resolve({ entryCount: 2, noteCount: 1, isPending: true })
+      })
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Ajouter à mon compte' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '2 calculs et 1 note ajoutés à votre compte. Ils rejoindront vos autres appareils dès que possible.'
+    );
   });
 
   it('closes when the import fails before its end', async () => {

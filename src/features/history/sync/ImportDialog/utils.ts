@@ -99,19 +99,42 @@ export interface ImportDoneText {
   rest: string;
 }
 
+/** What the import added, and whether it waits to reach the account. */
+export interface ImportDoneCounts extends ImportTextCounts {
+  /** Whether a calculation it added has not reached the server yet. @default false */
+  isPending?: boolean;
+}
+
 /**
  * Gives the banner of the import done (Import mockup), in the singular for a single calculation,
- * and a banner of its own when the account held them all already.
+ * and a banner of its own when the account held them all already. While a calculation it added
+ * waits for the server, offline or after an error, the banner says that it is on the account and
+ * reaches the other devices as soon as possible (#318).
  *
- * @param counts - How many calculations and notes the import added.
+ * @param counts - How many calculations and notes the import added, and whether they wait.
  * @returns The two sentences of the banner.
  * @example
  * describeImportDone({ entryCount: 12, noteCount: 3 });
  * // { lead: '12 calculs et 3 notes importés.', rest: 'Ils sont maintenant sur tous vos appareils.' }
+ * describeImportDone({ entryCount: 12, noteCount: 0, isPending: true });
+ * // { lead: '12 calculs ajoutés à votre compte.',
+ * //   rest: 'Ils rejoindront vos autres appareils dès que possible.' }
  */
-export const describeImportDone = (counts: ImportTextCounts): ImportDoneText => {
+export const describeImportDone = (counts: ImportDoneCounts): ImportDoneText => {
   if (toCount(counts.entryCount) === 0) {
     return { lead: 'Aucun calcul importé.', rest: 'Votre compte les avait déjà.' };
+  }
+
+  if (counts.isPending) {
+    return isSingle(counts)
+      ? {
+          lead: '1 calcul ajouté à votre compte.',
+          rest: 'Il rejoindra vos autres appareils dès que possible.'
+        }
+      : {
+          lead: `${describeCounts(counts)} ajoutés à votre compte.`,
+          rest: 'Ils rejoindront vos autres appareils dès que possible.'
+        };
   }
 
   if (isSingle(counts)) {

@@ -213,12 +213,36 @@ describe('the import of the history of the device', () => {
     startHistorySync(params);
     await vi.waitFor(() => expect(store.getState().history.entries).toEqual([known]));
 
-    const counts = await importDeviceHistory();
+    const result = await importDeviceHistory();
 
-    expect(counts).toEqual({ entryCount: 1, noteCount: 1 });
+    expect(result).toEqual({ entryCount: 1, noteCount: 1, isPending: false });
     expect(store.getState().history.entries).toEqual(DEVICE_ENTRIES);
     expect(worker.received.flat().map(entry => entry.id)).toEqual([DEVICE_ENTRIES[0].id]);
     expect(storage.items.get(IMPORT_OFFERED_STORAGE_KEY)).toBe('1');
+  });
+
+  it('says that the calculations it added wait for the network', async () => {
+    const { worker, params } = createDevice();
+
+    startHistorySync(params);
+    await vi.waitFor(() => expect(worker.fetch).toHaveBeenCalled());
+    worker.isOffline = true;
+
+    await expect(importDeviceHistory()).resolves.toEqual({
+      entryCount: 2,
+      noteCount: 1,
+      isPending: true
+    });
+  });
+
+  it('says that the calculations it added wait after an error of the Worker', async () => {
+    const { worker, params } = createDevice();
+
+    startHistorySync(params);
+    await vi.waitFor(() => expect(worker.fetch).toHaveBeenCalled());
+    worker.status = 500;
+
+    await expect(importDeviceHistory()).resolves.toMatchObject({ isPending: true });
   });
 
   it('remembers a declined import, and keeps the calculations on the device', () => {
@@ -235,7 +259,11 @@ describe('the import of the history of the device', () => {
     createDevice();
     lastParams = null;
 
-    await expect(importDeviceHistory()).resolves.toEqual({ entryCount: 0, noteCount: 0 });
+    await expect(importDeviceHistory()).resolves.toEqual({
+      entryCount: 0,
+      noteCount: 0,
+      isPending: false
+    });
   });
 });
 
