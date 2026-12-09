@@ -7,7 +7,7 @@ import { setupStore } from '../../../../app/store';
 import { createMemoryStorage } from '../../../history/testUtils';
 import { sessionCheckStarted, sessionChecked, signedOut, signInClosed } from '../../accountSlice';
 import { createTestPage } from '../../../../app/testUtils';
-import { TEST_USER } from '../../testUtils';
+import { refuseLocalStorage, TEST_USER } from '../../testUtils';
 import { useAccountRoute, type RoutePage } from './useAccountRoute';
 
 /**
@@ -31,6 +31,10 @@ const renderRoute = (pathname: string, ...startActions: UnknownAction[]) => {
 };
 
 describe('useAccountRoute', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('shows the calculator at any other path', () => {
     const { result, store } = renderRoute('/');
 
@@ -84,6 +88,15 @@ describe('useAccountRoute', () => {
     const { store, page } = renderRoute('/');
 
     expect(page.replaceAddress).not.toHaveBeenCalled();
+    expect(store.getState().account.signIn.isOpen).toBe(false);
+  });
+
+  it('sends a visitor home without the sign-in dialog where a sign-in cannot succeed (#323)', () => {
+    refuseLocalStorage();
+    const { result, store, page } = renderRoute('/compte');
+
+    expect(result.current).toBe(false);
+    expect(page.replaceAddress).toHaveBeenCalledWith('/');
     expect(store.getState().account.signIn.isOpen).toBe(false);
   });
 
