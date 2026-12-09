@@ -1,0 +1,28 @@
+/* The line of a setting (Account mockup): its label and its hint on the left, the switch on the
+   right, space-3 apart, at least hit-min high; a press anywhere on it turns the switch. */
+.account-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--hit-min);
+  cursor: pointer;
+}
+
+.account-setting__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-setting__label {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-title);
+  color: var(--ink);
+}
+
+.account-setting__hint {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--ink-muted);
+}
