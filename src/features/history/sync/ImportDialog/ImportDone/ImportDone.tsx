@@ -2,25 +2,25 @@ import { useEffect, useRef } from 'react';
 
 import { Icon } from '../../../../../components/Icon';
 import { CHECK_ICON_PATH } from '../../../../toast/constants';
-import type { ImportCounts } from '../../start';
 import { IMPORT_DONE_LABEL } from '../constants';
-import { describeImportDone } from '../utils';
+import { describeImportDone, type ImportDoneCounts } from '../utils';
 
 /** Nothing added, the default of {@link ImportDone}. */
-const NOTHING_ADDED: ImportCounts = { entryCount: 0, noteCount: 0 };
+const NOTHING_ADDED: ImportDoneCounts = { entryCount: 0, noteCount: 0 };
 
 /** Props of {@link ImportDone}. */
 interface ImportDoneProps {
-  /** What the import added. @default nothing */
-  added?: ImportCounts;
+  /** What the import added, and whether it waits for the server. @default nothing */
+  added?: ImportDoneCounts;
   /** Called on « Ouvrir la calculatrice ». */
   onClose?: () => void;
 }
 
 /**
  * Renders the import done (Import mockup): the banner of what was added, « 12 calculs et 3 notes
- * importés. Ils sont maintenant sur tous vos appareils. », then « Ouvrir la calculatrice », which
- * takes the focus.
+ * importés. Ils sont maintenant sur tous vos appareils. », or « 12 calculs ajoutés à votre compte.
+ * Ils rejoindront vos autres appareils dès que possible. » while they wait for the server, then
+ * « Ouvrir la calculatrice », which takes the focus.
  */
 export function ImportDone({ added = NOTHING_ADDED, onClose }: ImportDoneProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);

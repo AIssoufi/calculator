@@ -29,7 +29,7 @@ describe('getSyncDisplay', () => {
     expect(getSyncDisplay({ view: null, hasHistory: false })).toEqual({
       isLoading: false,
       showsPillRow: false,
-      hasFailed: false
+      failure: null
     });
   });
 
@@ -39,7 +39,7 @@ describe('getSyncDisplay', () => {
         view: { status: 'syncing', pendingIds: [], hasLoaded: false },
         hasHistory: false
       })
-    ).toEqual({ isLoading: true, showsPillRow: false, hasFailed: false });
+    ).toEqual({ isLoading: true, showsPillRow: false, failure: null });
   });
 
   it('shows the pill under the title once loaded, or while calculations show', () => {
@@ -48,27 +48,42 @@ describe('getSyncDisplay', () => {
         view: { status: 'syncing', pendingIds: [], hasLoaded: true },
         hasHistory: false
       })
-    ).toEqual({ isLoading: false, showsPillRow: true, hasFailed: false });
+    ).toEqual({ isLoading: false, showsPillRow: true, failure: null });
     expect(
       getSyncDisplay({
         view: { status: 'syncing', pendingIds: [], hasLoaded: false },
         hasHistory: true
       })
-    ).toEqual({ isLoading: false, showsPillRow: true, hasFailed: false });
+    ).toEqual({ isLoading: false, showsPillRow: true, failure: null });
     expect(
       getSyncDisplay({
         view: { status: 'offline', pendingIds: [], hasLoaded: false },
         hasHistory: false
       })
-    ).toEqual({ isLoading: false, showsPillRow: true, hasFailed: false });
+    ).toEqual({ isLoading: false, showsPillRow: true, failure: null });
   });
 
-  it('shows the banner of a sync that failed, without the pill', () => {
+  it('says a first load that failed while the history shows nothing, without the pill', () => {
     expect(
       getSyncDisplay({
         view: { status: 'failed', pendingIds: [], hasLoaded: false },
         hasHistory: false
       })
-    ).toEqual({ isLoading: false, showsPillRow: false, hasFailed: true });
+    ).toEqual({ isLoading: false, showsPillRow: false, failure: 'load' });
+  });
+
+  it('says a sync that failed once the history shows calculations, or loaded once', () => {
+    expect(
+      getSyncDisplay({
+        view: { status: 'failed', pendingIds: [], hasLoaded: false },
+        hasHistory: true
+      })
+    ).toEqual({ isLoading: false, showsPillRow: false, failure: 'sync' });
+    expect(
+      getSyncDisplay({
+        view: { status: 'failed', pendingIds: ['a'], hasLoaded: true },
+        hasHistory: false
+      }).failure
+    ).toBe('sync');
   });
 });

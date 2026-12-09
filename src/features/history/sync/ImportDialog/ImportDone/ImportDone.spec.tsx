@@ -15,6 +15,15 @@ describe('ImportDone', () => {
     expect(screen.getByRole('button', { name: 'Ouvrir la calculatrice' })).toHaveFocus();
   });
 
+  it('says that the calculations reach the other devices later while they wait for the server', () => {
+    render(<ImportDone added={{ entryCount: 12, noteCount: 0, isPending: true }} />);
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '12 calculs ajoutés à votre compte. Ils rejoindront vos autres appareils dès que possible.'
+    );
+    expect(screen.getByText('12 calculs ajoutés à votre compte.').tagName).toBe('STRONG');
+  });
+
   it('closes with « Ouvrir la calculatrice »', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

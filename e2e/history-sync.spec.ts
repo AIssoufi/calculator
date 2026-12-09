@@ -267,3 +267,55 @@ test('adds the history of a device to the account at its first sign-in', async (
   await expect(getHistory(second.page).getByRole('listitem')).toHaveCount(13);
   await expect(dialog).toBeHidden();
 });
+
+test('says that an import made offline reaches the other devices later, then sends it', async ({
+  browser
+}) => {
+  const server = createAccountServer();
+  const { context, page } = await openSignedIn({
+    browser,
+    server,
+    deviceEntries: IMPORT_DEVICE_ENTRIES
+  });
+  const dialog = page.getByRole('dialog', { name: IMPORT_DIALOG_NAME });
+
+  await expect(dialog).toContainText('12 calculs et 3 notes sont enregistrés sur cet appareil.');
+  await server.setOffline({ context, isOffline: true });
+  await dialog.getByRole('button', { name: 'Ajouter à mon compte' }).click();
+  await expect(dialog.getByRole('status')).toHaveText(
+    '12 calculs et 3 notes ajoutés à votre compte. Ils rejoindront vos autres appareils dès que possible.'
+  );
+  await dialog.getByRole('button', { name: 'Ouvrir la calculatrice' }).click();
+  await expect(getHistory(page).getByText('Hors ligne · 12 en attente')).toBeVisible();
+
+  await server.setOffline({ context, isOffline: false });
+  await expect.poll(() => server.entries.size).toBe(12);
+  await expect(getHistory(page).getByText('Synchronisé')).toBeVisible();
+});
+
+test('says a sync that failed over the calculations it shows, and syncs again', async ({
+  browser
+}) => {
+  const server = createAccountServer();
+  const { context, page } = await openSignedIn({ browser, server });
+  const history = getHistory(page);
+
+  await expect(history.getByText('Synchronisé')).toBeVisible();
+  await page.keyboard.type('7+5=');
+  await expect.poll(() => server.entries.size).toBe(1);
+
+  await context.route(`**${HISTORY_API_PATH}**`, route =>
+    route.fulfill({ status: 500, json: { message: 'failed' } })
+  );
+  await focusWindow(page);
+
+  const banner = history.getByRole('alert');
+
+  await expect(banner).toContainText('Synchronisation impossible.');
+  await expect(history.getByRole('listitem')).toHaveCount(1);
+
+  await context.unroute(`**${HISTORY_API_PATH}**`);
+  await banner.getByRole('button', { name: 'Réessayer' }).click();
+  await expect(history.getByText('Synchronisé')).toBeVisible();
+  await expect(banner).toBeHidden();
+});

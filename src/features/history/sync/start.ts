@@ -13,6 +13,7 @@ import {
   writeImportOffered
 } from './accountHistory';
 import { createSyncEngine, type CreateSyncEngineParams, type SyncEngine } from './engine';
+import { getSyncView } from './view';
 
 /**
  * The entry of the sync of the account history, which the store loads with `import()` once the
@@ -36,6 +37,12 @@ export interface ImportCounts {
   entryCount: number;
   /** Calculations with a note. */
   noteCount: number;
+}
+
+/** What the import added, and whether it waits to reach the account. */
+export interface ImportResult extends ImportCounts {
+  /** Whether a calculation it added has not reached the server yet, offline or after an error. */
+  isPending: boolean;
 }
 
 /** What the import offers: the calculations of the device, newest first, and their counts. */
@@ -132,14 +139,14 @@ export const readImportOffer = (): ImportOffer => {
  * join its entries and the queue, then sync. A calculation the account holds already is left
  * out. The device keeps its own copy, which comes back at the sign-out.
  *
- * @returns The counts of what was added, once the sync ended, whatever its outcome: what could
- * not leave waits in the queue.
+ * @returns The counts of what was added, once the sync ended, whatever its outcome, and whether
+ * some of it waits in the queue, offline or after an error.
  */
-export const importDeviceHistory = async (): Promise<ImportCounts> => {
+export const importDeviceHistory = async (): Promise<ImportResult> => {
   const { engine, params } = sync;
 
   if (!engine || !params) {
-    return { entryCount: 0, noteCount: 0 };
+    return { entryCount: 0, noteCount: 0, isPending: false };
   }
 
   writeImportOffered(params.storage);
@@ -154,7 +161,13 @@ export const importDeviceHistory = async (): Promise<ImportCounts> => {
   await engine.importEntries(entries);
 
   // A calculation older than the 500 newest of the account stays on the device alone.
-  return countImport(added.filter(entry => keptIds.has(entry.id)));
+  const imported = added.filter(entry => keptIds.has(entry.id));
+  const pendingIds = new Set(getSyncView()?.pendingIds);
+
+  return {
+    ...countImport(imported),
+    isPending: imported.some(entry => pendingIds.has(entry.id))
+  };
 };
 
 /** Notes that the import was offered, as « Ne pas importer » leaves the calculations on the device. */

@@ -104,6 +104,26 @@ describe('describeImportDone', () => {
       'Aucun calcul importé.'
     );
   });
+
+  it('says that the calculations reach the other devices later while they wait for the server', () => {
+    expect(describeImportDone({ entryCount: 12, noteCount: 0, isPending: true })).toEqual({
+      lead: '12 calculs ajoutés à votre compte.',
+      rest: 'Ils rejoindront vos autres appareils dès que possible.'
+    });
+    expect(describeImportDone({ entryCount: 12, noteCount: 3, isPending: true }).lead).toBe(
+      '12 calculs et 3 notes ajoutés à votre compte.'
+    );
+    expect(describeImportDone({ entryCount: 1, noteCount: 0, isPending: true })).toEqual({
+      lead: '1 calcul ajouté à votre compte.',
+      rest: 'Il rejoindra vos autres appareils dès que possible.'
+    });
+    expect(describeImportDone({ entryCount: 0, noteCount: 0, isPending: true }).lead).toBe(
+      'Aucun calcul importé.'
+    );
+    expect(describeImportDone({ entryCount: 2, noteCount: 0, isPending: false }).lead).toBe(
+      '2 calculs importés.'
+    );
+  });
 });
 
 describe('getWelcome', () => {

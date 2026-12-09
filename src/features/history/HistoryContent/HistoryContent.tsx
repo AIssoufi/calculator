@@ -18,7 +18,7 @@ import {
   RETRY_LABEL,
   SEARCH_LABEL,
   SEARCH_PLACEHOLDER,
-  SYNC_FAILED_TEXT
+  SYNC_FAILURE_TEXTS
 } from './constants';
 import { HistoryList } from './HistoryList';
 import { HistorySkeleton } from './HistorySkeleton';
@@ -40,9 +40,11 @@ export interface HistoryContentProps {
  * the avatar of a user signed in on a phone (M12). While the account history syncs, the pill of the
  * sync shows under the title and the rows not yet received by the server are dimmed (MainSignedIn
  * mockup), skeletons replace the search and the list while it loads for the first time (Loading
- * mockup), the banner « Impossible de charger l'historique. Réessayer » says a sync that failed,
- * and the reminder goes: the calculations no longer stay on the device. The page loads it on
- * demand, the first time the history shows. Must be rendered inside a react-redux `<Provider>`.
+ * mockup), the banner « Impossible de charger l'historique. Réessayer » says a first load that
+ * failed, and « Synchronisation impossible. Réessayer » a sync that failed over the history it
+ * shows (#322), and the reminder goes: the calculations no longer stay on the device. The page
+ * loads it on demand, the first time the history shows. Must be rendered inside a react-redux
+ * `<Provider>`.
  */
 export default function HistoryContent({ onClose }: HistoryContentProps) {
   const entries = useAppSelector(selectShownEntries);
@@ -54,7 +56,7 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
   const editingNoteId = useAppSelector(selectEditingNoteId);
   const [lastEditingNoteId, setLastEditingNoteId] = useState(editingNoteId);
   const syncView = useSyncView();
-  const { isLoading, showsPillRow, hasFailed } = getSyncDisplay({ view: syncView, hasHistory });
+  const { isLoading, showsPillRow, failure } = getSyncDisplay({ view: syncView, hasHistory });
   const pendingIds = useMemo(() => new Set(syncView?.pendingIds), [syncView]);
   const pill = <SyncPill status={syncView?.status} pendingCount={pendingIds.size} />;
 
@@ -112,10 +114,10 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
         </div>
       </div>
       {showsPillRow && <div className="history__sync">{pill}</div>}
-      {hasFailed && (
+      {failure && (
         <div className="e-banner e-banner--lost" role="alert">
           <Icon path={ALERT_ICON_PATH} />
-          <span>{SYNC_FAILED_TEXT}</span>
+          <span>{SYNC_FAILURE_TEXTS[failure]}</span>
           <button type="button" className="e-chip e-banner__action" onClick={retrySync}>
             {RETRY_LABEL}
           </button>

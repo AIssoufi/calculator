@@ -6,7 +6,7 @@ import { useBackdropClose } from '../../../../hooks/useBackdropClose';
 import { selectAccountUser } from '../../../account/accountSlice';
 import type { AccountUser } from '../../../account/types';
 import { historyImportClosed } from '../../viewSlice';
-import type { ImportCounts, ImportOffer } from '../start';
+import type { ImportOffer, ImportResult } from '../start';
 import { IMPORT_DIALOG_LABEL } from './constants';
 import { ImportBusy } from './ImportBusy';
 import { ImportDone } from './ImportDone';
@@ -19,7 +19,7 @@ import '../../../../styles/loading.css';
 import './ImportDialog.css';
 
 /** Nothing added yet, before the import ends. */
-const NOTHING_ADDED: ImportCounts = { entryCount: 0, noteCount: 0 };
+const NOTHING_ADDED: ImportResult = { entryCount: 0, noteCount: 0, isPending: false };
 
 /**
  * Loads what the dialog calls of the sync from the chunk where the sync runs, which the page
@@ -55,7 +55,7 @@ function ImportDialogContent({ user, loadApi }: ImportDialogContentProps) {
   const titleId = useId();
   const [loaded, setLoaded] = useState<LoadedImport | null>(null);
   const [step, setStep] = useState<ImportStep>('ask');
-  const [added, setAdded] = useState<ImportCounts>(NOTHING_ADDED);
+  const [added, setAdded] = useState<ImportResult>(NOTHING_ADDED);
   const hasNothingToOffer = loaded !== null && loaded.offer.entryCount === 0;
 
   const close = () => {
