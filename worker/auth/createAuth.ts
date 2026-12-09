@@ -7,7 +7,13 @@ import {
   SESSION_FRESH_AGE_S,
   SOCIAL_PROVIDER_IDS
 } from './constants';
-import { getCallbackProvider, getFirstName, normalizeDisplayName, withoutFields } from './utils';
+import {
+  getCallbackProvider,
+  getFirstName,
+  normalizeDisplayName,
+  normalizeSettings,
+  withoutFields
+} from './utils';
 
 /** An id of {@link SOCIAL_PROVIDER_IDS}. */
 export type SocialProviderId = (typeof SOCIAL_PROVIDER_IDS)[number];
@@ -88,9 +94,10 @@ export const readAuthSecrets = (env: Env): AuthSecrets | null => {
 
 /**
  * The hooks that keep only what the privacy page promises (decision 0017, R13): the name, the
- * e-mail address, the first name shown in the sessions, and for each session the service it was
- * opened with. They drop the fields of {@link DISCARDED_FIELDS} before each write, which the
- * database refuses anyway.
+ * e-mail address, the first name shown in the sessions, the settings while their sync is on, and
+ * for each session the service it was opened with. They drop the fields of
+ * {@link DISCARDED_FIELDS} before each write, which the database refuses anyway, and keep the
+ * known settings alone.
  */
 const PRIVACY_HOOKS: BetterAuthOptions['databaseHooks'] = {
   user: {
@@ -106,7 +113,8 @@ const PRIVACY_HOOKS: BetterAuthOptions['databaseHooks'] = {
       before: async user => ({
         data: {
           ...withoutFields({ data: user, fields: DISCARDED_FIELDS.user }),
-          ...('displayName' in user && { displayName: normalizeDisplayName(user.displayName) })
+          ...('displayName' in user && { displayName: normalizeDisplayName(user.displayName) }),
+          ...('settings' in user && { settings: normalizeSettings(user.settings) })
         }
       })
     }
@@ -144,8 +152,9 @@ const PRIVACY_HOOKS: BetterAuthOptions['databaseHooks'] = {
  * Creates the Better Auth of the accounts (decision 0017): sign-in with Google and GitHub only,
  * under `/api/auth`, with the session in an `HttpOnly`, `SameSite=Lax` cookie, `Secure` on HTTPS,
  * no telemetry, no IP address, and the hooks that keep only what the privacy page promises. The
- * user gets a `displayName`, the first name that the shared sessions show, and each session the
- * service it was opened with, for « connecté avec Google ».
+ * user gets a `displayName`, the first name that the shared sessions show, and `settings`, the
+ * settings its browsers share once their sync is on, and each session the service it was opened
+ * with, for « connecté avec Google ».
  *
  * @param params - The database, the secrets and the origin of the site.
  * @returns The instance of Better Auth, whose `handler` answers the requests of `/api/auth`.
@@ -160,7 +169,10 @@ export const createAuth = ({ database, secrets, baseURL }: CreateAuthParams) =>
     socialProviders: secrets.providers,
     telemetry: { enabled: false },
     user: {
-      additionalFields: { displayName: { type: 'string', required: false } },
+      additionalFields: {
+        displayName: { type: 'string', required: false },
+        settings: { type: 'string', required: false }
+      },
       deleteUser: { enabled: true }
     },
     session: {

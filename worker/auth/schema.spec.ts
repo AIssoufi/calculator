@@ -11,7 +11,16 @@ import { createTestDatabase, readColumns } from './testUtils';
 
 /** What each table may keep, besides its ids, its dates and the fields refused below. */
 const KEPT_COLUMNS = {
-  user: ['id', 'name', 'email', 'emailVerified', 'displayName', 'createdAt', 'updatedAt'],
+  user: [
+    'id',
+    'name',
+    'email',
+    'emailVerified',
+    'displayName',
+    'settings',
+    'createdAt',
+    'updatedAt'
+  ],
   session: ['id', 'token', 'expiresAt', 'userId', 'provider', 'createdAt', 'updatedAt'],
   account: ['id', 'accountId', 'providerId', 'userId', 'createdAt', 'updatedAt'],
   verification: ['id', 'identifier', 'value', 'expiresAt', 'createdAt', 'updatedAt']
@@ -81,5 +90,20 @@ describe('the schema of the accounts', () => {
 
     expect(database.prepare('SELECT count(*) AS n FROM "session"').get()).toEqual({ n: 0 });
     expect(database.prepare('SELECT count(*) AS n FROM "account"').get()).toEqual({ n: 0 });
+  });
+
+  it('keeps the settings as a JSON object of 256 characters at most, or none', () => {
+    database.exec(SEED);
+
+    const setSettings = (value: string | null) =>
+      database.prepare('UPDATE "user" SET "settings" = ? WHERE "id" = \'u\'').run(value);
+
+    expect(() => setSettings('{"effects":"soft"}')).not.toThrow();
+    expect(() => setSettings(`{"effects":"${'a'.repeat(242)}"}`)).not.toThrow();
+    expect(() => setSettings(null)).not.toThrow();
+
+    for (const refused of ['', 'soft', '[]', '"soft"', '{', `{"effects":"${'a'.repeat(243)}"}`]) {
+      expect(() => setSettings(refused), refused).toThrow(/CHECK constraint failed/);
+    }
   });
 });

@@ -1,3 +1,7 @@
+import {
+  parseAccountSettings,
+  serializeAccountSettings
+} from '../../src/features/account/utils/settings';
 import { AUTH_BASE_PATH, CALLBACK_PATH_PATTERN, DISPLAY_NAME_MAX_LENGTH } from './constants';
 
 /** A row that Better Auth is about to write, by the name of each field. */
@@ -48,6 +52,29 @@ export const normalizeDisplayName = (value: unknown) => {
     .trim();
 
   return name === '' ? undefined : name;
+};
+
+/**
+ * Cleans the settings that a browser writes: the JSON text of the known settings alone, the same
+ * text the browser reads back, or `null` once the sync of the settings turns off, which keeps no
+ * setting on the server (privacy page).
+ *
+ * @param value - The settings, of any type, since they come from a request.
+ * @returns The text to keep, `null` to clear them, or `undefined` for a value that is neither
+ * `null` nor the JSON text of an object, which leaves the column as it is.
+ * @example
+ * normalizeSettings('{"effects":"soft","theme":"dark"}'); // '{"effects":"soft"}'
+ * normalizeSettings(null); // null
+ * normalizeSettings('soft'); // undefined
+ */
+export const normalizeSettings = (value: unknown) => {
+  if (value === null) {
+    return null;
+  }
+
+  const settings = parseAccountSettings(value);
+
+  return settings ? serializeAccountSettings(settings) : undefined;
 };
 
 /**
