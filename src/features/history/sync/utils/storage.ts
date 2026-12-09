@@ -1,5 +1,6 @@
 import { isRecord } from '../../utils/parse';
-import { INITIAL_CURSOR, SYNC_STORAGE_KEY, SYNC_STORAGE_VERSION } from '../constants';
+import { SYNC_STORAGE_KEY } from '../../constants';
+import { INITIAL_CURSOR, SYNC_STORAGE_VERSION } from '../constants';
 import type { SyncState, SyncStorage } from '../types';
 
 /** Parameters of {@link writeSyncState}. */

@@ -4,6 +4,7 @@
 
 @import '../../../styles/buttons.css';
 @import '../../../styles/banners.css';
+@import '../../../styles/loading.css';
 @import '../../../styles/pills.css';
 @import '../../../styles/segmented.css';
 
@@ -26,24 +27,6 @@
   font-size: var(--fs-mono-sm);
   line-height: var(--lh-mono-sm);
   color: var(--ink-muted);
-}
-
-/* Spinner, which stops turning when the system asks for less motion. */
-.e-spinner {
-  flex: none;
-  width: var(--icon-md);
-  height: var(--icon-md);
-  border-radius: 50%;
-  border: 2px solid var(--line);
-  border-top-color: var(--neon-cyan);
-  animation: e-spin var(--dur-spin) linear infinite;
-  box-sizing: border-box;
-}
-
-@keyframes e-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* The avatars of the participants side by side, each over the previous one (Avatar.css). */
@@ -82,12 +65,6 @@
 .e-key.is-refused {
   background: var(--red-soft);
   box-shadow: var(--glow-red);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .e-spinner {
-    animation: none;
-  }
 }
 
 /* Forced colors drop the glows: the outlines take over, dashed for a key of another participant

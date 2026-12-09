@@ -217,6 +217,60 @@ export const SESSION_HISTORY_ENTRIES = [
   { ...VAT_ENTRY, author: { initial: 'S', color: 'peer-1', isSelf: false } }
 ];
 
+/** The three calculations of the Import mockup, newest first, with the note each one holds. */
+const IMPORT_CALCULATIONS = [
+  { expression: VAT_ENTRY.expression, result: '150', note: 'TVA' },
+  {
+    expression: [
+      { type: 'number', value: '2400' },
+      { type: 'operator', operator: '/' },
+      { type: 'number', value: '12' }
+    ],
+    result: '200',
+    note: 'Loyer'
+  },
+  {
+    expression: [
+      { type: 'number', value: '48' },
+      { type: 'operator', operator: '*' },
+      { type: 'number', value: '3' },
+      { type: 'operator', operator: '+' },
+      { type: 'number', value: '12' }
+    ],
+    result: '156',
+    note: 'Courses'
+  }
+];
+
+/** How many calculations the device of the Import mockup holds. */
+const IMPORT_ENTRY_COUNT = 12;
+
+/** A minute, in milliseconds: the calculations of the device stand a minute apart. */
+const MINUTE_MS = 60_000;
+
+/**
+ * The history of the device of the Import mockup, as the storage keeps it, newest first: 12
+ * calculations, the three of the mockup over and over, and 3 notes on the first three.
+ */
+export const IMPORT_DEVICE_ENTRIES = Array.from({ length: IMPORT_ENTRY_COUNT }, (_, index) => {
+  const { expression, result, note } = IMPORT_CALCULATIONS[index % IMPORT_CALCULATIONS.length];
+  const at = VAT_ENTRY.createdAt - index * MINUTE_MS;
+
+  return {
+    id: `0b6f7c1e-2a1f-4c4e-9d3b-${String(index).padStart(12, '0')}`,
+    expression,
+    result,
+    note: index < IMPORT_CALCULATIONS.length ? note : '',
+    pinned: false,
+    createdAt: at,
+    updatedAt: at,
+    deletedAt: null
+  };
+});
+
+/** Accessible name of the dialog that offers the import of the history of the device (T11b). */
+export const IMPORT_DIALOG_NAME = "Importer l'historique";
+
 /**
  * The keys of the keypad, among the buttons of the body, which also holds « Copier le résultat »
  * over the result.
@@ -310,6 +364,9 @@ export const AUTH_PATHS = {
   updateUser: '/api/auth/update-user',
   deleteUser: '/api/auth/delete-user'
 } as const;
+
+/** The route of the history of an account in the Worker (T11b). */
+export const HISTORY_API_PATH = '/api/history';
 
 /**
  * The session of the user of the Account and MainSignedIn mockups, as the Worker answers it: the

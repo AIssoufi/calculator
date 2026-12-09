@@ -30,6 +30,11 @@ export interface HistoryViewSliceState {
    * its result, or `null`: the screen offers to add its note, or shows it (Main).
    */
   lastEntryId: string | null;
+  /**
+   * Whether the import of the history of the device is open: once, at the first sign-in of a device
+   * that holds calculations (Import mockup).
+   */
+  isImportOpen: boolean;
 }
 
 /** Part of the root state that the selectors of this slice read. */
@@ -67,7 +72,8 @@ export const createHistoryViewState = ({
   isPanelOpen,
   isSheetOpen: false,
   editingNoteId: null,
-  lastEntryId: null
+  lastEntryId: null,
+  isImportOpen: false
 });
 
 /**
@@ -95,6 +101,10 @@ export const historyViewSlice = createPlainSlice({
 
       return mergeState({ state, changes });
     },
+    /** Opens the import of the history of the device, which the sync of the account offers. */
+    historyImportOpened: state => mergeState({ state, changes: { isImportOpen: true } }),
+    /** Closes the import, whatever the user chose. */
+    historyImportClosed: state => mergeState({ state, changes: { isImportOpen: false } }),
     /** Opens the sheet of a tablet or a phone. */
     openHistorySheet: state => mergeState({ state, changes: { isSheetOpen: true } }),
     /** Closes the sheet, with the field of a note it showed. */
@@ -160,6 +170,8 @@ export const {
   closeHistorySheet,
   closeNoteEditor,
   editHistoryNote,
+  historyImportClosed,
+  historyImportOpened,
   openHistorySheet,
   toggleHistoryPanel
 } = historyViewSlice.actions;
@@ -205,6 +217,15 @@ export const selectLastEntry = (state: LastEntryRootState): HistoryEntry | undef
     ? undefined
     : selectShownEntries(state).find(entry => entry.id === lastEntryId);
 };
+
+/**
+ * Selects whether the import of the history of the device is open.
+ *
+ * @param state - Root state of the store.
+ * @returns Whether the dialog « Importer l'historique » shows.
+ */
+export const selectIsHistoryImportOpen = (state: HistoryViewRootState): boolean =>
+  state.historyView.isImportOpen;
 
 /** Reducer of the view slice, which the store holds under the `historyView` key. */
 export default historyViewSlice.reducer;

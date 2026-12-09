@@ -1,0 +1,54 @@
+/* The loading states of the design system, copied from
+   docs/design/refonte-neon/design-system/components.css with their names and values (journal J3):
+   the skeletons of the history and of the import, and the spinner of a shared session and of the
+   import. Each stylesheet or component that shows one imports this file. */
+
+/* Skeleton: a block of the size of what loads, crossed by a shine. */
+.e-skel {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--bg-200) 0%, var(--skel-shine) 50%, var(--bg-200) 100%);
+  background-size: 200% 100%;
+  animation: e-shimmer var(--dur-shimmer) linear infinite;
+}
+
+@keyframes e-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* Spinner, which stops turning when the system asks for less motion. */
+.e-spinner {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  border-top-color: var(--neon-cyan);
+  animation: e-spin var(--dur-spin) linear infinite;
+  box-sizing: border-box;
+}
+
+@keyframes e-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .e-skel,
+  .e-spinner {
+    animation: none;
+  }
+}
+
+/* Forced colors drop the backgrounds: an outline draws the skeleton. */
+@media (forced-colors: active) {
+  .e-skel {
+    outline: 1px solid CanvasText;
+  }
+}

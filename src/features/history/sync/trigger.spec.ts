@@ -1,0 +1,111 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { sessionCheckFailed, sessionChecked, signedOut } from '../../account/accountSlice';
+import { TEST_USER } from '../../account/testUtils';
+import { SYNC_STORAGE_KEY } from '../constants';
+import { createBrowserStorage, createSyncStore } from './testUtils';
+import { addHistorySyncTrigger, type SyncStartModule } from './trigger';
+import type { SyncStorage } from './types';
+
+/** The state of a sync kept on this device. */
+const SYNC_TEXT = '{"version":1,"cursor":5,"pendingIds":[]}';
+
+/** Creates a store with the trigger, whose loader gives a mock of the start of the sync. */
+const createTriggeredStore = (storage: SyncStorage | null = createBrowserStorage()) => {
+  const { store, startListening } = createSyncStore();
+  const startHistorySync = vi.fn<SyncStartModule['startHistorySync']>();
+  const load = vi.fn(() => Promise.resolve({ startHistorySync }));
+
+  addHistorySyncTrigger({ startListening, storage, load });
+
+  return { store, startHistorySync, load, storage };
+};
+
+/** A storage that refuses every reading. */
+const REFUSING_STORAGE: SyncStorage = {
+  getItem: () => {
+    throw new Error('refused');
+  },
+  setItem: () => undefined
+};
+
+describe('addHistorySyncTrigger', () => {
+  it('starts the sync of a signed-in user once the Worker answered', async () => {
+    const { store, startHistorySync, storage } = createTriggeredStore();
+
+    store.dispatch(sessionChecked(TEST_USER));
+
+    await vi.waitFor(() => expect(startHistorySync).toHaveBeenCalledTimes(1));
+    expect(startHistorySync).toHaveBeenCalledWith(
+      expect.objectContaining({ user: TEST_USER, storage })
+    );
+  });
+
+  it('loads nothing for a visitor whose device never synced', async () => {
+    const { store, load } = createTriggeredStore();
+
+    store.dispatch(sessionChecked(null));
+    store.dispatch(sessionCheckFailed());
+    await Promise.resolve();
+
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('gives back the key of a device that synced once the session ended', async () => {
+    const { store, startHistorySync } = createTriggeredStore(
+      createBrowserStorage({ [SYNC_STORAGE_KEY]: SYNC_TEXT })
+    );
+
+    store.dispatch(sessionChecked(null));
+
+    await vi.waitFor(() =>
+      expect(startHistorySync).toHaveBeenCalledWith(expect.objectContaining({ user: null }))
+    );
+  });
+
+  it('keeps the queue of a device that synced when the check failed offline', async () => {
+    const { store, startHistorySync } = createTriggeredStore(
+      createBrowserStorage({ [SYNC_STORAGE_KEY]: SYNC_TEXT })
+    );
+
+    store.dispatch(sessionCheckFailed());
+
+    await vi.waitFor(() =>
+      expect(startHistorySync).toHaveBeenCalledWith(expect.objectContaining({ user: undefined }))
+    );
+  });
+
+  it('never syncs without a local storage, nor with one that refuses the reading', async () => {
+    const withoutStorage = createTriggeredStore(null);
+    const refusing = createTriggeredStore(REFUSING_STORAGE);
+
+    withoutStorage.store.dispatch(sessionChecked(TEST_USER));
+    refusing.store.dispatch(sessionChecked(null));
+    await Promise.resolve();
+
+    expect(withoutStorage.load).not.toHaveBeenCalled();
+    expect(refusing.load).not.toHaveBeenCalled();
+  });
+
+  it('listens to the answers of the Worker only', async () => {
+    const { store, load } = createTriggeredStore(
+      createBrowserStorage({ [SYNC_STORAGE_KEY]: SYNC_TEXT })
+    );
+
+    store.dispatch(signedOut());
+    await Promise.resolve();
+
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('leaves the history as it is when the chunk of the sync fails to load', async () => {
+    const { store, startListening } = createSyncStore();
+    const load = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+
+    addHistorySyncTrigger({ startListening, storage: createBrowserStorage(), load });
+    store.dispatch(sessionChecked(TEST_USER));
+
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+    expect(store.getState().history.entries).toEqual([]);
+  });
+});

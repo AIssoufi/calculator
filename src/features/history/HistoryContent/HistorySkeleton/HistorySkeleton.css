@@ -1,0 +1,63 @@
+/* The history of the account while it loads (Loading mockup): the skeletons stack space-4 apart,
+   as the panel does, and show only after dur-skeleton-delay, so that a quick load never flashes
+   them. */
+.history-skeleton,
+.history-skeleton__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.history-skeleton {
+  animation: history-skeleton-in 0s var(--dur-skeleton-delay) both;
+  pointer-events: none;
+}
+
+@keyframes history-skeleton-in {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
+/* The search field, control-md high. */
+.history-skeleton__search {
+  height: var(--control-md);
+}
+
+/* The heading of a day, 80px wide and 12px high. */
+.history-skeleton__heading {
+  width: calc(var(--space-16) + var(--space-4));
+  height: var(--space-3);
+}
+
+/* A row, as high as a result, with the line of its calculation at the top, as the capture draws
+   it: 62%, 48%, 70% then 55% wide. */
+.e-hist-item.history-skeleton__row {
+  grid-template-columns: 1fr;
+  align-items: start;
+  min-height: var(--fs-history-result);
+}
+
+.history-skeleton__line {
+  height: var(--lh-caption);
+}
+
+.history-skeleton__row:nth-child(1) .history-skeleton__line {
+  width: 62%;
+}
+
+.history-skeleton__row:nth-child(2) .history-skeleton__line {
+  width: 48%;
+}
+
+.history-skeleton__row:nth-child(3) .history-skeleton__line {
+  width: 70%;
+}
+
+.history-skeleton__row:nth-child(4) .history-skeleton__line {
+  width: 55%;
+}
