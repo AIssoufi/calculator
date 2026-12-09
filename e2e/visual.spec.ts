@@ -2132,7 +2132,11 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
         name: 'pill',
         selector: '.history .e-pill',
         captureBox: { x: 963, y: 154, width: 151, height: 28 },
-        checkedEdges: ['x', 'y', 'right', 'bottom']
+        checkedEdges: ['x', 'y', 'right', 'bottom'],
+        // Linux writes « Synchronisation… » its own way: 11.4 % of the pixels of the pill differ
+        // with its label, 3.6 % without, which moves its right end; none on macOS.
+        masksLabel: true,
+        maxDifferingRatio: 0.05
       },
       {
         name: 'search',
@@ -2304,7 +2308,10 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
         name: 'button « Exporter mon historique (CSV) »',
         selector: 'main a.e-btn[download]',
         captureBox: { x: 64, y: 480, width: 592, height: 48 },
-        checkedEdges: ['x', 'right']
+        checkedEdges: ['x', 'right'],
+        // Linux writes the label its own way: 4.3 % of the pixels of the button differ with it,
+        // none without it, on Linux as on macOS.
+        masksLabel: true
       },
       {
         name: 'button « Se déconnecter »',
