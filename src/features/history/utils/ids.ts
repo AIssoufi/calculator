@@ -16,6 +16,17 @@ import {
 /** The parts of the Web Crypto API that {@link createEntryId} uses, each of which may be missing. */
 export type EntryIdCrypto = Partial<Pick<Crypto, 'randomUUID' | 'getRandomValues'>>;
 
+/**
+ * Gives the Web Crypto API of the page. It reads the global `crypto` rather than
+ * `globalThis.crypto`, which the types of the Workers runtime, with which the specs of the Worker
+ * run the reducer of the history, do not declare.
+ */
+const getPageCrypto = (): EntryIdCrypto | undefined => {
+  const hasCrypto = typeof crypto !== 'undefined';
+
+  return hasCrypto ? crypto : undefined;
+};
+
 /** Writes 16 bytes as a UUID, in five groups of hexadecimal digits. */
 const formatUuid = (bytes: Uint8Array): string => {
   const digits = Array.from(bytes, byte =>
@@ -49,7 +60,7 @@ const getRandomBytes = (cryptoApi: EntryIdCrypto | undefined): Uint8Array => {
  * @param cryptoApi - The Web Crypto API to use. Defaults to the one of the page.
  * @returns A version 4 UUID, such as `'3b241101-e2bb-4255-8caf-4136c566a962'`.
  */
-export const createEntryId = (cryptoApi: EntryIdCrypto | undefined = globalThis.crypto): string => {
+export const createEntryId = (cryptoApi: EntryIdCrypto | undefined = getPageCrypto()): string => {
   if (cryptoApi?.randomUUID) {
     return cryptoApi.randomUUID();
   }
