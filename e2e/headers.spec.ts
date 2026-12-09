@@ -62,7 +62,7 @@ const APP_ROUTE_PATH = '/s/7f3a9c0e1b2d4f6a';
 
 // The paths that the code of the Worker answers before any file, with no feature behind them yet:
 // it gives them the 404 page of the static assets.
-const WORKER_NOT_FOUND_PATHS = ['/api/history', '/session/7f3a9c0e1b2d4f6a', '/s/7f3a9c/more'];
+const WORKER_NOT_FOUND_PATHS = ['/api/notes', '/session/7f3a9c0e1b2d4f6a', '/s/7f3a9c/more'];
 const NOT_FOUND_STATUS = 404;
 
 // A file of the build that the static assets serve with the headers of `_headers`.

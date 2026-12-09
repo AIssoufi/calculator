@@ -19,6 +19,24 @@ export const DELETION_MARK_LIFETIME_DAYS = 30;
 /** Milliseconds a deletion mark is kept before it is purged. */
 export const DELETION_MARK_LIFETIME_MS = DELETION_MARK_LIFETIME_DAYS * DAY_MS;
 
+/**
+ * Route of the sync of the history of an account (0018): `GET` gives the changes made since a
+ * stamp, `POST` receives the changes of the browser.
+ */
+export const HISTORY_API_PATH = '/api/history';
+
+/** Route that serves the history of the account as a CSV file (0018, R10). */
+export const HISTORY_EXPORT_PATH = '/api/history/export';
+
+/** Query parameter of `GET /api/history`: the last stamp the browser received. */
+export const HISTORY_SINCE_PARAM = 'since';
+
+/** Query parameter of the export: the time zone of the browser, such as `Europe/Paris`. */
+export const HISTORY_TIME_ZONE_PARAM = 'tz';
+
+/** Most changes one `POST /api/history` carries: the browser sends a longer queue in parts. */
+export const MAX_CHANGES_PER_REQUEST = 100;
+
 /** Hexadecimal digits of an identifier made without `crypto.randomUUID()`, in its five groups. */
 export const UUID_GROUP_LENGTHS: readonly number[] = Object.freeze([8, 4, 4, 4, 12]);
 

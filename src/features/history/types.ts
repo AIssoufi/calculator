@@ -132,6 +132,35 @@ export interface StoredHistory {
   entries: HistoryEntry[];
 }
 
+/** Body of `POST /api/history`: changes of the browser, each a whole entry or a deletion mark. */
+export interface HistoryChangesRequest {
+  /** Entries as the browser keeps them; the server stamps their update date itself (0018). */
+  changes: HistoryEntry[];
+}
+
+/** Answer of `POST /api/history`. */
+export interface HistoryWriteResponse {
+  /** How many changes the server kept: a change that does not read is left out. */
+  written: number;
+}
+
+/** Answer of `GET /api/history?since=`: the changes of the account since a stamp. */
+export interface HistoryChangesResponse {
+  /**
+   * Entries changed since the stamp, deletion marks included, oldest change first, each with the
+   * update date the server stamped.
+   */
+  entries: HistoryEntry[];
+  /** Stamp to send as `since` next time: the last of `entries`, or the one sent when none. */
+  cursor: number;
+  /**
+   * Whether `entries` is the whole history of the account, as for a first sync or a stamp older
+   * than the purge of the deletion marks: the browser then drops the synced entries it does not
+   * hold, whose marks it may have missed.
+   */
+  isFullHistory: boolean;
+}
+
 /**
  * A row of the history whose result « Réutiliser » puts back on the screen, with its full value
  * and its rounded mark.
