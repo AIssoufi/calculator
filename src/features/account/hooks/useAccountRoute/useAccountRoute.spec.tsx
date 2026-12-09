@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 
 import { setupStore } from '../../../../app/store';
 import { createMemoryStorage } from '../../../history/testUtils';
-import { sessionCheckStarted, sessionChecked, signedOut } from '../../accountSlice';
+import { sessionCheckStarted, sessionChecked, signedOut, signInClosed } from '../../accountSlice';
 import { createTestPage } from '../../../../app/testUtils';
 import { TEST_USER } from '../../testUtils';
 import { useAccountRoute, type RoutePage } from './useAccountRoute';
@@ -53,15 +53,41 @@ describe('useAccountRoute', () => {
     expect(page.replaceAddress).not.toHaveBeenCalled();
   });
 
-  it('sends a visitor home with the sign-in dialog open', () => {
+  it('sends a visitor home with the sign-in dialog open, which leads to « Mon compte » (#260)', () => {
     const { result, store, page } = renderRoute('/compte');
 
     expect(result.current).toBe(false);
     expect(page.replaceAddress).toHaveBeenCalledWith('/');
-    expect(store.getState().account.signIn.isOpen).toBe(true);
+    expect(store.getState().account.signIn).toMatchObject({
+      isOpen: true,
+      failedProvider: null,
+      returnsToAccount: true
+    });
   });
 
-  it('sends home a user whose session ended', () => {
+  it('leaves a visitor on the calculator once the dialog closes without a sign-in (#260)', () => {
+    const { result, store, page } = renderRoute('/compte');
+
+    act(() => {
+      store.dispatch(signInClosed());
+    });
+
+    expect(result.current).toBe(false);
+    expect(page.replaceAddress).toHaveBeenCalledTimes(1);
+    expect(store.getState().account.signIn).toMatchObject({
+      isOpen: false,
+      returnsToAccount: false
+    });
+  });
+
+  it('opens no dialog that leads to « Mon compte » anywhere else', () => {
+    const { store, page } = renderRoute('/');
+
+    expect(page.replaceAddress).not.toHaveBeenCalled();
+    expect(store.getState().account.signIn.isOpen).toBe(false);
+  });
+
+  it('sends home a user whose session ended, the next sign-in leading to « Mon compte »', () => {
     const { result, store, page } = renderRoute('/compte', sessionCheckStarted());
 
     act(() => {
@@ -70,6 +96,10 @@ describe('useAccountRoute', () => {
 
     expect(result.current).toBe(false);
     expect(page.replaceAddress).toHaveBeenCalledWith('/');
+    expect(store.getState().account.signIn).toMatchObject({
+      isOpen: true,
+      returnsToAccount: true
+    });
   });
 
   it('keeps the page of a user who signs out on it, while it leaves for the calculator', () => {

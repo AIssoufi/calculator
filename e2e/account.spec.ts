@@ -20,6 +20,10 @@ import { signInAsMockupUser } from './utils';
 // A refused sign-in, as the Worker sends the browser back from GitHub.
 const REFUSED_SIGN_IN_ADDRESS = '/?connexion=github&error=access_denied';
 
+// A refused sign-in of a visitor who opened « Mon compte », as the Worker sends the browser back
+// from GitHub (#260).
+const REFUSED_ACCOUNT_SIGN_IN_ADDRESS = `${ACCOUNT_PATH}?connexion=github&error=access_denied`;
+
 // The sentence of « Vos droits » that names the data controller of the privacy policy (CALC-336).
 const DATA_CONTROLLER_SENTENCE =
   'Le responsable du traitement est Issoufi Adam, joignable à contact@issoufi.fr.';
@@ -30,6 +34,26 @@ const PRIVACY_UPDATE = { datetime: '2026-12-09', label: '9 décembre 2026' };
 /** Gives « Se connecter » of the header, which the history panel of a desktop repeats. */
 const getHeaderSignInButton = (page: Page) =>
   page.getByRole('navigation', { name: 'Outils' }).getByRole('button', { name: SIGN_IN_NAME });
+
+/**
+ * Answers the start of a sign-in with the page of a service, which the test serves, and records
+ * the body of each start.
+ */
+const recordSignInBodies = (page: Page) => {
+  const bodies: unknown[] = [];
+
+  void page.route(`**${AUTH_PATHS.signIn}`, async route => {
+    bodies.push(route.request().postDataJSON());
+    await route.fulfill({
+      json: { url: new URL(SERVICE_PAGE_PATH, route.request().url()).href, redirect: false }
+    });
+  });
+  void page.route(`**${SERVICE_PAGE_PATH}`, route =>
+    route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>GitHub</title>' })
+  );
+
+  return bodies;
+};
 
 /** Reads the signed-in flag of the page. */
 const readSignedInFlag = (page: Page) =>
@@ -148,6 +172,69 @@ test.describe('a visitor who never signed in', () => {
     await expect(page.getByRole('dialog', { name: SIGN_IN_NAME })).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
     expect(apiPaths).toEqual([]);
+  });
+
+  test('comes back to « Mon compte » once signed in from its dialog (#260)', async ({ page }) => {
+    const signInBodies = recordSignInBodies(page);
+
+    await page.goto(ACCOUNT_PATH);
+    await page.getByRole('button', { name: 'Continuer avec GitHub' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`${SERVICE_PAGE_PATH}$`));
+    expect(signInBodies).toEqual([
+      expect.objectContaining({
+        provider: 'github',
+        callbackURL: ACCOUNT_PATH,
+        errorCallbackURL: `${ACCOUNT_PATH}?connexion=github`
+      })
+    ]);
+  });
+
+  test('finds the calculator with the banner after a refusal from « Mon compte », and tries again towards it (#260)', async ({
+    page
+  }) => {
+    const signInBodies = recordSignInBodies(page);
+
+    await page.goto(REFUSED_ACCOUNT_SIGN_IN_ADDRESS);
+
+    const dialog = page.getByRole('dialog', { name: SIGN_IN_NAME });
+
+    await expect(dialog.getByRole('alert')).toHaveText(
+      "La connexion avec GitHub n'a pas abouti. Réessayez ou choisissez un autre compte."
+    );
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('main')).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Continuer avec Google' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`${SERVICE_PAGE_PATH}$`));
+    expect(signInBodies).toEqual([
+      expect.objectContaining({ provider: 'google', callbackURL: ACCOUNT_PATH })
+    ]);
+  });
+
+  test('stays on the calculator once the dialog of « Mon compte » closes (#260)', async ({
+    page
+  }) => {
+    const signInBodies = recordSignInBodies(page);
+
+    await page.goto(ACCOUNT_PATH);
+
+    const dialog = page.getByRole('dialog', { name: SIGN_IN_NAME });
+
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/$/);
+
+    // « Se connecter » of the header leads back to the calculator, where it was pressed.
+    await getHeaderSignInButton(page).click();
+    await dialog.getByRole('button', { name: 'Continuer avec GitHub' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`${SERVICE_PAGE_PATH}$`));
+    expect(signInBodies).toEqual([
+      expect.objectContaining({ provider: 'github', callbackURL: '/' })
+    ]);
   });
 });
 
@@ -389,6 +476,19 @@ test.describe('the privacy policy', () => {
     await expect(page.getByText(DATA_CONTROLLER_SENTENCE)).toHaveCount(1);
     await expect(date).toHaveAttribute('datetime', PRIVACY_UPDATE.datetime);
     await expect(date).toHaveText(PRIVACY_UPDATE.label);
+  });
+
+  test('names Google and GitHub, the only services of the sign-in, and never Facebook (#258)', async ({
+    page
+  }) => {
+    await page.goto(PRIVACY_PATH);
+
+    await expect(page.getByRole('region', { name: 'Avec un compte' }).locator('p')).toHaveText(
+      "Nous gardons votre adresse e-mail, le prénom affiché dans les sessions, vos calculs, vos notes et, si vous l'activez, vos réglages. " +
+        'Avec Google ou GitHub, nous ne récupérons que votre nom et votre adresse e-mail. ' +
+        'Nous ne gardons ni votre photo de profil, ni votre adresse IP.'
+    );
+    await expect(page.getByText(/Facebook/)).toHaveCount(0);
   });
 
   test('loads its stylesheet, with the fonts of the app', async ({ page }) => {

@@ -13,7 +13,8 @@ describe('SignInButton', () => {
     expect(store.getState().account.signIn).toEqual({
       isOpen: true,
       failedProvider: null,
-      pendingProvider: null
+      pendingProvider: null,
+      returnsToAccount: false
     });
     expect(button).toHaveAttribute('aria-haspopup', 'dialog');
     expect(button).toHaveClass('e-chip');

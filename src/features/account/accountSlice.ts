@@ -12,6 +12,11 @@ export interface SignInState {
   failedProvider: SocialProvider | null;
   /** The service whose sign-in is starting, whose button waits, or `null`. */
   pendingProvider: SocialProvider | null;
+  /**
+   * Whether a successful sign-in leads to « Mon compte » rather than back to the screen of origin:
+   * the dialog of a visitor who opened `/compte` (#260).
+   */
+  returnsToAccount: boolean;
 }
 
 /** State of the account slice. */
@@ -32,17 +37,23 @@ interface AccountRootState {
   account: AccountSliceState;
 }
 
-/** Payload of {@link signInOpened}. */
+/** Payload of {@link signInOpened}, which may be left out. */
 interface SignInOpenedPayload {
   /** The service whose sign-in failed, for the refusal banner. @default null */
   failedProvider?: SocialProvider | null;
+  /** Whether a successful sign-in leads to « Mon compte » (#260). @default false */
+  returnsToAccount?: boolean;
 }
 
-/** The sign-in dialog closed, with no failure and nothing pending. */
+/**
+ * The sign-in dialog closed, with no failure and nothing pending, a later sign-in leading back to
+ * its screen of origin.
+ */
 const CLOSED_SIGN_IN: Readonly<SignInState> = Object.freeze({
   isOpen: false,
   failedProvider: null,
-  pendingProvider: null
+  pendingProvider: null,
+  returnsToAccount: false
 });
 
 /**
@@ -91,27 +102,38 @@ export const accountSlice = createPlainSlice({
       }),
     /** The Worker could not be asked, offline or failing: the app shows « Se connecter ». */
     sessionCheckFailed: state => mergeState({ state, changes: { status: 'signedOut' } }),
-    /** Opens the sign-in dialog, with the refusal banner of a failed sign-in, if any. */
-    signInOpened: {
-      reducer: (state, action: PayloadAction<SocialProvider | null>) => ({
-        ...state,
-        signIn: { isOpen: true, failedProvider: action.payload, pendingProvider: null }
-      }),
-      prepare: ({ failedProvider = null }: SignInOpenedPayload = {}) => ({
-        payload: failedProvider
-      })
-    },
-    /** Closes the sign-in dialog. */
+    /**
+     * Opens the sign-in dialog, with the refusal banner of a failed sign-in, if any, and whether a
+     * successful sign-in leads to « Mon compte ».
+     */
+    signInOpened: (state, { payload }: PayloadAction<SignInOpenedPayload | undefined>) => ({
+      ...state,
+      signIn: {
+        isOpen: true,
+        failedProvider: payload?.failedProvider ?? null,
+        pendingProvider: null,
+        returnsToAccount: payload?.returnsToAccount ?? false
+      }
+    }),
+    /** Closes the sign-in dialog: a later sign-in leads back to its screen of origin. */
     signInClosed: state => mergeState({ state, changes: { signIn: CLOSED_SIGN_IN } }),
     /** A button of the sign-in dialog was pressed: the app leaves for the service. */
     signInRequested: (state, action: PayloadAction<SocialProvider>) => ({
       ...state,
       signIn: { ...state.signIn, failedProvider: null, pendingProvider: action.payload }
     }),
-    /** The sign-in could not start, or the service refused it. */
+    /**
+     * The sign-in could not start, or the service refused it: the next one leads where this one
+     * would have.
+     */
     signInFailed: (state, action: PayloadAction<SocialProvider>) => ({
       ...state,
-      signIn: { isOpen: true, failedProvider: action.payload, pendingProvider: null }
+      signIn: {
+        ...state.signIn,
+        isOpen: true,
+        failedProvider: action.payload,
+        pendingProvider: null
+      }
     }),
     /** The Worker ended the session. */
     signedOut: leaveAccount,
@@ -182,7 +204,8 @@ export const selectAccountUser = (state: AccountRootState) => state.account.user
  * Selects the state of the sign-in dialog.
  *
  * @param state - Root state of the store.
- * @returns Whether it is open, the service that failed and the one that is starting.
+ * @returns Whether it is open, the service that failed, the one that is starting, and whether a
+ * successful sign-in leads to « Mon compte ».
  */
 export const selectSignIn = (state: AccountRootState) => state.account.signIn;
 

@@ -157,7 +157,8 @@ describe('SignInDialog', () => {
     expect(store.getState().account.signIn).toEqual({
       isOpen: false,
       failedProvider: null,
-      pendingProvider: null
+      pendingProvider: null,
+      returnsToAccount: false
     });
   });
 

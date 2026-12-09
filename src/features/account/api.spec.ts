@@ -94,6 +94,24 @@ describe('requestSignIn', () => {
     expect(send.mock.calls[0][1]?.headers).toEqual({ 'Content-Type': 'application/json' });
   });
 
+  it('asks the service to lead to « Mon compte » for a visitor who opened it (#260)', async () => {
+    const send = answerWith(Response.json({ url: GITHUB_ADDRESS, redirect: false }));
+
+    await requestSignIn({
+      provider: 'google',
+      href: `${SITE}/?c=abc`,
+      returnsToAccount: true,
+      fetch: send
+    });
+
+    expect(readRequest(send).body).toEqual({
+      provider: 'google',
+      callbackURL: '/compte',
+      errorCallbackURL: '/compte?connexion=google',
+      disableRedirect: true
+    });
+  });
+
   it.each([{}, { url: '' }, { url: 42 }, null])('fails on an answer %j', async body => {
     await expect(
       requestSignIn({

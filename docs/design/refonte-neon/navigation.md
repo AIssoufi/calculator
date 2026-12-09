@@ -45,7 +45,6 @@ Chaque lien qui mène à un autre écran, relevé automatiquement dans les maque
 | SignIn | politique de confidentialité | Privacy |
 | SignInLater | Fermer | Main |
 | SignInLater | Continuer avec Google | Import |
-| SignInLater | Continuer avec Facebook | Import |
 | SignInLater | Continuer avec GitHub | Import |
 | SignInLater | politique de confidentialité | Privacy |
 | SignInLater | J'ai cliqué sur le lien | Import |

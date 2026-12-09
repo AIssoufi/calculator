@@ -6,8 +6,8 @@
 export const AUTH_BASE_PATH = '/api/auth';
 
 /**
- * The sign-in services that the sign-in dialog offers (decision 0017): Facebook waits for its app
- * review, and the e-mail link for a way to send e-mail (Q3 and Q11 of `REPONSES.md`).
+ * The sign-in services that the sign-in dialog offers (decision 0017): Facebook was dropped for
+ * good (#258), and the e-mail link waits for a way to send e-mail (Q3 of `REPONSES.md`).
  */
 export const SOCIAL_PROVIDER_IDS = ['google', 'github'] as const;
 

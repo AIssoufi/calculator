@@ -14,6 +14,7 @@ import {
   accountDeletionFailed,
   type AccountSliceState,
   displayNameChanged,
+  selectSignIn,
   sessionCheckFailed,
   sessionCheckStarted,
   sessionChecked,
@@ -74,7 +75,8 @@ const loadAccountApi = () => import('./api');
  * - the check of the session, once the flag of a sign-in is set, which takes the flag away when
  *   the session ended;
  * - the sign-in, which sets the flag and opens the page of the service, or shows the refusal
- *   banner when the Worker cannot start it;
+ *   banner when the Worker cannot start it; the service then leads back to the screen of origin,
+ *   or to « Mon compte » for a visitor who opened it (#260);
  * - the sign-out and the deletion, which take the flag away, and leave « Mon compte » for the
  *   calculator;
  * - the first name of the sessions, kept by the Worker, which a toast confirms;
@@ -111,8 +113,9 @@ export const addAccountListeners = ({
     actionCreator: signInRequested,
     effect: async ({ payload: provider }, listenerApi) => {
       try {
+        const { returnsToAccount } = selectSignIn(listenerApi.getState());
         const { requestSignIn } = await loadApi();
-        const address = await requestSignIn({ provider, href: page.href });
+        const address = await requestSignIn({ provider, href: page.href, returnsToAccount });
 
         writeSignedInFlag(storage);
         page.assign(address);
