@@ -47,6 +47,11 @@
   font-size: var(--fs-mono-sm);
   font-weight: var(--fw-title);
   white-space: nowrap;
+  /* A first name of up to 30 characters is cut with « … » past 128px in the label, and stays
+     whole in the list of participants (Presence guideline, decision of #231 and #304). */
+  max-width: calc(2 * var(--space-16));
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .e-cursor.is-away svg,
