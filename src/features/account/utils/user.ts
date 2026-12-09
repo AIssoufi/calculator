@@ -25,7 +25,8 @@ const readProvider = (value: unknown): SocialProvider | null =>
  *
  * @param body - The JSON of the answer, of any shape.
  * @returns The user, or `null` without a session or for an answer without an e-mail address. A
- * missing name falls back on the address, a missing first name on the first word of the name.
+ * missing name falls back on the address, a missing first name on the first word of the name; the
+ * settings, the JSON text of the Worker, come only while their sync is on.
  * @example
  * parseSession({ user: { name: 'Ada Lovelace', email: 'ada@example.org' }, session: {} });
  * // { name: 'Ada Lovelace', email: 'ada@example.org', displayName: 'Ada', provider: null }
@@ -45,7 +46,8 @@ export const parseSession = (body: unknown): AccountUser | null => {
     name,
     email,
     displayName: readText(user?.displayName) || name.split(/\s+/)[0],
-    provider: readProvider(session?.provider)
+    provider: readProvider(session?.provider),
+    ...(typeof user?.settings === 'string' && { settings: user.settings })
   };
 };
 

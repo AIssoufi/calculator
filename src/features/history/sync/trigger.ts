@@ -8,10 +8,13 @@ import type { SyncStartListening } from './engine';
 import type { SyncStorage } from './types';
 
 /**
- * The entry of the sync of the account history, which the trigger loads on demand with the client
- * of the Worker for the account, in its chunk.
+ * The entries of the syncs of the account history and of its settings, which the trigger loads on
+ * demand with the client of the Worker for the account, in its chunk.
  */
-export type SyncStartModule = Pick<typeof import('./start'), 'startHistorySync'>;
+export type SyncStartModule = Pick<
+  typeof import('../../account/api'),
+  'startHistorySync' | 'startSettingsSync'
+>;
 
 /** Parameters of {@link addHistorySyncTrigger}. */
 export interface AddHistorySyncTriggerParams {
@@ -47,7 +50,8 @@ const holdsSyncState = (storage: SyncStorage) => {
  * A browser that refuses the local storage, as the tests do, never syncs: the account history
  * needs it to put the history of the device aside. Until the sync starts, it keeps the entries as
  * the page loaded them, at the first change of the user, so that the sync queues the changes made
- * before the Worker answered.
+ * before the Worker answered. The sync of the settings of the account starts with it, in the same
+ * chunk.
  *
  * @returns A function that removes the trigger.
  */
@@ -80,16 +84,11 @@ export const addHistorySyncTrigger = ({
       }
 
       try {
-        const { startHistorySync } = await load();
+        const { startHistorySync, startSettingsSync } = await load();
+        const params = { user, storage, startListening, dispatch: listenerApi.dispatch };
 
-        startHistorySync({
-          user,
-          storage,
-          startListening,
-          dispatch: listenerApi.dispatch,
-          getState: listenerApi.getState,
-          loadedEntries
-        });
+        startHistorySync({ ...params, getState: listenerApi.getState, loadedEntries });
+        void startSettingsSync(params);
         // The engine queues the next changes itself.
         removeKeeping();
         loadedEntries = undefined;

@@ -2,6 +2,7 @@ import {
   requestAccountDeletion,
   requestDisplayNameChange,
   requestSession,
+  requestSettingsChange,
   requestSignIn,
   requestSignOut,
   type Fetch
@@ -133,6 +134,22 @@ describe('the other calls', () => {
       method: 'POST',
       body: { displayName: 'Grace' }
     });
+  });
+
+  it('keeps the settings, or clears them once their sync is off', async () => {
+    const keeping = answerWith(Response.json({ status: true }));
+    const clearing = answerWith(Response.json({ status: true }));
+
+    await requestSettingsChange({ settings: '{"effects":"soft"}', fetch: keeping });
+    await requestSettingsChange({ settings: null, fetch: clearing });
+
+    expect(readRequest(keeping)).toEqual({
+      path: '/api/auth/update-user',
+      method: 'POST',
+      body: { settings: '{"effects":"soft"}' }
+    });
+    expect(readRequest(clearing).body).toEqual({ settings: null });
+    await expect(requestSettingsChange({ settings: null, fetch: offline })).rejects.toThrow();
   });
 
   it('deletes the account', async () => {

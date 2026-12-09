@@ -51,9 +51,12 @@ export const createTestPage = (pathname = '/'): AccountPage => ({
 /** Reload of the tests, which jsdom cannot do: it does nothing. */
 const ignoreReload = () => {};
 
-/** A sync of the account history that does nothing, the default of the tests. */
+/** A sync of the account history and of its settings that does nothing, the default of the tests. */
 const loadIdleHistorySync = (): Promise<SyncStartModule> =>
-  Promise.resolve({ startHistorySync: () => undefined });
+  Promise.resolve({
+    startHistorySync: () => undefined,
+    startSettingsSync: () => Promise.resolve()
+  });
 
 /**
  * Renders an element with a store of its own, whose history starts from a storage in memory and
