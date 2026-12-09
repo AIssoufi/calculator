@@ -50,7 +50,9 @@ describe('History', () => {
       store.dispatch(openHistorySheet());
     });
 
-    expect(await screen.findByText('Historique indisponible')).toHaveClass('e-toast--error');
+    expect((await screen.findByText('Historique indisponible')).closest('.e-toast')).toHaveClass(
+      'e-toast--error'
+    );
     expect(screen.getByRole('button', { name: 'Recharger' })).toBeVisible();
     expect(store.getState().historyView.isSheetOpen).toBe(false);
     expect(screen.queryByRole('dialog')).toBeNull();

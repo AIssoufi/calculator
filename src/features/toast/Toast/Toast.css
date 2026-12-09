@@ -117,6 +117,17 @@ body:has(dialog[open]) .toast-region--page {
   color: var(--neon-red);
 }
 
+/* The text of the toast, on one line while it fits. A text wider than the window, such as
+   « Téléchargement lancé : historique-calculatrice.csv » under 426px (#327), goes on two lines of
+   even widths beside its icon rather than past the window, which keeps the name of the file whole:
+   its width leaves room for the icon on its row. A provisional choice, deviation #363. */
+.toast__message {
+  max-width: calc(100% - var(--icon-md) - var(--space-2));
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
 /* The action of the toast, « Annuler » or « Recharger », a chip of pill-height, as in the Main
    mockup. */
 .toast__action {
