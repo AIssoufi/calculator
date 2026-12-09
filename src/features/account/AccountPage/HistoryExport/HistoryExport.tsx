@@ -10,8 +10,8 @@ import '../../../../styles/buttons.css';
  * Renders « Exporter mon historique (CSV) » on « Mon compte » (Account mockup): a link to the
  * export of the Worker, in the time zone of the browser, which the browser saves under
  * `historique-calculatrice.csv` without a `blob:` address. As soon as it is pressed, the toast
- * « Téléchargement lancé : historique-calculatrice.csv » says the download started: the page cannot
- * tell when it ends. Must be rendered inside a react-redux `<Provider>`.
+ * « Téléchargement lancé » says the download started: the page cannot tell when it ends. Must be
+ * rendered inside a react-redux `<Provider>`.
  */
 export function HistoryExport() {
   const dispatch = useAppDispatch();
