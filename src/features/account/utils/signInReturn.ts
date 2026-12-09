@@ -12,20 +12,17 @@ export interface SignInReturn {
   cleanedAddress: string | null;
 }
 
-/** Parameters of {@link buildSignInAddresses}. */
-export interface BuildSignInAddressesParams {
-  /** The service of the button pressed. */
-  provider: SocialProvider;
-  /** The address of the screen the sign-in starts from, as `location.href`. */
-  href: string;
-}
-
 /** Tells whether a value names a service of the sign-in dialog. */
 const isSocialProvider = (value: string | null): value is SocialProvider =>
   SOCIAL_PROVIDERS.some(provider => provider === value);
 
-/** The path, query and hash of an address, which the Worker sends the user back to. */
-const toLocalAddress = (url: URL) => `${url.pathname}${url.search}${url.hash}`;
+/**
+ * Gives the path, query and hash of an address, which the Worker sends the user back to.
+ *
+ * @param url - The address.
+ * @returns The address relative to the site, such as `/s/7f3a9c?c=abc#note`.
+ */
+export const toLocalAddress = (url: URL) => `${url.pathname}${url.search}${url.hash}`;
 
 /**
  * Reads the address of a page for a sign-in that came back to it: the Worker sends a refused or
@@ -61,25 +58,4 @@ export const readSignInReturn = (href: string): SignInReturn => {
     failedProvider: isSocialProvider(failure) ? failure : null,
     cleanedAddress: toLocalAddress(url)
   };
-};
-
-/**
- * Builds the addresses that the Worker sends the user back to after a sign-in: the screen of
- * origin, a shared calculation or « Mon compte » included (I30 of `REPONSES.md`), and the same
- * screen with the service that refused, for the refusal banner of the sign-in dialog.
- *
- * @param params - The service, and the address of the screen of origin.
- * @returns The two addresses, relative to the site, as Better Auth accepts them.
- * @example
- * buildSignInAddresses({ provider: 'github', href: 'https://calculator.issoufi.fr/?c=abc' });
- * // { callbackURL: '/?c=abc', errorCallbackURL: '/?c=abc&connexion=github' }
- */
-export const buildSignInAddresses = ({ provider, href }: BuildSignInAddressesParams) => {
-  const origin = readSignInReturn(href).cleanedAddress ?? toLocalAddress(new URL(href));
-  const failureUrl = new URL(origin, href);
-
-  failureUrl.hash = '';
-  failureUrl.searchParams.set(SIGN_IN_FAILURE_PARAM, provider);
-
-  return { callbackURL: origin, errorCallbackURL: toLocalAddress(failureUrl) };
 };

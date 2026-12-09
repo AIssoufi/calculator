@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import {
+  ACCOUNT_PATH,
   AUTH_PATHS,
   AVATAR_NAME,
   CALCULATOR_NAME,
@@ -285,6 +286,40 @@ test('adds the history of a device to the account at its first sign-in', async (
   await second.page.reload();
   await expect(getHistory(second.page).getByRole('listitem')).toHaveCount(13);
   await expect(dialog).toBeHidden();
+});
+
+test('offers the import on the calculator after a first sign-in that led to « Mon compte » (#260)', async ({
+  browser
+}) => {
+  const server = createAccountServer();
+  const context = await browser.newContext();
+
+  contexts.push(context);
+  await server.connect({ context });
+
+  const page = await context.newPage();
+
+  await seedHistoryEntries({ page, entries: IMPORT_DEVICE_ENTRIES });
+
+  const historyRead = page.waitForRequest(
+    request => new URL(request.url()).pathname === HISTORY_API_PATH
+  );
+
+  // Where the service leads a visitor who opened « Mon compte », once signed in.
+  await page.goto(ACCOUNT_PATH);
+
+  const dialog = page.getByRole('dialog', { name: IMPORT_DIALOG_NAME });
+
+  await expect(page).toHaveTitle('Mon compte | Calculatrice');
+  // The sync started, and with it the offer, which « Mon compte » does not show.
+  await historyRead;
+  await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  expect(server.entries.size).toBe(0);
+
+  await page.getByRole('link', { name: 'Retour à la calculatrice' }).click();
+
+  await expect(dialog).toContainText('12 calculs et 3 notes sont enregistrés sur cet appareil.');
 });
 
 test('says that an import made offline reaches the other devices later, then sends it', async ({

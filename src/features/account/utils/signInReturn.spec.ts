@@ -1,4 +1,4 @@
-import { buildSignInAddresses, readSignInReturn } from './signInReturn';
+import { readSignInReturn, toLocalAddress } from './signInReturn';
 
 const SITE = 'https://calculator.issoufi.fr';
 
@@ -44,38 +44,9 @@ describe('readSignInReturn', () => {
   });
 });
 
-describe('buildSignInAddresses', () => {
-  it('sends the user back to the calculator, and a refusal with its service', () => {
-    expect(buildSignInAddresses({ provider: 'github', href: `${SITE}/` })).toEqual({
-      callbackURL: '/',
-      errorCallbackURL: '/?connexion=github'
-    });
-  });
-
-  it('sends the user back to a shared calculation, its link kept', () => {
-    expect(buildSignInAddresses({ provider: 'google', href: `${SITE}/?c=abc%20def` })).toEqual({
-      callbackURL: '/?c=abc%20def',
-      errorCallbackURL: '/?c=abc+def&connexion=google'
-    });
-  });
-
-  it('sends the user back to the invitation to a session (I30)', () => {
-    expect(buildSignInAddresses({ provider: 'github', href: `${SITE}/s/7f3a9c` })).toEqual({
-      callbackURL: '/s/7f3a9c',
-      errorCallbackURL: '/s/7f3a9c?connexion=github'
-    });
-  });
-
-  it('keeps the hash on a success, never on a refusal, which adds its query after it', () => {
-    expect(buildSignInAddresses({ provider: 'github', href: `${SITE}/compte#x` })).toEqual({
-      callbackURL: '/compte#x',
-      errorCallbackURL: '/compte?connexion=github'
-    });
-  });
-
-  it('drops the parameters of an earlier refusal', () => {
-    expect(
-      buildSignInAddresses({ provider: 'google', href: `${SITE}/?connexion=github&error=x` })
-    ).toEqual({ callbackURL: '/', errorCallbackURL: '/?connexion=google' });
+describe('toLocalAddress', () => {
+  it('keeps the path, the query and the hash, without the origin', () => {
+    expect(toLocalAddress(new URL(`${SITE}/s/7f3a9c?c=abc#note`))).toBe('/s/7f3a9c?c=abc#note');
+    expect(toLocalAddress(new URL(SITE))).toBe('/');
   });
 });

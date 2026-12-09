@@ -11,6 +11,7 @@ import {
 import accountReducer, {
   sessionCheckStarted,
   sessionChecked,
+  signInClosed,
   signInOpened,
   signInRequested
 } from './accountSlice';
@@ -136,9 +137,44 @@ describe('the sign-in', () => {
     store.dispatch(signInRequested('github'));
     await settle();
 
-    expect(requestSignIn).toHaveBeenCalledWith({ provider: 'github', href: `${SITE}/compte` });
+    expect(requestSignIn).toHaveBeenCalledWith({
+      provider: 'github',
+      href: `${SITE}/compte`,
+      returnsToAccount: false
+    });
     expect(storage.get(SIGNED_IN_FLAG_KEY)).toBe('1');
     expect(page.assign).toHaveBeenCalledWith(GITHUB_ADDRESS);
+  });
+
+  it('asks to lead to « Mon compte » from the dialog of a visitor who opened it (#260)', async () => {
+    const requestSignIn = vi.fn(async () => GITHUB_ADDRESS);
+    const { store, page } = createTestStore({ api: { requestSignIn } });
+
+    store.dispatch(signInOpened({ returnsToAccount: true }));
+    store.dispatch(signInRequested('google'));
+    await settle();
+
+    expect(requestSignIn).toHaveBeenCalledWith({
+      provider: 'google',
+      href: `${SITE}/`,
+      returnsToAccount: true
+    });
+    expect(page.assign).toHaveBeenCalledWith(GITHUB_ADDRESS);
+  });
+
+  it('leads back to the screen of origin once that dialog closed and opened again', async () => {
+    const requestSignIn = vi.fn(async () => GITHUB_ADDRESS);
+    const { store } = createTestStore({ api: { requestSignIn } });
+
+    store.dispatch(signInOpened({ returnsToAccount: true }));
+    store.dispatch(signInClosed());
+    store.dispatch(signInOpened());
+    store.dispatch(signInRequested('github'));
+    await settle();
+
+    expect(requestSignIn).toHaveBeenCalledWith(
+      expect.objectContaining({ returnsToAccount: false })
+    );
   });
 
   it('shows the refusal banner, without the flag, when the Worker cannot start it', async () => {
@@ -150,7 +186,8 @@ describe('the sign-in', () => {
     expect(store.getState().account.signIn).toEqual({
       isOpen: true,
       failedProvider: 'google',
-      pendingProvider: null
+      pendingProvider: null,
+      returnsToAccount: false
     });
     expect(storage.has(SIGNED_IN_FLAG_KEY)).toBe(false);
     expect(page.assign).not.toHaveBeenCalled();

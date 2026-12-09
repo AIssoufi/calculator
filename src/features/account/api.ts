@@ -4,7 +4,7 @@ import {
   type StartSettingsSyncParams
 } from './settingsSync/start';
 import type { AccountUser, SocialProvider } from './types';
-import { buildSignInAddresses } from './utils/signInReturn';
+import { buildSignInAddresses } from './utils/signInAddresses';
 import { parseSession } from './utils/user';
 
 /**
@@ -28,6 +28,11 @@ export interface RequestSignInParams extends RequestParams {
   provider: SocialProvider;
   /** The address of the screen the sign-in starts from, as `location.href`. */
   href: string;
+  /**
+   * Whether the sign-in leads to « Mon compte » rather than back to the screen of origin (#260).
+   * @default false
+   */
+  returnsToAccount?: boolean;
 }
 
 /** Parameters of {@link requestDisplayNameChange}. */
@@ -95,16 +100,27 @@ export const requestSession = async ({
 
 /**
  * Starts a sign-in with Google or GitHub: the Worker gives the address of the service, which the
- * app then opens, and that sends the user back to the screen of origin (I30 of `REPONSES.md`).
+ * app then opens, and that sends the user back to the screen of origin (I30 of `REPONSES.md`), or
+ * to « Mon compte » for a visitor who opened it (#260).
  *
- * @param params - The service, the address of the screen of origin and the `fetch` to call.
+ * @param params - The service, the address of the screen of origin, whether the sign-in leads to
+ * « Mon compte », and the `fetch` to call.
  * @returns The address of the sign-in page of the service.
  * @throws Error when the network fails, the Worker refuses, or its answer holds no address.
  */
-export const requestSignIn = async ({ provider, href, fetch: send }: RequestSignInParams) => {
+export const requestSignIn = async ({
+  provider,
+  href,
+  returnsToAccount,
+  fetch: send
+}: RequestSignInParams) => {
   const response = await post({
     path: AUTH_PATHS.signIn,
-    body: { provider, ...buildSignInAddresses({ provider, href }), disableRedirect: true },
+    body: {
+      provider,
+      ...buildSignInAddresses({ provider, href, returnsToAccount }),
+      disableRedirect: true
+    },
     fetch: send
   });
   const body: unknown = await response.json();

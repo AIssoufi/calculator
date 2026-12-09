@@ -35,7 +35,12 @@ describe('accountSlice', () => {
     expect(reducer(undefined, { type: 'init' })).toEqual({
       status: 'signedOut',
       user: null,
-      signIn: { isOpen: false, failedProvider: null, pendingProvider: null },
+      signIn: {
+        isOpen: false,
+        failedProvider: null,
+        pendingProvider: null,
+        returnsToAccount: false
+      },
       isDeletionPending: false
     });
   });
@@ -62,13 +67,73 @@ describe('accountSlice', () => {
     expect(reducer(undefined, signInOpened()).signIn).toEqual({
       isOpen: true,
       failedProvider: null,
-      pendingProvider: null
+      pendingProvider: null,
+      returnsToAccount: false
     });
     expect(reducer(undefined, signInOpened({ failedProvider: 'github' })).signIn).toEqual({
       isOpen: true,
       failedProvider: 'github',
-      pendingProvider: null
+      pendingProvider: null,
+      returnsToAccount: false
     });
+  });
+
+  it.each([
+    ['nothing', undefined],
+    ['an empty payload', {}],
+    ['fields left undefined', { failedProvider: undefined, returnsToAccount: undefined }]
+  ])('opens the sign-in dialog without a banner nor « Mon compte » from %s', (_case, payload) => {
+    expect(reducer(undefined, signInOpened(payload)).signIn).toEqual({
+      isOpen: true,
+      failedProvider: null,
+      pendingProvider: null,
+      returnsToAccount: false
+    });
+  });
+
+  it('opens the sign-in dialog of a visitor who opened « Mon compte », which leads there (#260)', () => {
+    expect(reducer(undefined, signInOpened({ returnsToAccount: true })).signIn).toEqual({
+      isOpen: true,
+      failedProvider: null,
+      pendingProvider: null,
+      returnsToAccount: true
+    });
+    expect(
+      reducer(undefined, signInOpened({ failedProvider: 'google', returnsToAccount: true })).signIn
+    ).toEqual({
+      isOpen: true,
+      failedProvider: 'google',
+      pendingProvider: null,
+      returnsToAccount: true
+    });
+  });
+
+  it('forgets « Mon compte » when the dialog opens again from another screen', () => {
+    const fromAccount = reducer(undefined, signInOpened({ returnsToAccount: true }));
+
+    expect(reducer(fromAccount, signInOpened()).signIn.returnsToAccount).toBe(false);
+  });
+
+  it('keeps leading to « Mon compte » through a press and a refusal (#260)', () => {
+    const fromAccount = reducer(undefined, signInOpened({ returnsToAccount: true }));
+    const pending = reducer(fromAccount, signInRequested('github'));
+    const failed = reducer(pending, signInFailed('github'));
+
+    expect(pending.signIn.returnsToAccount).toBe(true);
+    expect(failed.signIn).toEqual({
+      isOpen: true,
+      failedProvider: 'github',
+      pendingProvider: null,
+      returnsToAccount: true
+    });
+  });
+
+  it('forgets « Mon compte » once the dialog closes without a sign-in (#260)', () => {
+    const fromAccount = reducer(undefined, signInOpened({ returnsToAccount: true }));
+    const closed = reducer(fromAccount, signInClosed());
+
+    expect(closed.signIn.returnsToAccount).toBe(false);
+    expect(reducer(closed, signInOpened()).signIn.returnsToAccount).toBe(false);
   });
 
   it('waits on the service pressed, drops an earlier banner, then shows a refusal', () => {
@@ -79,19 +144,26 @@ describe('accountSlice', () => {
     expect(pending.signIn).toEqual({
       isOpen: true,
       failedProvider: null,
-      pendingProvider: 'google'
+      pendingProvider: 'google',
+      returnsToAccount: false
     });
     expect(failed.signIn).toEqual({
       isOpen: true,
       failedProvider: 'google',
-      pendingProvider: null
+      pendingProvider: null,
+      returnsToAccount: false
     });
   });
 
   it('closes the sign-in dialog and forgets its banner', () => {
     const closed = reducer(reducer(undefined, signInFailed('github')), signInClosed());
 
-    expect(closed.signIn).toEqual({ isOpen: false, failedProvider: null, pendingProvider: null });
+    expect(closed.signIn).toEqual({
+      isOpen: false,
+      failedProvider: null,
+      pendingProvider: null,
+      returnsToAccount: false
+    });
   });
 
   it.each([
