@@ -1483,10 +1483,10 @@ const openCollabMobileScreen = async (page: Page) => {
 
 /**
  * Rows between the parts of « Rejoindre » and the same parts on its capture: the page leaves out
- * « Me connecter d'abord » until the accounts come (deviation CALC-235), so its column, 58px
- * shorter, stands 25px lower, its footnote 33px higher.
+ * « Me connecter d'abord » until the accounts come (deviation CALC-250), so its column, 58px
+ * shorter, stands 29px lower, its footnote 29px higher.
  */
-const JOIN_SHIFT_Y = 25;
+const JOIN_SHIFT_Y = 29;
 
 /** Distance in pixels allowed between the width of the ink of the sentence of Join and its capture. */
 const JOIN_SENTENCE_INK_WIDTH_TOLERANCE = 10;
@@ -1496,18 +1496,21 @@ const JOIN_SENTENCE_INK_WIDTH_TOLERANCE = 10;
  * opened with a fake session. Their parts are checked from their left and right edges, and
  * compared at their own place.
  *
- * On Join, the column stands {@link JOIN_SHIFT_Y} lower, and the capture places the footer 8px
- * lower than on the other screens, where the frame keeps it.
+ * On Join, the column stands {@link JOIN_SHIFT_Y} lower. The capture places the footer as the
+ * other screens do since the answer to deviation CALC-250.
  *
- * On Connecting, the title takes the title style, 18/24, where the mockup writes 20/28, which has
- * no token, so that it holds on one line (deviation CALC-235): its place is left to the unit tests.
+ * On Connecting, the title takes the title style, 18/24, as the capture does since the answer to
+ * deviation CALC-251: its place is left to the unit tests.
  *
  * On ErrorSession, the title takes the heading style of a page on a phone, as on ErrorServer
  * (deviation CALC-113-E2), and is left out.
  *
- * On Collab, the header keeps « Raccourcis clavier » and « Historique », and the spacing of the
- * solo screen, where the capture has neither (deviation CALC-296): only its logo is compared. The
- * panel is checked from its edges, and its parts one by one.
+ * On Collab, only the logo of the header is compared, although the capture draws « Raccourcis
+ * clavier », « Historique » and the spacing of the solo screen since the answer to deviation
+ * CALC-296. The panel is checked from its edges, and its parts one by one. It keeps the pill
+ * « Synchronisé » until deviation CALC-294 takes it out, as the capture does: its title stands 2px
+ * lower than on the capture and its rows 4px lower, so they are checked from their left and right
+ * edges, and compared at their own place.
  *
  * On CollabMobile, key 8 of Sarah is compared with the keys, her initial space-1 past its corner,
  * the 6px of the mockup rounded (journal J24), 2px nearer.
@@ -1519,6 +1522,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
     open: openJoinScreen,
     viewport: { width: 390, height: 844 },
     logoDotCenter: { x: 20, y: 36 },
+    githubLogoCenterY: 798,
     parts: [
       {
         name: 'avatars',
@@ -1571,7 +1575,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
       {
         name: 'footnote',
         selector: '.session-join__footnote',
-        captureBox: { x: 16, y: 630, width: 358, height: 48 },
+        captureBox: { x: 16, y: 626, width: 358, height: 48 },
         comparison: 'ink',
         checkedEdges: ['x', 'right'],
         inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE,
@@ -1590,31 +1594,31 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
       {
         name: 'core',
         selector: '.session-connecting__core',
-        captureBox: { x: 159, y: 268, width: 72, height: 72 },
+        captureBox: { x: 159, y: 270, width: 72, height: 72 },
         checkedEdges: ['x', 'right'],
         // Under reduced motion, the spinner stands still with its arc at the top, where the capture
-        // caught it at the bottom, and its ring keeps the 2px of the design system for the 3px of
-        // the mockup, which no token writes: 3.8 % of the pixels of the core differ.
-        maxDifferingRatio: 0.05
+        // caught it at the bottom: 2.5 % of the pixels of the core differ, on macOS as on Linux.
+        // Its ring has the 2px of the design system, as the capture since deviation CALC-251.
+        maxDifferingRatio: 0.03
       },
       {
         name: 'banner',
         selector: '.e-banner',
-        captureBox: { x: 16, y: 408, width: 358, height: 60 },
+        captureBox: { x: 16, y: 406, width: 358, height: 60 },
         checkedEdges: ['x', 'right'],
         masksLabel: true
       },
       {
         name: 'sentence of the banner',
         selector: '.e-banner span',
-        captureBox: { x: 64, y: 420, width: 294, height: 36 },
+        captureBox: { x: 64, y: 418, width: 294, height: 36 },
         comparison: 'ink',
         checkedEdges: ['x', 'right']
       },
       {
         name: 'button « Calculer seul en attendant »',
         selector: '.e-btn',
-        captureBox: { x: 16, y: 480, width: 358, height: 48 },
+        captureBox: { x: 16, y: 478, width: 358, height: 48 },
         checkedEdges: ['x', 'right'],
         masksLabel: true
       },
@@ -1718,18 +1722,9 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
       {
         name: 'title of the panel',
         selector: '.session-history .history__title',
-        captureBox: { x: 782, y: 156, width: 221, height: 24 },
+        captureBox: { x: 782, y: 154, width: 221, height: 24 },
         comparison: 'ink',
-        checkedEdges: ['x', 'y']
-      },
-      {
-        // The pill follows the title, which Linux writes 2px wider than macOS and the capture:
-        // its top is checked, and its dot and label from its own left.
-        name: 'pill « Synchronisé »',
-        selector: '.session-history .e-pill',
-        captureBox: { x: 1003, y: 154, width: 117, height: 28 },
-        comparison: 'ink',
-        checkedEdges: ['y']
+        checkedEdges: ['x']
       },
       {
         // The expression writes the thousands of 2 400 with the narrow space of Q27, where the
@@ -1737,15 +1732,15 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
         // pixels differ on macOS, 2.5 % on Linux.
         name: 'row of Adam',
         selector: '.session-history .history-row:first-child',
-        captureBox: { x: 782, y: 198, width: 332, height: 86 },
-        checkedEdges: ['x', 'y', 'right'],
+        captureBox: { x: 782, y: 194, width: 332, height: 86 },
+        checkedEdges: ['x', 'right'],
         maxDifferingRatio: 0.03
       },
       {
         // The rows stand space-3 apart, the 10px of the mockup rounded (journal J72): 2px lower.
         name: 'row of Sarah',
         selector: '.session-history .history-row:nth-child(2)',
-        captureBox: { x: 782, y: 294, width: 332, height: 86 },
+        captureBox: { x: 782, y: 290, width: 332, height: 86 },
         checkedEdges: ['x', 'right']
       },
       {

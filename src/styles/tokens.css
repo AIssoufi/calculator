@@ -123,6 +123,7 @@
   --dur-slow-network: 2000ms;
   --dur-undo: 5000ms;
   --dur-spin: 800ms;
+  --dur-away: 5000ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-press: cubic-bezier(0.3, 0, 0.6, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);

@@ -27,3 +27,5 @@ Le nom accessible, qui commence toujours par le libellé visible : « AC, tout e
 * Opérateur armé (`is-armed`) : `magenta-soft` et `glow-magenta`. S'il a le focus clavier, l'anneau `glow-cyan` l'emporte sur la lueur magenta, sur le même fond.
 * Contraste forcé : contour `Highlight` de 2px, en pointillés pour l'opérateur armé et la touche d'un autre participant, en trait plein pour le focus, qui l'emporte.
 * Un élément qui a le focus peut poser sa lueur sur ses voisins (le lien GitHub sous le clavier mobile) : c'est accepté tant que le texte des voisins reste lisible.
+
+Session à plusieurs (#254) : la touche pressée par un autre participant s'allume dans sa couleur (`--peer`) pendant `dur-release` (260 ms), avec ses effets teintés. Une touche refusée tremble pendant `dur-shake` ; sous mouvement réduit ou effets coupés, elle prend à la place une lueur rouge (`red-soft` et `glow-red`) pendant `dur-shake`, avec le toast « Touche non prise en compte ».
