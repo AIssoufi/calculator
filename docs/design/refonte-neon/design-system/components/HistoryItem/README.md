@@ -10,4 +10,6 @@ Le bouton Note, une icône sans texte, s'appelle « Ajouter ou modifier la note 
 
 Les lignes sont groupées par jour avec un intertitre `caption` : « Aujourd'hui », « Hier », puis le jour et le mois abrégé (« 3 déc. »), avec l'année pour une autre année que l'année en cours (« 30 déc. 2025 »). Mois abrégés : janv., févr., mars, avr., mai, juin, juil., août, sept., oct., nov., déc. Une ligne épinglée remonte dans un groupe « Épinglés ».
 
-Données attendues : `expression`, `result`, `createdAt`, `note?`, `pinned`. Stockage local uniquement.
+Calcul fait en session : l'avatar de 20 px (`e-avatar--sm`, cerclé `e-avatar--me` pour soi) précède l'expression à `space-2`, avec pour titre le prénom ou « Vous ». Il est masqué aux lecteurs d'écran ; un texte caché lit le prénom ou « Vous » suivi d'une virgule avant l'expression : « Sarah, 1 250 × 12 %, 14:08, = 150 » (#270). Après un rechargement, l'historique ne garde des autres que l'initiale et la couleur : l'avatar prend pour titre « Participant S » et le lecteur d'écran lit « Participant S, … » (#269). Un calcul fait seul n'a ni avatar ni texte caché.
+
+Données attendues : `expression`, `result`, `createdAt`, `note?`, `pinned`, `author?` (initiale, couleur, marque « Vous », jamais le prénom complet d'un autre). Stockage local uniquement.

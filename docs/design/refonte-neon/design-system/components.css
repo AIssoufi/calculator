@@ -242,7 +242,7 @@
 .e-avatar.is-away { filter: saturate(0); box-shadow: 0 0 0 2px var(--bg-000); }
 .e-cursor { position: absolute; z-index: var(--z-cursor); pointer-events: none; transition: left var(--dur-cursor) linear, top var(--dur-cursor) linear; }
 .e-cursor svg { display: block; width: var(--icon-md); height: var(--icon-md); filter: drop-shadow(0 0 var(--space-1) var(--peer)); }
-.e-cursor__flag { position: absolute; left: var(--space-4); top: var(--space-4); padding: 2px var(--space-2); border-radius: var(--radius-xs); background: var(--peer); color: var(--on-neon); font-family: var(--font-sans); font-size: var(--fs-mono-sm); font-weight: var(--fw-title); white-space: nowrap; }
+.e-cursor__flag { position: absolute; left: var(--space-4); top: var(--space-4); padding: 2px var(--space-2); border-radius: var(--radius-xs); background: var(--peer); color: var(--on-neon); font-family: var(--font-sans); font-size: var(--fs-mono-sm); font-weight: var(--fw-title); white-space: nowrap; max-width: calc(2 * var(--space-16)); overflow: hidden; text-overflow: ellipsis; }
 .e-cursor.is-away svg { filter: saturate(0); }
 .e-cursor.is-away .e-cursor__flag { filter: saturate(0); }
 .e-key.is-peer { box-shadow: inset 0 0 0 1px var(--peer), 0 0 var(--space-4) var(--peer); transform: scale(var(--press-scale)); }

@@ -22,11 +22,11 @@
     
   </header>
   <div style="position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center">
-    <div id="core" style="width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 1px #2ef2ffb3, 0 0 36px #2ef2ff40"><span class="e-spinner" style="width: 32px; height: 32px; border-width: 3px"></span></div>
-    <h1 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600" role="status">Connexion à la session d'Adam…</h1>
+    <div id="core" style="width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 1px #2ef2ffb3, 0 0 36px #2ef2ff40"><span class="e-spinner" style="width: 32px; height: 32px"></span></div>
+    <h1 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600" role="status">Connexion à la session d'Adam…</h1>
     <sc-if value="{{ slow }}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; flex-direction: column; gap: 12px; align-items: stretch; width: 100%">
-        <div class="e-banner" role="status" style="text-align: left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8" opacity=".3"/><path d="M17 20V8" opacity=".3"/><path d="M22 4v16" opacity=".3"/></svg><span>Ça prend plus de temps que d'habitude. Votre connexion semble lente.</span></div>
+        <div class="e-banner" role="status" style="text-align: left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8" opacity=".45"/><path d="M17 20V8" opacity=".45"/><path d="M22 4v16" opacity=".45"/></svg><span>Ça prend plus de temps que d'habitude. Votre connexion semble lente.</span></div>
         <a class="e-btn" href="Mobile.dc.html">Calculer seul en attendant</a>
       </div>
     </sc-if>

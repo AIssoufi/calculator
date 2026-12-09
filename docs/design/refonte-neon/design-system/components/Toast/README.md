@@ -2,7 +2,7 @@
 
 Confirmation brève, affichée `dur-toast`, placée là où elle ne couvre jamais une touche.
 
-Icône `check` en `neon-lime` pour une réussite, `circle-alert` en `neon-red` pour un échec. Texte court qui tient sur une ligne, sans point final (« Copié », « Lien copié », « Copie impossible », « Calcul supprimé · Annuler », « Historique indisponible · Recharger », « Partage indisponible · Recharger », « Réglages indisponibles · Recharger », « Image impossible à enregistrer », « Partage impossible »). Un toast avec une action reste `dur-undo`. Un seul toast à la fois : le nouveau remplace l'ancien. Région `aria-live="polite"`.
+Icône `check` en `neon-lime` pour une réussite, `circle-alert` en `neon-red` pour un échec. Texte court qui tient sur une ligne, sans point final (« Copié », « Lien copié », « Copie impossible », « Calcul supprimé · Annuler », « Historique indisponible · Recharger », « Partage indisponible · Recharger », « Réglages indisponibles · Recharger », « Image impossible à enregistrer », « Partage impossible », « Session indisponible · Recharger », « Touche non prise en compte », « Prénom enregistré », « Prénom non enregistré », « Déconnexion impossible », « Suppression impossible », « Compte indisponible · Recharger »). Un toast avec une action reste `dur-undo`. Un seul toast à la fois : le nouveau remplace l'ancien. Région `aria-live="polite"`.
 
 Place du toast de la page :
 
@@ -18,3 +18,5 @@ Le toast ne dépasse jamais la fenêtre : au plus sa largeur moins deux `space-4
 Pendant qu'une feuille est ouverte, le toast s'affiche dans la feuille, au-dessus de son contenu, et il se ferme avec elle : l'action faite reste faite.
 
 « Historique indisponible · Recharger », « Partage indisponible · Recharger » et « Réglages indisponibles · Recharger » s'affichent quand l'historique, la fenêtre Partager ou le panneau Réglages ne se chargent pas (le panneau se ferme alors) (hors ligne, ou après une mise en ligne) ; « Recharger » recharge la page. Aucun toast quand la personne ferme le menu de partage du système sans partager, ni quand ce menu s'ouvre : le menu est lui-même la réponse.
+
+Sessions et compte : « Session indisponible · Recharger » quand le code des sessions ne charge pas (#249) ; « Touche non prise en compte » pour une touche refusée sous mouvement réduit ou effets coupés (#254) ; « Prénom enregistré » (icône `check`), « Prénom non enregistré », « Déconnexion impossible », « Suppression impossible » et « Compte indisponible · Recharger » pour Mon compte (#259). Une connexion que le service ne peut pas lancer affiche le bandeau du refus, pas un toast (#259).

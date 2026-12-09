@@ -110,25 +110,35 @@ Une session partagée réunit jusqu'à quatre personnes sur **une seule calculat
 | Élément | Règle |
 | --- | --- |
 | Couleurs des participants | Globales à la session : l'hôte en `ink`, les invités en `peer-1`, `peer-2`, `peer-3` dans l'ordre d'arrivée. Chez vous, vos propres touches gardent les couleurs de famille ; les autres vous voient dans votre couleur de session. |
-| Curseur distant | Flèche dans la couleur du participant, étiquette avec son prénom, lissée sur `dur-cursor`. Après 5 s sans mouvement, sa couleur s'éteint (`is-away`) et l'étiquette devient « Sarah · inactif », sans baisser le contraste du texte. Il disparaît quand l'onglet de la personne est caché. |
+| Curseur distant | Flèche dans la couleur du participant, étiquette avec son prénom, lissée sur `dur-cursor`. Après `dur-away` (5 s) sans mouvement, sa couleur s'éteint (`is-away`) et l'étiquette devient « Sarah · inactif », sans baisser le contraste du texte. Il disparaît quand son pointeur quitte la calculatrice ou que son onglet est caché (#291). |
 | Touche pressée par un autre | Classe `is-peer` avec `--peer` égal à sa couleur ; ses particules prennent cette couleur. |
-| Sur mobile | Pas de curseur : un anneau dans la couleur du participant apparaît sur la touche qu'il touche, avec son initiale. |
+| Initiale sur la touche | Un écran sans survol (`hover: none`) ne dessine aucun curseur. L'initiale d'un participant s'affiche sur la touche qu'il presse, dans un petit disque à `space-1` du coin, chaque fois qu'aucun curseur ne le nomme sur votre écran : toujours sur téléphone ou tablette tactile, et sur ordinateur pour quelqu'un dont le curseur n'est pas sur la calculatrice. Elle reste le temps où la touche est allumée (`dur-release`) et n'est pas lue par les lecteurs d'écran (#290). |
+| Dernière touche | En haut à gauche de l'écran : l'avatar et le prénom dans sa couleur (« Sarah »), ou « Vous » en `ink-muted` avec votre avatar contouré (`e-avatar--me`). À `space-4` du bord et `space-3` du haut sur ordinateur, `space-2` sur téléphone, `space-2` entre l'avatar et le prénom ; jamais lu par les lecteurs d'écran (#289). |
 | Présence | Pile d'avatars dans la barre du haut, le vôtre en dernier avec `e-avatar--me`. Pastille « En direct » (`e-pill--live`). |
 | Historique partagé | Chaque ligne porte l'avatar de la personne qui a tapé =. |
 | Droits | « Peut calculer » ou « Peut regarder » (pastille « Lecture seule » pour l'invité concerné, touches inactives). L'hôte saisit son prénom en créant la session, peut retirer quelqu'un ou terminer la session ; un invité qui ouvre Inviter voit le lien et les participants, sans Retirer ni Terminer. |
-| Lecteurs d'écran | Seuls les résultats et les erreurs sont annoncés, jamais les touches des autres ni « Sarah tape ». |
+| Création | « Calculer à plusieurs » ouvre Inviter avec le lien déjà affiché, mais la session n'existe qu'au premier envoi du lien (« Copier le lien », « Envoyer l'invitation… », Entrée dans le prénom, focus dans le lien). Sans prénom, le lien ne sort pas. Fermer Inviter avant abandonne la session ; « Terminer la session pour tout le monde » n'apparaît qu'une fois la session créée (#279). |
+| Écran au départ | La session commence sur une calculatrice vide, à 0 ; les calculs passés de l'hôte restent dans son historique (#284). |
+| Vue invité | Inviter dit « Toute personne qui a ce lien rejoint la calculatrice d'Adam. Elle voit votre curseur et vos calculs, vous voyez les siens. » et « Le lien cesse de fonctionner dès qu'Adam termine la session. Personne n'a besoin de compte pour rejoindre. », avec l'élision (« d'Hugo »). En-tête : « Session d'Adam · 2 participants », ou « Session partagée · 2 participants » sans l'hôte (#281). |
+| Places libres | « 1 place libre », « 2 places libres » ; la ligne disparaît quand la session est pleine, la légende « Participants · 4 sur 4 » suffit (#282). |
+| Textes sans genre | Fin de session : « Sarah verra « Cette session est terminée ». Les calculs restent dans votre historique. », « Sarah et Karim verront… », ou seulement la seconde phrase sans invité (#280). |
+| En-tête selon la place | Téléphone en portrait : disposition de CollabMobile. Paysage : « Inviter » et « Quitter la session » en boutons icônes de 44 px, sans Réglages ni résumé. Sous 960 px de large : « Raccourcis clavier » quitte l'en-tête, Inviter et Quitter deviennent des icônes, le résumé disparaît. Le résumé se coupe en premier (points de suspension) ; avec quatre participants, les outils passent sur une seconde ligne (#283). |
+| Panneau « Historique de la session » | Sur ordinateur seulement (sur téléphone, le bouton Historique ouvre la feuille habituelle). Pas de pastille : l'état de la connexion se lit dans l'en-tête, « Synchronisé » reste réservé à l'historique d'un compte. Note sous les calculs, après « Chaque calcul garde l'initiale de la personne qui a tapé =. » : pour l'hôte, « Sarah peut calculer ; vous pouvez changer ses droits depuis Inviter. », « Les invités peuvent calculer ; vous pouvez changer leurs droits depuis Inviter. », « Les invités peuvent regarder ; … » ou « Certains invités peuvent calculer, d'autres regarder ; … » ; pour un invité, « Adam choisit qui peut calculer. ». La liste couvre les calculs depuis l'arrivée de l'onglet et survit à un rechargement ; vide, elle dit « Aucun calcul pour l'instant ». Mêmes actions que l'historique, sans groupes par jour ni recherche (#294). |
+| Lecteurs d'écran | Seuls les résultats et les erreurs sont annoncés, jamais les touches des autres ni le prénom de qui tape. |
 
 Le calcul ne dépend jamais du réseau quand on est seul. En session, une touche s'allume tout de suite chez vous ; si le serveur la refuse, elle reprend son état avec une petite secousse. Si la connexion se coupe, la calculatrice devient locale : vos calculs continuent sur l'appareil et vont dans votre historique ; au retour, l'écran reprend l'état de la session et rien n'est rejoué.
 
 ## Comptes et synchronisation
 
-Le compte est facultatif : sans compte, l'historique reste sur l'appareil. La connexion se fait sans mot de passe : avec Google, Facebook ou GitHub, ou par un lien reçu par e-mail. Les boutons de comptes externes viennent en premier, dans cet ordre, puis le séparateur « ou par e-mail », puis le champ e-mail et le bouton principal. Version livrée d'abord : Google et GitHub seulement ; Facebook arrive après la revue de Facebook, l'e-mail quand son envoi est choisi. Les réglages (effets) se synchronisent avec l'historique si l'interrupteur de Mon compte est activé. À la première connexion, les calculs de l'appareil sont proposés à l'import dans le compte. L'état de synchronisation est une pastille dans l'en-tête de l'historique :
+Le compte est facultatif : sans compte, l'historique reste sur l'appareil. La connexion se fait sans mot de passe : avec Google ou GitHub (#258), ou par un lien reçu par e-mail. Les boutons de comptes externes viennent en premier, dans cet ordre, puis le séparateur « ou par e-mail », puis le champ e-mail et le bouton principal. Version livrée d'abord : Google et GitHub seulement ; Facebook arrive après la revue de Facebook, l'e-mail quand son envoi est choisi. Les réglages (effets) se synchronisent avec l'historique si l'interrupteur de Mon compte est activé. À la première connexion, les calculs de l'appareil sont proposés à l'import dans le compte. L'état de synchronisation est une pastille dans l'en-tête de l'historique :
 
 | État | Pastille | Texte |
 | --- | --- | --- |
 | À jour | `e-pill--live` | Synchronisé |
 | En cours | `e-pill--sync` | Synchronisation… |
 | Hors ligne | `e-pill--offline` | Hors ligne · 3 en attente |
+
+Export de l'historique (« Exporter mon historique (CSV) », fichier `historique-calculatrice.csv`) : cinq colonnes « Date ; Calcul ; Résultat ; Note ; Épinglé », séparées par des points-virgules, avec la marque UTF-8 en tête. Date au format `2026-12-09 14:32` (heure du navigateur), calcul tel qu'à l'écran, résultat au format de « Copier » (`1250,75`), « oui » ou « non » pour Épinglé. Toute cellule de texte (Calcul, Note) qui commence par `=`, `+`, `-` ou `@` reçoit une apostrophe devant, pour qu'un tableur ne l'exécute pas ; le Résultat reste un nombre. Pas de colonne d'auteur : l'initiale seule n'a pas de sens hors de l'application. Les calculs visibles, du plus récent au plus ancien (#300).
 
 ## États de chargement et de connexion
 
@@ -156,6 +166,7 @@ Le compte est facultatif : sans compte, l'historique reste sur l'appareil. La co
 | Hors ligne | `e-pill--offline` dans la barre du haut | Hors ligne |
 | Retour de la connexion | toast avec `neon-lime` | Reconnecté |
 | Un participant part | toast neutre | Sarah a quitté la session |
+| L'hôte retire un participant | toast neutre | Vous avez retiré Sarah de la session (#280) |
 
 La calculatrice elle-même n'a jamais de squelette : elle s'affiche immédiatement. Seuls l'historique du compte et la liste des participants en ont un. Un calcul partagé n'en a pas : tout est dans son lien.
 
