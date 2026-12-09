@@ -2086,11 +2086,14 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
         checkedEdges: ['x', 'right'] as const
       })),
       {
+        // A line of 424px, whose ink stands 4px wider than on the capture on Linux, 3px at most on
+        // macOS.
         name: 'note',
         selector: '.history-import__note',
         captureBox: { x: 144, y: 541, width: 432, height: 16 },
         comparison: 'ink',
-        checkedEdges: ['x', 'right']
+        checkedEdges: ['x', 'right'],
+        inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
       }
     ]
   },
