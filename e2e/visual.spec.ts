@@ -1508,10 +1508,8 @@ const JOIN_SENTENCE_INK_WIDTH_TOLERANCE = 10;
  *
  * On Collab, only the logo of the header is compared, although the capture draws « Raccourcis
  * clavier », « Historique » and the spacing of the solo screen since the answer to deviation
- * CALC-296. The panel is checked from its edges, and its parts one by one. It keeps the pill
- * « Synchronisé » until deviation CALC-294 takes it out, as the capture does: its title stands 2px
- * lower than on the capture and its rows 4px lower, so they are checked from their left and right
- * edges, and compared at their own place.
+ * CALC-296. The panel is checked from its edges, and its parts one by one, without the pill
+ * « Synchronisé », as the capture does since the answer to deviation CALC-294.
  *
  * On CollabMobile, key 8 of Sarah is compared with the keys, her initial space-1 past its corner,
  * the 6px of the mockup rounded (journal J24), 2px nearer.
@@ -1738,7 +1736,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
         selector: '.session-history .history__title',
         captureBox: { x: 782, y: 154, width: 221, height: 24 },
         comparison: 'ink',
-        checkedEdges: ['x']
+        checkedEdges: ['x', 'y']
       },
       {
         // The expression writes the thousands of 2 400 with the narrow space of Q27, where the
@@ -1747,7 +1745,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
         name: 'row of Adam',
         selector: '.session-history .history-row:first-child',
         captureBox: { x: 782, y: 194, width: 332, height: 86 },
-        checkedEdges: ['x', 'right'],
+        checkedEdges: ['x', 'y', 'right'],
         maxDifferingRatio: 0.03
       },
       {
@@ -1758,12 +1756,14 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
         checkedEdges: ['x', 'right']
       },
       {
-        // The reminder names the guests, where the capture names Sarah (deviation CALC-294).
+        // The reminder names Sarah, the only guest, as the capture does (deviation CALC-294). Its
+        // 12px text, bolder on macOS than on the capture, makes 10 % of its pixels differ: it is
+        // compared by the box of its ink, which its three lines fill.
         name: 'reminder',
         selector: '.session-history .history__footer',
         captureBox: { x: 782, y: 698, width: 332, height: 48 },
-        comparison: 'place',
-        checkedEdges: ['x', 'right', 'bottom']
+        comparison: 'ink',
+        checkedEdges: ['x', 'y', 'right', 'bottom']
       }
     ]
   },
