@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { useStore } from 'react-redux';
 
 import { CalculatorPage } from '../../../app/App/CalculatorPage';
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { AppStore } from '../../../app/types';
+import { selectAccountStatus, selectAccountUser, signInOpened } from '../../account/accountSlice';
 import type { SessionController } from '../client/types';
 import { ConnectingScreen } from './ConnectingScreen';
 import { InviteButton } from '../InviteButton';
@@ -58,29 +60,36 @@ const createDefaultController = ({ store, startsHosting }: CreateControllerParam
 /**
  * Renders the page of a shared session (decision 0016), from the chunk of the sessions. At its
  * invitation link, `/s/<id>`: Connecting while the browser looks at the session, the page
- * « Rejoindre », Connecting again while it enters, then the calculator of the app, shared, with
- * « En direct », whose session it is, the participants, « Inviter » and « Quitter la session » in
- * its header (those two buttons under the keys of a phone, where « Réglages » leaves the header),
- * the banner of a lost connection, the cursors of the others over the calculator while this one
- * sends its own, who pressed the last key on the screen, and only its results and errors announced
- * (R16); or the page
- * ErrorSession for a session it cannot enter or had to leave; or the solo calculator once the
- * participant left. From « Calculer à plusieurs », the solo calculator with Inviter open, until
- * the link of the new session first goes out. Inviter closes on the solo calculator, and closing it
- * before the session exists gives the session up (écart #279). Must be rendered inside a
- * react-redux `<Provider>`.
+ * « Rejoindre », with « Me connecter d'abord » for a visitor and the first name of the account
+ * proposed once signed in, Connecting again while it enters, then the calculator of the app,
+ * shared, with « En direct », whose session it is, the participants, « Inviter » and « Quitter la
+ * session » in its header (those two buttons under the keys of a phone, where « Réglages » leaves
+ * the header), the banner of a lost connection, the cursors of the others over the calculator
+ * while this one sends its own, who pressed the last key on the screen, and only its results and
+ * errors announced (R16); or the page ErrorSession for a session it cannot enter or had to leave;
+ * or the solo calculator once the participant left. From « Calculer à plusieurs », the solo
+ * calculator with Inviter open, until the link of the new session first goes out. Inviter closes
+ * on the solo calculator, and closing it before the session exists gives the session up (écart
+ * #279). Must be rendered inside a react-redux `<Provider>`.
  */
 export function SessionPage({
   startsHosting = false,
   createController = createDefaultController
 }: SessionPageProps) {
   const store = useAppStore();
+  const dispatch = useAppDispatch();
+  const isSignedOut = useAppSelector(selectAccountStatus) === 'signedOut';
+  const accountName = useAppSelector(selectAccountUser)?.displayName;
   const { view, controller } = useSessionController({
     create: () => createController({ store, startsHosting })
   });
   const [isInviteOpen, setIsInviteOpen] = useState(startsHosting);
   const leave = () => controller.leave();
   const retry = () => controller.retry();
+
+  const openSignIn = () => {
+    dispatch(signInOpened());
+  };
 
   useCursorRelay({
     isEnabled: view.screen === 'live',
@@ -110,7 +119,13 @@ export function SessionPage({
     case 'join':
       return (
         <SessionFrame>
-          <JoinScreen participants={view.participants} onJoin={name => controller.join(name)} />
+          <JoinScreen
+            participants={view.participants}
+            accountName={accountName}
+            canSignIn={isSignedOut}
+            onSignIn={openSignIn}
+            onJoin={name => controller.join(name)}
+          />
         </SessionFrame>
       );
     case 'closed':

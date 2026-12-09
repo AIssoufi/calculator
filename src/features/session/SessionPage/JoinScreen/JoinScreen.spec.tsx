@@ -115,4 +115,137 @@ describe('JoinScreen', () => {
 
     expect(screen.getByRole('textbox', { name: 'Votre prénom' })).toHaveValue('Karim');
   });
+
+  describe("« Me connecter d'abord »", () => {
+    it('shows under « Rejoindre la session » for a visitor, and opens the sign-in dialog', async () => {
+      const user = userEvent.setup();
+      const onSignIn = vi.fn();
+      const onJoin = vi.fn();
+
+      render(
+        <JoinScreen participants={PARTICIPANTS} canSignIn onSignIn={onSignIn} onJoin={onJoin} />
+      );
+
+      const buttons = screen.getAllByRole('button');
+      const signIn = screen.getByRole('button', { name: "Me connecter d'abord" });
+
+      expect(buttons.map(button => button.textContent)).toEqual([
+        'Rejoindre la session',
+        "Me connecter d'abord"
+      ]);
+      expect(signIn).toHaveAttribute('type', 'button');
+      expect(signIn).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(signIn.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+
+      await user.type(screen.getByRole('textbox', { name: 'Votre prénom' }), 'Karim');
+      await user.click(signIn);
+
+      expect(onSignIn).toHaveBeenCalledOnce();
+      expect(onJoin).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['by default', {}],
+      ['once signed in, or while the app asks', { canSignIn: false }]
+    ])('stays hidden %s', (_, props) => {
+      render(<JoinScreen {...props} />);
+
+      expect(screen.queryByRole('button', { name: "Me connecter d'abord" })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Rejoindre la session' })).toBeInTheDocument();
+    });
+
+    it('does nothing without a handler', async () => {
+      const user = userEvent.setup();
+
+      render(<JoinScreen canSignIn />);
+      await user.click(screen.getByRole('button', { name: "Me connecter d'abord" }));
+
+      expect(screen.getByRole('button', { name: "Me connecter d'abord" })).toBeInTheDocument();
+    });
+  });
+
+  describe('the first name of the account', () => {
+    it('is proposed in the field, and enters as it is', async () => {
+      const user = userEvent.setup();
+      const onJoin = vi.fn();
+
+      render(<JoinScreen participants={PARTICIPANTS} accountName="Karim" onJoin={onJoin} />);
+
+      expect(screen.getByRole('textbox', { name: 'Votre prénom' })).toHaveValue('Karim');
+      expect(screen.getByRole('button', { name: 'Rejoindre la session' })).toHaveAttribute(
+        'aria-disabled',
+        'false'
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Rejoindre la session' }));
+
+      expect(onJoin).toHaveBeenCalledWith('Karim');
+    });
+
+    it('may be changed before entering', async () => {
+      const user = userEvent.setup();
+      const onJoin = vi.fn();
+
+      render(<JoinScreen accountName="Karim" onJoin={onJoin} />);
+
+      const field = screen.getByRole('textbox', { name: 'Votre prénom' });
+
+      await user.clear(field);
+      await user.type(field, 'Kim{Enter}');
+
+      expect(onJoin).toHaveBeenCalledWith('Kim');
+    });
+
+    it('does not come back into a field the person emptied', async () => {
+      const user = userEvent.setup();
+
+      render(<JoinScreen accountName="Karim" />);
+
+      const field = screen.getByRole('textbox', { name: 'Votre prénom' });
+
+      await user.clear(field);
+
+      expect(field).toHaveValue('');
+      expect(screen.getByRole('button', { name: 'Rejoindre la session' })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
+    });
+
+    it('fills the field when the account comes once the page shows', () => {
+      const { rerender } = render(<JoinScreen />);
+
+      rerender(<JoinScreen accountName="Karim" />);
+
+      expect(screen.getByRole('textbox', { name: 'Votre prénom' })).toHaveValue('Karim');
+    });
+
+    it('leaves alone what the person typed before the account came', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<JoinScreen />);
+
+      await user.type(screen.getByRole('textbox', { name: 'Votre prénom' }), 'Kim');
+      rerender(<JoinScreen accountName="Karim" />);
+
+      expect(screen.getByRole('textbox', { name: 'Votre prénom' })).toHaveValue('Kim');
+    });
+
+    it('is cut to the length that a session accepts', () => {
+      render(<JoinScreen accountName={'K'.repeat(MAX_NAME_LENGTH + 1)} />);
+
+      expect(screen.getByRole('textbox', { name: 'Votre prénom' })).toHaveValue(
+        'K'.repeat(MAX_NAME_LENGTH)
+      );
+    });
+
+    it.each([
+      ['empty', ''],
+      ['blank', '   '],
+      ['holding a control character', 'Ka\u0007rim']
+    ])('leaves the field empty when it is %s', (_, accountName) => {
+      render(<JoinScreen accountName={accountName} />);
+
+      expect(screen.getByRole('textbox', { name: 'Votre prénom' })).toHaveValue('');
+    });
+  });
 });

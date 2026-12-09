@@ -1,5 +1,5 @@
 /* The page « Rejoindre » of the Join mockup: the invitation in the middle, then the field, the
-   button and the small print, a space-6 apart. */
+   buttons and the small print, a space-6 apart. */
 .session-join {
   display: flex;
   flex-direction: column;
@@ -32,6 +32,14 @@
 /* The field is as high as the buttons, control-lg, on the mockup. */
 .session-join__input {
   height: var(--control-lg);
+}
+
+/* « Rejoindre la session » and « Me connecter d'abord », 10px apart on the mockup, rounded to
+   space-3 (journal J36). */
+.session-join__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .session-join__footnote {
