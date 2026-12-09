@@ -11,9 +11,21 @@ export interface MoveCursorParams {
 
 /** Parameters of {@link createCursorBoard}. */
 export interface CreateCursorBoardParams {
-  /** Time without a move after which a cursor shows as away, in milliseconds. */
+  /**
+   * Time without a move after which a cursor shows as away, in milliseconds, the `dur-away` token.
+   * A delay that is not a positive number, such as a token the page could not read, never shows a
+   * cursor as away, rather than greying each one as soon as it moves.
+   */
   awayDelayMs: number;
 }
+
+/**
+ * Tells whether a delay can show a cursor as away: a positive number of milliseconds.
+ *
+ * @param delayMs - The delay, which may come from a token the page could not read.
+ * @returns `false` for 0, a negative number, `NaN` or an infinite delay.
+ */
+const isUsableAwayDelay = (delayMs: number): boolean => Number.isFinite(delayMs) && delayMs > 0;
 
 /** The cursors of the other participants of a session, which the page draws. */
 export interface CursorBoard {
@@ -42,6 +54,7 @@ const NO_CURSORS: readonly PeerCursor[] = [];
  * @returns The board, empty.
  */
 export const createCursorBoard = ({ awayDelayMs }: CreateCursorBoardParams): CursorBoard => {
+  const canGoAway = isUsableAwayDelay(awayDelayMs);
   const cursors = new Map<string, PeerCursor>();
   const awayTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const listeners = new Set<() => void>();
@@ -93,10 +106,14 @@ export const createCursorBoard = ({ awayDelayMs }: CreateCursorBoardParams): Cur
 
       stopAwayTimer(participantId);
       cursors.set(participantId, { participantId, position, isAway: false });
-      awayTimers.set(
-        participantId,
-        setTimeout(() => markAway(participantId), awayDelayMs)
-      );
+
+      if (canGoAway) {
+        awayTimers.set(
+          participantId,
+          setTimeout(() => markAway(participantId), awayDelayMs)
+        );
+      }
+
       publish();
     },
     keepOnly: participantIds => {

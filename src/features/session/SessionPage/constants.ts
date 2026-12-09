@@ -7,6 +7,12 @@ export const SECURE_PROTOCOL = 'https:';
 /** Token of how long an attempt to reach a session waits before it shows as slow. */
 export const SLOW_NETWORK_TOKEN = '--dur-slow-network';
 
+/**
+ * Token of how long the cursor of another participant stays still before it shows as away,
+ * « Sarah · inactif » (design system README, « Collaboration en direct »).
+ */
+export const CURSOR_AWAY_TOKEN = '--dur-away';
+
 /** Language of the lists of first names, « Adam, Sarah et Karim ». */
 export const NAMES_LOCALE = 'fr';
 

@@ -9,6 +9,7 @@ import { createPeerKeyFeedback } from '../client/peerFeedback';
 import type { SessionController, SessionStore } from '../client/types';
 import { SESSION_SOCKET_PATH_PREFIX } from '../constants';
 import {
+  CURSOR_AWAY_TOKEN,
   ELISION_PATTERN,
   HOVER_QUERY,
   SECURE_PROTOCOL,
@@ -152,8 +153,8 @@ export interface CreateBrowserSessionControllerParams {
 
 /**
  * Creates the client of the session of the invitation link in this browser, or of a new session
- * that it hosts: its WebSocket on the host of the page, the storage of the tab, the slow delay of
- * the tokens, the light of the keys of the others, the address of the invitation link or of the
+ * that it hosts: its WebSocket on the host of the page, the storage of the tab, the slow and away
+ * delays of the tokens, the light of the keys of the others, the address of the invitation link or of the
  * solo calculator put in place without loading the page, and the `online` and `offline` events of
  * the window.
  *
@@ -173,6 +174,7 @@ export const createBrowserSessionController = ({
     createSocket: () => new WebSocket(toSessionSocketUrl({ location, sessionId })),
     storage: getTabStorage(),
     slowDelayMs: parseTokenTime(readDocumentProperty(SLOW_NETWORK_TOKEN)),
+    cursorAwayDelayMs: parseTokenTime(readDocumentProperty(CURSOR_AWAY_TOKEN)),
     feedback: createPeerKeyFeedback({ readProperty: readDocumentProperty }),
     goToSolo: () => {
       window.history.replaceState(null, '', SOLO_PATH);

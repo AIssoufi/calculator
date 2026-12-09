@@ -22,6 +22,7 @@ import {
   buildSessionCalculator,
   buildSessionResult,
   getBox,
+  readTokenTime,
   routeSession,
   signInAsMockupUser,
   waitForStableLayout,
@@ -59,7 +60,13 @@ const enterAsKarim = async (page: Page) => {
   await expect(getCalculator(page)).toBeVisible();
 };
 
-/** Time without a move after which the cursor of another shows as away (design system). */
+/**
+ * Token of the time without a move after which the cursor of another shows as away, « Sarah ·
+ * inactif » (design system README, « Collaboration en direct »).
+ */
+const CURSOR_AWAY_TOKEN = '--dur-away';
+
+/** `dur-away` of the design system: 5 s. */
 const CURSOR_AWAY_DELAY_MS = 5_000;
 
 /** Time the clock stops ahead, so that a key lit by another participant stays lit. */
@@ -279,7 +286,12 @@ test.describe('the page of a shared session', () => {
     expect(Math.abs((tip?.x ?? 0) - ((body?.x ?? 0) + (body?.width ?? 0) * 0.5))).toBeLessThan(1);
     expect(Math.abs((tip?.y ?? 0) - ((body?.y ?? 0) + (body?.height ?? 0) * 0.25))).toBeLessThan(1);
 
-    await page.clock.runFor(CURSOR_AWAY_DELAY_MS);
+    // The cursor greys after dur-away without a move, as the tokens of the page give it.
+    const awayDelayMs = await readTokenTime({ page, token: CURSOR_AWAY_TOKEN });
+
+    expect(awayDelayMs).toBe(CURSOR_AWAY_DELAY_MS);
+
+    await page.clock.runFor(awayDelayMs);
 
     await expect(cursor).toHaveText('Sarah · inactif');
     await expect(cursor).toHaveClass(/is-away/);
