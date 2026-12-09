@@ -11,6 +11,7 @@ import {
   SERVICE_UNAVAILABLE_TEXT
 } from './constants';
 import { isAuthPath, serveAuth } from './auth';
+import { isHistoryPath, serveHistory } from './history/serve';
 import { servePage } from './linkPreview/serve';
 import { connectToSession, getSessionId } from './session/connect';
 import { isSessionsStatusPath, serveSessionsStatus } from './session/status';
@@ -81,13 +82,20 @@ const serveServiceUnavailable = async ({ request, env }: ServeParams) => {
   }
 };
 
+/** Parameters of {@link serveApi}. */
+interface ServeApiParams extends ServeParams {
+  /** Answers the request, or gives `null` when the accounts are off. */
+  serve: (params: ServeParams) => Promise<Response | null>;
+}
+
 /**
- * Answers a request of the accounts, under `/api/auth`, with Better Auth (decision 0017), never
- * kept by a cache. Accounts that are off, without the database or the secrets of the Worker, and
- * a failure of Better Auth or of the database, answer as a service unavailable.
+ * Answers a request of the API of the accounts, never kept by a cache: under `/api/auth` with
+ * Better Auth (decision 0017), at `/api/history` and `/api/history/export` with the history of the
+ * account (decision 0018). Accounts that are off, without the database or the secrets of the
+ * Worker, and a failure of Better Auth or of the database, answer as a service unavailable.
  */
-const serveAccounts = async ({ request, env }: ServeParams) => {
-  const response = await serveAuth({ request, env });
+const serveApi = async ({ request, env, serve }: ServeApiParams) => {
+  const response = await serve({ request, env });
 
   if (response === null) {
     return serveServiceUnavailable({ request, env });
@@ -108,16 +116,20 @@ const serveAccounts = async ({ request, env }: ServeParams) => {
 
 /**
  * Answers a request that `run_worker_first` sends to the Worker, but the WebSocket of a session:
- * the accounts (`/api/auth/*`) with Better Auth, the page of the app at `/`, with the preview of a
- * shared link it carries, an app route with the page of the app and a 200 status, any other path
- * as the static assets do, with the 404 page for a path that matches no file. The rest of the API
- * (`/api/*`) comes with its features.
+ * the accounts (`/api/auth/*`) with Better Auth, the history of the account (`/api/history`,
+ * `/api/history/export`), the page of the app at `/`, with the preview of a shared link it
+ * carries, an app route with the page of the app and a 200 status, any other path as the static
+ * assets do, with the 404 page for a path that matches no file.
  */
 const serveRequest = async ({ request, env }: ServeParams) => {
   const { pathname } = new URL(request.url);
 
   if (isAuthPath(pathname)) {
-    return serveAccounts({ request, env });
+    return serveApi({ request, env, serve: serveAuth });
+  }
+
+  if (isHistoryPath(pathname)) {
+    return serveApi({ request, env, serve: serveHistory });
   }
 
   if (pathname === INDEX_PATH) {

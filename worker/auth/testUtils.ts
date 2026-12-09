@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 /** The migrations of the database, in the order Wrangler applies them. */
-export const MIGRATION_PATHS = [join(import.meta.dirname, '../../migrations/0001_accounts.sql')];
+export const MIGRATION_PATHS = ['0001_accounts.sql', '0002_history.sql'].map(name =>
+  join(import.meta.dirname, '../../migrations', name)
+);
 
 /** A row of the database, by column. */
 export type DatabaseRow = Record<string, unknown>;

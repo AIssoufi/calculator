@@ -1,7 +1,7 @@
 # 0018. Sync the history entry by entry, last write wins
 
 - Date: 2026-12-06
-- Status: Accepted; the identifiers, the fields, the deletion marks and the cap of the local history are implemented by the pull requests of #110, the sync comes with T11b
+- Status: Accepted; the identifiers, the fields, the deletion marks and the cap of the local history are implemented by the pull requests of #110; the table, the routes and the CSV export of the server by the first pull request of T11b (#117), the queue, the import and the settings by its next ones
 - Revised: 2026-12-06, after the gap report of the redesign (Q18, R10, R14); 2026-12-08, by the pull request of #149 (Q59), which adds the full value of a number taken from a result to the terms of the expression, in the same version of the format; 2026-12-08, by the pull request of #182, which adds the full value and the rounded mark of the result, and the rounded mark of each number, in the same version of the format; 2026-12-08, by the second pull request of #235 (T10b), which adds the author of a calculation of a shared session, in the same version of the format
 
 ## Context
@@ -31,5 +31,5 @@ Without an account, the history lives in the browser. With one, it must follow t
 
 ## Consequences
 
-- The sync is a pair of routes, `GET /api/history?since=` and `POST /api/history`, and one table.
-- D1 on the Workers Free plan allows 5 million rows read and 100,000 written a day.
+- The sync is a pair of routes, `GET /api/history?since=` and `POST /api/history`, and one table, `history_entry` ([docs/deployment.md](../deployment.md#history)).
+- D1 on the Workers Free plan allows 5 million rows read and 100,000 written a day: a calculation made while signed in reads about 9 rows and writes 2, measured in [docs/deployment.md](../deployment.md#use-of-d1).

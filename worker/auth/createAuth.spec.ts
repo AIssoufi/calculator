@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 import { createAuth, readAuthSecrets, type Auth } from './createAuth';
+import { readUserId } from './readUserId';
 import { createTestDatabase, readRows } from './testUtils';
 import type { Env } from '../types';
 
@@ -347,5 +348,33 @@ describe('readAuthSecrets', () => {
   it('turns the accounts off without the secret of Better Auth', () => {
     expect(readAuthSecrets(BINDINGS)).toBeNull();
     expect(readAuthSecrets({ ...BINDINGS, BETTER_AUTH_SECRET: '' })).toBeNull();
+  });
+});
+
+describe('readUserId', () => {
+  it('reads the user of the session cookie that the sign-in set', async () => {
+    const { cookies } = await signInWithGitHub(auth);
+    const [user] = readRows({ database, table: 'user' });
+
+    expect(await readUserId({ auth, headers: new Headers({ Cookie: cookies.join('; ') }) })).toBe(
+      user.id
+    );
+  });
+
+  it.each([
+    ['no cookie', ''],
+    ['a cookie that was never signed', '__Secure-better-auth.session_token=forged'],
+    ['another cookie', 'theme=dark']
+  ])('gives null with %s', async (_case, cookie) => {
+    expect(await readUserId({ auth, headers: new Headers({ Cookie: cookie }) })).toBeNull();
+  });
+
+  it('gives null once the user signed out', async () => {
+    const { cookies } = await signInWithGitHub(auth);
+    const headers = new Headers({ Cookie: cookies.join('; '), Origin: SITE });
+
+    await auth.api.signOut({ headers });
+
+    expect(await readUserId({ auth, headers })).toBeNull();
   });
 });

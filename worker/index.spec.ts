@@ -209,7 +209,7 @@ describe('the mode of Vite', () => {
   const DEV_SERVER_PAGES = [
     { pathname: '/', html: INDEX_HTML },
     { pathname: '/s/7f3a9c', html: INDEX_HTML },
-    { pathname: '/api/history', html: NOT_FOUND_HTML }
+    { pathname: '/api/notes', html: NOT_FOUND_HTML }
   ];
 
   for (const { pathname, html } of DEV_SERVER_PAGES) {
@@ -348,7 +348,7 @@ describe('the status of the sessions', () => {
 
 describe('another path of the Worker', () => {
   for (const pathname of [
-    '/api/history',
+    '/api/notes',
     '/session/7f3a9c',
     '/session/q7Hk2Lm9Xa4TbN8vRc3PwE/status',
     '/session/0000000000000000000000/status/',
@@ -398,7 +398,7 @@ describe('a failure', () => {
     });
 
     const response = await fetchFromWorker({
-      pathname: '/api/history',
+      pathname: '/api/notes',
       env,
       init: { headers: { ...NAVIGATION_HEADERS, 'If-None-Match': '"503"' } }
     });
@@ -413,7 +413,7 @@ describe('a failure', () => {
     const { env, fetchAsset } = createEnv(failingAssets);
 
     const response = await fetchFromWorker({
-      pathname: '/api/history',
+      pathname: '/api/notes',
       env,
       init: { headers: DATA_HEADERS }
     });
@@ -484,7 +484,7 @@ describe('a failure', () => {
     const { env } = createEnv(() => Promise.reject(new Error('The service timed out.')));
 
     const response = await fetchFromWorker({
-      pathname: '/api/history',
+      pathname: '/api/notes',
       env,
       init: { headers: DATA_HEADERS }
     });
@@ -659,5 +659,45 @@ describe('the accounts', () => {
     });
 
     expect(response.status).toBe(499);
+  });
+
+  it.each(['/api/history', '/api/history/export'])(
+    'answers %s without a session with a 401, never cached, with the security headers',
+    async pathname => {
+      const response = await fetchFromWorker({
+        pathname,
+        env: createAccountsEnv(database),
+        init: { headers: DATA_HEADERS }
+      });
+
+      expect(response.status).toBe(401);
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+      expectSecurityHeaders(response);
+    }
+  );
+
+  it('answers the history with 503 while the accounts are off', async () => {
+    const { env } = createEnv();
+
+    const response = await fetchFromWorker({
+      pathname: '/api/history',
+      env,
+      init: { headers: DATA_HEADERS }
+    });
+
+    expect(response.status).toBe(503);
+    expectSecurityHeaders(response);
+  });
+
+  it('answers a path under the history that is not a route with the 404 page', async () => {
+    const { env } = createEnv();
+
+    const response = await fetchFromWorker({
+      pathname: '/api/history/other',
+      env: { ...env, ...AUTH_SECRETS, DB: database as unknown as D1Database },
+      init: { headers: DATA_HEADERS }
+    });
+
+    expect(response.status).toBe(404);
   });
 });
