@@ -5,6 +5,8 @@ import {
   AVATAR_NAME,
   BP_COMPACT,
   BP_SHORT,
+  IMPORT_DEVICE_ENTRIES,
+  IMPORT_DIALOG_NAME,
   LANDSCAPE_VIEWPORT,
   NOT_FOUND_PATH,
   PRIVACY_PATH,
@@ -435,6 +437,31 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
       await expect(page.getByRole('menu', { name: AVATAR_NAME })).toBeVisible();
 
       expect(await readViolations(page), 'the axe violations of the menu').toEqual([]);
+    });
+  });
+}
+
+// The import of the history of the device at the first sign-in (T11b): the question, then the
+// banner of the calculations imported.
+for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the import of the history has no axe violation', async ({ page }) => {
+      await seedHistoryEntries({ page, entries: IMPORT_DEVICE_ENTRIES });
+      await signInAsMockupUser(page);
+      await page.goto('/');
+
+      const dialog = page.getByRole('dialog', { name: IMPORT_DIALOG_NAME });
+
+      await expect(dialog.getByRole('listitem')).toHaveCount(3);
+      const asked = await readViolations(page);
+
+      await dialog.getByRole('button', { name: 'Ajouter à mon compte' }).click();
+      await expect(dialog.getByRole('button', { name: 'Ouvrir la calculatrice' })).toBeFocused();
+      const imported = await readViolations(page);
+
+      expect({ asked, imported }).toEqual({ asked: [], imported: [] });
     });
   });
 }

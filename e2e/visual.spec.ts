@@ -4,6 +4,8 @@ import {
   AVATAR_NAME,
   CALCULATOR_NAME,
   EMPTY_SESSION_CALCULATOR,
+  IMPORT_DEVICE_ENTRIES,
+  IMPORT_DIALOG_NAME,
   NOT_FOUND_PATH,
   PRIVACY_PATH,
   SERVICE_UNAVAILABLE_PATH,
@@ -25,6 +27,7 @@ import {
   openSettingsPanel,
   openShareDialog,
   routeSession,
+  seedHistoryEntries,
   signInAsMockupUser,
   stubSystemShare,
   type Box,
@@ -2002,6 +2005,92 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
         checkedEdges: ['x', 'y', 'right', 'bottom'],
         // The dialog is mostly text: 5.5 % of its pixels differ on macOS, 8.5 % on Linux.
         maxDifferingRatio: 0.09
+      }
+    ]
+  },
+  {
+    // The dialog alone at the first sign-in of a device with 12 calculations, the focus away from
+    // « Ajouter à mon compte ». The rows round the 10px of the mockup to space-3, and the lines take
+    // the heights of the tokens where the mockup leaves them to the browser: the dialog is 9px
+    // higher, its top 5px above the capture's, and its parts stand up to 5px higher or lower:
+    // they are placed by their left and right edges, and « et 9 autres », 3px higher under the
+    // rows, by its place. Line 1 of the text breaks before « Les », which the capture holds by a
+    // pixel: the text is compared by its place too.
+    name: 'Import',
+    viewport: { width: 720, height: 680 },
+    open: async page => {
+      await seedHistoryEntries({ page, entries: IMPORT_DEVICE_ENTRIES });
+      await signInAsMockupUser(page);
+      await page.goto('/');
+
+      const dialog = page.getByRole('dialog', { name: IMPORT_DIALOG_NAME });
+
+      await expect(dialog.getByRole('listitem')).toHaveCount(3);
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    },
+    maxDifferingRatio: 0.06,
+    parts: [
+      {
+        name: 'dialog',
+        selector: 'dialog[open]',
+        captureBox: { x: 120, y: 100, width: 480, height: 481 },
+        comparison: 'place',
+        checkedEdges: ['x', 'y', 'right', 'bottom'],
+        positionTolerance: 5
+      },
+      {
+        name: 'avatar',
+        selector: 'dialog[open] .e-avatar',
+        captureBox: { x: 144, y: 124, width: 40, height: 40 },
+        checkedEdges: ['x', 'right']
+      },
+      {
+        name: 'welcome',
+        selector: 'dialog[open] h2',
+        captureBox: { x: 196, y: 124, width: 160, height: 24 },
+        comparison: 'ink',
+        checkedEdges: ['x']
+      },
+      {
+        name: 'email',
+        selector: '.history-import__email',
+        captureBox: { x: 196, y: 148, width: 160, height: 17 },
+        comparison: 'ink',
+        checkedEdges: ['x']
+      },
+      {
+        name: 'text',
+        selector: '.history-import__text',
+        captureBox: { x: 144, y: 181, width: 432, height: 44 },
+        comparison: 'place',
+        checkedEdges: ['x', 'right']
+      },
+      ...[0, 1, 2].map(index => ({
+        name: `row ${index + 1}`,
+        selector: `.history-import__row >> nth=${index}`,
+        captureBox: { x: 144, y: 241 + index * 43, width: 432, height: 43 },
+        comparison: 'place' as const,
+        checkedEdges: ['x', 'right'] as const
+      })),
+      {
+        name: '« et 9 autres »',
+        selector: '.history-import__others',
+        captureBox: { x: 144, y: 370, width: 432, height: 27 },
+        comparison: 'place',
+        checkedEdges: ['x', 'right']
+      },
+      ...['Ajouter à mon compte', 'Ne pas importer'].map((name, index) => ({
+        name: `button « ${name} »`,
+        selector: `dialog[open] button >> nth=${index}`,
+        captureBox: { x: 144, y: 413 + index * 64, width: 432, height: 48 },
+        checkedEdges: ['x', 'right'] as const
+      })),
+      {
+        name: 'note',
+        selector: '.history-import__note',
+        captureBox: { x: 144, y: 541, width: 432, height: 16 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'right']
       }
     ]
   },
