@@ -294,4 +294,14 @@ describe('HistoryContent while the account history syncs', () => {
 
     expect(retry).toHaveBeenCalledTimes(1);
   });
+
+  it('says « Synchronisation impossible. » over the calculations it shows', () => {
+    renderWithStore({ ui: <HistoryContent />, entries: createTestEntries(2) });
+
+    showSync({ status: 'failed', pendingIds: [], hasLoaded: true });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Synchronisation impossible.Réessayer');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+  });
 });

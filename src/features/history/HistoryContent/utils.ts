@@ -17,6 +17,13 @@ interface IsEntryHiddenParams {
 export const isEntryHidden = ({ foundEntries, id }: IsEntryHiddenParams): boolean =>
   id !== null && !foundEntries.some(entry => entry.id === id);
 
+/**
+ * A sync that failed: `load` while the history shows nothing yet, « Impossible de charger
+ * l'historique. », `sync` once it shows calculations or loaded once, « Synchronisation impossible. »
+ * (#322).
+ */
+export type SyncFailure = 'load' | 'sync';
+
 /** What the history shows of the sync of the account history. */
 export interface SyncDisplay {
   /**
@@ -26,8 +33,8 @@ export interface SyncDisplay {
   isLoading: boolean;
   /** Whether the pill shows on its own line, under the title (MainSignedIn mockup). */
   showsPillRow: boolean;
-  /** Whether the sync failed, which the banner « Impossible de charger l'historique. » says. */
-  hasFailed: boolean;
+  /** The sync that failed, which a banner says; `null` while it works. */
+  failure: SyncFailure | null;
 }
 
 /** Parameters of {@link getSyncDisplay}. */
@@ -39,26 +46,31 @@ export interface GetSyncDisplayParams {
 }
 
 /** What a history without sync shows of it: nothing. */
-const NO_SYNC_DISPLAY: SyncDisplay = { isLoading: false, showsPillRow: false, hasFailed: false };
+const NO_SYNC_DISPLAY: SyncDisplay = { isLoading: false, showsPillRow: false, failure: null };
 
 /**
  * Tells what the history shows of the sync of the account history: skeletons while the history of
  * the account loads for the first time and the device holds none, the banner of a sync that
- * failed, or the pill under the title.
+ * failed, whose text tells whether the history showed anything yet, or the pill under the title.
  *
  * @returns What shows; nothing for a visitor.
  * @example
  * getSyncDisplay({ view: { status: 'syncing', pendingIds: [], hasLoaded: false }, hasHistory: false });
- * // { isLoading: true, showsPillRow: false, hasFailed: false }
+ * // { isLoading: true, showsPillRow: false, failure: null }
  */
 export const getSyncDisplay = ({ view, hasHistory }: GetSyncDisplayParams): SyncDisplay => {
   if (view === null) {
     return NO_SYNC_DISPLAY;
   }
 
-  const hasFailed = view.status === 'failed';
-  const waitsForFirstLoad = view.status === 'syncing' && !view.hasLoaded;
-  const isLoading = waitsForFirstLoad && !hasHistory;
+  const showsNothingYet = !view.hasLoaded && !hasHistory;
 
-  return { isLoading, showsPillRow: !isLoading && !hasFailed, hasFailed };
+  // The banner of the failure takes the place of the pill.
+  if (view.status === 'failed') {
+    return { isLoading: false, showsPillRow: false, failure: showsNothingYet ? 'load' : 'sync' };
+  }
+
+  const isLoading = view.status === 'syncing' && showsNothingYet;
+
+  return { isLoading, showsPillRow: !isLoading, failure: null };
 };
