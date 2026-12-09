@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   AUTH_PATHS,
   CALCULATOR_NAME,
+  LANDSCAPE_VIEWPORT,
+  LAPTOP_VIEWPORT,
   MOCKUP_SESSION,
   NARROW_VIEWPORTS,
   RESULT_SELECTOR,
@@ -19,8 +21,11 @@ import {
   answerAsRunningSession,
   buildSessionCalculator,
   buildSessionResult,
+  getBox,
   routeSession,
   signInAsMockupUser,
+  waitForStableLayout,
+  type Box,
   type FakeSession
 } from './utils';
 
@@ -66,6 +71,59 @@ const SARAH_COLOR = 'rgb(181, 140, 255)';
 /** The last message of a type that the page sent. */
 const lastRequestOf = ({ session, type }: { session: FakeSession; type: string }) =>
   session.requests.filter(request => request.type === type).at(-1);
+
+/** The name of the panel of the session, beside the calculator on a large screen. */
+const SESSION_PANEL_NAME = 'Historique de la session';
+
+/** The body of the calculator, as wide as `calc-width`. */
+const BODY_SELECTOR = '.e-calc';
+
+/** The banner of a lost connection, inside the box that places it under the header. */
+const BANNER_SELECTOR = '.session-banner > .e-banner';
+
+/** Distance in pixels by which an edge of the banner may miss the edge it follows. */
+const LAYOUT_TOLERANCE = 0.5;
+
+/**
+ * Windows where the panel of the session shows beside the calculator: the laptop of the visual
+ * tests, which deviation CALC-293 names, and the narrowest window wider than `bp-wide` (960px).
+ */
+const PANEL_VIEWPORTS = [LAPTOP_VIEWPORT, { width: 961, height: 800 }];
+
+/** A phone, where the panel of the session never shows. */
+const PHONE_VIEWPORT = { width: 390, height: 844 };
+
+/** The right edge of a box. */
+const getRight = (box: Box) => box.x + box.width;
+
+/** The horizontal center of a box. */
+const getCenter = (box: Box) => box.x + box.width / 2;
+
+/** Enters the session as Karim, drops its connection and waits for the banner to stay put. */
+const enterAndDropConnection = async (page: Page) => {
+  const session = await routeSession({ page, answer: answerAsRunningSession });
+
+  await enterAsKarim(page);
+  await session.drop();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await waitForStableLayout(page);
+};
+
+/**
+ * Measures the banner of a lost connection: its box, the box of its text, the box of « Réessayer »
+ * and the height of a line of its text.
+ */
+const measureBanner = async (page: Page) => {
+  const banner = page.locator(BANNER_SELECTOR);
+  const text = banner.locator('.session-banner__text');
+
+  return {
+    banner: await getBox(banner),
+    text: await getBox(text),
+    retry: await getBox(banner.getByRole('button', { name: 'Réessayer' })),
+    lineHeight: await text.evaluate(element => parseFloat(getComputedStyle(element).lineHeight))
+  };
+};
 
 test.describe('the page of a shared session', () => {
   test('loads the code of the sessions at an invitation link only', async ({ page }) => {
@@ -457,6 +515,83 @@ test.describe('the page of a shared session', () => {
     await expect(page.getByRole('alert')).toBeHidden();
     expect(session.connectionCount()).toBe(2);
     expect(lastRequestOf({ session, type: 'hello' })).toMatchObject({ intent: 'resume' });
+  });
+
+  for (const viewport of PANEL_VIEWPORTS) {
+    test.describe(`at ${viewport.width}x${viewport.height}, where the panel of the session shows`, () => {
+      test.use({ viewport });
+
+      test('spreads the banner of a lost connection over the calculator and the panel', async ({
+        page
+      }) => {
+        await enterAndDropConnection(page);
+
+        const { banner, text, retry, lineHeight } = await measureBanner(page);
+        const body = await getBox(page.locator(BODY_SELECTOR));
+        const panel = await getBox(page.getByRole('complementary', { name: SESSION_PANEL_NAME }));
+
+        expect(Math.abs(banner.x - body.x), 'the left of the banner').toBeLessThanOrEqual(
+          LAYOUT_TOLERANCE
+        );
+        expect(
+          Math.abs(getRight(banner) - getRight(panel)),
+          'the right of the banner'
+        ).toBeLessThanOrEqual(LAYOUT_TOLERANCE);
+        expect(text.height, 'the height of the text, one line').toBeLessThanOrEqual(lineHeight);
+        expect(getRight(text), 'the right of the text').toBeLessThanOrEqual(retry.x);
+      });
+
+      test('centers the banner on the calculator once the panel closes', async ({ page }) => {
+        await enterAndDropConnection(page);
+        await page.getByRole('button', { name: 'Historique', exact: true }).click();
+        await expect(page.getByRole('complementary', { name: SESSION_PANEL_NAME })).toBeHidden();
+        await waitForStableLayout(page);
+
+        const { banner, text, retry } = await measureBanner(page);
+        const body = await getBox(page.locator(BODY_SELECTOR));
+
+        expect(
+          Math.abs(getCenter(banner) - getCenter(body)),
+          'the center of the banner'
+        ).toBeLessThanOrEqual(LAYOUT_TOLERANCE);
+        expect(getRight(text), 'the right of the text').toBeLessThanOrEqual(retry.x);
+      });
+    });
+  }
+
+  test.describe('on a phone, where the panel of the session never shows', () => {
+    test.use({ viewport: PHONE_VIEWPORT });
+
+    test('keeps the banner of a lost connection inside the window', async ({ page }) => {
+      await enterAndDropConnection(page);
+
+      const { banner, text, retry } = await measureBanner(page);
+
+      expect(banner.x, 'the left of the banner').toBeGreaterThanOrEqual(0);
+      expect(getRight(banner), 'the right of the banner').toBeLessThanOrEqual(PHONE_VIEWPORT.width);
+      expect(getRight(text), 'the right of the text').toBeLessThanOrEqual(retry.x);
+    });
+  });
+
+  test.describe('on a phone in landscape, the header in the left column', () => {
+    test.use({ viewport: LANDSCAPE_VIEWPORT });
+
+    test('keeps the banner of a lost connection in the column of the header, off the keys', async ({
+      page
+    }) => {
+      await enterAndDropConnection(page);
+
+      const { banner } = await measureBanner(page);
+      const header = await getBox(page.getByRole('banner'));
+
+      expect(Math.abs(banner.x - header.x), 'the left of the banner').toBeLessThanOrEqual(
+        LAYOUT_TOLERANCE
+      );
+      expect(
+        Math.abs(getRight(banner) - getRight(header)),
+        'the right of the banner'
+      ).toBeLessThanOrEqual(LAYOUT_TOLERANCE);
+    });
   });
 
   test('says when the connection is slow, and lets the calculator work alone meanwhile', async ({

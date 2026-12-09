@@ -14,6 +14,16 @@
   pointer-events: none;
 }
 
+/* Where the history panel shows beside the calculator, wider than bp-wide and higher than
+   bp-short, the page has four columns, the first being only the margin on the left of the
+   calculator: the banner spans them all, as the header does (deviation CALC-293). Elsewhere it
+   stays in the column of the header, beside the keys of a phone in landscape. */
+@media (width > 960px) and (height > 500px) {
+  .app:has(> .history-panel) > .session-banner {
+    grid-column: 1 / -1;
+  }
+}
+
 .session-banner > .e-banner {
   box-sizing: border-box;
   width: min(100%, calc(var(--calc-width) + var(--space-8) + var(--panel-width)));
