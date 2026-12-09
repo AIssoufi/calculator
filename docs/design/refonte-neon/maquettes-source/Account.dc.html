@@ -19,16 +19,10 @@
   <section class="e-modal" aria-label="Mon compte" style="position: relative; width: 100%; gap: 20px">
     <div style="display: flex; align-items: center; justify-content: space-between">
       <a href="MainSignedIn.dc.html" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; min-height: 44px; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Retour à la calculatrice</a>
-      <span class="{{ pillCls }}">{{ pill }}</span>
     </div>
     <div style="display: flex; align-items: center; gap: 16px"><span class="e-avatar e-avatar--me" style="width: 56px; height: 56px; font-size: 22px">A</span><div><h1 style="margin: 0; font-size: 24px; line-height: 30px; font-weight: 600">Adam Issoufi</h1><div style="font-size: 13px; color: #9aa0c3">adam@issoufi.fr · connecté avec Google</div></div></div>
-    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
-      <div class="e-hist-item" style="display: block"><div style="font-family: 'Chakra Petch', sans-serif; font-size: 28px; font-weight: 500">146</div><div style="font-size: 13px; color: #9aa0c3">calculs</div></div>
-      <div class="e-hist-item" style="display: block"><div style="font-family: 'Chakra Petch', sans-serif; font-size: 28px; font-weight: 500">18</div><div style="font-size: 13px; color: #9aa0c3">notes</div></div>
-      <div class="e-hist-item" style="display: block"><div style="font-family: 'Chakra Petch', sans-serif; font-size: 28px; font-weight: 500">3</div><div style="font-size: 13px; color: #9aa0c3">appareils</div></div>
-    </div>
     <label class="e-field"><span>Prénom affiché dans les sessions</span><input class="e-input" value="Adam" style="height: 44px"></label>
-    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px"><div><div style="font-size: 15px; font-weight: 600">Synchroniser aussi les réglages</div><div style="font-size: 13px; color: #9aa0c3">Effets identiques sur tous vos appareils.</div></div><button onClick="{{ toggle }}" role="switch" aria-checked="{{ sync }}" aria-label="Synchroniser les réglages" class="e-switch"></button></div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px"><div><div style="font-size: 15px; font-weight: 600">Synchroniser aussi les réglages</div><div style="font-size: 13px; color: #9aa0c3">Effets identiques sur tous vos appareils.</div></div><button onClick="{{ toggle }}" role="switch" aria-checked="{{ sync }}" aria-label="Synchroniser aussi les réglages" class="e-switch"></button></div>
     <div style="height: 1px; background: #262b4d"></div>
     <div style="display: flex; flex-direction: column; gap: 10px">
       <button class="e-btn" onClick="{{ export }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Exporter mon historique (CSV)</button>
@@ -56,7 +50,7 @@ class Component extends DCLogic {
     var pill = s.net === 'ok' ? 'Synchronisé il y a 1 min' : s.net === 'off' ? 'Hors ligne · 2 en attente' : 'Synchronisation…';
     return { sync: on, pill: pill, pillCls: 'e-pill ' + (s.net === 'ok' ? 'e-pill--live' : s.net === 'off' ? 'e-pill--offline' : 'e-pill--sync'),
       toggle: () => this.setState({ sync: !on }),
-      export: () => this.t('Export prêt : historique-calculatrice.csv'),
+      export: () => this.t('Téléchargement lancé : historique-calculatrice.csv'),
       goOffline: () => { this.setState({ net: 'off' }); setTimeout(() => this.setState({ net: 'sync' }), 3000); setTimeout(() => { this.setState({ net: 'ok' }); this.t('Reconnecté · 2 calculs synchronisés'); }, 4500); },
       confirm: s.confirm, del: () => this.setState({ confirm: true }), typed: s.typed, onTyped: (e) => this.setState({ typed: e.target.value }),
       canDelete: s.confirm && s.typed.trim().toUpperCase() === 'SUPPRIMER', showDel: !(s.confirm && s.typed.trim().toUpperCase() === 'SUPPRIMER'), delDisabled: s.confirm ? 'true' : 'false',
