@@ -5,12 +5,15 @@ import {
   AVATAR_NAME,
   DESKTOP_VIEWPORT,
   MOCKUP_SESSION,
+  NARROW_VIEWPORTS,
   PRIVACY_PATH,
   SERVICE_PAGE_PATH,
   SIGN_IN_NAME,
-  SIGNED_IN_FLAG_KEY
+  SIGNED_IN_FLAG_KEY,
+  SMALL_PHONE_VIEWPORT,
+  VIEWPORTS
 } from './constants';
-import { signInAsMockupUser } from './utils';
+import { getBox, signInAsMockupUser } from './utils';
 
 // The accounts (T11a): « Se connecter », the sign-in dialog, the avatar and its menu, « Mon compte »
 // and the privacy policy. A real sign-in goes through Google or GitHub, which a test cannot do: the
@@ -44,6 +47,39 @@ const TYPED_LONG_NAME = 'abcdefghijklmnopqrstuvwxyzABCDEFGH';
 
 // What the field keeps of TYPED_LONG_NAME, and sends.
 const KEPT_TYPED_NAME = 'abcdefghijklmnopqrstuvwxyzABCD';
+
+// The name of the file of « Exporter mon historique (CSV) ».
+const EXPORT_FILE_NAME = 'historique-calculatrice.csv';
+
+// The toast of « Exporter mon historique (CSV) », as soon as it is pressed (#327).
+const EXPORT_STARTED_TOAST = `Téléchargement lancé : ${EXPORT_FILE_NAME}`;
+
+// Phones in portrait, from the narrowest, on which that toast is wider than the window (#327).
+const PHONE_VIEWPORTS = [NARROW_VIEWPORTS[0], SMALL_PHONE_VIEWPORT, VIEWPORTS[0]];
+
+/**
+ * Counts the lines on which an element shows a part of its text, in the page: one when the part
+ * stays whole, more when the text breaks inside it, and zero when the element does not hold it.
+ *
+ * @param element - The element of the text, whose first node holds it.
+ * @param part - The part of the text, such as the name of a file.
+ * @returns The number of lines of the part.
+ */
+const countLinesOfPart = (element: Element, part: string) => {
+  const node = element.firstChild;
+  const start = node?.textContent?.indexOf(part) ?? -1;
+
+  if (node === null || start < 0) {
+    return 0;
+  }
+
+  const range = document.createRange();
+
+  range.setStart(node, start);
+  range.setEnd(node, start + part.length);
+
+  return new Set(Array.from(range.getClientRects(), rect => Math.round(rect.top))).size;
+};
 
 /** Gives « Se connecter » of the header, which the history panel of a desktop repeats. */
 const getHeaderSignInButton = (page: Page) =>
@@ -459,12 +495,57 @@ test.describe('a signed-in user', () => {
     const saved = await download;
     const timeZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
 
-    expect(saved.suggestedFilename()).toBe('historique-calculatrice.csv');
+    expect(saved.suggestedFilename()).toBe(EXPORT_FILE_NAME);
     expect(new URL(saved.url()).pathname).toBe('/api/history/export');
     expect(new URL(saved.url()).searchParams.get('tz')).toBe(timeZone);
-    await expect(page.getByText('Export prêt : historique-calculatrice.csv')).toBeInViewport();
+    await expect(page.getByText(EXPORT_STARTED_TOAST)).toBeInViewport();
     await expect(page).toHaveURL(new RegExp(`${ACCOUNT_PATH}$`));
   });
+
+  for (const viewport of PHONE_VIEWPORTS) {
+    test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
+      test.use({ viewport });
+
+      test('keeps the toast of the export whole, beside its icon, inside the window (#327)', async ({
+        page
+      }) => {
+        await signInAsMockupUser(page);
+        await page.goto(ACCOUNT_PATH);
+        // The toast shows at the press: the download, which the Worker of the preview refuses,
+        // does not matter here.
+        await page.getByRole('link', { name: 'Exporter mon historique (CSV)' }).click();
+
+        const toast = page.locator('.e-toast');
+        const text = toast.locator('.toast__message');
+
+        await expect(text).toHaveText(EXPORT_STARTED_TOAST);
+
+        const toastBox = await getBox(toast);
+        const textBox = await getBox(text);
+        const iconBox = await getBox(toast.locator('svg'));
+        const iconMiddle = iconBox.y + iconBox.height / 2;
+
+        expect(toastBox.x, 'the left of the toast').toBeGreaterThanOrEqual(0);
+        expect(toastBox.x + toastBox.width, 'the right of the toast').toBeLessThanOrEqual(
+          viewport.width
+        );
+        expect(textBox.x, 'the text right of the icon').toBeGreaterThan(iconBox.x + iconBox.width);
+        expect(textBox.x + textBox.width, 'the text inside the toast').toBeLessThanOrEqual(
+          toastBox.x + toastBox.width
+        );
+        expect(iconMiddle, 'the icon beside the text').toBeGreaterThan(textBox.y);
+        expect(iconMiddle, 'the icon beside the text').toBeLessThan(textBox.y + textBox.height);
+        expect(
+          await text.evaluate(element => element.scrollWidth <= element.clientWidth),
+          'the text whole, past no edge'
+        ).toBe(true);
+        expect(
+          await text.evaluate(countLinesOfPart, EXPORT_FILE_NAME),
+          'the name of the file on one line'
+        ).toBe(1);
+      });
+    });
+  }
 
   test('signs out from « Mon compte », back to the calculator', async ({ page }) => {
     const requests = await signInAsMockupUser(page);
