@@ -34,6 +34,8 @@ interface CreateDeviceParams {
    * @default false
    */
   savesHistory?: boolean;
+  /** The entries as the page loaded them, before the changes made before the start. @default none */
+  loadedEntries?: HistoryEntry[];
 }
 
 /** The engines started by a test, stopped after it. */
@@ -46,7 +48,8 @@ const engines: SyncEngine[] = [];
 const createDevice = ({
   isSignedIn = true,
   entries = [],
-  savesHistory = false
+  savesHistory = false,
+  loadedEntries
 }: CreateDeviceParams = {}) => {
   const storage = createBrowserStorage({
     [HISTORY_STORAGE_KEY]: JSON.stringify({ version: 1, entries: [DEVICE_ENTRY] })
@@ -82,6 +85,7 @@ const createDevice = ({
     getState: store.getState,
     target,
     onStop,
+    loadedEntries,
     fetch: worker.fetch,
     now: () => TEST_NOW
   });
@@ -135,6 +139,48 @@ describe('createSyncEngine', () => {
 
     expect(worker.fetch).not.toHaveBeenCalled();
     expect(getSyncView()?.status).toBe('offline');
+  });
+
+  it('queues at once, then sends, the changes made before it started', async () => {
+    const kept = createTestEntry({ result: '1' });
+    const loaded = createTestEntry({ result: '2' });
+    const noted = { ...loaded, note: 'TVA', updatedAt: TEST_NOW + 1 };
+    const added = createTestEntry({ result: '12' });
+    const { engine, worker } = createDevice({
+      entries: [added, noted, kept],
+      loadedEntries: [loaded, kept]
+    });
+
+    expect(getSyncView()?.pendingIds).toEqual([added.id, noted.id]);
+
+    await engine.requestSync();
+
+    expect(worker.received).toEqual([[added, noted]]);
+    expect(getSyncView()).toMatchObject({ status: 'synced', pendingIds: [] });
+  });
+
+  it('queues nothing when the user changed nothing before it started', () => {
+    const entry = createTestEntry();
+
+    createDevice({ entries: [entry], loadedEntries: [entry] });
+    expect(getSyncView()?.pendingIds).toEqual([]);
+
+    createDevice({ entries: [entry] });
+    expect(getSyncView()?.pendingIds).toEqual([]);
+
+    createDevice({ entries: [entry], loadedEntries: [{ ...entry }] });
+    expect(getSyncView()?.pendingIds).toEqual([]);
+  });
+
+  it('queues the deletions made before it started, not the entries the cap dropped', () => {
+    const deleted = createTestEntry();
+    const dropped = createTestEntry();
+    const { storage } = createDevice({
+      entries: [{ ...deleted, deletedAt: TEST_NOW + 1, updatedAt: TEST_NOW + 1 }],
+      loadedEntries: [deleted, dropped]
+    });
+
+    expect(readSyncState(storage)?.pendingIds).toEqual([deleted.id]);
   });
 
   it('sends a run of changes together, once the user stops for SYNC_DELAY_MS', async () => {

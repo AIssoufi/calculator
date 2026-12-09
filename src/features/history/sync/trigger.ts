@@ -2,6 +2,8 @@ import { isAnyOf } from '@reduxjs/toolkit';
 
 import { sessionCheckFailed, sessionChecked } from '../../account/accountSlice';
 import { SYNC_STORAGE_KEY } from '../constants';
+import type { HistoryEntry } from '../types';
+import { isUserHistoryChange } from '../utils/actions';
 import type { SyncStartListening } from './engine';
 import type { SyncStorage } from './types';
 
@@ -43,7 +45,9 @@ const holdsSyncState = (storage: SyncStorage) => {
  * to give the key back to the history of the device, or to keep queueing the changes until the
  * network returns. A chunk that fails to load leaves the history as it is until the next visit.
  * A browser that refuses the local storage, as the tests do, never syncs: the account history
- * needs it to put the history of the device aside.
+ * needs it to put the history of the device aside. Until the sync starts, it keeps the entries as
+ * the page loaded them, at the first change of the user, so that the sync queues the changes made
+ * before the Worker answered.
  *
  * @returns A function that removes the trigger.
  */
@@ -51,8 +55,17 @@ export const addHistorySyncTrigger = ({
   startListening,
   storage,
   load = loadSyncStart
-}: AddHistorySyncTriggerParams) =>
-  startListening({
+}: AddHistorySyncTriggerParams) => {
+  let loadedEntries: readonly HistoryEntry[] | undefined;
+
+  const removeKeeping = startListening({
+    matcher: isUserHistoryChange,
+    effect: (_action, listenerApi) => {
+      loadedEntries ??= listenerApi.getOriginalState().history.entries;
+    }
+  });
+
+  const removeStart = startListening({
     matcher: isAnyOf(sessionChecked, sessionCheckFailed),
     effect: async (action, listenerApi) => {
       if (!storage) {
@@ -74,10 +87,20 @@ export const addHistorySyncTrigger = ({
           storage,
           startListening,
           dispatch: listenerApi.dispatch,
-          getState: listenerApi.getState
+          getState: listenerApi.getState,
+          loadedEntries
         });
+        // The engine queues the next changes itself.
+        removeKeeping();
+        loadedEntries = undefined;
       } catch {
         // The chunk failed to load, offline or after a deploy: the sync starts at the next visit.
       }
     }
   });
+
+  return () => {
+    removeKeeping();
+    removeStart();
+  };
+};

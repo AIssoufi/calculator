@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { sessionCheckFailed, sessionChecked, signedOut } from '../../account/accountSlice';
 import { TEST_USER } from '../../account/testUtils';
 import { SYNC_STORAGE_KEY } from '../constants';
+import { addHistoryEntry, pinHistoryEntry, replaceHistoryEntries } from '../historySlice';
+import { createTestEntry } from '../testUtils';
 import { createBrowserStorage, createSyncStore } from './testUtils';
 import { addHistorySyncTrigger, type SyncStartModule } from './trigger';
 import type { SyncStorage } from './types';
@@ -93,6 +95,72 @@ describe('addHistorySyncTrigger', () => {
     );
 
     store.dispatch(signedOut());
+    await Promise.resolve();
+
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('gives the sync the entries as the page loaded them, before the first change', async () => {
+    const loaded = [createTestEntry()];
+    const { store, startListening } = createSyncStore(loaded);
+    const startHistorySync = vi.fn<SyncStartModule['startHistorySync']>();
+
+    addHistorySyncTrigger({
+      startListening,
+      storage: createBrowserStorage(),
+      load: () => Promise.resolve({ startHistorySync })
+    });
+    store.dispatch(addHistoryEntry({ expression: [], result: '12' }));
+    store.dispatch(pinHistoryEntry({ id: loaded[0].id, pinned: true }));
+    store.dispatch(sessionChecked(TEST_USER));
+
+    await vi.waitFor(() => expect(startHistorySync).toHaveBeenCalledTimes(1));
+    expect(startHistorySync.mock.calls[0][0].loadedEntries).toEqual(loaded);
+  });
+
+  it('gives no entries when the user changed nothing, nor after the sync started', async () => {
+    const { store, startHistorySync } = createTriggeredStore();
+
+    store.dispatch(replaceHistoryEntries([createTestEntry()]));
+    store.dispatch(sessionChecked(TEST_USER));
+    await vi.waitFor(() => expect(startHistorySync).toHaveBeenCalledTimes(1));
+
+    store.dispatch(addHistoryEntry({ expression: [], result: '12' }));
+    store.dispatch(sessionChecked(TEST_USER));
+    await vi.waitFor(() => expect(startHistorySync).toHaveBeenCalledTimes(2));
+
+    expect(startHistorySync.mock.calls.map(([params]) => params.loadedEntries)).toEqual([
+      undefined,
+      undefined
+    ]);
+  });
+
+  it('keeps the entries for the next answer when the chunk fails to load', async () => {
+    const { store, startListening } = createSyncStore();
+    const startHistorySync = vi.fn<SyncStartModule['startHistorySync']>();
+    const load = vi
+      .fn<() => Promise<SyncStartModule>>()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValue({ startHistorySync });
+
+    addHistorySyncTrigger({ startListening, storage: createBrowserStorage(), load });
+    store.dispatch(addHistoryEntry({ expression: [], result: '12' }));
+    store.dispatch(sessionChecked(TEST_USER));
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+    store.dispatch(sessionChecked(TEST_USER));
+
+    await vi.waitFor(() => expect(startHistorySync).toHaveBeenCalledTimes(1));
+    expect(startHistorySync.mock.calls[0][0].loadedEntries).toEqual([]);
+  });
+
+  it('stops listening once removed', async () => {
+    const { store, startListening } = createSyncStore();
+    const load = vi.fn(() => Promise.resolve({ startHistorySync: vi.fn() }));
+    const remove = addHistorySyncTrigger({ startListening, storage: createBrowserStorage(), load });
+
+    remove();
+    store.dispatch(addHistoryEntry({ expression: [], result: '12' }));
+    store.dispatch(sessionChecked(TEST_USER));
     await Promise.resolve();
 
     expect(load).not.toHaveBeenCalled();

@@ -11,17 +11,9 @@ import {
   sessionCheckStarted,
   signedOut
 } from '../../account/accountSlice';
-import {
-  addHistoryEntry,
-  clearHistory,
-  deleteHistoryEntry,
-  type HistorySliceState,
-  pinHistoryEntry,
-  replaceHistoryEntries,
-  saveHistoryNote,
-  undoHistoryRemoval
-} from '../historySlice';
+import { type HistorySliceState, replaceHistoryEntries } from '../historySlice';
 import type { HistoryEntry } from '../types';
+import { isUserHistoryChange } from '../utils/actions';
 import { readHistory, writeHistory } from '../utils/storage';
 import { leaveAccountHistory } from './accountHistory';
 import type { Fetch } from './api';
@@ -62,6 +54,12 @@ export interface CreateSyncEngineParams {
   target: Pick<Window, 'addEventListener' | 'removeEventListener'>;
   /** Called once the engine stopped, so that the next sign-in starts another one. */
   onStop: () => void;
+  /**
+   * The entries as the page loaded them, kept at the first change the user made before the sync
+   * started: the engine queues the entries changed since at once. None when the user changed
+   * nothing. @default none
+   */
+  loadedEntries?: readonly HistoryEntry[];
   /** The `fetch` to call. @default the `fetch` of the window */
   fetch?: Fetch;
   /** Gives the current time. @default `Date.now` */
@@ -86,16 +84,6 @@ export interface SyncEngine {
   importEntries: (entries: readonly HistoryEntry[]) => Promise<void>;
 }
 
-/** The actions of the user that change entries, which the queue takes. */
-const isHistoryChange = isAnyOf(
-  addHistoryEntry,
-  saveHistoryNote,
-  pinHistoryEntry,
-  deleteHistoryEntry,
-  clearHistory,
-  undoHistoryRemoval
-);
-
 /** The status of the pill after a sync. */
 const STATUS_AFTER: Record<SyncOutcome, SyncStatus> = {
   synced: 'synced',
@@ -107,10 +95,10 @@ const STATUS_AFTER: Record<SyncOutcome, SyncStatus> = {
 /**
  * Creates the engine of the sync of the account history (0018), which the store starts once the
  * user signed in: each change of the user joins the queue and syncs after `SYNC_DELAY_MS`, so
- * that a run of changes leaves together; the network back online, the window back in focus and
- * « Réessayer » sync too. It keeps the view of the panel up to date. A 401 checks the session
- * again, once: a session that ended signs the user out, which gives the key of the history back
- * to the history of the device.
+ * that a run of changes leaves together, and the changes made since `loadedEntries` join it at
+ * once; the network back online, the window back in focus and « Réessayer » sync too. It keeps the
+ * view of the panel up to date. A 401 checks the session again, once: a session that ended signs
+ * the user out, which gives the key of the history back to the history of the device.
  *
  * @returns The engine, already listening; call `requestSync` for the first sync.
  */
@@ -121,6 +109,7 @@ export const createSyncEngine = ({
   getState,
   target,
   onStop,
+  loadedEntries,
   fetch,
   now = Date.now
 }: CreateSyncEngineParams): SyncEngine => {
@@ -145,6 +134,12 @@ export const createSyncEngine = ({
     memoryState = state;
     writeSyncState({ storage, state });
     publish();
+  };
+
+  const queueIds = (ids: readonly string[]) => {
+    const state = readState();
+
+    writeState({ ...state, pendingIds: [...addPendingIds({ pendingIds: state.pendingIds, ids })] });
   };
 
   const writeEntries = (entries: readonly HistoryEntry[]) => {
@@ -259,7 +254,7 @@ export const createSyncEngine = ({
   };
 
   const removeQueueing = startListening({
-    matcher: isHistoryChange,
+    matcher: isUserHistoryChange,
     effect: async (_action, listenerApi) => {
       const ids = findChangedIds({
         before: listenerApi.getOriginalState().history.entries,
@@ -270,12 +265,7 @@ export const createSyncEngine = ({
         return;
       }
 
-      const state = readState();
-
-      writeState({
-        ...state,
-        pendingIds: [...addPendingIds({ pendingIds: state.pendingIds, ids })]
-      });
+      queueIds(ids);
 
       // Each change waits for the next: a run of changes leaves together.
       listenerApi.cancelActiveListeners();
@@ -298,14 +288,23 @@ export const createSyncEngine = ({
   setSyncRetry(() => {
     void requestSync();
   });
-  publish();
+
+  // The calculations made before the check of the session answered: the queueing did not run yet.
+  const idsChangedBeforeStart = loadedEntries
+    ? findChangedIds({ before: loadedEntries, after: getState().history.entries })
+    : [];
+
+  if (idsChangedBeforeStart.length > 0) {
+    queueIds(idsChangedBeforeStart);
+  } else {
+    publish();
+  }
 
   const importEntries = (entries: readonly HistoryEntry[]) => {
     const ids = findChangedIds({ before: getState().history.entries, after: entries });
-    const state = readState();
 
     writeEntries(entries);
-    writeState({ ...state, pendingIds: [...addPendingIds({ pendingIds: state.pendingIds, ids })] });
+    queueIds(ids);
 
     return requestSync();
   };

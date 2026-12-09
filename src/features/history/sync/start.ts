@@ -91,6 +91,8 @@ export const startHistorySync = (params: StartHistorySyncParams) => {
   }
 
   if (!sync.engine) {
+    // At the first sign-in of a device, the history of the store empties: the changes made before
+    // the start stay in the history of the device, which the import offers.
     if (enterAccountHistory(storage)) {
       dispatch(replaceHistoryEntries([]));
     }

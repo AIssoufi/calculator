@@ -208,10 +208,42 @@ test('keeps the calculations made offline, then sends them', async ({ browser })
   expect(server.entries.size).toBe(1);
 });
 
+test('sends the calculations made before the Worker confirmed the session', async ({ browser }) => {
+  const server = createAccountServer();
+  const { context, page } = await openSignedIn({ browser, server });
+
+  await expect(getHistory(page).getByText('Synchronisé')).toBeVisible();
+
+  // The check of the session after the reload waits for the calculation.
+  let answerSession: () => void = () => undefined;
+  const isCalculated = new Promise<void>(resolve => {
+    answerSession = resolve;
+  });
+
+  await context.route(`**${AUTH_PATHS.session}`, async route => {
+    await isCalculated;
+    await route.fallback();
+  });
+  await page.reload();
+  await expect(
+    page.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status')
+  ).toBeVisible();
+  await page.keyboard.type('7+5=');
+  await expect(getHistory(page).getByRole('listitem')).toHaveCount(1);
+  answerSession();
+
+  await expect(getHistory(page).getByText('Synchronisé')).toBeVisible();
+  await expect.poll(() => server.entries.size).toBe(1);
+  await expect(getHistory(page).getByRole('listitem')).toHaveCount(1);
+});
+
 test('adds the history of a device to the account at its first sign-in', async ({ browser }) => {
   const server = createAccountServer();
   const first = await openSignedIn({ browser, server });
 
+  // A calculation made before the first check of the session belongs to the device: the import
+  // offers it.
+  await expect(getHistory(first.page).getByText('Synchronisé')).toBeVisible();
   await first.page.keyboard.type('7+5=');
   await expect.poll(() => server.entries.size).toBe(1);
 

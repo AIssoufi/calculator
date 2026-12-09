@@ -96,6 +96,30 @@ describe('startHistorySync', () => {
     expect(worker.reads).toBe(1);
   });
 
+  it('sends the changes made before the start on a device that holds the account history', async () => {
+    const [added, loaded] = DEVICE_ENTRIES;
+    const { worker, dispatched, params } = createDevice({
+      items: { [SYNC_STORAGE_KEY]: '{"version":1,"cursor":5,"pendingIds":[]}' }
+    });
+
+    startHistorySync({ ...params, loadedEntries: [loaded] });
+
+    await vi.waitFor(() => expect(getSyncView()?.status).toBe('synced'));
+    expect(worker.received).toEqual([[added]]);
+    expect(opensImport(dispatched)).toBe(false);
+  });
+
+  it('leaves the changes made before the first sign-in of a device to its import', async () => {
+    const { worker, dispatched, params } = createDevice();
+
+    startHistorySync({ ...params, loadedEntries: [DEVICE_ENTRIES[1]] });
+
+    expect(getSyncView()?.pendingIds).toEqual([]);
+    expect(opensImport(dispatched)).toBe(true);
+    await vi.waitFor(() => expect(getSyncView()?.status).toBe('synced'));
+    expect(worker.received).toEqual([]);
+  });
+
   it('offers the import once per device', () => {
     const { dispatched, params } = createDevice({
       items: { [IMPORT_OFFERED_STORAGE_KEY]: '1' }
