@@ -60,11 +60,19 @@ describe('AccountPage', () => {
     expect(signOut.compareDocumentPosition(deletion)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('shows nothing of the sync, which comes with T11b', () => {
+  it('offers the export of the history above « Se déconnecter »', () => {
+    renderPage();
+
+    const exportLink = screen.getByRole('link', { name: 'Exporter mon historique (CSV)' });
+    const signOut = screen.getByRole('button', { name: 'Se déconnecter' });
+
+    expect(exportLink.compareDocumentPosition(signOut)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('shows nothing yet of the sync of the settings, which comes later in T11b', () => {
     renderPage();
 
     expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.queryByText(/Exporter/)).toBeNull();
     expect(screen.queryByText(/Synchronis/)).toBeNull();
   });
 

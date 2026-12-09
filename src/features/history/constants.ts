@@ -40,6 +40,9 @@ export const HISTORY_SINCE_PARAM = 'since';
 /** Query parameter of the export: the time zone of the browser, such as `Europe/Paris`. */
 export const HISTORY_TIME_ZONE_PARAM = 'tz';
 
+/** The name of the file of the export, which the Worker gives and the page announces (Account). */
+export const HISTORY_EXPORT_FILE_NAME = 'historique-calculatrice.csv';
+
 /** Most changes one `POST /api/history` carries: the browser sends a longer queue in parts. */
 export const MAX_CHANGES_PER_REQUEST = 100;
 

@@ -11,6 +11,7 @@ import { ACCOUNT_PAGE_TEXTS, ACCOUNT_PAGE_TITLE, BACK_ICON_PATH } from './consta
 import { describeAccount } from '../utils/user';
 import { AccountDeletion } from './AccountDeletion';
 import { DisplayNameField } from './DisplayNameField';
+import { HistoryExport } from './HistoryExport';
 import '../../../styles/banners.css';
 import '../../../styles/buttons.css';
 import './AccountPage.css';
@@ -18,8 +19,8 @@ import './AccountPage.css';
 /**
  * Renders « Mon compte » (Account mockup), at `/compte`: « Retour à la calculatrice », the avatar,
  * the name and « adam@issoufi.fr · connecté avec Google », the first name shown in the sessions,
- * « Se déconnecter », then « Supprimer mon compte ». The sync of the settings, the export of the
- * history, the figures and the state of the sync come with the sync of the history (T11b).
+ * « Exporter mon historique (CSV) » and « Se déconnecter », then « Supprimer mon compte ». The sync
+ * of the settings, the figures and the state of the sync come later in T11b.
  * Renders nothing until the Worker says who signed in, and names the tab « Mon compte » meanwhile.
  * Must be rendered inside a react-redux `<Provider>`.
  */
@@ -63,10 +64,13 @@ export function AccountPage() {
       </div>
       <DisplayNameField displayName={user.displayName} />
       <hr className="account__rule" />
-      <button type="button" className="e-btn" onClick={signOut}>
-        <Icon path={SIGN_OUT_ICON_PATH} />
-        {ACCOUNT_PAGE_TEXTS.signOut}
-      </button>
+      <div className="account__actions">
+        <HistoryExport />
+        <button type="button" className="e-btn" onClick={signOut}>
+          <Icon path={SIGN_OUT_ICON_PATH} />
+          {ACCOUNT_PAGE_TEXTS.signOut}
+        </button>
+      </div>
       <hr className="account__rule" />
       <AccountDeletion />
     </main>

@@ -124,12 +124,15 @@
   color: var(--ink-muted);
 }
 
-/* A skeleton row, on the look of a row of the history (e-hist-item), as high as a result, with
-   the line of its calculation at the top, as the capture draws it: 60% then 72% wide. */
+/* A skeleton row, on the look of a row of the history (e-hist-item), its content as high as a
+   result, with the line of its calculation at the top, as the capture draws it: 60% then 72% of
+   the column of the calculation, beside the empty column of the result. */
 .history-import__skeleton {
   display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: var(--fs-history-result);
+  column-gap: var(--space-3);
   align-items: start;
-  min-height: var(--fs-history-result);
   padding: var(--space-4);
   border-radius: var(--radius-md);
   background: var(--bg-200);

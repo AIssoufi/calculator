@@ -1,3 +1,5 @@
+import { HISTORY_EXPORT_FILE_NAME } from '../../src/features/history/constants';
+
 /** The methods of `/api/history`: `GET` gives the changes, `POST` receives them. */
 export const HISTORY_METHODS: readonly string[] = Object.freeze(['GET', 'POST']);
 
@@ -37,11 +39,8 @@ export const JSON_CONTENT_TYPE = 'application/json';
 /** The type of the CSV export. */
 export const CSV_CONTENT_TYPE = 'text/csv; charset=utf-8';
 
-/** The name of the file of the export (0018, `Account` mockup). */
-export const CSV_FILE_NAME = 'historique-calculatrice.csv';
-
 /** The header that has the browser save the export rather than show it. */
-export const CSV_CONTENT_DISPOSITION = `attachment; filename="${CSV_FILE_NAME}"`;
+export const CSV_CONTENT_DISPOSITION = `attachment; filename="${HISTORY_EXPORT_FILE_NAME}"`;
 
 /**
  * The separator of the fields of the export: the semicolon, which a spreadsheet set in French

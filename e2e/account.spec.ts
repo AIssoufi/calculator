@@ -266,6 +266,26 @@ test.describe('a signed-in user', () => {
     expect(requests.bodies[AUTH_PATHS.updateUser]).toEqual({ displayName: 'Adamo' });
   });
 
+  test('saves the export of the history, in the time zone of the browser', async ({ page }) => {
+    await signInAsMockupUser(page);
+    await page.goto(ACCOUNT_PATH);
+
+    // A download leaves the routes of the page: the Worker of the preview answers it, which refuses
+    // a session it never made, and the test reads what the page asked for.
+    const download = page.waitForEvent('download');
+
+    await page.getByRole('link', { name: 'Exporter mon historique (CSV)' }).click();
+
+    const saved = await download;
+    const timeZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+    expect(saved.suggestedFilename()).toBe('historique-calculatrice.csv');
+    expect(new URL(saved.url()).pathname).toBe('/api/history/export');
+    expect(new URL(saved.url()).searchParams.get('tz')).toBe(timeZone);
+    await expect(page.getByText('Export prêt : historique-calculatrice.csv')).toBeInViewport();
+    await expect(page).toHaveURL(new RegExp(`${ACCOUNT_PATH}$`));
+  });
+
   test('signs out from « Mon compte », back to the calculator', async ({ page }) => {
     const requests = await signInAsMockupUser(page);
 

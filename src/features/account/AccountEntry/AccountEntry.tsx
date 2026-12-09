@@ -6,6 +6,7 @@ import { reportAccountUnavailable } from '../actions';
 import { LazyAccountMenuButton } from '../AccountMenuButton';
 import { COMPACT_LAYOUT_QUERY } from '../constants';
 import { SignInButton } from '../SignInButton';
+import { AccountSkeleton } from './AccountSkeleton';
 
 /** The avatar of the header, whose menu opens under it. */
 function HeaderAccountMenuButton() {
@@ -26,11 +27,11 @@ export interface AccountEntryProps {
 
 /**
  * Renders the account in the header: « Se connecter » for a visitor, the avatar and its menu once
- * the Worker said the user signed in, loaded on demand, and nothing while the app asks. The header
- * renders it twice, once per part, since the mockups place them at both ends of the tools. A phone,
- * upright or in landscape, shows neither in its header: the history sheet holds them (M12). An
- * avatar that fails to load says so with the toast « Compte indisponible · Recharger ». Must be
- * rendered inside a react-redux `<Provider>`.
+ * the Worker said the user signed in, loaded on demand, and a skeleton of the avatar while the app
+ * asks (Loading mockup). The header renders it twice, once per part, since the mockups place them
+ * at both ends of the tools. A phone, upright or in landscape, shows neither in its header: the
+ * history sheet holds them (M12). An avatar that fails to load says so with the toast « Compte
+ * indisponible · Recharger ». Must be rendered inside a react-redux `<Provider>`.
  */
 export function AccountEntry({ part }: AccountEntryProps) {
   const dispatch = useAppDispatch();
@@ -47,10 +48,12 @@ export function AccountEntry({ part }: AccountEntryProps) {
     return showsSignIn ? <SignInButton /> : null;
   }
 
-  const isAvatarHidden = status === 'checking' || !showsAvatar;
-
-  if (isAvatarHidden) {
+  if (!showsAvatar) {
     return null;
+  }
+
+  if (status === 'checking') {
+    return <AccountSkeleton />;
   }
 
   const reportFailure = () => {

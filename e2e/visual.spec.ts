@@ -1,9 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   ACCOUNT_PATH,
+  AUTH_PATHS,
   AVATAR_NAME,
   CALCULATOR_NAME,
   EMPTY_SESSION_CALCULATOR,
+  HISTORY_API_PATH,
   IMPORT_DEVICE_ENTRIES,
   IMPORT_DIALOG_NAME,
   NOT_FOUND_PATH,
@@ -1926,6 +1928,11 @@ for (const capture of [...ERROR_PAGE_CAPTURES, ...SESSION_CAPTURES]) {
 interface AccountCapture {
   /** Name of the file of the capture, without its `.png` extension. */
   name: string;
+  /**
+   * The state of the screen, in the titles of its tests, for a capture compared in several states
+   * that the app never shows at once.
+   */
+  state?: string;
   /** Size of the capture, at which the page opens. */
   viewport: { width: number; height: number };
   /** Opens the screen in the state of the capture. */
@@ -2098,6 +2105,97 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
     ]
   },
   {
+    // The history of the account at its first load, the request of the history left unanswered:
+    // the pill on the right of the title, then the skeletons. The rows keep the empty column of the
+    // result, space-3 from the calculation where the mockup leaves 10px: their lines stand up to
+    // 2px left of the capture's ends. The skeletons are compared by their places: the capture took
+    // their shine at a moment of its own.
+    name: 'Loading',
+    state: 'while the history loads',
+    viewport: { width: 1440, height: 900 },
+    open: async page => {
+      await signInAsMockupUser(page);
+      await page.route(`**${HISTORY_API_PATH}**`, () => undefined);
+      await page.goto('/');
+      await expect(page.locator('.history-skeleton')).toBeVisible();
+    },
+    maxDifferingRatio: 0.06,
+    parts: [
+      {
+        name: 'title',
+        selector: '.history h2',
+        captureBox: { x: 782, y: 156, width: 99, height: 24 },
+        comparison: 'ink',
+        checkedEdges: ['x', 'y']
+      },
+      {
+        name: 'pill',
+        selector: '.history .e-pill',
+        captureBox: { x: 963, y: 154, width: 151, height: 28 },
+        checkedEdges: ['x', 'y', 'right', 'bottom'],
+        // Linux writes « Synchronisation… » its own way: 11.4 % of the pixels of the pill differ
+        // with its label, 3.6 % without, which moves its right end; none on macOS.
+        masksLabel: true,
+        maxDifferingRatio: 0.05
+      },
+      {
+        name: 'search',
+        selector: '.history-skeleton__search',
+        captureBox: { x: 782, y: 198, width: 332, height: 40 },
+        comparison: 'place',
+        checkedEdges: ['x', 'y', 'right', 'bottom']
+      },
+      {
+        name: 'heading of the day',
+        selector: '.history-skeleton__heading',
+        captureBox: { x: 782, y: 254, width: 80, height: 12 },
+        comparison: 'place',
+        checkedEdges: ['x', 'y', 'right', 'bottom']
+      },
+      ...[180, 139, 203, 160].flatMap((lineWidth, index) => [
+        {
+          name: `row ${index + 1}`,
+          selector: `.history-skeleton__row >> nth=${index}`,
+          captureBox: { x: 782, y: 282 + index * 70, width: 332, height: 54 },
+          comparison: 'place' as const,
+          checkedEdges: ['x', 'y', 'right', 'bottom'] as const
+        },
+        {
+          name: `line of row ${index + 1}`,
+          selector: `.history-skeleton__line >> nth=${index}`,
+          captureBox: { x: 798, y: 298 + index * 70, width: lineWidth, height: 14 },
+          comparison: 'place' as const,
+          checkedEdges: ['x', 'y', 'right', 'bottom'] as const,
+          positionTolerance: 2
+        }
+      ])
+    ]
+  },
+  {
+    // The header while the app asks the Worker for the session, its request left unanswered: the
+    // skeleton of the avatar, last of the tools. The capture draws a longer skeleton in the place
+    // of the tools, which the app keeps (écart #326).
+    name: 'Loading',
+    state: 'while the session is checked',
+    viewport: { width: 1440, height: 900 },
+    open: async page => {
+      await signInAsMockupUser(page);
+      await page.route(`**${AUTH_PATHS.session}`, () => undefined);
+      await page.goto('/');
+      await expect(page.locator('.account-skeleton')).toBeVisible();
+    },
+    maxDifferingRatio: 0.06,
+    parts: [
+      {
+        name: 'avatar',
+        selector: '.account-skeleton__avatar',
+        captureBox: { x: 1348, y: 24, width: 44, height: 44 },
+        comparison: 'place',
+        checkedEdges: ['x', 'y', 'right', 'bottom']
+      }
+    ]
+  },
+  {
     // The menu open under the avatar, last of the tools; the capture holds the pill
     // « Synchronisé » of T11b above the items, which stand 35px lower than in the app.
     name: 'MainSignedIn',
@@ -2207,8 +2305,17 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
         checkedEdges: ['x', 'right']
       },
       {
+        name: 'button « Exporter mon historique (CSV) »',
+        selector: 'main a.e-btn[download]',
+        captureBox: { x: 64, y: 480, width: 592, height: 48 },
+        checkedEdges: ['x', 'right'],
+        // Linux writes the label its own way: 4.3 % of the pixels of the button differ with it,
+        // none without it, on Linux as on macOS.
+        masksLabel: true
+      },
+      {
         name: 'button « Se déconnecter »',
-        selector: 'main .e-btn:not(.e-btn--danger)',
+        selector: 'main button.e-btn:not(.e-btn--danger)',
         captureBox: { x: 64, y: 538, width: 592, height: 48 },
         checkedEdges: ['x', 'right']
       },
@@ -2306,7 +2413,9 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
 ];
 
 for (const capture of ACCOUNT_CAPTURES) {
-  test.describe(`against the ${capture.name} capture, at ${capture.viewport.width}x${capture.viewport.height}`, () => {
+  const state = capture.state ? `, ${capture.state}` : '';
+
+  test.describe(`against the ${capture.name} capture${state}, at ${capture.viewport.width}x${capture.viewport.height}`, () => {
     test.use({ viewport: capture.viewport });
 
     // Opens the screen as on the capture, its fonts loaded and the mouse away from its buttons.

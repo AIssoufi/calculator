@@ -1,0 +1,24 @@
+/* The avatar of the header while the session is checked (Loading mockup), hit-min wide as the
+   avatar, after dur-skeleton-delay. The delay sits on the wrapper: the skeleton has its shine. */
+.account-skeleton {
+  display: block;
+  flex: none;
+  animation: account-skeleton-in 0s var(--dur-skeleton-delay) both;
+}
+
+@keyframes account-skeleton-in {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
+.account-skeleton__avatar {
+  display: block;
+  width: var(--hit-min);
+  height: var(--hit-min);
+  border-radius: 50%;
+}
