@@ -96,15 +96,16 @@ export const escapeCsvField = (value: string): string => {
 };
 
 /**
- * Keeps a note from running as a formula in a spreadsheet: one that starts with `=`, `+`, `-`, `@`
- * or a control character gets an apostrophe before it.
+ * Keeps a cell of text, a calculation or a note, from running as a formula in a spreadsheet: one
+ * that starts with `=`, `+`, `-`, `@` or a control character gets an apostrophe before it (#300).
+ * The minus sign U+2212 of a negative number, which the screen writes, starts no formula.
  *
- * @param note - The note of an entry.
- * @returns The note, guarded when needed.
+ * @param text - The text of the cell.
+ * @returns The text, guarded when needed.
  * @example guardFormula('=1+1'); // "'=1+1"
  */
-export const guardFormula = (note: string): string =>
-  CSV_FORMULA_START_PATTERN.test(note) ? `${CSV_FORMULA_GUARD}${note}` : note;
+export const guardFormula = (text: string): string =>
+  CSV_FORMULA_START_PATTERN.test(text) ? `${CSV_FORMULA_GUARD}${text}` : text;
 
 /** Parameters of {@link toCsvLine}. */
 interface ToCsvLineParams {
@@ -118,7 +119,7 @@ interface ToCsvLineParams {
 const toCsvLine = ({ entry, timeZone }: ToCsvLineParams) =>
   [
     formatCsvDate({ timestamp: entry.createdAt, timeZone }),
-    formatTerms(entry.expression),
+    guardFormula(formatTerms(entry.expression)),
     formatCopiedNumber(entry.result),
     guardFormula(entry.note),
     entry.pinned ? CSV_PINNED_VALUE : CSV_UNPINNED_VALUE
@@ -130,7 +131,8 @@ const toCsvLine = ({ entry, timeZone }: ToCsvLineParams) =>
  * Writes the history of an account as the CSV file of « Exporter mon historique (CSV) » (0018):
  * one line per calculation, with its date in the time zone of the browser, the calculation as the
  * screen writes it, the result as « Copier » writes it, so that a spreadsheet reads it as a
- * number (Q45), the note and whether it is pinned. The fields are separated by semicolons, for a
+ * number (Q45), the note and whether it is pinned. The calculation and the note are guarded
+ * against formulas, the result never (#300). The fields are separated by semicolons, for a
  * spreadsheet set in French, and the file starts with the byte order mark of UTF-8.
  *
  * @returns The text of the file, its first line naming the columns.

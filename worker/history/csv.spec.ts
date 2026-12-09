@@ -1,8 +1,17 @@
+import { formatTerms } from '../../src/features/calculator/expression';
 import { createTestEntry } from '../../src/features/history/testUtils';
 import { CSV_BYTE_ORDER_MARK } from './constants';
 import { escapeCsvField, formatCsvDate, formatHistoryCsv, guardFormula, readTimeZone } from './csv';
 
 // The CSV file of « Exporter mon historique (CSV) » (decision 0018).
+
+// The calculations the screen writes never start as a formula: a spy lets a test write one that
+// does, to check that the column of the calculation is guarded too (#300).
+vi.mock('../../src/features/calculator/expression', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../src/features/calculator/expression')>();
+
+  return { ...actual, formatTerms: vi.fn(actual.formatTerms) };
+});
 
 /** 9 December 2026 at 13:32 UTC: 14:32 in Paris, in winter. */
 const DECEMBER_9 = Date.UTC(2026, 11, 9, 13, 32);
@@ -116,6 +125,32 @@ describe('formatHistoryCsv', () => {
     const [, line] = formatHistoryCsv({ entries, timeZone: 'UTC' }).split('\r\n');
 
     expect(line).toBe(`2026-12-09 13:32;1${THIN_SPACE}250 × 12 %;150;"'=SOMME(A1;A2)";non`);
+  });
+
+  it('guards a calculation that would run as a formula, and never the result', () => {
+    vi.mocked(formatTerms).mockReturnValueOnce('-7,25 × 2');
+
+    const entries = [createTestEntry({ createdAt: DECEMBER_9, result: '-14.5' })];
+    const [, line] = formatHistoryCsv({ entries, timeZone: 'UTC' }).split('\r\n');
+
+    expect(line).toBe("2026-12-09 13:32;'-7,25 × 2;-14,5;;non");
+  });
+
+  it('keeps a calculation that starts with the minus sign of the screen, which runs no formula', () => {
+    const entries = [
+      createTestEntry({
+        createdAt: DECEMBER_9,
+        expression: [
+          { type: 'number', value: '-7.25' },
+          { type: 'operator', operator: '*' },
+          { type: 'number', value: '2' }
+        ],
+        result: '-14.5'
+      })
+    ];
+    const [, line] = formatHistoryCsv({ entries, timeZone: 'UTC' }).split('\r\n');
+
+    expect(line).toBe('2026-12-09 13:32;\u22127,25 × 2;-14,5;;non');
   });
 
   it('writes a result in exponent notation as a spreadsheet reads it back', () => {
