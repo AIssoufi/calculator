@@ -16,6 +16,9 @@ import { seedHistoryEntries } from './utils';
 // answer the routes of the Worker themselves, from one history kept here, which stamps each change
 // it receives, as the Worker does.
 
+/** The chunk of the import dialog, apart from the code of the sync, in the build of the site. */
+const IMPORT_DIALOG_CHUNK = '**/assets/ImportDialog-*.js';
+
 /** An entry of the history of the account, as the Worker keeps it. */
 interface AccountEntry {
   /** Identifier of the entry, made by the browser. */
@@ -345,9 +348,19 @@ test('starts the sync in a tab open before another tab signed in, and stops it a
   contexts.push(context);
   await server.connect({ context, isSignedIn: false });
 
-  // A visitor computes in a first tab, then signs in from a second one.
+  // A visitor computes in a first tab, then signs in from a second one. The dialog of the first
+  // loads once the second answered the import, as on a slow network: that answer comes before
+  // the dialog listens to the other tabs.
   const first = await context.newPage();
+  let answerImport = () => undefined as void;
+  const importAnswered = new Promise<void>(resolve => {
+    answerImport = resolve;
+  });
 
+  await first.route(IMPORT_DIALOG_CHUNK, async route => {
+    await importAnswered;
+    await route.continue();
+  });
   await first.goto('/');
   await expect(
     first.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status')
@@ -364,6 +377,7 @@ test('starts the sync in a tab open before another tab signed in, and stops it a
 
   await dialog.getByRole('button', { name: 'Ajouter à mon compte' }).click();
   await dialog.getByRole('button', { name: 'Ouvrir la calculatrice' }).click();
+  answerImport();
   await expect.poll(() => server.entries.size).toBe(1);
 
   // The first tab follows: it shows the avatar and syncs, its import answered in the second.

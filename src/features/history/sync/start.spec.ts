@@ -249,10 +249,24 @@ describe('the import of the history of the device', () => {
     const { storage, params } = createDevice();
 
     startHistorySync(params);
+
+    const deviceText = storage.items.get(DEVICE_HISTORY_STORAGE_KEY);
+
     declineImport();
 
     expect(storage.items.get(IMPORT_OFFERED_STORAGE_KEY)).toBe('1');
-    expect(readImportOffer().entryCount).toBe(2);
+    expect(deviceText).toContain(DEVICE_ENTRIES[1].id);
+    expect(storage.items.get(DEVICE_HISTORY_STORAGE_KEY)).toBe(deviceText);
+  });
+
+  it('offers nothing once the import was answered, in another tab too', () => {
+    const { storage, params } = createDevice();
+
+    startHistorySync(params);
+    // Another tab of the browser answers while the dialog of this one loads.
+    storage.setItem(IMPORT_OFFERED_STORAGE_KEY, '1');
+
+    expect(readImportOffer()).toEqual({ entries: [], entryCount: 0, noteCount: 0 });
   });
 
   it('imports nothing while no account history syncs', async () => {
