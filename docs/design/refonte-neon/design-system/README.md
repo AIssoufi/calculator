@@ -140,6 +140,14 @@ Le compte est facultatif : sans compte, l'historique reste sur l'appareil. La co
 
 Export de l'historique (« Exporter mon historique (CSV) », fichier `historique-calculatrice.csv`) : cinq colonnes « Date ; Calcul ; Résultat ; Note ; Épinglé », séparées par des points-virgules, avec la marque UTF-8 en tête. Date au format `2026-12-09 14:32` (heure du navigateur), calcul tel qu'à l'écran, résultat au format de « Copier » (`1250,75`), « oui » ou « non » pour Épinglé. Toute cellule de texte (Calcul, Note) qui commence par `=`, `+`, `-` ou `@` reçoit une apostrophe devant, pour qu'un tableur ne l'exécute pas ; le Résultat reste un nombre. Pas de colonne d'auteur : l'initiale seule n'a pas de sens hors de l'application. Les calculs visibles, du plus récent au plus ancien (#300).
 
+Pastille de synchronisation : seulement dans l'historique, jamais dans le menu de l'avatar, et sans nombre d'appareils (le service ne compte que des sessions ouvertes) (#315). Pendant le premier chargement elle prend la place de « Tout effacer » ; une fois l'historique chargé, elle passe sur sa propre ligne, sous le titre et au-dessus de la recherche (#316). Pendant la vérification de la session, l'en-tête garde ses outils et seul l'avatar devient un squelette rond de `hit-min`, après `dur-skeleton-delay` (#326).
+
+Échecs : « Impossible de charger l'historique. Réessayer » quand rien n'est encore affiché ; « Synchronisation impossible. Réessayer » quand l'historique est déjà là, dans le même bandeau `e-banner--lost` ; une coupure du réseau garde la pastille « Hors ligne » (#322). Un navigateur qui refuse le stockage local affiche au pied de l'historique « Synchronisation impossible dans ce navigateur. Les calculs restent sur cet appareil. » (#323).
+
+Import : proposé une fois par navigateur ; Échap ferme sans choisir et la question revient à la visite suivante (#317). Textes au singulier, sans note, déjà importés et sans prénom selon #319. Quand l'envoi attend le réseau ou le service : « 12 calculs ajoutés à votre compte. Ils rejoindront vos autres appareils dès que possible. », puis la pastille « Hors ligne · 12 en attente » (#318). Pas de particules dans la fenêtre d'import (#320).
+
+Prénom : 30 caractères au plus partout, dans Mon compte comme dans une session ; Join propose le prénom du compte, coupé à 30 caractères pour un compte plus ancien (#310). Une personne connectée ne voit pas « Me connecter d'abord » sur Join : l'avatar de l'en-tête suffit (#309).
+
 ## États de chargement et de connexion
 
 | Situation | Composant | Texte |
