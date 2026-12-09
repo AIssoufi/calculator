@@ -4,6 +4,7 @@ import {
   AUTH_PATHS,
   AVATAR_NAME,
   DESKTOP_VIEWPORT,
+  MOCKUP_SESSION,
   PRIVACY_PATH,
   SERVICE_PAGE_PATH,
   SIGN_IN_NAME,
@@ -34,6 +35,15 @@ const DATA_CONTROLLER_SENTENCE =
 
 // The date of the last change of the privacy policy, as its header writes it.
 const PRIVACY_UPDATE = { datetime: '2026-12-09', label: '9 décembre 2026' };
+
+// A first name of 35 characters, which « Mon compte » kept before it took 30 at most (#310).
+const OLD_LONG_NAME = 'Marie-Bernadette Anne-Charlotte Lou';
+
+// Typed in the first name field: 34 characters, of which the field keeps the first 30 (#310).
+const TYPED_LONG_NAME = 'abcdefghijklmnopqrstuvwxyzABCDEFGH';
+
+// What the field keeps of TYPED_LONG_NAME, and sends.
+const KEPT_TYPED_NAME = 'abcdefghijklmnopqrstuvwxyzABCD';
 
 /** Gives « Se connecter » of the header, which the history panel of a desktop repeats. */
 const getHeaderSignInButton = (page: Page) =>
@@ -396,6 +406,44 @@ test.describe('a signed-in user', () => {
 
     await expect(page.getByText('Prénom enregistré')).toBeInViewport();
     expect(requests.bodies[AUTH_PATHS.updateUser]).toEqual({ displayName: 'Adamo' });
+  });
+
+  test('keeps an older first name over 30 characters until it is changed, then 30 at most', async ({
+    page
+  }) => {
+    const requests = await signInAsMockupUser(page);
+
+    // Registered after the routes of signInAsMockupUser, this one answers the session first.
+    await page.route(`**${AUTH_PATHS.session}`, route =>
+      route.fulfill({
+        json: { ...MOCKUP_SESSION, user: { ...MOCKUP_SESSION.user, displayName: OLD_LONG_NAME } }
+      })
+    );
+    await page.goto(ACCOUNT_PATH);
+
+    const field = page.getByRole('textbox', { name: 'Prénom affiché dans les sessions' });
+
+    await expect(field).toHaveValue(OLD_LONG_NAME);
+    await expect(field).toHaveAttribute('maxlength', '30');
+
+    await field.focus();
+    await field.press('Tab');
+
+    await expect(field).toHaveValue(OLD_LONG_NAME);
+
+    await field.clear();
+    await field.pressSequentially(TYPED_LONG_NAME);
+
+    await expect(field).toHaveValue(KEPT_TYPED_NAME);
+
+    await field.press('Enter');
+
+    await expect(page.getByText('Prénom enregistré')).toBeInViewport();
+    // A single change reached the Worker: leaving the field untouched sent none.
+    expect(requests.paths.filter(route => route === AUTH_PATHS.updateUser)).toHaveLength(1);
+    expect(requests.bodies[AUTH_PATHS.updateUser]).toEqual({
+      displayName: KEPT_TYPED_NAME
+    });
   });
 
   test('saves the export of the history, in the time zone of the browser', async ({ page }) => {
