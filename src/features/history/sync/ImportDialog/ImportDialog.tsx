@@ -6,6 +6,7 @@ import { useBackdropClose } from '../../../../hooks/useBackdropClose';
 import { selectAccountUser } from '../../../account/accountSlice';
 import type { AccountUser } from '../../../account/types';
 import { historyImportClosed } from '../../viewSlice';
+import { IMPORT_OFFERED_STORAGE_KEY } from '../constants';
 import type { ImportOffer, ImportResult } from '../start';
 import { IMPORT_DIALOG_LABEL } from './constants';
 import { ImportBusy } from './ImportBusy';
@@ -47,7 +48,7 @@ interface ImportDialogContentProps {
 /**
  * Renders the dialog of the import for a signed-in user, once the sync loaded: the welcome, then
  * the step of the import. It closes at once when the device holds nothing to import, or when the
- * sync does not load.
+ * sync does not load, and while it asks, when another tab of the browser answered the import.
  */
 function ImportDialogContent({ user, loadApi }: ImportDialogContentProps) {
   const dispatch = useAppDispatch();
@@ -98,6 +99,29 @@ function ImportDialogContent({ user, loadApi }: ImportDialogContentProps) {
       dispatch(historyImportClosed());
     }
   }, [dispatch, hasNothingToOffer]);
+
+  // Another tab of the browser answered the import, such as the tab that signed in when this one
+  // followed it (#324): the question goes away here too, while it was still asked.
+  useEffect(() => {
+    if (step !== 'ask') {
+      return;
+    }
+
+    const closeOnAnswer = (event: StorageEvent) => {
+      const isAnsweredElsewhere =
+        event.key === IMPORT_OFFERED_STORAGE_KEY && event.newValue !== null;
+
+      if (isAnsweredElsewhere) {
+        dispatch(historyImportClosed());
+      }
+    };
+
+    window.addEventListener('storage', closeOnAnswer);
+
+    return () => {
+      window.removeEventListener('storage', closeOnAnswer);
+    };
+  }, [dispatch, step]);
 
   // The button pressed goes away with its step: the dialog keeps the focus while the import runs.
   useEffect(() => {

@@ -6,6 +6,7 @@ import { sessionChecked } from '../../../account/accountSlice';
 import { TEST_USER } from '../../../account/testUtils';
 import { createTestEntries } from '../../testUtils';
 import { historyImportOpened } from '../../viewSlice';
+import { IMPORT_OFFERED_STORAGE_KEY } from '../constants';
 import type { ImportOffer, ImportResult } from '../start';
 import { ImportDialog } from './ImportDialog';
 import type { ImportApi } from './types';
@@ -128,6 +129,31 @@ describe('ImportDialog', () => {
     expect(store.getState().historyView.isImportOpen).toBe(false);
     expect(api.declineImport).not.toHaveBeenCalled();
     expect(api.importDeviceHistory).not.toHaveBeenCalled();
+  });
+
+  it('closes while it asks when another tab answered the import, and not after', async () => {
+    const answerElsewhere = (newValue: string | null) => {
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent('storage', { key: IMPORT_OFFERED_STORAGE_KEY, newValue })
+        );
+      });
+    };
+    const asking = renderOpen();
+
+    await screen.findByRole('button', { name: 'Ajouter à mon compte' });
+    answerElsewhere(null);
+    expect(asking.store.getState().historyView.isImportOpen).toBe(true);
+    answerElsewhere('1');
+    expect(asking.store.getState().historyView.isImportOpen).toBe(false);
+    asking.unmount();
+
+    const done = renderOpen();
+
+    await done.user.click(await screen.findByRole('button', { name: 'Ajouter à mon compte' }));
+    await screen.findByRole('button', { name: 'Ouvrir la calculatrice' });
+    answerElsewhere('1');
+    expect(done.store.getState().historyView.isImportOpen).toBe(true);
   });
 
   it('closes at once when the device holds nothing to import', async () => {

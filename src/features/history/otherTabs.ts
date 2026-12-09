@@ -1,6 +1,7 @@
 import type { Dispatch, UnknownAction } from '@reduxjs/toolkit';
 
-import { HISTORY_STORAGE_KEY } from './constants';
+import { sessionCheckStarted } from '../account/accountSlice';
+import { HISTORY_STORAGE_KEY, SYNC_STORAGE_KEY } from './constants';
 import { replaceHistoryEntries } from './historySlice';
 import type { HistoryStorage } from './types';
 import { readHistory } from './utils/storage';
@@ -21,7 +22,9 @@ interface FollowOtherTabsParams {
 /**
  * Reads the history again each time another tab of the site writes it or clears the storage, and
  * when the tab comes back from the cache of the browser, by its back button, where it heard none
- * of these writes: the tab then shows the calculations of the others too.
+ * of these writes: the tab then shows the calculations of the others too. When another tab signs
+ * in and starts the sync of the account history, this tab checks the session, whose answer starts
+ * its own sync (#324); a sign-out in another tab stops it (see the engine of the sync).
  *
  * @returns A function that stops following the other tabs.
  */
@@ -29,12 +32,18 @@ export const followOtherTabs = ({ target, storage, dispatch }: FollowOtherTabsPa
   const readAgain = () => {
     dispatch(replaceHistoryEntries(readHistory({ storage, now: Date.now() })));
   };
-  const readAgainOnWrite = (event: StorageEvent) => {
+  const followWrite = (event: StorageEvent) => {
     // A null key tells that another tab cleared the whole storage.
     const concernsHistory = event.key === HISTORY_STORAGE_KEY || event.key === null;
+    const startsSyncElsewhere =
+      event.key === SYNC_STORAGE_KEY && event.oldValue === null && event.newValue !== null;
 
     if (concernsHistory) {
       readAgain();
+    }
+
+    if (startsSyncElsewhere) {
+      dispatch(sessionCheckStarted());
     }
   };
   const readAgainOnReturn = (event: PageTransitionEvent) => {
@@ -43,11 +52,11 @@ export const followOtherTabs = ({ target, storage, dispatch }: FollowOtherTabsPa
     }
   };
 
-  target.addEventListener('storage', readAgainOnWrite);
+  target.addEventListener('storage', followWrite);
   target.addEventListener('pageshow', readAgainOnReturn);
 
   return () => {
-    target.removeEventListener('storage', readAgainOnWrite);
+    target.removeEventListener('storage', followWrite);
     target.removeEventListener('pageshow', readAgainOnReturn);
   };
 };

@@ -1,6 +1,10 @@
 import { isAnyOf } from '@reduxjs/toolkit';
 
-import { sessionCheckFailed, sessionChecked } from '../../account/accountSlice';
+import {
+  sessionCheckFailed,
+  sessionChecked,
+  sessionCheckStarted
+} from '../../account/accountSlice';
 import { SYNC_STORAGE_KEY } from '../constants';
 import type { HistoryEntry } from '../types';
 import { isUserHistoryChange } from '../utils/actions';
@@ -50,8 +54,9 @@ const holdsSyncState = (storage: SyncStorage) => {
  * A browser that refuses the local storage, as the tests do, never syncs: the account history
  * needs it to put the history of the device aside. Until the sync starts, it keeps the entries as
  * the page loaded them, at the first change of the user, so that the sync queues the changes made
- * before the Worker answered. The sync of the settings of the account starts with it, in the same
- * chunk.
+ * before the Worker answered; a check of the session that starts forgets them, such as the one of
+ * a tab that follows the sign-in of another (#324), whose history the storage gave already. The
+ * sync of the settings of the account starts with it, in the same chunk.
  *
  * @returns A function that removes the trigger.
  */
@@ -63,8 +68,13 @@ export const addHistorySyncTrigger = ({
   let loadedEntries: readonly HistoryEntry[] | undefined;
 
   const removeKeeping = startListening({
-    matcher: isUserHistoryChange,
-    effect: (_action, listenerApi) => {
+    matcher: isAnyOf(isUserHistoryChange, sessionCheckStarted),
+    effect: (action, listenerApi) => {
+      if (sessionCheckStarted.match(action)) {
+        loadedEntries = undefined;
+        return;
+      }
+
       loadedEntries ??= listenerApi.getOriginalState().history.entries;
     }
   });

@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { sessionCheckFailed, sessionChecked, signedOut } from '../../account/accountSlice';
+import {
+  sessionCheckFailed,
+  sessionChecked,
+  sessionCheckStarted,
+  signedOut
+} from '../../account/accountSlice';
 import { TEST_USER } from '../../account/testUtils';
 import { SYNC_STORAGE_KEY } from '../constants';
 import { addHistoryEntry, pinHistoryEntry, replaceHistoryEntries } from '../historySlice';
@@ -137,6 +142,42 @@ describe('addHistorySyncTrigger', () => {
 
     await vi.waitFor(() => expect(startHistorySync).toHaveBeenCalledTimes(1));
     expect(startHistorySync.mock.calls[0][0].loadedEntries).toEqual(loaded);
+  });
+
+  it('forgets the entries at a check of the session that starts, and keeps those changed after', async () => {
+    const loaded = [createTestEntry()];
+    const { store, startListening } = createSyncStore(loaded);
+    const syncStart = createSyncStart();
+    const { startHistorySync } = syncStart;
+
+    addHistorySyncTrigger({
+      startListening,
+      storage: createBrowserStorage(),
+      load: () => Promise.resolve(syncStart)
+    });
+    // A visitor computes, then another tab signs in, whose account history the storage gives.
+    store.dispatch(addHistoryEntry({ expression: [], result: '12' }));
+    store.dispatch(replaceHistoryEntries([]));
+    store.dispatch(sessionCheckStarted());
+    store.dispatch(sessionChecked(TEST_USER));
+
+    await vi.waitFor(() => expect(startHistorySync).toHaveBeenCalledTimes(1));
+    expect(startHistorySync.mock.calls[0][0].loadedEntries).toBeUndefined();
+
+    const other = createSyncStore(loaded);
+    const otherStart = createSyncStart();
+
+    addHistorySyncTrigger({
+      startListening: other.startListening,
+      storage: createBrowserStorage(),
+      load: () => Promise.resolve(otherStart)
+    });
+    other.store.dispatch(sessionCheckStarted());
+    other.store.dispatch(addHistoryEntry({ expression: [], result: '12' }));
+    other.store.dispatch(sessionChecked(TEST_USER));
+
+    await vi.waitFor(() => expect(otherStart.startHistorySync).toHaveBeenCalledTimes(1));
+    expect(otherStart.startHistorySync.mock.calls[0][0].loadedEntries).toEqual(loaded);
   });
 
   it('gives no entries when the user changed nothing, nor after the sync started', async () => {

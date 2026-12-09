@@ -1,7 +1,11 @@
-import { HISTORY_STORAGE_KEY, HISTORY_STORAGE_VERSION } from './constants';
+import { sessionCheckStarted } from '../account/accountSlice';
+import { HISTORY_STORAGE_KEY, HISTORY_STORAGE_VERSION, SYNC_STORAGE_KEY } from './constants';
 import { replaceHistoryEntries } from './historySlice';
 import { followOtherTabs } from './otherTabs';
 import { createMemoryStorage, createTestEntries } from './testUtils';
+
+// The state of the sync of an account history, as a tab that syncs writes it.
+const SYNC_TEXT = '{"version":1,"cursor":0,"pendingIds":[]}';
 
 /** Fires the `storage` event that another tab causes by writing a key, or clearing all. */
 const fireStorageEvent = (key: string | null) => {
@@ -40,6 +44,32 @@ describe('followOtherTabs', () => {
     fireStorageEvent(null);
 
     expect(dispatch).toHaveBeenCalledExactlyOnceWith(replaceHistoryEntries([]));
+  });
+
+  it('checks the session when another tab starts the sync of the account history', () => {
+    const dispatch = vi.fn();
+    stopFollowing = followOtherTabs({ target: window, storage, dispatch });
+
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: SYNC_STORAGE_KEY, oldValue: null, newValue: SYNC_TEXT })
+    );
+
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith(sessionCheckStarted());
+  });
+
+  it('checks nothing when the sync ran already, stops elsewhere, or for another key', () => {
+    const dispatch = vi.fn();
+    stopFollowing = followOtherTabs({ target: window, storage, dispatch });
+
+    const events: StorageEventInit[] = [
+      { key: SYNC_STORAGE_KEY, oldValue: SYNC_TEXT, newValue: SYNC_TEXT },
+      { key: SYNC_STORAGE_KEY, oldValue: SYNC_TEXT, newValue: null },
+      { key: 'another-key', oldValue: null, newValue: SYNC_TEXT }
+    ];
+
+    events.forEach(init => window.dispatchEvent(new StorageEvent('storage', init)));
+
+    expect(dispatch).not.toHaveBeenCalled();
   });
 
   it('ignores the other keys of the storage', () => {
