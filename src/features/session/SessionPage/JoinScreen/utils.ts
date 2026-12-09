@@ -1,6 +1,8 @@
+import { MAX_NAME_LENGTH } from '../../constants';
+import { normalizeName } from '../../protocol';
 import type { Participant } from '../../types';
 import { NAMES_LOCALE } from '../constants';
-import { ANONYMOUS_INVITATION_TITLE } from './constants';
+import { ANONYMOUS_INVITATION_TITLE, WHITESPACE_RUN_PATTERN } from './constants';
 
 /** Joins first names as French writes a list: « Adam », « Adam et Sarah », « Adam, Sarah et Karim ». */
 const NAMES_FORMAT = new Intl.ListFormat(NAMES_LOCALE, { style: 'long', type: 'conjunction' });
@@ -36,4 +38,27 @@ export const describeParticipants = (participants: readonly Participant[]): stri
   }
 
   return `${names} sont déjà dans la session. Vous verrez leurs curseurs et ils verront vos touches.`;
+};
+
+/**
+ * Gives the first name that the field of « Rejoindre » proposes to a signed-in person: the first
+ * name of the account, its spaces cleaned, cut to the length that a session accepts, since « Mon
+ * compte » keeps longer ones.
+ *
+ * @param accountName - The first name of the account, of any type, or nothing for a visitor.
+ * @returns The first name to propose, or an empty text when there is none, or none that a session
+ * would accept, such as one with a control character.
+ * @example
+ * proposeAccountName('  Adam   Issoufi '); // 'Adam Issoufi'
+ * proposeAccountName(undefined); // ''
+ */
+export const proposeAccountName = (accountName: unknown): string => {
+  if (typeof accountName !== 'string') {
+    return '';
+  }
+
+  const cleanedName = accountName.replace(WHITESPACE_RUN_PATTERN, ' ').trim();
+  const shortenedName = [...cleanedName].slice(0, MAX_NAME_LENGTH).join('');
+
+  return normalizeName(shortenedName) ?? '';
 };

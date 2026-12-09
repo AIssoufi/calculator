@@ -1,7 +1,10 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithStore } from '../../../app/testUtils';
+import { sessionCheckStarted, sessionChecked } from '../../account/accountSlice';
+import { TEST_USER } from '../../account/testUtils';
+import type { AccountUser } from '../../account/types';
 import { stubMatchMedia } from '../../effects/testUtils';
 import { createSessionController } from '../client/controller';
 import {
@@ -41,6 +44,9 @@ const HOSTING_VIEW = {
 
 /** Adam, hosting the session of {@link LIVE_VIEW}. */
 const HOST_VIEW = { ...LIVE_VIEW, you: HOST.id } as const satisfies SessionView;
+
+/** Karim, signed in, the guest who opens the invitation. */
+const SIGNED_IN_KARIM: AccountUser = { ...TEST_USER, name: 'Karim Ben', displayName: 'Karim' };
 
 /** Label of the field of the first name of the host in Inviter. */
 const HOST_NAME_LABEL = 'Votre prénom, vu par les invités';
@@ -91,6 +97,51 @@ describe('SessionPage', () => {
     await user.type(screen.getByRole('textbox', { name: 'Votre prénom' }), 'Karim{Enter}');
 
     expect(controller.join).toHaveBeenCalledWith('Karim');
+  });
+
+  it("opens the sign-in dialog from « Me connecter d'abord » of a visitor, then gives the focus back", async () => {
+    const { user } = renderPage({ screen: 'join', participants: [HOST] });
+    const signIn = screen.getByRole('button', { name: "Me connecter d'abord" });
+
+    await user.click(signIn);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Se connecter' });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Fermer' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(signIn).toHaveFocus();
+  });
+
+  it("proposes the first name of the account on « Rejoindre », without « Me connecter d'abord »", async () => {
+    const { user, controller, store } = renderPage({ screen: 'join', participants: [HOST] });
+
+    act(() => {
+      store.dispatch(sessionChecked(SIGNED_IN_KARIM));
+    });
+
+    expect(screen.getByRole('textbox', { name: 'Votre prénom' })).toHaveValue('Karim');
+    expect(screen.queryByRole('button', { name: "Me connecter d'abord" })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Rejoindre la session' }));
+
+    expect(controller.join).toHaveBeenCalledWith('Karim');
+  });
+
+  it("hides « Me connecter d'abord » while the app asks the Worker whether the person signed in", () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {}))
+    );
+
+    const { store } = renderPage({ screen: 'join', participants: [HOST] });
+
+    act(() => {
+      store.dispatch(sessionCheckStarted());
+    });
+
+    expect(screen.queryByRole('button', { name: "Me connecter d'abord" })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Votre prénom' })).toHaveValue('');
   });
 
   it('drives the three buttons of the page of an error', async () => {

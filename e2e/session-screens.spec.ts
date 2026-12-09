@@ -1,28 +1,34 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import {
+  AUTH_PATHS,
   CALCULATOR_NAME,
+  MOCKUP_SESSION,
   NARROW_VIEWPORTS,
   RESULT_SELECTOR,
+  SERVICE_PAGE_PATH,
   SESSION_ADDRESS,
   SESSION_CHUNK_PATTERN,
   SESSION_GUEST,
   SESSION_HOST,
   SESSION_SELF,
-  SESSION_WELCOME
+  SESSION_WELCOME,
+  SIGN_IN_NAME
 } from './constants';
 import {
   answerAsRunningSession,
   buildSessionCalculator,
   buildSessionResult,
   routeSession,
+  signInAsMockupUser,
   type FakeSession
 } from './utils';
 
 // This spec opens the screens of a shared session (T10b) at an invitation link, with a fake
-// session that the test drives: Connecting, slow or cancelled, « Rejoindre », the shared
-// calculator with the keys of the others and the refused keys, a dropped connection and its
-// reconnection, and the pages of the errors. `session.spec.ts` runs the real Durable Object.
+// session that the test drives: Connecting, slow or cancelled, « Rejoindre », with « Me connecter
+// d'abord » and the first name of an account, the shared calculator with the keys of the others
+// and the refused keys, a dropped connection and its reconnection, and the pages of the errors.
+// `session.spec.ts` runs the real Durable Object.
 
 /** The participants of the session that the page enters. */
 const PARTICIPANTS = [SESSION_HOST, SESSION_GUEST];
@@ -521,5 +527,81 @@ test.describe('the page of a shared session', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cette session n’existe plus');
     expect(session.connectionCount()).toBe(0);
+  });
+});
+
+test.describe('« Rejoindre » and the accounts', () => {
+  test("opens the sign-in from « Me connecter d'abord », to come back to the invitation", async ({
+    page,
+    baseURL
+  }) => {
+    const servicePage = new URL(SERVICE_PAGE_PATH, baseURL).href;
+    let signInBody: unknown = null;
+
+    await routeSession({ page, answer: answerAsRunningSession });
+    await page.route(`**${AUTH_PATHS.signIn}`, async route => {
+      signInBody = route.request().postDataJSON();
+      await route.fulfill({ json: { url: servicePage, redirect: false } });
+    });
+    await page.route(`**${SERVICE_PAGE_PATH}`, route =>
+      route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>GitHub</title>' })
+    );
+    await page.goto(SESSION_ADDRESS);
+    await page.getByRole('button', { name: "Me connecter d'abord" }).click();
+
+    const dialog = page.getByRole('dialog', { name: SIGN_IN_NAME });
+
+    await expect(dialog.getByRole('button', { name: 'Fermer' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Continuer avec GitHub' }).click();
+
+    await expect(page).toHaveURL(servicePage);
+    expect(signInBody).toMatchObject({
+      provider: 'github',
+      callbackURL: SESSION_ADDRESS,
+      errorCallbackURL: `${SESSION_ADDRESS}?connexion=github`
+    });
+  });
+
+  test('proposes the first name of the account once signed in, which the person may change', async ({
+    page
+  }) => {
+    const session = await routeSession({ page, answer: answerAsRunningSession });
+
+    await signInAsMockupUser(page);
+    await page.goto(SESSION_ADDRESS);
+
+    const field = page.getByRole('textbox', { name: 'Votre prénom' });
+
+    await expect(field).toHaveValue(MOCKUP_SESSION.user.displayName);
+    await expect(page.getByRole('button', { name: "Me connecter d'abord" })).toHaveCount(0);
+
+    await field.fill('Adam I.');
+    await page.getByRole('button', { name: 'Rejoindre la session' }).click();
+
+    await expect
+      .poll(() => lastRequestOf({ session, type: 'hello' }))
+      .toMatchObject({
+        intent: 'join',
+        name: 'Adam I.'
+      });
+  });
+
+  test('shows the banner of a sign-in refused back on the invitation, over « Rejoindre »', async ({
+    page
+  }) => {
+    await routeSession({ page, answer: answerAsRunningSession });
+    await page.goto(`${SESSION_ADDRESS}?connexion=github&error=access_denied`);
+
+    const dialog = page.getByRole('dialog', { name: SIGN_IN_NAME });
+
+    await expect(dialog.getByRole('alert')).toHaveText(
+      "La connexion avec GitHub n'a pas abouti. Réessayez ou choisissez un autre compte."
+    );
+    await expect(page).toHaveURL(new RegExp(`${SESSION_ADDRESS}$`));
+
+    await dialog.getByRole('button', { name: 'Fermer' }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('button', { name: "Me connecter d'abord" })).toBeVisible();
   });
 });

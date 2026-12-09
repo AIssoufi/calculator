@@ -5,6 +5,7 @@ import {
   AVATAR_NAME,
   DESKTOP_VIEWPORT,
   PRIVACY_PATH,
+  SERVICE_PAGE_PATH,
   SIGN_IN_NAME,
   SIGNED_IN_FLAG_KEY
 } from './constants';
@@ -13,10 +14,8 @@ import { signInAsMockupUser } from './utils';
 // The accounts (T11a): « Se connecter », the sign-in dialog, the avatar and its menu, « Mon compte »
 // and the privacy policy. A real sign-in goes through Google or GitHub, which a test cannot do: the
 // tests of a signed-in user answer the routes of the Worker themselves (`signInAsMockupUser`), and
-// the Worker itself is tested in `worker/`.
-
-// The address that the Worker gives for the page of a service, served by the test.
-const SERVICE_PAGE_PATH = '/__e2e__/oauth';
+// the Worker itself is tested in `worker/`. « Me connecter d'abord » of « Rejoindre » is tested
+// with the screens of a shared session (`session-screens.spec.ts`).
 
 // A refused sign-in, as the Worker sends the browser back from GitHub.
 const REFUSED_SIGN_IN_ADDRESS = '/?connexion=github&error=access_denied';

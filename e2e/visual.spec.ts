@@ -1482,11 +1482,11 @@ const openCollabMobileScreen = async (page: Page) => {
 };
 
 /**
- * Rows between the parts of « Rejoindre » and the same parts on its capture: the page leaves out
- * « Me connecter d'abord » until the accounts come (deviation CALC-250), so its column, 58px
- * shorter, stands 29px lower, its footnote 29px higher.
+ * Distance in pixels allowed between a part of Join above its buttons and the same part on its
+ * capture: the 10px between the two buttons of the mockup take space-3 (journal J36), 2px more,
+ * which moves the centered column 1.5px up, half a pixel of its centering included.
  */
-const JOIN_SHIFT_Y = 29;
+const JOIN_COLUMN_POSITION_TOLERANCE = 2;
 
 /** Distance in pixels allowed between the width of the ink of the sentence of Join and its capture. */
 const JOIN_SENTENCE_INK_WIDTH_TOLERANCE = 10;
@@ -1496,8 +1496,9 @@ const JOIN_SENTENCE_INK_WIDTH_TOLERANCE = 10;
  * opened with a fake session. Their parts are checked from their left and right edges, and
  * compared at their own place.
  *
- * On Join, the column stands {@link JOIN_SHIFT_Y} lower. The capture places the footer as the
- * other screens do since the answer to deviation CALC-250.
+ * On Join, whose capture holds « Me connecter d'abord » and places the footer where the other
+ * screens do since the answer to deviation CALC-250, the parts are also checked from their top,
+ * those above the buttons within {@link JOIN_COLUMN_POSITION_TOLERANCE}.
  *
  * On Connecting, the title takes the title style, 18/24, as the capture does since the answer to
  * deviation CALC-251: its place is left to the unit tests.
@@ -1527,8 +1528,9 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
       {
         name: 'avatars',
         selector: '.e-presence',
-        captureBox: { x: 141, y: 196 - JOIN_SHIFT_Y, width: 108, height: 56 },
-        checkedEdges: ['x', 'right'],
+        captureBox: { x: 141, y: 167, width: 108, height: 56 },
+        checkedEdges: ['x', 'y', 'right'],
+        positionTolerance: JOIN_COLUMN_POSITION_TOLERANCE,
         // Linux draws the initials its own way: 2.1 % of the pixels differ there, under 1.5 % on
         // macOS.
         maxDifferingRatio: 0.03
@@ -1536,18 +1538,20 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
       {
         name: 'title',
         selector: '.session-join__title',
-        captureBox: { x: 16, y: 268 - JOIN_SHIFT_Y, width: 358, height: 60 },
+        captureBox: { x: 16, y: 239, width: 358, height: 60 },
         comparison: 'ink',
-        checkedEdges: ['x', 'right'],
+        checkedEdges: ['x', 'y', 'right'],
+        positionTolerance: JOIN_COLUMN_POSITION_TOLERANCE,
         inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE,
         isCentered: true
       },
       {
         name: 'sentence',
         selector: '.session-join__text',
-        captureBox: { x: 16, y: 344 - JOIN_SHIFT_Y, width: 358, height: 44 },
+        captureBox: { x: 16, y: 315, width: 358, height: 44 },
         comparison: 'ink',
-        checkedEdges: ['x', 'right'],
+        checkedEdges: ['x', 'y', 'right'],
+        positionTolerance: JOIN_COLUMN_POSITION_TOLERANCE,
         // Linux writes its longest line 9px wider than the capture, macOS less than 6px.
         inkWidthTolerance: JOIN_SENTENCE_INK_WIDTH_TOLERANCE,
         isCentered: true
@@ -1555,21 +1559,31 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
       {
         name: 'field',
         selector: '.session-join__input',
-        captureBox: { x: 16, y: 433 - JOIN_SHIFT_Y, width: 358, height: 48 },
-        checkedEdges: ['x', 'right']
+        captureBox: { x: 16, y: 404, width: 358, height: 48 },
+        checkedEdges: ['x', 'y', 'right'],
+        positionTolerance: JOIN_COLUMN_POSITION_TOLERANCE
       },
       {
         name: 'help',
         selector: '.e-field__help',
-        captureBox: { x: 16, y: 485 - JOIN_SHIFT_Y, width: 358, height: 16 },
+        captureBox: { x: 16, y: 456, width: 358, height: 16 },
         comparison: 'ink',
-        checkedEdges: ['x', 'right']
+        checkedEdges: ['x', 'y', 'right'],
+        positionTolerance: JOIN_COLUMN_POSITION_TOLERANCE
       },
       {
         name: 'button « Rejoindre la session »',
         selector: '.e-btn--primary',
-        captureBox: { x: 16, y: 525 - JOIN_SHIFT_Y, width: 358, height: 48 },
-        checkedEdges: ['x', 'right'],
+        captureBox: { x: 16, y: 496, width: 358, height: 48 },
+        checkedEdges: ['x', 'y', 'right'],
+        positionTolerance: JOIN_COLUMN_POSITION_TOLERANCE,
+        masksLabel: true
+      },
+      {
+        name: "button « Me connecter d'abord »",
+        selector: '.session-join .e-btn:not(.e-btn--primary)',
+        captureBox: { x: 16, y: 554, width: 358, height: 48 },
+        checkedEdges: ['x', 'y', 'right'],
         masksLabel: true
       },
       {
@@ -1577,7 +1591,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
         selector: '.session-join__footnote',
         captureBox: { x: 16, y: 626, width: 358, height: 48 },
         comparison: 'ink',
-        checkedEdges: ['x', 'right'],
+        checkedEdges: ['x', 'y', 'right'],
         inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE,
         isCentered: true
       }

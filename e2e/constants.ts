@@ -332,3 +332,6 @@ export const AVATAR_NAME = "Compte d'Adam Issoufi";
 
 /** Accessible name of the sign-in dialog, and of the button that opens it. */
 export const SIGN_IN_NAME = 'Se connecter';
+
+/** The address that the Worker gives for the page of a service, served by the test. */
+export const SERVICE_PAGE_PATH = '/__e2e__/oauth';

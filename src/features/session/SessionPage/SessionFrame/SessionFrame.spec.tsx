@@ -1,7 +1,10 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+import { Provider } from 'react-redux';
 import { describe, expect, it } from 'vitest';
 
 import { renderWithStore } from '../../../../app/testUtils';
+import { signInOpened } from '../../../account/accountSlice';
+import { reportAccountUnavailable } from '../../../account/actions';
 import { SessionFrame } from './SessionFrame';
 
 describe('SessionFrame', () => {
@@ -25,5 +28,54 @@ describe('SessionFrame', () => {
     renderWithStore({ ui: <SessionFrame /> });
 
     expect(screen.getByRole('main')).toBeEmptyDOMElement();
+  });
+
+  it('shows the sign-in dialog while it is open', async () => {
+    const { store } = renderWithStore({ ui: <SessionFrame /> });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    act(() => {
+      store.dispatch(signInOpened());
+    });
+
+    expect(await screen.findByRole('dialog', { name: 'Se connecter' })).toBeInTheDocument();
+  });
+
+  it('keeps the sign-in dialog open when the screen changes', async () => {
+    const { store, rerender } = renderWithStore({
+      ui: (
+        <SessionFrame>
+          <h1>Connexion</h1>
+        </SessionFrame>
+      )
+    });
+
+    act(() => {
+      store.dispatch(signInOpened());
+    });
+
+    const dialog = await screen.findByRole('dialog', { name: 'Se connecter' });
+
+    rerender(
+      <Provider store={store}>
+        <SessionFrame>
+          <h1>Rejoindre</h1>
+        </SessionFrame>
+      </Provider>
+    );
+
+    expect(screen.getByRole('dialog', { name: 'Se connecter' })).toBe(dialog);
+  });
+
+  it('shows the toast of the page, such as an account that fails to load', () => {
+    const { store } = renderWithStore({ ui: <SessionFrame /> });
+
+    act(() => {
+      store.dispatch(reportAccountUnavailable());
+    });
+
+    expect(screen.getByText('Compte indisponible')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recharger' })).toBeInTheDocument();
   });
 });
