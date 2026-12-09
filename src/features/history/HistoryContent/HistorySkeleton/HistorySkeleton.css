@@ -34,12 +34,12 @@
   height: var(--space-3);
 }
 
-/* A row, as high as a result, with the line of its calculation at the top, as the capture draws
-   it: 62%, 48%, 70% then 55% wide. */
+/* A row whose content is as high as a result, with the line of its calculation at the top of the
+   column of the calculation, as the capture draws it: 62%, 48%, 70% then 55% wide. The column of
+   the result stays, empty, as in the mockup. */
 .e-hist-item.history-skeleton__row {
-  grid-template-columns: 1fr;
+  grid-template-rows: var(--fs-history-result);
   align-items: start;
-  min-height: var(--fs-history-result);
 }
 
 .history-skeleton__line {
