@@ -47,11 +47,26 @@
   font-size: var(--fs-mono-sm);
   font-weight: var(--fw-title);
   white-space: nowrap;
-  /* A first name of up to 30 characters is cut with « … » past 128px in the label, and stays
-     whole in the list of participants (Presence guideline, decision of #231 and #304). */
   max-width: calc(2 * var(--space-16));
   overflow: hidden;
   text-overflow: ellipsis;
+  /* The label is 128px at most, padding included (decision of #352). Only the first name, of up
+     to 30 characters, is cut with « … » in it, so that « · inactif » always shows; the name stays
+     whole in the list of participants (Presence guideline, decisions of #231, #304 and #353). */
+  box-sizing: border-box;
+  display: flex;
+}
+
+.e-cursor__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Its own box would drop the space that opens « · inactif »: it keeps it. */
+.e-cursor__away {
+  flex: none;
+  white-space: pre;
 }
 
 .e-cursor.is-away svg,

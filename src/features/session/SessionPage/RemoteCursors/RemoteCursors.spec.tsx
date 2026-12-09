@@ -71,6 +71,52 @@ describe('RemoteCursors', () => {
     expect(cursor).toHaveTextContent('Sarah · inactif');
   });
 
+  it('puts the first name and « · inactif » apart, so that only the name is cut', () => {
+    const { controller, showCursors } = setUp();
+    const { container } = render(
+      <RemoteCursors source={controller} participants={[HOST, SARAH, OWN]} />
+    );
+
+    act(() => {
+      showCursors([{ participantId: PEER_ID, position: { x: 1, y: 1 }, isAway: true }]);
+    });
+
+    expect(container.querySelector('.e-cursor__name')?.textContent).toBe('Sarah');
+    // The space opens the mention, which keeps it in its own box (`white-space: pre`).
+    expect(container.querySelector('.e-cursor__away')?.textContent).toBe(' · inactif');
+  });
+
+  it('writes no « · inactif » for a cursor that moves', () => {
+    const { controller, showCursors } = setUp();
+    const { container } = render(
+      <RemoteCursors source={controller} participants={[HOST, SARAH, OWN]} />
+    );
+
+    act(() => {
+      showCursors([{ participantId: PEER_ID, position: { x: 1, y: 1 }, isAway: false }]);
+    });
+
+    expect(container.querySelector('.e-cursor__name')?.textContent).toBe('Sarah');
+    expect(container.querySelector('.e-cursor__away')).toBeNull();
+  });
+
+  it('drops « · inactif » once a still cursor moves again', () => {
+    const { controller, showCursors } = setUp();
+    const { container } = render(
+      <RemoteCursors source={controller} participants={[HOST, SARAH, OWN]} />
+    );
+
+    act(() => {
+      showCursors([{ participantId: PEER_ID, position: { x: 1, y: 1 }, isAway: true }]);
+    });
+    act(() => {
+      showCursors([{ participantId: PEER_ID, position: { x: 0.5, y: 1 }, isAway: false }]);
+    });
+
+    expect(container.querySelector('.e-cursor')).not.toHaveClass('is-away');
+    expect(container.querySelector('.e-cursor__flag')).toHaveTextContent(/^Sarah$/);
+  });
+
   it('draws one cursor per participant, the host in ink', () => {
     const { controller, showCursors } = setUp();
     const { container } = render(

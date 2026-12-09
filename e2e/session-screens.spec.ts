@@ -88,8 +88,8 @@ const LONG_NAMED_GUEST = {
 };
 
 /**
- * Widest label of a cursor, `2 × space-16`: past it, the first name is cut with « … » (Presence
- * guideline, decisions of #231 and #304).
+ * Widest label of a cursor, `2 × space-16`, padding included: past it, the first name alone is cut
+ * with « … » (Presence guideline, decisions of #231, #304, #352 and #353).
  */
 const CURSOR_FLAG_MAX_WIDTH_PX = 128;
 
@@ -100,6 +100,26 @@ const getCursorFlag = ({ page, participantColor }: { page: Page; participantColo
 /** Whether the text of an element is wider than its box, so that part of it is hidden. */
 const isTextCut = (flag: Locator) =>
   flag.evaluate(element => element.scrollWidth > element.clientWidth);
+
+/**
+ * Width that the first character of an element takes on the page, 0 when the browser drops it,
+ * as it drops a space that opens a line.
+ */
+const getFirstCharacterWidth = (locator: Locator) =>
+  locator.evaluate(element => {
+    const text = element.firstChild;
+
+    if (!text) {
+      return 0;
+    }
+
+    const range = document.createRange();
+
+    range.setStart(text, 0);
+    range.setEnd(text, 1);
+
+    return range.getBoundingClientRect().width;
+  });
 
 /** The last message of a type that the page sent. */
 const lastRequestOf = ({ session, type }: { session: FakeSession; type: string }) =>
@@ -327,7 +347,7 @@ test.describe('the page of a shared session', () => {
     await expect(cursor).toHaveCount(0);
   });
 
-  test('cuts a first name of 30 characters with « … » at 128px in the label of its cursor', async ({
+  test('cuts a first name of 30 characters with « … » at 128px in the label of its cursor, before « · inactif »', async ({
     page
   }) => {
     await page.clock.install();
@@ -358,24 +378,40 @@ test.describe('the page of a shared session', () => {
 
     const shortFlag = getCursorFlag({ page, participantColor: SESSION_GUEST.color });
     const longFlag = getCursorFlag({ page, participantColor: LONG_NAMED_GUEST.color });
+    const longName = longFlag.locator('.e-cursor__name');
 
     // The whole first name stays in the label, which only hides what does not fit.
     await expect(longFlag).toHaveText(LONGEST_NAME);
-    await expect(longFlag).toHaveCSS('text-overflow', 'ellipsis');
+    await expect(longName).toHaveCSS('text-overflow', 'ellipsis');
     expect((await getBox(longFlag)).width).toBe(CURSOR_FLAG_MAX_WIDTH_PX);
-    expect(await isTextCut(longFlag)).toBe(true);
+    expect(await isTextCut(longName)).toBe(true);
 
     // A short first name keeps its own width, whole.
     await expect(shortFlag).toHaveText(SESSION_GUEST.name);
     expect((await getBox(shortFlag)).width).toBeLessThan(CURSOR_FLAG_MAX_WIDTH_PX);
-    expect(await isTextCut(shortFlag)).toBe(false);
+    expect(await isTextCut(shortFlag.locator('.e-cursor__name'))).toBe(false);
 
-    // Once still, the label of the long name, « · inactif » added, keeps the same width.
+    // Once still, the label of the long name keeps the same width: its first name is cut shorter,
+    // and « · inactif » shows whole after it, space included (decision of #353).
     await page.clock.runFor(await readTokenTime({ page, token: CURSOR_AWAY_TOKEN }));
+
+    const longAway = longFlag.locator('.e-cursor__away');
 
     await expect(longFlag).toHaveText(`${LONGEST_NAME} · inactif`);
     expect((await getBox(longFlag)).width).toBe(CURSOR_FLAG_MAX_WIDTH_PX);
-    expect(await isTextCut(longFlag)).toBe(true);
+    expect(await isTextCut(longName)).toBe(true);
+    expect(await isTextCut(longAway)).toBe(false);
+    expect(await getFirstCharacterWidth(longAway)).toBeGreaterThan(0);
+
+    // The mention ends inside the label, which hides nothing of it.
+    const flagBox = await getBox(longFlag);
+    const awayBox = await getBox(longAway);
+
+    expect(awayBox.x + awayBox.width).toBeLessThanOrEqual(flagBox.x + flagBox.width);
+
+    // The short first name, still too, shows whole with its mention.
+    await expect(shortFlag).toHaveText(`${SESSION_GUEST.name} · inactif`);
+    expect(await isTextCut(shortFlag.locator('.e-cursor__name'))).toBe(false);
   });
 
   test('sends the cursor of the mouse over the calculator, and its departure', async ({ page }) => {
