@@ -50,7 +50,7 @@ class Component extends DCLogic {
     var pill = s.net === 'ok' ? 'Synchronisé il y a 1 min' : s.net === 'off' ? 'Hors ligne · 2 en attente' : 'Synchronisation…';
     return { sync: on, pill: pill, pillCls: 'e-pill ' + (s.net === 'ok' ? 'e-pill--live' : s.net === 'off' ? 'e-pill--offline' : 'e-pill--sync'),
       toggle: () => this.setState({ sync: !on }),
-      export: () => this.t('Téléchargement lancé : historique-calculatrice.csv'),
+      export: () => this.t('Téléchargement lancé'),
       goOffline: () => { this.setState({ net: 'off' }); setTimeout(() => this.setState({ net: 'sync' }), 3000); setTimeout(() => { this.setState({ net: 'ok' }); this.t('Reconnecté · 2 calculs synchronisés'); }, 4500); },
       confirm: s.confirm, del: () => this.setState({ confirm: true }), typed: s.typed, onTyped: (e) => this.setState({ typed: e.target.value }),
       canDelete: s.confirm && s.typed.trim().toUpperCase() === 'SUPPRIMER', showDel: !(s.confirm && s.typed.trim().toUpperCase() === 'SUPPRIMER'), delDisabled: s.confirm ? 'true' : 'false',
