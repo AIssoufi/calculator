@@ -42,8 +42,8 @@ export const describeParticipants = (participants: readonly Participant[]): stri
 
 /**
  * Gives the first name that the field of « Rejoindre » proposes to a signed-in person: the first
- * name of the account, its spaces cleaned, cut to the length that a session accepts, since « Mon
- * compte » keeps longer ones.
+ * name of the account, its spaces cleaned, cut to the length that a session accepts, since an
+ * account may keep a longer one from before « Mon compte » took that length at most (#310).
  *
  * @param accountName - The first name of the account, of any type, or nothing for a visitor.
  * @returns The first name to propose, or an empty text when there is none, or none that a session

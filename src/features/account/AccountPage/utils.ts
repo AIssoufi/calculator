@@ -30,7 +30,9 @@ export const cleanDisplayName = (value: string) =>
     .trim();
 
 /**
- * Tells which first name to send to the Worker once the field is left or submitted.
+ * Tells which first name to send to the Worker once the field is left or submitted. A first name
+ * left untouched sends nothing, even one longer than {@link DISPLAY_NAME_MAX_LENGTH} characters,
+ * kept from before « Mon compte » took 30 at most (#310): only an edit cuts it.
  *
  * @param params - What the field holds, and the first name the Worker keeps.
  * @returns The cleaned first name, or `null` when it is empty or the same as the current one: the
@@ -40,8 +42,9 @@ export const cleanDisplayName = (value: string) =>
  * getDisplayNameChange({ typed: '   ', current: 'Ada' }); // null
  */
 export const getDisplayNameChange = ({ typed, current }: GetDisplayNameChangeParams) => {
+  const isUntouched = typed === current;
   const cleaned = cleanDisplayName(typed);
-  const isUnchanged = cleaned === '' || cleaned === current;
+  const isUnchanged = isUntouched || cleaned === '' || cleaned === current;
 
   return isUnchanged ? null : cleaned;
 };

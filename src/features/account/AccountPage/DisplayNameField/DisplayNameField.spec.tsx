@@ -8,13 +8,22 @@ import { DisplayNameField } from './DisplayNameField';
 
 const LABEL = 'Prénom affiché dans les sessions';
 
+/** A first name of 35 characters, which « Mon compte » kept before it took 30 at most (#310). */
+const OLD_LONG_NAME = 'Marie-Bernadette Anne-Charlotte Lou';
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Parameters of {@link renderField}. */
+interface RenderFieldParams {
+  /** The first name the Worker keeps. */
+  displayName?: string;
+}
+
 /** Renders the field of a signed-in user. */
-const renderField = () => {
-  const rendered = renderWithStore({ ui: <DisplayNameField displayName="Adam" /> });
+const renderField = ({ displayName = 'Adam' }: RenderFieldParams = {}) => {
+  const rendered = renderWithStore({ ui: <DisplayNameField displayName={displayName} /> });
 
   act(() => {
     rendered.store.dispatch(sessionChecked(TEST_USER));
@@ -24,12 +33,41 @@ const renderField = () => {
 };
 
 describe('DisplayNameField', () => {
-  it('shows the first name of the sessions, 40 characters at most', () => {
+  it('shows the first name of the sessions, 30 characters at most, as a session', () => {
     const { field } = renderField();
 
     expect(field).toHaveValue('Adam');
-    expect(field).toHaveAttribute('maxlength', '40');
+    expect(field).toHaveAttribute('maxlength', '30');
     expect(field).toHaveAttribute('autocomplete', 'given-name');
+  });
+
+  it('keeps a first name longer than 30 characters whole while it is left untouched', async () => {
+    const send = stubAcceptingWorker();
+    const { field, user } = renderField({ displayName: OLD_LONG_NAME });
+
+    await user.click(field);
+    await user.tab();
+
+    expect(field).toHaveValue(OLD_LONG_NAME);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('cuts a first name longer than 30 characters to 30 once it is changed', async () => {
+    const send = stubAcceptingWorker();
+    const { field, user } = renderField({ displayName: OLD_LONG_NAME });
+
+    await user.type(field, '{Backspace}');
+    await user.tab();
+
+    expect(field).toHaveValue('Marie-Bernadette Anne-Charlott');
+    await waitFor(() =>
+      expect(send).toHaveBeenCalledWith(
+        '/api/auth/update-user',
+        expect.objectContaining({
+          body: JSON.stringify({ displayName: 'Marie-Bernadette Anne-Charlott' })
+        })
+      )
+    );
   });
 
   it('sends a new first name, cleaned, once the field is left', async () => {
