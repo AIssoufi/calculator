@@ -2181,8 +2181,8 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
   },
   {
     // The header while the app asks the Worker for the session, its request left unanswered: the
-    // skeleton of the avatar, last of the tools. The capture draws a longer skeleton in the place
-    // of the tools, which the app keeps (écart #326).
+    // skeleton of the avatar, last of the tools, which the header keeps, as the capture now draws
+    // them (écart #326).
     name: 'Loading',
     state: 'while the session is checked',
     viewport: { width: 1440, height: 900 },
@@ -2204,8 +2204,8 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
     ]
   },
   {
-    // The menu open under the avatar, last of the tools; the capture holds the pill
-    // « Synchronisé » of T11b above the items, which stand 35px lower than in the app.
+    // The menu open under the avatar, last of the tools, without the pill « Synchronisé », which
+    // only the history shows (écart #315).
     name: 'MainSignedIn',
     viewport: { width: 1440, height: 900 },
     open: async page => {
@@ -2229,9 +2229,9 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
       {
         name: 'menu',
         selector: '.e-menu',
-        captureBox: { x: 1112, y: 75, width: 280, height: 267 },
+        captureBox: { x: 1112, y: 75, width: 280, height: 231 },
         comparison: 'place',
-        checkedEdges: ['x', 'y', 'right']
+        checkedEdges: ['x', 'y', 'right', 'bottom']
       },
       {
         name: 'name',
@@ -2252,8 +2252,8 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
       ...['Mon compte', 'Raccourcis clavier', 'Se déconnecter'].map((name, index) => ({
         name: `item « ${name} »`,
         selector: `[role=menuitem] >> nth=${index}`,
-        captureBox: { x: 1120, y: 202 + index * 44, width: 264, height: 44 },
-        checkedEdges: ['x', 'right'] as const
+        captureBox: { x: 1120, y: 166 + index * 44, width: 264, height: 44 },
+        checkedEdges: ['x', 'y', 'right'] as const
       }))
     ]
   },
