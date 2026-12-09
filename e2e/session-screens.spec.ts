@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import {
   AUTH_PATHS,
@@ -74,6 +74,32 @@ const KEY_LIGHT_PAUSE_MS = 2_000;
 
 /** The color of Sarah, `peer-1`, as `getComputedStyle` writes it. */
 const SARAH_COLOR = 'rgb(181, 140, 255)';
+
+/** A first name of 30 characters, the most that a session accepts (`MAX_NAME_LENGTH` of the app). */
+const LONGEST_NAME = 'Maximilienne-Alexandrine Dupon';
+
+/** A guest whose first name is as long as a session accepts, in the third color of the guests. */
+const LONG_NAMED_GUEST = {
+  id: 'guest-maximilienne',
+  name: LONGEST_NAME,
+  color: 'peer-3',
+  isHost: false,
+  isConnected: true
+};
+
+/**
+ * Widest label of a cursor, `2 × space-16`: past it, the first name is cut with « … » (Presence
+ * guideline, decisions of #231 and #304).
+ */
+const CURSOR_FLAG_MAX_WIDTH_PX = 128;
+
+/** The label of the cursor of a participant. */
+const getCursorFlag = ({ page, participantColor }: { page: Page; participantColor: string }) =>
+  page.locator(`.e-cursor.is-${participantColor} .e-cursor__flag`);
+
+/** Whether the text of an element is wider than its box, so that part of it is hidden. */
+const isTextCut = (flag: Locator) =>
+  flag.evaluate(element => element.scrollWidth > element.clientWidth);
 
 /** The last message of a type that the page sent. */
 const lastRequestOf = ({ session, type }: { session: FakeSession; type: string }) =>
@@ -299,6 +325,57 @@ test.describe('the page of a shared session', () => {
     session.send({ type: 'cursor', participantId: SESSION_GUEST.id, position: null });
 
     await expect(cursor).toHaveCount(0);
+  });
+
+  test('cuts a first name of 30 characters with « … » at 128px in the label of its cursor', async ({
+    page
+  }) => {
+    await page.clock.install();
+    const session = await routeSession({
+      page,
+      answer: request =>
+        request.type === 'hello'
+          ? [
+              {
+                ...SESSION_WELCOME,
+                participants: [SESSION_HOST, SESSION_GUEST, LONG_NAMED_GUEST, SESSION_SELF]
+              }
+            ]
+          : answerAsRunningSession(request)
+    });
+
+    await enterAsKarim(page);
+    session.send({
+      type: 'cursor',
+      participantId: SESSION_GUEST.id,
+      position: { x: 0.25, y: 0.25 }
+    });
+    session.send({
+      type: 'cursor',
+      participantId: LONG_NAMED_GUEST.id,
+      position: { x: 0.25, y: 0.75 }
+    });
+
+    const shortFlag = getCursorFlag({ page, participantColor: SESSION_GUEST.color });
+    const longFlag = getCursorFlag({ page, participantColor: LONG_NAMED_GUEST.color });
+
+    // The whole first name stays in the label, which only hides what does not fit.
+    await expect(longFlag).toHaveText(LONGEST_NAME);
+    await expect(longFlag).toHaveCSS('text-overflow', 'ellipsis');
+    expect((await getBox(longFlag)).width).toBe(CURSOR_FLAG_MAX_WIDTH_PX);
+    expect(await isTextCut(longFlag)).toBe(true);
+
+    // A short first name keeps its own width, whole.
+    await expect(shortFlag).toHaveText(SESSION_GUEST.name);
+    expect((await getBox(shortFlag)).width).toBeLessThan(CURSOR_FLAG_MAX_WIDTH_PX);
+    expect(await isTextCut(shortFlag)).toBe(false);
+
+    // Once still, the label of the long name, « · inactif » added, keeps the same width.
+    await page.clock.runFor(await readTokenTime({ page, token: CURSOR_AWAY_TOKEN }));
+
+    await expect(longFlag).toHaveText(`${LONGEST_NAME} · inactif`);
+    expect((await getBox(longFlag)).width).toBe(CURSOR_FLAG_MAX_WIDTH_PX);
+    expect(await isTextCut(longFlag)).toBe(true);
   });
 
   test('sends the cursor of the mouse over the calculator, and its departure', async ({ page }) => {
