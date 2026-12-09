@@ -90,6 +90,14 @@
   border-top: 1px solid var(--line);
 }
 
+/* « Exporter mon historique (CSV) » above « Se déconnecter », space-3 apart, the nearest token to
+   the 10px of the mockup. */
+.account__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .account__deletion,
 .account__deletion-form {
   display: flex;
