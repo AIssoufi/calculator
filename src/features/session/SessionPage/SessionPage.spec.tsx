@@ -190,8 +190,9 @@ describe('SessionPage', () => {
 
     const panel = screen.getByRole('complementary', { name: 'Historique de la session' });
 
-    expect(panel).toHaveTextContent('Hors ligne');
-    expect(panel).toHaveTextContent("Les invités peuvent calculer, au choix d'Adam.");
+    // The header of the page tells the lost connection, not the panel (decision of #294).
+    expect(panel).not.toHaveTextContent('Hors ligne');
+    expect(panel).toHaveTextContent('Adam choisit qui peut calculer.');
     expect(screen.queryByRole('complementary', { name: 'Historique' })).toBeNull();
   });
 

@@ -402,9 +402,9 @@ test.describe('the page of a shared session', () => {
     const panel = page.getByRole('complementary', { name: 'Historique de la session' });
 
     await expect(panel.getByRole('heading', { level: 2 })).toHaveText('Historique de la session');
-    await expect(panel.getByText('Synchronisé')).toHaveClass(/e-pill--live/);
+    await expect(panel.locator('.e-pill')).toHaveCount(0);
     await expect(panel).toContainText("Aucun calcul pour l'instant");
-    await expect(panel).toContainText("Les invités peuvent calculer, au choix d'Adam.");
+    await expect(panel).toContainText('Adam choisit qui peut calculer.');
 
     session.send(
       buildSessionResult({

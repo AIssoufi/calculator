@@ -228,7 +228,6 @@ export function SessionPage({
           historyPanel={
             <SessionHistoryPanel
               joinedAt={view.joinedAt}
-              connection={view.connection}
               participants={view.participants}
               you={view.you}
               guestRole={view.guestRole}

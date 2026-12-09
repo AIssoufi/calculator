@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 
 import { renderWithStore } from '../../../../app/testUtils';
 import { createTestEntry, TEST_NOW } from '../../../history/testUtils';
-import { HOST, OWN } from '../../client/testUtils';
+import { buildParticipant, HOST, OWN, PEER_ID } from '../../client/testUtils';
 import { SessionHistoryPanel } from './SessionHistoryPanel';
 
 /** Sarah, who pressed `=` for a calculation of the session. */
@@ -18,7 +18,8 @@ describe('SessionHistoryPanel', () => {
     expect(
       within(getPanel()).getByRole('heading', { level: 2, name: 'Historique de la session' })
     ).toBeInTheDocument();
-    expect(within(getPanel()).getByText('Synchronisé')).toHaveClass('e-pill', 'e-pill--live');
+    // The header of the page tells the connection (decision of #294).
+    expect(getPanel().querySelector('.e-pill')).toBeNull();
     expect(within(getPanel()).getByText("Aucun calcul pour l'instant")).toBeInTheDocument();
   });
 
@@ -39,33 +40,36 @@ describe('SessionHistoryPanel', () => {
     expect(within(getPanel()).queryByRole('searchbox')).toBeNull();
   });
 
-  it.each([
-    ['reconnecting', 'Synchronisation…', 'e-pill--sync'],
-    ['lost', 'Hors ligne', 'e-pill--offline']
-  ] as const)('tells a connection %s in its pill', (connection, label, className) => {
-    renderWithStore({ ui: <SessionHistoryPanel connection={connection} /> });
-
-    expect(within(getPanel()).getByText(label)).toHaveClass('e-pill', className);
-  });
-
-  it('reminds the host of the initials and of what Inviter changes', () => {
+  it('reminds the host of the initials and of what their only guest may do', () => {
     renderWithStore({
       ui: <SessionHistoryPanel participants={[HOST, OWN]} you={HOST.id} guestRole="watch" />
     });
 
     expect(getPanel().querySelector('.history__footer')).toHaveTextContent(
-      "Chaque calcul garde l'initiale de la personne qui a tapé =. Les invités peuvent " +
-        'regarder ; vous pouvez les laisser calculer depuis Inviter.'
+      "Chaque calcul garde l'initiale de la personne qui a tapé =. Karim peut regarder ; " +
+        'vous pouvez changer ses droits depuis Inviter.'
     );
   });
 
-  it('tells a guest who chose what the guests may do', () => {
+  it('tells the host what several guests may do', () => {
+    const lea = buildParticipant({ id: PEER_ID, name: 'Léa', color: 'peer-1' });
+
     renderWithStore({
-      ui: <SessionHistoryPanel participants={[HOST, OWN]} you={OWN.id} guestRole="calculate" />
+      ui: <SessionHistoryPanel participants={[HOST, lea, OWN]} you={HOST.id} />
     });
 
     expect(getPanel().querySelector('.history__footer')).toHaveTextContent(
-      "Les invités peuvent calculer, au choix d'Adam."
+      'Les invités peuvent calculer ; vous pouvez changer leurs droits depuis Inviter.'
+    );
+  });
+
+  it('tells a guest who chooses what the guests may do', () => {
+    renderWithStore({
+      ui: <SessionHistoryPanel participants={[HOST, OWN]} you={OWN.id} guestRole="watch" />
+    });
+
+    expect(getPanel().querySelector('.history__footer')).toHaveTextContent(
+      "Chaque calcul garde l'initiale de la personne qui a tapé =. Adam choisit qui peut calculer."
     );
   });
 
