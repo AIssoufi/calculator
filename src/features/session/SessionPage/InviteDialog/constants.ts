@@ -50,8 +50,5 @@ export const GUEST_ROLE_CHOICES: readonly { role: GuestRole; label: string }[] =
   { role: 'watch', label: 'Peuvent regarder' }
 ]);
 
-/** The button that opened Inviter, which takes the focus back once it closes. */
-export const OPENER_SELECTOR = '.invite-button';
-
 /** Identifier of the host in the list, while the session does not exist yet. */
 export const DRAFT_HOST_ID = 'draft-host';

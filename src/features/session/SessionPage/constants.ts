@@ -22,6 +22,13 @@ export const NAMES_LOCALE = 'fr';
  */
 export const ELISION_PATTERN = /^[aeiouyhàâäéèêëîïôöùûüœæ]/i;
 
+/**
+ * The buttons of the page that open Inviter, in the order of the page: « Calculer à plusieurs » or
+ * « Inviter » in the header, then « Inviter quelqu'un d'autre » under the keys of a phone, where
+ * the header hides « Inviter ».
+ */
+export const INVITE_OPENER_SELECTOR = '.invite-button, .session-footer-tools__button--invite';
+
 /** Label of the button that leaves the session (Collab mockup), and its name on a phone. */
 export const LEAVE_SESSION_LABEL = 'Quitter la session';
 

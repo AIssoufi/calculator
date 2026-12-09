@@ -13,6 +13,7 @@ import { ConnectingScreen } from './ConnectingScreen';
 import { InviteButton } from '../InviteButton';
 import { ConnectionPill } from './ConnectionPill';
 import { useCursorRelay } from './hooks/useCursorRelay';
+import { useInviteFocusHandoff } from './hooks/useInviteFocusHandoff';
 import { useSessionController } from './hooks/useSessionController';
 import { InviteDialog } from './InviteDialog';
 import { JoinScreen } from './JoinScreen';
@@ -70,7 +71,8 @@ const createDefaultController = ({ store, startsHosting }: CreateControllerParam
  * or the solo calculator once the participant left. From « Calculer à plusieurs », the solo
  * calculator with Inviter open, until the link of the new session first goes out. Inviter closes
  * on the solo calculator, and closing it before the session exists gives the session up (écart
- * #279). Must be rendered inside a react-redux `<Provider>`.
+ * #279). « Calculer à plusieurs » that holds the focus as the session starts to run hands it to
+ * « Inviter » (#351). Must be rendered inside a react-redux `<Provider>`.
  */
 export function SessionPage({
   startsHosting = false,
@@ -84,6 +86,7 @@ export function SessionPage({
     create: () => createController({ store, startsHosting })
   });
   const [isInviteOpen, setIsInviteOpen] = useState(startsHosting);
+  const trackStartButton = useInviteFocusHandoff();
   const leave = () => controller.leave();
   const retry = () => controller.retry();
 
@@ -144,7 +147,7 @@ export function SessionPage({
     case 'hosting':
       return (
         <CalculatorPage
-          tools={<InviteButton onClick={openInvite} />}
+          tools={<InviteButton ref={trackStartButton} onClick={openInvite} />}
           dialog={
             isInviteOpen && (
               <InviteDialog
@@ -237,7 +240,7 @@ export function SessionPage({
       );
     }
     case 'solo':
-      return <CalculatorPage tools={<InviteButton onClick={hostAgain} />} />;
+      return <CalculatorPage tools={<InviteButton ref={trackStartButton} onClick={hostAgain} />} />;
     case 'connecting':
     default:
       return (
