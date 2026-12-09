@@ -2,9 +2,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
   ACCOUNT_PATH,
+  AUTH_PATHS,
   AVATAR_NAME,
   BP_COMPACT,
   BP_SHORT,
+  CALCULATOR_NAME,
+  HISTORY_API_PATH,
   IMPORT_DEVICE_ENTRIES,
   IMPORT_DIALOG_NAME,
   LANDSCAPE_VIEWPORT,
@@ -462,6 +465,44 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
       const imported = await readViolations(page);
 
       expect({ asked, imported }).toEqual({ asked: [], imported: [] });
+    });
+  });
+}
+
+// The loading states of an account (mockup Loading): the history of the account at its first
+// load, then the header while the app asks the Worker for the session, each request unanswered.
+for (const viewport of VIEWPORTS) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the history of an account that loads has no axe violation', async ({ page }) => {
+      await signInAsMockupUser(page);
+      await page.route(`**${HISTORY_API_PATH}**`, () => undefined);
+      await page.goto('/');
+      await expect(page.getByRole('region', { name: CALCULATOR_NAME })).toBeVisible();
+
+      // The button of a closed panel or of the sheet reads as not pressed.
+      const historyButton = page.getByRole('button', { name: 'Historique' });
+      const opensSheet = (await historyButton.getAttribute('aria-pressed')) === 'false';
+
+      if (opensSheet) {
+        await historyButton.click();
+      }
+
+      await expect(page.locator('.history-skeleton')).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the history').toEqual([]);
+    });
+
+    test('the header of an account whose session is checked has no axe violation', async ({
+      page
+    }) => {
+      await signInAsMockupUser(page);
+      await page.route(`**${AUTH_PATHS.session}`, () => undefined);
+      await page.goto('/');
+      await expect(page.getByRole('region', { name: CALCULATOR_NAME })).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the header').toEqual([]);
     });
   });
 }
