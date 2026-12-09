@@ -17,8 +17,19 @@ describe('AccountEntry', () => {
     expect(screen.getByRole('button', { name: 'Se connecter' })).toBeInTheDocument();
   });
 
-  it('shows nothing while the app asks the Worker for the session', () => {
+  it('shows a skeleton of the avatar while the app asks the Worker for the session', () => {
     const { store, container } = renderWithStore({ ui: <AccountEntry /> });
+
+    act(() => {
+      store.dispatch(sessionCheckStarted());
+    });
+
+    expect(container.querySelector('.account-skeleton')).not.toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('leaves the place of « Se connecter » empty while the app asks', () => {
+    const { store, container } = renderWithStore({ ui: <AccountEntry part="signIn" /> });
 
     act(() => {
       store.dispatch(sessionCheckStarted());
@@ -81,7 +92,7 @@ describe('AccountEntry', () => {
       store.dispatch(sessionCheckStarted());
     });
 
-    expect(container).toBeEmptyDOMElement();
+    expect(container.querySelector('.account-skeleton')).not.toBeNull();
 
     act(() => {
       store.dispatch(sessionChecked(TEST_USER));
