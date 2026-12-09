@@ -1951,7 +1951,8 @@ interface AccountCapture {
 
 /**
  * The tops of the sections of the Privacy capture, their title and their text, and the height of
- * their text, as measured on the capture: the page places them to the pixel.
+ * their text, as measured on the capture: the page places them to the pixel. A text longer than on
+ * the capture is compared by its place alone, its left, its top and its right.
  */
 const PRIVACY_SECTION_TOPS = [
   { title: 170, text: 202, textHeight: 48 },
@@ -1960,7 +1961,8 @@ const PRIVACY_SECTION_TOPS = [
   { title: 590, text: 622, textHeight: 48 },
   { title: 698, text: 730, textHeight: 72 },
   { title: 830, text: 862, textHeight: 72 },
-  { title: 962, text: 994, textHeight: 48 }
+  // « Vos droits » names the data controller since CALC-336, a sentence the capture lacks.
+  { title: 962, text: 994, textHeight: 48, isLongerThanCapture: true }
 ];
 
 /**
@@ -2386,7 +2388,8 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
   },
   {
     // The whole page, delivered with T11a, dated the day the accounts go live where the capture
-    // writes 6 décembre 2026 as an example (answer to Q2).
+    // writes 6 décembre 2026 as an example (answer to Q2). Its « Vos droits » names the data
+    // controller since CALC-336, which the capture does not.
     name: 'Privacy',
     viewport: { width: 720, height: 1240 },
     open: async page => {
@@ -2418,7 +2421,7 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
         comparison: 'ink',
         checkedEdges: ['x', 'y', 'right', 'bottom']
       },
-      ...PRIVACY_SECTION_TOPS.flatMap(({ title, text, textHeight }, index) => [
+      ...PRIVACY_SECTION_TOPS.flatMap(({ title, text, textHeight, isLongerThanCapture }, index) => [
         {
           name: `title of section ${index + 1}`,
           selector: `.privacy-page__section h2 >> nth=${index}`,
@@ -2432,9 +2435,13 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
           name: `text of section ${index + 1}`,
           selector: `.privacy-page__section p >> nth=${index}`,
           captureBox: { x: 48, y: text, width: 624, height: textHeight },
-          comparison: 'ink' as const,
-          checkedEdges: ['x', 'y', 'right', 'bottom'] as const,
-          inkWidthTolerance: PARAGRAPH_INK_WIDTH_TOLERANCE
+          ...(isLongerThanCapture
+            ? { comparison: 'place' as const, checkedEdges: ['x', 'y', 'right'] as const }
+            : {
+                comparison: 'ink' as const,
+                checkedEdges: ['x', 'y', 'right', 'bottom'] as const,
+                inkWidthTolerance: PARAGRAPH_INK_WIDTH_TOLERANCE
+              })
         }
       ]),
       {

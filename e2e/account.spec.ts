@@ -20,6 +20,13 @@ import { signInAsMockupUser } from './utils';
 // A refused sign-in, as the Worker sends the browser back from GitHub.
 const REFUSED_SIGN_IN_ADDRESS = '/?connexion=github&error=access_denied';
 
+// The sentence of « Vos droits » that names the data controller of the privacy policy (CALC-336).
+const DATA_CONTROLLER_SENTENCE =
+  'Le responsable du traitement est Issoufi Adam, joignable à contact@issoufi.fr.';
+
+// The date of the last change of the privacy policy, as its header writes it.
+const PRIVACY_UPDATE = { datetime: '2026-12-09', label: '9 décembre 2026' };
+
 /** Gives « Se connecter » of the header, which the history panel of a desktop repeats. */
 const getHeaderSignInButton = (page: Page) =>
   page.getByRole('navigation', { name: 'Outils' }).getByRole('button', { name: SIGN_IN_NAME });
@@ -363,6 +370,25 @@ test.describe('the privacy policy', () => {
       'Hébergement et durée',
       'Vos droits'
     ]);
+  });
+
+  test('names the data controller in « Vos droits », before the contact, with its date', async ({
+    page
+  }) => {
+    const response = await page.goto(PRIVACY_PATH);
+    const date = page.locator('.privacy-page__date time');
+
+    expect(response?.status()).toBe(200);
+    // The whole paragraph, so that the sentence stands between « Mon compte » and the contact, with
+    // no postal address around it.
+    await expect(page.getByRole('region', { name: 'Vos droits' }).locator('p')).toHaveText(
+      'Vous pouvez exporter votre historique ou supprimer votre compte depuis Mon compte. ' +
+        `${DATA_CONTROLLER_SENTENCE} Pour toute question : contact@issoufi.fr.`
+    );
+    // Nowhere else on the page.
+    await expect(page.getByText(DATA_CONTROLLER_SENTENCE)).toHaveCount(1);
+    await expect(date).toHaveAttribute('datetime', PRIVACY_UPDATE.datetime);
+    await expect(date).toHaveText(PRIVACY_UPDATE.label);
   });
 
   test('loads its stylesheet, with the fonts of the app', async ({ page }) => {
