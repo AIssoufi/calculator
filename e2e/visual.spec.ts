@@ -8,6 +8,7 @@ import {
   HISTORY_API_PATH,
   IMPORT_DEVICE_ENTRIES,
   IMPORT_DIALOG_NAME,
+  MOCKUP_SESSION,
   NOT_FOUND_PATH,
   PRIVACY_PATH,
   SERVICE_UNAVAILABLE_PATH,
@@ -1032,6 +1033,11 @@ interface CapturePart {
    */
   inkWidthTolerance?: number;
   /**
+   * Distance in pixels allowed between the height of its ink and the same height on the capture,
+   * for a muted text whose glyphs the capture draws thinner. @default POSITION_TOLERANCE
+   */
+  inkHeightTolerance?: number;
+  /**
    * Whether its text is centered, so that its ink is placed by its center: Linux writes a line
    * wider than macOS, which moves the left of a centered line by half of that width.
    * @default false
@@ -1183,7 +1189,7 @@ const compareParts = async ({
         .toBeLessThanOrEqual(part.inkWidthTolerance ?? INK_WIDTH_TOLERANCE);
       expect
         .soft(Math.abs(ours.height - theirs.height), `the height of ${ink}`)
-        .toBeLessThanOrEqual(POSITION_TOLERANCE);
+        .toBeLessThanOrEqual(part.inkHeightTolerance ?? POSITION_TOLERANCE);
       continue;
     }
 
@@ -2251,11 +2257,20 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
   },
   {
     // The card from its top, where the capture holds the pill of T11b on the right of the back
-    // link, then the counts and the switch above the field and the export above « Se déconnecter ».
+    // link and the counts above the field, then the switch below it, on, as the account keeps
+    // settings, and the export above « Se déconnecter ».
     name: 'Account',
     viewport: { width: 720, height: 1060 },
     open: async page => {
       await signInAsMockupUser(page);
+      await page.route(`**${AUTH_PATHS.session}`, route =>
+        route.fulfill({
+          json: {
+            ...MOCKUP_SESSION,
+            user: { ...MOCKUP_SESSION.user, settings: '{"effects":null}' }
+          }
+        })
+      );
       await page.goto(ACCOUNT_PATH);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     },
@@ -2303,6 +2318,30 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
         selector: 'main form.e-field',
         captureBox: { x: 64, y: 310, width: 592, height: 65 },
         checkedEdges: ['x', 'right']
+      },
+      {
+        name: 'label of the switch',
+        selector: '.account-setting__label',
+        captureBox: { x: 64, y: 398, width: 240, height: 22 },
+        comparison: 'ink',
+        checkedEdges: ['x']
+      },
+      {
+        name: 'hint of the switch',
+        selector: '.account-setting__hint',
+        captureBox: { x: 64, y: 418, width: 259, height: 18 },
+        comparison: 'ink',
+        checkedEdges: ['x'],
+        // The capture draws the muted glyphs thinner: the top of « Effets » and the tails of « q »
+        // and « pp » stay under INK_THRESHOLD there, which makes its ink 2px shorter than on the
+        // page.
+        inkHeightTolerance: 2
+      },
+      {
+        name: 'switch « Synchroniser aussi les réglages »',
+        selector: 'main .e-switch',
+        captureBox: { x: 612, y: 403, width: 44, height: 28 },
+        checkedEdges: ['right']
       },
       {
         name: 'button « Exporter mon historique (CSV) »',

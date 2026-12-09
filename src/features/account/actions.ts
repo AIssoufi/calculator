@@ -21,3 +21,10 @@ export const accountDeletionRequested = createAction('account/deletionRequested'
  * store sends it to the Worker, and keeps it once the Worker did.
  */
 export const displayNameSubmitted = createAction<string>('account/displayNameSubmitted');
+
+/**
+ * Turns the sync of the settings on or off (« Synchroniser aussi les réglages » in « Mon compte »):
+ * the sync of the settings, which a signed-in user loads, sends the settings of this browser to the
+ * account, or clears them on the server.
+ */
+export const settingsSyncToggled = createAction<boolean>('account/settingsSyncToggled');

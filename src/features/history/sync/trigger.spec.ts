@@ -12,15 +12,21 @@ import type { SyncStorage } from './types';
 /** The state of a sync kept on this device. */
 const SYNC_TEXT = '{"version":1,"cursor":5,"pendingIds":[]}';
 
-/** Creates a store with the trigger, whose loader gives a mock of the start of the sync. */
+/** Mocks of the starts of the syncs of the history and of the settings. */
+const createSyncStart = () => ({
+  startHistorySync: vi.fn<SyncStartModule['startHistorySync']>(),
+  startSettingsSync: vi.fn<SyncStartModule['startSettingsSync']>(() => Promise.resolve())
+});
+
+/** Creates a store with the trigger, whose loader gives mocks of the starts of the syncs. */
 const createTriggeredStore = (storage: SyncStorage | null = createBrowserStorage()) => {
   const { store, startListening } = createSyncStore();
-  const startHistorySync = vi.fn<SyncStartModule['startHistorySync']>();
-  const load = vi.fn(() => Promise.resolve({ startHistorySync }));
+  const syncStart = createSyncStart();
+  const load = vi.fn(() => Promise.resolve(syncStart));
 
   addHistorySyncTrigger({ startListening, storage, load });
 
-  return { store, startHistorySync, load, storage };
+  return { store, ...syncStart, load, storage };
 };
 
 /** A storage that refuses every reading. */
@@ -41,6 +47,20 @@ describe('addHistorySyncTrigger', () => {
     expect(startHistorySync).toHaveBeenCalledWith(
       expect.objectContaining({ user: TEST_USER, storage })
     );
+  });
+
+  it('starts the sync of the settings with the same user, ended or not', async () => {
+    const { store, startSettingsSync, storage } = createTriggeredStore(
+      createBrowserStorage({ [SYNC_STORAGE_KEY]: SYNC_TEXT })
+    );
+
+    store.dispatch(sessionChecked(TEST_USER));
+    await vi.waitFor(() => expect(startSettingsSync).toHaveBeenCalledTimes(1));
+    store.dispatch(sessionChecked(null));
+    await vi.waitFor(() => expect(startSettingsSync).toHaveBeenCalledTimes(2));
+
+    expect(startSettingsSync.mock.calls.map(([params]) => params.user)).toEqual([TEST_USER, null]);
+    expect(startSettingsSync).toHaveBeenCalledWith(expect.objectContaining({ storage }));
   });
 
   it('loads nothing for a visitor whose device never synced', async () => {
@@ -103,12 +123,13 @@ describe('addHistorySyncTrigger', () => {
   it('gives the sync the entries as the page loaded them, before the first change', async () => {
     const loaded = [createTestEntry()];
     const { store, startListening } = createSyncStore(loaded);
-    const startHistorySync = vi.fn<SyncStartModule['startHistorySync']>();
+    const syncStart = createSyncStart();
+    const { startHistorySync } = syncStart;
 
     addHistorySyncTrigger({
       startListening,
       storage: createBrowserStorage(),
-      load: () => Promise.resolve({ startHistorySync })
+      load: () => Promise.resolve(syncStart)
     });
     store.dispatch(addHistoryEntry({ expression: [], result: '12' }));
     store.dispatch(pinHistoryEntry({ id: loaded[0].id, pinned: true }));
@@ -137,11 +158,12 @@ describe('addHistorySyncTrigger', () => {
 
   it('keeps the entries for the next answer when the chunk fails to load', async () => {
     const { store, startListening } = createSyncStore();
-    const startHistorySync = vi.fn<SyncStartModule['startHistorySync']>();
+    const syncStart = createSyncStart();
+    const { startHistorySync } = syncStart;
     const load = vi
       .fn<() => Promise<SyncStartModule>>()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValue({ startHistorySync });
+      .mockResolvedValue(syncStart);
 
     addHistorySyncTrigger({ startListening, storage: createBrowserStorage(), load });
     store.dispatch(addHistoryEntry({ expression: [], result: '12' }));
@@ -155,7 +177,7 @@ describe('addHistorySyncTrigger', () => {
 
   it('stops listening once removed', async () => {
     const { store, startListening } = createSyncStore();
-    const load = vi.fn(() => Promise.resolve({ startHistorySync: vi.fn() }));
+    const load = vi.fn(() => Promise.resolve(createSyncStart()));
     const remove = addHistorySyncTrigger({ startListening, storage: createBrowserStorage(), load });
 
     remove();

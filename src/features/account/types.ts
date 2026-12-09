@@ -11,7 +11,15 @@ export interface AccountUser {
   displayName: string;
   /** The service the session was opened with, or `null` when the session does not say. */
   provider: SocialProvider | null;
+  /**
+   * The settings the account keeps, as the JSON text of the Worker, which only a sync of the
+   * settings that is on gives; none while it is off.
+   */
+  settings?: string;
 }
+
+// The settings live next to their parser, which the Worker imports without the DOM of this file.
+export type { AccountSettings } from './utils/settings';
 
 /**
  * Whether the app knows the user signed in: `signedOut` without the local flag or once the Worker

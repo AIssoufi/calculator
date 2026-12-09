@@ -39,6 +39,7 @@ import {
   isShareFailure,
   loadShareCardFonts
 } from './utils';
+import '../../../styles/switch.css';
 import './ShareDialog.css';
 
 /**

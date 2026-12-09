@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 
 import { createTestPage, renderWithStore } from '../../../app/testUtils';
-import { sessionChecked } from '../accountSlice';
+import { accountSettingsChanged, sessionChecked } from '../accountSlice';
 import { stubAcceptingWorker, TEST_USER } from '../testUtils';
 import { AccountPage } from './AccountPage';
 
@@ -69,11 +69,20 @@ describe('AccountPage', () => {
     expect(exportLink.compareDocumentPosition(signOut)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('shows nothing yet of the sync of the settings, which comes later in T11b', () => {
-    renderPage();
+  it('shows the sync of the settings off while the account keeps none, on once it does', () => {
+    const { store } = renderPage();
+    const toggle = screen.getByRole('switch', { name: 'Synchroniser aussi les réglages' });
 
-    expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.queryByText(/Synchronis/)).toBeNull();
+    expect(toggle).not.toBeChecked();
+
+    act(() => {
+      store.dispatch(accountSettingsChanged('{"effects":"soft"}'));
+    });
+
+    expect(toggle).toBeChecked();
+    expect(toggle.compareDocumentPosition(screen.getByRole('link', { name: /Exporter/ }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
   });
 
   it('signs out, then leaves for the calculator', async () => {

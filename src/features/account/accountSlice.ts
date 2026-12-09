@@ -126,6 +126,17 @@ export const accountSlice = createPlainSlice({
       }
 
       return { ...state, user: { ...state.user, displayName: action.payload } };
+    },
+    /**
+     * The settings of the account changed: their JSON text once their sync is on, `null` once it
+     * is off. Without a user, nothing changes.
+     */
+    accountSettingsChanged: (state, action: PayloadAction<string | null>) => {
+      if (state.user === null) {
+        return state;
+      }
+
+      return { ...state, user: { ...state.user, settings: action.payload ?? undefined } };
     }
   },
   extraReducers: builder => {
@@ -139,6 +150,7 @@ export const accountSlice = createPlainSlice({
 export const {
   accountDeleted,
   accountDeletionFailed,
+  accountSettingsChanged,
   displayNameChanged,
   sessionCheckFailed,
   sessionCheckStarted,

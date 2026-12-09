@@ -3,6 +3,7 @@ import reducer, {
   accountDeleted,
   accountDeletionFailed,
   createAccountState,
+  accountSettingsChanged,
   displayNameChanged,
   selectAccountStatus,
   selectAccountUser,
@@ -119,6 +120,17 @@ describe('accountSlice', () => {
     expect(reducer(undefined, displayNameChanged('Grace')).user).toBeNull();
   });
 
+  it('keeps the settings of the user once their sync turns on, and drops them once off', () => {
+    const synced = reducer(signedIn(), accountSettingsChanged('{"effects":"soft"}'));
+
+    expect(synced.user?.settings).toBe('{"effects":"soft"}');
+    expect(reducer(synced, accountSettingsChanged(null)).user?.settings).toBeUndefined();
+    expect(reducer(synced, accountSettingsChanged(null)).user?.displayName).toBe(
+      synced.user?.displayName
+    );
+    expect(reducer(undefined, accountSettingsChanged('{"effects":"off"}')).user).toBeNull();
+  });
+
   it('gives back the same state when an action changes nothing, so that no selector sees one', () => {
     const visitor = reducer(undefined, { type: 'init' });
     const pending = reducer(signedIn(), accountDeletionRequested());
@@ -127,6 +139,7 @@ describe('accountSlice', () => {
     expect(reducer(visitor, signedOut())).toBe(visitor);
     expect(reducer(visitor, sessionCheckFailed())).toBe(visitor);
     expect(reducer(visitor, displayNameChanged('Grace'))).toBe(visitor);
+    expect(reducer(visitor, accountSettingsChanged(null))).toBe(visitor);
     expect(reducer(pending, accountDeletionRequested())).toBe(pending);
   });
 

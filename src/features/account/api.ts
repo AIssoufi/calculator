@@ -1,4 +1,8 @@
 import { AUTH_PATHS } from './lazyConstants';
+import {
+  startSettingsSync as startSettingsSyncWith,
+  type StartSettingsSyncParams
+} from './settingsSync/start';
 import type { AccountUser, SocialProvider } from './types';
 import { buildSignInAddresses } from './utils/signInReturn';
 import { parseSession } from './utils/user';
@@ -30,6 +34,12 @@ export interface RequestSignInParams extends RequestParams {
 export interface RequestDisplayNameChangeParams extends RequestParams {
   /** The new first name shown in the shared sessions. */
   displayName: string;
+}
+
+/** Parameters of {@link requestSettingsChange}. */
+export interface RequestSettingsChangeParams extends RequestParams {
+  /** The JSON text of the settings to keep; `null` clears them, once their sync is off. */
+  settings: string | null;
 }
 
 /** The headers of a request that sends JSON. */
@@ -131,6 +141,20 @@ export const requestDisplayNameChange = async ({
 };
 
 /**
+ * Keeps the settings of the account, which the Worker cleans, or clears them once their sync is
+ * off.
+ *
+ * @param params - The JSON text of the settings, or `null`, and the `fetch` to call.
+ * @throws Error when the network fails or the Worker refuses.
+ */
+export const requestSettingsChange = async ({
+  settings,
+  fetch: send
+}: RequestSettingsChangeParams) => {
+  await post({ path: AUTH_PATHS.updateUser, body: { settings }, fetch: send });
+};
+
+/**
  * Deletes the account: the Worker deletes the user, its sessions and its accounts at once.
  *
  * @param params - The `fetch` to call.
@@ -150,3 +174,13 @@ export {
   readImportOffer,
   startHistorySync
 } from '../history/sync/start';
+
+/**
+ * Starts the sync of the settings of the account, or syncs them again, at each check of the
+ * session: the trigger of the sync of the history calls it with the same parameters.
+ *
+ * @param params - The user, the storage and the store.
+ * @returns Once the settings synced, whatever the outcome.
+ */
+export const startSettingsSync = (params: Omit<StartSettingsSyncParams, 'send'>) =>
+  startSettingsSyncWith({ ...params, send: settings => requestSettingsChange({ settings }) });

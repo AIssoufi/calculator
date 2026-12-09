@@ -4,6 +4,7 @@ import {
   getFirstName,
   isAuthPath,
   normalizeDisplayName,
+  normalizeSettings,
   withoutFields
 } from './utils';
 
@@ -125,4 +126,22 @@ describe('isAuthPath', () => {
       expect(isAuthPath(pathname)).toBe(false);
     }
   );
+});
+
+describe('normalizeSettings', () => {
+  it('keeps the known settings alone, as the browser reads them back', () => {
+    expect(normalizeSettings('{"effects":"soft","theme":"dark"}')).toBe('{"effects":"soft"}');
+    expect(normalizeSettings('{"effects":"loud"}')).toBe('{"effects":null}');
+    expect(normalizeSettings('{}')).toBe('{"effects":null}');
+  });
+
+  it('clears the settings once their sync turns off', () => {
+    expect(normalizeSettings(null)).toBeNull();
+  });
+
+  it('leaves the column as it is for a value that is not the JSON text of an object', () => {
+    for (const wrong of ['', 'soft', '[]', 'null', '{', 42, true, undefined, { effects: 'off' }]) {
+      expect(normalizeSettings(wrong)).toBeUndefined();
+    }
+  });
 });

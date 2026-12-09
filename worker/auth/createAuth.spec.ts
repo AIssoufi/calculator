@@ -247,6 +247,42 @@ describe('createAuth', () => {
     expect(readRows({ database, table: 'user' })[0]).toMatchObject({ displayName: 'Ada' });
   });
 
+  it('keeps the known settings alone, which the session gives back', async () => {
+    const { cookies } = await signInWithGitHub(auth);
+
+    const update = await request({
+      auth,
+      path: '/update-user',
+      body: { settings: '{"effects":"soft","theme":"dark"}' },
+      cookies
+    });
+    const session = await request({ auth, path: '/get-session', cookies });
+
+    expect(update.ok).toBe(true);
+    expect(readRows({ database, table: 'user' })[0]).toMatchObject({
+      settings: '{"effects":"soft"}'
+    });
+    expect(await session.json()).toMatchObject({ user: { settings: '{"effects":"soft"}' } });
+  });
+
+  it('clears the settings once their sync turns off, and leaves them for a wrong value', async () => {
+    const { cookies } = await signInWithGitHub(auth);
+    const readSettings = () => readRows({ database, table: 'user' })[0].settings;
+
+    expect(readSettings()).toBeNull();
+
+    await request({ auth, path: '/update-user', body: { settings: '{"effects":"off"}' }, cookies });
+
+    for (const wrong of ['soft', '[]', '{', '']) {
+      await request({ auth, path: '/update-user', body: { settings: wrong }, cookies });
+      expect(readSettings(), wrong).toBe('{"effects":"off"}');
+    }
+
+    await request({ auth, path: '/update-user', body: { settings: null }, cookies });
+
+    expect(readSettings()).toBeNull();
+  });
+
   it('signs out by deleting the session', async () => {
     const { cookies } = await signInWithGitHub(auth);
 

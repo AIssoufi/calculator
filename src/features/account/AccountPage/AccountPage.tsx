@@ -12,6 +12,7 @@ import { describeAccount } from '../utils/user';
 import { AccountDeletion } from './AccountDeletion';
 import { DisplayNameField } from './DisplayNameField';
 import { HistoryExport } from './HistoryExport';
+import { SettingsSyncSwitch } from './SettingsSyncSwitch';
 import '../../../styles/banners.css';
 import '../../../styles/buttons.css';
 import './AccountPage.css';
@@ -19,8 +20,8 @@ import './AccountPage.css';
 /**
  * Renders « Mon compte » (Account mockup), at `/compte`: « Retour à la calculatrice », the avatar,
  * the name and « adam@issoufi.fr · connecté avec Google », the first name shown in the sessions,
- * « Exporter mon historique (CSV) » and « Se déconnecter », then « Supprimer mon compte ». The sync
- * of the settings, the figures and the state of the sync come later in T11b.
+ * « Synchroniser aussi les réglages », « Exporter mon historique (CSV) » and « Se déconnecter »,
+ * then « Supprimer mon compte ». The figures and the state of the sync wait for the designer (#328).
  * Renders nothing until the Worker says who signed in, and names the tab « Mon compte » meanwhile.
  * Must be rendered inside a react-redux `<Provider>`.
  */
@@ -63,6 +64,7 @@ export function AccountPage() {
         </div>
       </div>
       <DisplayNameField displayName={user.displayName} />
+      <SettingsSyncSwitch isOn={user.settings !== undefined} />
       <hr className="account__rule" />
       <div className="account__actions">
         <HistoryExport />

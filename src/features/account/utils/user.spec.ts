@@ -18,6 +18,20 @@ describe('parseSession', () => {
     ).toEqual(ADAM);
   });
 
+  it('keeps the settings of an account whose sync of the settings is on, as their text', () => {
+    const body = { user: { name: 'Ada', email: 'ada@example.org' }, session: {} };
+
+    expect(
+      parseSession({ ...body, user: { ...body.user, settings: '{"effects":"soft"}' } })
+    ).toMatchObject({ settings: '{"effects":"soft"}' });
+
+    for (const settings of [null, undefined, 7, { effects: 'soft' }]) {
+      expect(parseSession({ ...body, user: { ...body.user, settings } })).not.toHaveProperty(
+        'settings'
+      );
+    }
+  });
+
   it('falls back on the first word of the name without a first name', () => {
     expect(
       parseSession({ user: { name: ' Ada  Lovelace ', email: 'ada@example.org' }, session: {} })

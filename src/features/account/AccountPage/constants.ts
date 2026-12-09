@@ -18,6 +18,8 @@ export const ACCOUNT_PAGE_TITLE = 'Mon compte | Calculatrice';
 export const ACCOUNT_PAGE_TEXTS = Object.freeze({
   back: 'Retour à la calculatrice',
   displayNameLabel: 'Prénom affiché dans les sessions',
+  settingsSync: 'Synchroniser aussi les réglages',
+  settingsSyncHint: 'Effets identiques sur tous vos appareils.',
   signOut: 'Se déconnecter',
   deletionTitle: 'Supprimer mon compte',
   deletionText:
