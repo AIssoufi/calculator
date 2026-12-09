@@ -391,6 +391,19 @@ test.describe('the privacy policy', () => {
     await expect(date).toHaveText(PRIVACY_UPDATE.label);
   });
 
+  test('names Google and GitHub, the only services of the sign-in, and never Facebook (#258)', async ({
+    page
+  }) => {
+    await page.goto(PRIVACY_PATH);
+
+    await expect(page.getByRole('region', { name: 'Avec un compte' }).locator('p')).toHaveText(
+      "Nous gardons votre adresse e-mail, le prénom affiché dans les sessions, vos calculs, vos notes et, si vous l'activez, vos réglages. " +
+        'Avec Google ou GitHub, nous ne récupérons que votre nom et votre adresse e-mail. ' +
+        'Nous ne gardons ni votre photo de profil, ni votre adresse IP.'
+    );
+    await expect(page.getByText(/Facebook/)).toHaveCount(0);
+  });
+
   test('loads its stylesheet, with the fonts of the app', async ({ page }) => {
     await page.goto(PRIVACY_PATH);
 

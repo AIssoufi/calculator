@@ -104,7 +104,7 @@ A preview gets its own Durable Objects, but shares a D1 database with every Work
 
 ## Accounts
 
-The accounts of [decision 0017](decisions/0017-accounts-with-better-auth-and-d1.md) run [Better Auth](https://www.better-auth.com/) in the Worker, on a D1 database, under `/api/auth/*` ([`worker/auth/`](../worker/auth/createAuth.ts)). Better Auth 1.7 reads D1 itself, so no ORM sits between them. Sign-in goes through Google and GitHub only: Facebook waits for its app review, and the e-mail link for a way to send e-mail.
+The accounts of [decision 0017](decisions/0017-accounts-with-better-auth-and-d1.md) run [Better Auth](https://www.better-auth.com/) in the Worker, on a D1 database, under `/api/auth/*` ([`worker/auth/`](../worker/auth/createAuth.ts)). Better Auth 1.7 reads D1 itself, so no ORM sits between them. Sign-in goes through Google and GitHub only: Facebook was dropped for good (#258), and the e-mail link waits for a way to send e-mail.
 
 ### Databases
 
