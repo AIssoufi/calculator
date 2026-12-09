@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setupStore } from '../../../app/store';
 import { readTokenProperty } from '../../effects/testUtils';
+import { parseTokenTime } from '../../effects/utils/tokens';
 import { pressDigit, pressEquals, pressOperator } from '../../calculator/calculatorSlice';
 import { OPERATORS } from '../../calculator/constants';
 import { selectShownToast } from '../../toast/toastSlice';
+import { CURSOR_AWAY_TOKEN } from '../SessionPage/constants';
 import { HEARTBEAT_REQUEST } from '../constants';
 import type { Participant } from '../types';
 import {
-  CURSOR_AWAY_DELAY_MS,
   CURSOR_SEND_INTERVAL_MS,
   HEARTBEAT_INTERVAL_MS,
   RECONNECT_TIMEOUT_MS,
@@ -37,6 +38,9 @@ import type { CreateSessionControllerParams } from './types';
 
 /** How long an attempt waits before it shows as slow, in the tests. */
 const SLOW_DELAY_MS = 2_000;
+
+/** How long the cursor of another stays still before it shows as away: `dur-away` of the tokens. */
+const CURSOR_AWAY_DELAY_MS = parseTokenTime(readTokenProperty(CURSOR_AWAY_TOKEN));
 
 /** The guest Sarah, already in the session. */
 const SARAH = buildParticipant();
@@ -88,6 +92,7 @@ const setup = (overrides: Partial<CreateSessionControllerParams> = {}) => {
     },
     storage,
     slowDelayMs: SLOW_DELAY_MS,
+    cursorAwayDelayMs: CURSOR_AWAY_DELAY_MS,
     feedback,
     goToSolo,
     goToSession,
@@ -693,13 +698,31 @@ describe('createSessionController', () => {
       expect(onCursors).toHaveBeenCalledOnce();
     });
 
-    it('shows the cursor as away after 5 s without a move', () => {
+    it('shows the cursor as away after dur-away (5 s) without a move, not a moment before', () => {
       const { controller, lastSocket } = setupWithSarah();
 
+      expect(CURSOR_AWAY_DELAY_MS).toBe(5_000);
+
       lastSocket().receive({ type: 'cursor', participantId: SARAH.id, position: CENTER });
-      vi.advanceTimersByTime(CURSOR_AWAY_DELAY_MS);
+      vi.advanceTimersByTime(CURSOR_AWAY_DELAY_MS - 1);
+
+      expect(controller.getCursors()[0]?.isAway).toBe(false);
+
+      vi.advanceTimersByTime(1);
 
       expect(controller.getCursors()[0]?.isAway).toBe(true);
+    });
+
+    it('keeps the cursor active without an away delay, as when the token cannot be read', () => {
+      const { controller, lastSocket } = setupWithSarah({ cursorAwayDelayMs: undefined });
+
+      lastSocket().receive({ type: 'cursor', participantId: SARAH.id, position: CENTER });
+      // Twice the delay, which stays under the heartbeat that would drop a silent connection.
+      vi.advanceTimersByTime(CURSOR_AWAY_DELAY_MS * 2);
+
+      expect(controller.getCursors()).toEqual([
+        { participantId: SARAH.id, position: CENTER, isAway: false }
+      ]);
     });
 
     it('takes the cursor off once it leaves the calculator', () => {

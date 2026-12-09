@@ -35,7 +35,7 @@ const NO_SOURCE: CursorSource = {
  * Renders the cursors of the other participants of a session over the body of the calculator
  * (`Presence` guideline, Collab mockup): an arrow in the color of each one, with a label holding
  * their first name, placed in fractions of the body so that screens of different sizes agree, its
- * moves smoothed over `dur-cursor`. A cursor that stays still for 5 s goes grey, « Sarah ·
+ * moves smoothed over `dur-cursor`. A cursor that stays still for `dur-away` goes grey, « Sarah ·
  * inactif ». The layer is hidden from screen readers, which never hear the others move (R16), and
  * from screens whose pointer does not hover, such as a phone, which show the initial on the keys
  * instead. It follows the cursors itself, so that a move renders the layer only, not the page.

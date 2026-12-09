@@ -154,6 +154,41 @@ export const readTokenColor = ({ page, token }: ReadTokenColorParams): Promise<s
     return color;
   }, token);
 
+/** Milliseconds in a second, the unit in which the browser computes a duration. */
+const MILLISECONDS_PER_SECOND = 1000;
+
+/** Parameters of {@link readTokenTime}. */
+interface ReadTokenTimeParams {
+  /** The page whose tokens are read. */
+  page: Page;
+  /** Name of the custom property of the duration token, such as `--dur-away`. */
+  token: string;
+}
+
+/**
+ * Gives the time of a duration token in milliseconds, whether `tokens.css` writes it in `ms` or the
+ * minifier of the build in `s`, so that a test follows the tokens if they change.
+ *
+ * @param params - The page and the token.
+ * @returns The time of the token in milliseconds, or 0 when the page does not define it.
+ */
+export const readTokenTime = async ({ page, token }: ReadTokenTimeParams): Promise<number> => {
+  const seconds = await page.evaluate(name => {
+    const probe = document.createElement('div');
+
+    probe.style.transitionDuration = `var(${name})`;
+    document.body.append(probe);
+
+    const duration = Number.parseFloat(getComputedStyle(probe).transitionDuration);
+
+    probe.remove();
+
+    return duration;
+  }, token);
+
+  return Math.round(seconds * MILLISECONDS_PER_SECOND);
+};
+
 /**
  * Tells whether a window shows the chip « Ajouter une note » under the result, where the screen
  * holds it without pushing the keys (question Q51): a phone in portrait at least `bp-tall-phone`

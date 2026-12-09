@@ -172,6 +172,12 @@ export interface CreateSessionControllerParams {
   storage?: SeatStorage | null;
   /** How long an attempt to reach the session waits before it shows as slow, `dur-slow-network`. */
   slowDelayMs?: number;
+  /**
+   * How long the cursor of another participant stays still before it shows as away, `is-away` and
+   * « Sarah · inactif », the `dur-away` token (design system README, « Collaboration en direct »).
+   * @default 0, a cursor that never shows as away
+   */
+  cursorAwayDelayMs?: number;
   /** Lights and plays the keys of the others, and shakes a refused key. */
   feedback?: PeerKeyFeedback;
   /** Puts the address of the solo calculator in place of the invitation link. */

@@ -19,7 +19,6 @@ import type {
   WelcomeMessage
 } from '../types';
 import {
-  CURSOR_AWAY_DELAY_MS,
   CURSOR_SEND_INTERVAL_MS,
   RECONNECT_TIMEOUT_MS,
   RECONNECTED_TOAST,
@@ -84,6 +83,7 @@ export const createSessionController = ({
   createSocket,
   storage = null,
   slowDelayMs = 0,
+  cursorAwayDelayMs = 0,
   feedback,
   goToSolo = ignore,
   goToSession = ignore,
@@ -116,7 +116,7 @@ export const createSessionController = ({
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let stopLocalKeys: (() => void) | null = null;
   let lastKeyBy: string | null = null;
-  const cursorBoard = createCursorBoard({ awayDelayMs: CURSOR_AWAY_DELAY_MS });
+  const cursorBoard = createCursorBoard({ awayDelayMs: cursorAwayDelayMs });
   const cursorSender = createCursorSender({
     send: position => socket?.send({ type: 'cursor', position }),
     intervalMs: CURSOR_SEND_INTERVAL_MS,

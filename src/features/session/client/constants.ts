@@ -66,12 +66,6 @@ export const REFUSED_KEY_CLASS = 'is-refused';
 export const CURSOR_SEND_INTERVAL_MS = 100;
 
 /**
- * Time without a move after which the cursor of another participant shows as away, `is-away` and
- * « Sarah · inactif » (design system README, « Collaboration en direct »).
- */
-export const CURSOR_AWAY_DELAY_MS = 5_000;
-
-/**
  * Class of the initial of another participant on the corner of the key they pressed, where no
  * cursor names them (`Presence` guideline, CollabMobile mockup).
  */

@@ -153,6 +153,35 @@ describe('createCursorBoard', () => {
     expect(onChange).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['0', 0],
+    ['a negative delay', -AWAY_DELAY_MS],
+    ['NaN, a token the page could not read', Number.NaN],
+    ['an infinite delay', Number.POSITIVE_INFINITY]
+  ])('never shows a cursor as away with %s', (_, awayDelayMs) => {
+    const board = createCursorBoard({ awayDelayMs });
+    const onChange = vi.fn();
+
+    board.subscribe(onChange);
+    board.move({ participantId: 'sarah', position: CENTER });
+    vi.advanceTimersByTime(AWAY_DELAY_MS * 10);
+
+    expect(board.getCursors()).toEqual([
+      { participantId: 'sarah', position: CENTER, isAway: false }
+    ]);
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('shows a cursor as away after a delay of 1 ms, the shortest one', () => {
+    const board = createCursorBoard({ awayDelayMs: 1 });
+
+    board.move({ participantId: 'sarah', position: CENTER });
+    vi.advanceTimersByTime(1);
+
+    expect(board.getCursors()[0]?.isAway).toBe(true);
+  });
+
   it('stops telling a listener that unsubscribed', () => {
     const board = createCursorBoard({ awayDelayMs: AWAY_DELAY_MS });
     const onChange = vi.fn();
