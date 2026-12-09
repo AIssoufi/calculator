@@ -4,6 +4,7 @@ import {
   BP_COMPACT,
   BP_TALL,
   BP_TALL_PHONE,
+  HISTORY_API_PATH,
   HISTORY_STORAGE_KEY,
   MOCKUP_SESSION,
   NESTED_UNKNOWN_PATH,
@@ -682,8 +683,8 @@ export interface AccountRequests {
 /**
  * Signs the page in as the user of the Account and MainSignedIn mockups, before it loads: it sets
  * the flag of a signed-in browser once, and answers the routes of the Worker that the app calls
- * after a sign-in, as Better Auth does. A real session takes a sign-in with Google or GitHub,
- * which a test cannot do.
+ * after a sign-in, as Better Auth does, and the history of the account, empty. A real session
+ * takes a sign-in with Google or GitHub, which a test cannot do.
  *
  * @param page - The page of the test, before its first `goto`.
  * @returns What the app sent to the Worker, filled in as the page runs.
@@ -707,11 +708,18 @@ export const signInAsMockupUser = async (page: Page): Promise<AccountRequests> =
       requests.bodies[pathname] = request.postDataJSON();
     }
 
+    // The history of the account starts empty, and keeps nothing it receives: the Worker gives an
+    // empty history the cursor 0.
+    const historyAnswer =
+      request.method() === 'POST'
+        ? { written: (request.postDataJSON() as { changes?: unknown[] }).changes?.length ?? 0 }
+        : { entries: [], cursor: 0, isFullHistory: true };
     const answers: Record<string, unknown> = {
       [AUTH_PATHS.session]: MOCKUP_SESSION,
       [AUTH_PATHS.signOut]: { success: true },
       [AUTH_PATHS.updateUser]: { status: true },
-      [AUTH_PATHS.deleteUser]: { success: true, message: 'User deleted' }
+      [AUTH_PATHS.deleteUser]: { success: true, message: 'User deleted' },
+      [HISTORY_API_PATH]: historyAnswer
     };
 
     await (pathname in answers

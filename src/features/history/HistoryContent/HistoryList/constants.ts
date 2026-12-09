@@ -15,6 +15,9 @@ export const PIN_BUTTON_SELECTOR = '.history-row__pin';
 /** Calculations of a list given none, shared so that a list without entries keeps its groups. */
 export const NO_ENTRIES: readonly HistoryEntry[] = Object.freeze([]);
 
+/** No calculation waits for the server, the default of a list. */
+export const NO_PENDING_IDS: ReadonlySet<string> = new Set();
+
 /** The history around the list, panel or sheet, which holds the search field. */
 export const HISTORY_SELECTOR = '.history';
 

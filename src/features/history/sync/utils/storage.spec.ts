@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MAX_HISTORY_ENTRIES } from '../../constants';
 import { createMemoryStorage } from '../../testUtils';
-import { SYNC_STORAGE_KEY } from '../constants';
+import { SYNC_STORAGE_KEY } from '../../constants';
 import { clearSyncState, parseSyncState, readSyncState, writeSyncState } from './storage';
 
 /** A storage whose every call throws, as where the user blocks the storage of sites. */

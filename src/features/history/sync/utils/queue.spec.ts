@@ -51,6 +51,23 @@ describe('findChangedIds', () => {
     expect(findChangedIds({ before: [], after: [] })).toEqual([]);
   });
 
+  it('finds nothing in entries read again from the storage, new objects of the same version', () => {
+    const entries = createTestEntries(3);
+    const readAgain = JSON.parse(JSON.stringify(entries)) as typeof entries;
+    const added = createTestEntry();
+
+    expect(findChangedIds({ before: entries, after: readAgain })).toEqual([]);
+    expect(findChangedIds({ before: entries, after: [added, ...readAgain] })).toEqual([added.id]);
+  });
+
+  it('finds an entry whose only change is its update date', () => {
+    const [entry] = createTestEntries(1);
+
+    expect(
+      findChangedIds({ before: [entry], after: [{ ...entry, updatedAt: TEST_NOW + 1 }] })
+    ).toEqual([entry.id]);
+  });
+
   it('finds every entry when there was none before', () => {
     const entries = createTestEntries(2);
 

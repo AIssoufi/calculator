@@ -6,19 +6,31 @@ interface GetRowClassNameParams {
   isSelected?: boolean;
   /** Whether the row keeps its actions shown during a press of the pointer (J82). @default false */
   isHeld?: boolean;
+  /**
+   * Whether the server has not received the last change of the row yet, which dims it
+   * (`opacity-pending`). @default false
+   */
+  isPending?: boolean;
 }
 
 /**
- * Gives the classes of a row of the history: the row of the design system, cyan while selected, and
- * marked while a press of the pointer holds it open.
+ * Gives the classes of a row of the history: the row of the design system, cyan while selected,
+ * marked while a press of the pointer holds it open, and dimmed while its change waits for the
+ * server.
  *
  * @returns The classes of the row.
  */
 export const getRowClassName = ({
   isSelected = false,
-  isHeld = false
+  isHeld = false,
+  isPending = false
 }: GetRowClassNameParams = {}) =>
-  ['e-hist-item history-row', isSelected && 'is-selected', isHeld && 'is-held']
+  [
+    'e-hist-item history-row',
+    isSelected && 'is-selected',
+    isHeld && 'is-held',
+    isPending && 'is-pending'
+  ]
     .filter(Boolean)
     .join(' ');
 

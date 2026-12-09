@@ -25,7 +25,8 @@ function SheetAccountMenuButton() {
  * « Les calculs restent sur cet appareil. Se connecter pour les retrouver partout. », whose « Se
  * connecter » opens the sign-in dialog (Main and MobileHistory mockups); once signed in, the
  * reminder alone, beside the avatar and its menu on a phone, upright or in landscape, whose header
- * leaves them out (M12). Must be rendered inside a react-redux `<Provider>`.
+ * leaves them out (M12). Without a text, a user signed in gets the avatar alone on a phone, and
+ * nothing elsewhere. Must be rendered inside a react-redux `<Provider>`.
  */
 export function AccountNote({ text = '', className = '' }: AccountNoteProps) {
   const dispatch = useAppDispatch();
@@ -55,7 +56,9 @@ export function AccountNote({ text = '', className = '' }: AccountNoteProps) {
   const showsAvatar = status === 'signedIn' && isCompact;
 
   if (!showsAvatar) {
-    return <p className={className}>{text}</p>;
+    const hasText = text !== '';
+
+    return hasText ? <p className={className}>{text}</p> : null;
   }
 
   return (

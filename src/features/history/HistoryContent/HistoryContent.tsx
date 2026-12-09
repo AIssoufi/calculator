@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { AccountNote } from '../../account/AccountNote';
+import { ALERT_ICON_PATH } from '../../toast/constants';
 import { HISTORY_LABEL } from '../constants';
 import { clearHistory, selectShownEntries } from '../historySlice';
+import { useSyncView } from '../sync/hooks/useSyncView';
+import { retrySync } from '../sync/view';
 import { filterEntries } from '../utils/search';
 import { closeNoteEditor, selectEditingNoteId } from '../viewSlice';
 import {
@@ -12,11 +15,16 @@ import {
   CLOSE_ICON_PATH,
   CLOSE_LABEL,
   LOCAL_HISTORY_TEXT,
+  RETRY_LABEL,
   SEARCH_LABEL,
-  SEARCH_PLACEHOLDER
+  SEARCH_PLACEHOLDER,
+  SYNC_FAILED_TEXT
 } from './constants';
 import { HistoryList } from './HistoryList';
-import { isEntryHidden } from './utils';
+import { HistorySkeleton } from './HistorySkeleton';
+import { SyncPill } from './SyncPill';
+import { getSyncDisplay, isEntryHidden } from './utils';
+import '../../../styles/banners.css';
 import './HistoryContent.css';
 
 /** Props of {@link HistoryContent}. */
@@ -29,8 +37,12 @@ export interface HistoryContentProps {
  * Renders the history, in the panel of the desktop or in the sheet (Main and MobileHistory
  * mockups): its heading with the count of calculations, « Tout effacer », the search, the list and
  * the reminder that the calculations stay on the device, with « Se connecter » for a visitor and
- * the avatar of a user signed in on a phone (M12). The page loads it on demand, the first
- * time the history shows. Must be rendered inside a react-redux `<Provider>`.
+ * the avatar of a user signed in on a phone (M12). While the account history syncs, the pill of the
+ * sync shows under the title and the rows not yet received by the server are dimmed (MainSignedIn
+ * mockup), skeletons replace the search and the list while it loads for the first time (Loading
+ * mockup), the banner « Impossible de charger l'historique. Réessayer » says a sync that failed,
+ * and the reminder goes: the calculations no longer stay on the device. The page loads it on
+ * demand, the first time the history shows. Must be rendered inside a react-redux `<Provider>`.
  */
 export default function HistoryContent({ onClose }: HistoryContentProps) {
   const entries = useAppSelector(selectShownEntries);
@@ -41,6 +53,10 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
   const hasHistory = entries.length > 0;
   const editingNoteId = useAppSelector(selectEditingNoteId);
   const [lastEditingNoteId, setLastEditingNoteId] = useState(editingNoteId);
+  const syncView = useSyncView();
+  const { isLoading, showsPillRow, hasFailed } = getSyncDisplay({ view: syncView, hasHistory });
+  const pendingIds = useMemo(() => new Set(syncView?.pendingIds), [syncView]);
+  const pill = <SyncPill status={syncView?.status} pendingCount={pendingIds.size} />;
 
   // When the field of a note opens, from the chip « Ajouter une note », a search that hides its
   // row gives way to it (journal J92).
@@ -70,12 +86,13 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
   };
 
   return (
-    <div className="history">
+    <div className="history" aria-busy={isLoading || undefined}>
       <div className="history__header">
         <h2 className="history__title">
-          {HISTORY_LABEL} <span className="history__count">{entries.length}</span>
+          {HISTORY_LABEL} {!isLoading && <span className="history__count">{entries.length}</span>}
         </h2>
         <div className="history__tools">
+          {isLoading && pill}
           {hasHistory && (
             <button type="button" className="e-chip" onClick={clearAll}>
               {CLEAR_ALL_LABEL}
@@ -94,19 +111,40 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
           )}
         </div>
       </div>
-      <label className="history__search">
-        <span className="visually-hidden">{SEARCH_LABEL}</span>
-        <input
-          ref={searchFieldRef}
-          type="search"
-          className="e-input"
-          placeholder={SEARCH_PLACEHOLDER}
-          value={query}
-          onChange={event => search(event.target.value)}
-        />
-      </label>
-      <HistoryList entries={foundEntries} query={query.trim()} hasHistory={hasHistory} />
-      <AccountNote className="history__footer" text={LOCAL_HISTORY_TEXT} />
+      {showsPillRow && <div className="history__sync">{pill}</div>}
+      {hasFailed && (
+        <div className="e-banner e-banner--lost" role="alert">
+          <Icon path={ALERT_ICON_PATH} />
+          <span>{SYNC_FAILED_TEXT}</span>
+          <button type="button" className="e-chip e-banner__action" onClick={retrySync}>
+            {RETRY_LABEL}
+          </button>
+        </div>
+      )}
+      {isLoading ? (
+        <HistorySkeleton />
+      ) : (
+        <>
+          <label className="history__search">
+            <span className="visually-hidden">{SEARCH_LABEL}</span>
+            <input
+              ref={searchFieldRef}
+              type="search"
+              className="e-input"
+              placeholder={SEARCH_PLACEHOLDER}
+              value={query}
+              onChange={event => search(event.target.value)}
+            />
+          </label>
+          <HistoryList
+            entries={foundEntries}
+            query={query.trim()}
+            hasHistory={hasHistory}
+            pendingIds={pendingIds}
+          />
+        </>
+      )}
+      <AccountNote className="history__footer" text={syncView ? '' : LOCAL_HISTORY_TEXT} />
     </div>
   );
 }

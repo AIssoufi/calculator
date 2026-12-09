@@ -1,0 +1,1 @@
+export { useSyncView } from './useSyncView';

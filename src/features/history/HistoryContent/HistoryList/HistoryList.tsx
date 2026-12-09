@@ -7,7 +7,13 @@ import { groupEntries } from '../../utils/days';
 import { selectEditingNoteId } from '../../viewSlice';
 import { useCurrentTime } from './hooks/useCurrentTime';
 import { useHeldRow } from './hooks/useHeldRow';
-import { EMPTY_HISTORY_TEXT, NO_ENTRIES, NO_MATCH_TEXT, PIN_BUTTON_SELECTOR } from './constants';
+import {
+  EMPTY_HISTORY_TEXT,
+  NO_ENTRIES,
+  NO_MATCH_TEXT,
+  NO_PENDING_IDS,
+  PIN_BUTTON_SELECTOR
+} from './constants';
 import { HistoryRow } from './HistoryRow';
 import { canCopyText, listInOneGroup } from './utils';
 import './HistoryList.css';
@@ -25,6 +31,11 @@ interface HistoryListProps {
    * than in one list without a heading, as « Historique de la session » shows them. @default true
    */
   isGroupedByDay?: boolean;
+  /**
+   * Identifiers of the calculations whose last change the server has not received yet, whose rows
+   * are dimmed. @default none
+   */
+  pendingIds?: ReadonlySet<string>;
 }
 
 /**
@@ -39,7 +50,8 @@ export function HistoryList({
   entries = NO_ENTRIES,
   query = '',
   hasHistory = false,
-  isGroupedByDay = true
+  isGroupedByDay = true,
+  pendingIds = NO_PENDING_IDS
 }: HistoryListProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -103,6 +115,7 @@ export function HistoryList({
                 isHeld={entry.id === heldId}
                 isEditing={entry.id === editingNoteId}
                 canCopy={canCopy}
+                isPending={pendingIds.has(entry.id)}
                 onSelect={select}
                 onPin={keepPinFocus}
               />

@@ -25,6 +25,7 @@ import { addTrailListeners } from '../features/effects/trailListeners';
 import historyReducer, { createHistoryState } from '../features/history/historySlice';
 import { addHistoryListeners, type HistoryListenerState } from '../features/history/listeners';
 import { followOtherTabs } from '../features/history/otherTabs';
+import { addHistorySyncTrigger, type SyncStartModule } from '../features/history/sync/trigger';
 import type { HistoryStorage } from '../features/history/types';
 import {
   addHistoryUiListeners,
@@ -83,6 +84,11 @@ interface SetupStoreParams {
    * @default `location` of the window
    */
   page?: AccountPage;
+  /**
+   * Loads the sync of the account history once a user signed in. @default the chunk of the client
+   * of the Worker for the account
+   */
+  loadHistorySync?: () => Promise<SyncStartModule>;
 }
 
 /**
@@ -101,7 +107,8 @@ export const setupStore = ({
   clipboard = null,
   readProperty = readDocumentProperty,
   reload = reloadDocument,
-  page = window.location
+  page = window.location,
+  loadHistorySync
 }: SetupStoreParams = {}) => {
   const listenerMiddleware = createListenerMiddleware<
     AccountListenerState &
@@ -120,6 +127,11 @@ export const setupStore = ({
   addEffectsListeners(listenerMiddleware.startListening);
   addEffectsSettingListeners({ startListening: listenerMiddleware.startListening, storage });
   addHistoryListeners({ startListening: listenerMiddleware.startListening, storage });
+  addHistorySyncTrigger({
+    startListening: listenerMiddleware.startListening,
+    storage,
+    load: loadHistorySync
+  });
   addTrailListeners(listenerMiddleware.startListening);
   addHistoryUiListeners({
     startListening: listenerMiddleware.startListening,

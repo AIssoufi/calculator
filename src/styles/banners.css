@@ -1,7 +1,8 @@
 /* The status banners of the design system, copied from
    docs/design/refonte-neon/design-system/components.css with their names and values (journal J3):
-   the slow and the lost connection of a shared session, the refused sign-in and the confirmation
-   of a deletion. Each stylesheet or component that shows one imports this file. */
+   the slow and the lost connection of a shared session, the refused sign-in, the confirmation of
+   a deletion, the history that does not load and the import done. Each stylesheet or component
+   that shows one imports this file. */
 .e-banner {
   display: flex;
   align-items: center;
@@ -46,6 +47,11 @@
 
 .e-banner--lost > svg {
   color: var(--neon-red);
+}
+
+/* A success, such as an import done: the check in lime. */
+.e-banner--ok svg {
+  color: var(--neon-lime);
 }
 
 /* Forced colors drop the shadows: an outline draws the banner. */

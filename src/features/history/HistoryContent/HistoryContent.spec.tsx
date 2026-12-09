@@ -3,6 +3,7 @@ import { act, screen, within } from '@testing-library/react';
 import { renderWithStore } from '../../../app/testUtils';
 import { sessionChecked } from '../../account/accountSlice';
 import { undoHistoryRemoval } from '../historySlice';
+import { setSyncRetry, setSyncView, type SyncView } from '../sync/view';
 import { createTestEntries, createTestEntry, TEST_NOW } from '../testUtils';
 import { editHistoryNote } from '../viewSlice';
 import HistoryContent from './HistoryContent';
@@ -45,7 +46,7 @@ describe('HistoryContent', () => {
     expect(store.getState().account.signIn.isOpen).toBe(true);
   });
 
-  it('reminds that the calculations stay on the device once signed in, sync to come', () => {
+  it('reminds that the calculations stay on the device once signed in, while no sync runs', () => {
     const { store } = renderWithStore({ ui: <HistoryContent /> });
 
     act(() => {
@@ -208,5 +209,89 @@ describe('HistoryContent', () => {
     renderWithStore({ ui: <HistoryContent /> });
 
     expect(screen.queryByRole('button', { name: 'Fermer' })).toBeNull();
+  });
+});
+
+describe('HistoryContent while the account history syncs', () => {
+  /** Shows this view of the sync. */
+  const showSync = (view: SyncView) => {
+    act(() => {
+      setSyncView(view);
+    });
+  };
+
+  // The history is still mounted here: the view it follows changes inside act.
+  afterEach(() => {
+    act(() => {
+      setSyncView(null);
+    });
+    setSyncRetry(null);
+  });
+
+  it('shows the pill under the title, dims the rows that wait, and drops the reminder', () => {
+    const [waiting, synced] = createTestEntries(2);
+
+    renderWithStore({ ui: <HistoryContent />, entries: [waiting, synced] });
+    showSync({ status: 'synced', pendingIds: [waiting.id], hasLoaded: true });
+
+    const rows = screen.getAllByRole('listitem');
+
+    expect(screen.getByText('Synchronisé')).toHaveClass('e-pill--live');
+    expect(screen.getByText('Synchronisé').parentElement).toHaveClass('history__sync');
+    expect(rows[0]).toHaveClass('is-pending');
+    expect(rows[1]).not.toHaveClass('is-pending');
+    expect(screen.queryByText('Les calculs restent sur cet appareil.')).toBeNull();
+  });
+
+  it('counts what waits while offline', () => {
+    const [entry] = createTestEntries(1);
+
+    renderWithStore({ ui: <HistoryContent />, entries: [entry] });
+    showSync({ status: 'offline', pendingIds: [entry.id, 'deleted'], hasLoaded: true });
+
+    expect(screen.getByText('Hors ligne · 2 en attente')).toHaveClass('e-pill--offline');
+  });
+
+  it('shows skeletons while the history of the account loads for the first time', () => {
+    const { container } = renderWithStore({ ui: <HistoryContent /> });
+
+    showSync({ status: 'syncing', pendingIds: [], hasLoaded: false });
+
+    expect(container.firstElementChild).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('heading', { level: 2, name: 'Historique' })).toBeInTheDocument();
+    expect(screen.getByText('Synchronisation…').parentElement).toHaveClass('history__tools');
+    expect(container.querySelector('.history-skeleton')).not.toBeNull();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+  });
+
+  it('shows the calculations of the device rather than skeletons', () => {
+    const { container } = renderWithStore({
+      ui: <HistoryContent />,
+      entries: createTestEntries(1)
+    });
+
+    showSync({ status: 'syncing', pendingIds: [], hasLoaded: false });
+
+    expect(container.querySelector('.history-skeleton')).toBeNull();
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    expect(screen.getByText('Synchronisation…').parentElement).toHaveClass('history__sync');
+  });
+
+  it('says a sync that failed, and syncs again from « Réessayer »', async () => {
+    const retry = vi.fn();
+    const { user } = renderWithStore({ ui: <HistoryContent /> });
+
+    setSyncRetry(retry);
+    showSync({ status: 'failed', pendingIds: [], hasLoaded: false });
+
+    const banner = screen.getByRole('alert');
+
+    expect(banner).toHaveTextContent("Impossible de charger l'historique.");
+    expect(banner).toHaveClass('e-banner--lost');
+    expect(screen.queryByText('Synchronisé')).toBeNull();
+
+    await user.click(within(banner).getByRole('button', { name: 'Réessayer' }));
+
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 });

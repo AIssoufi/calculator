@@ -14,8 +14,11 @@ import viewReducer, {
   closeNoteEditor,
   createHistoryViewState,
   editHistoryNote,
+  historyImportClosed,
+  historyImportOpened,
   openHistorySheet,
   selectEditingNoteId,
+  selectIsHistoryImportOpen,
   selectIsPanelOpen,
   selectIsSheetOpen,
   selectLastEntry,
@@ -34,7 +37,8 @@ describe('historyViewSlice', () => {
       isPanelOpen: true,
       isSheetOpen: false,
       editingNoteId: null,
-      lastEntryId: null
+      lastEntryId: null,
+      isImportOpen: false
     });
   });
 
@@ -43,7 +47,8 @@ describe('historyViewSlice', () => {
       isPanelOpen: false,
       isSheetOpen: false,
       editingNoteId: null,
-      lastEntryId: null
+      lastEntryId: null,
+      isImportOpen: false
     });
   });
 
@@ -78,6 +83,25 @@ describe('historyViewSlice', () => {
     expect(viewReducer(state, pressDigit('1'))).toBe(state);
     expect(viewReducer(state, closeNoteEditor())).toBe(state);
     expect(viewReducer(state, clearHistory())).toBe(state);
+  });
+});
+
+describe('the import of the history of the device', () => {
+  it('opens the import, then closes it', () => {
+    const opened = viewReducer(createHistoryViewState(), historyImportOpened());
+
+    expect(selectIsHistoryImportOpen({ historyView: opened })).toBe(true);
+    expect(
+      selectIsHistoryImportOpen({ historyView: viewReducer(opened, historyImportClosed()) })
+    ).toBe(false);
+  });
+
+  it('keeps the rest of the view as it was', () => {
+    const state = createHistoryViewState({ isPanelOpen: false });
+    const opened = viewReducer(state, historyImportOpened());
+
+    expect(opened).toEqual({ ...state, isImportOpen: true });
+    expect(viewReducer(opened, historyImportOpened())).toBe(opened);
   });
 });
 

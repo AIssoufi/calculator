@@ -6,6 +6,7 @@ import { Provider } from 'react-redux';
 import type { AccountPage } from '../features/account/listeners';
 import { HISTORY_STORAGE_KEY, HISTORY_STORAGE_VERSION } from '../features/history/constants';
 import { createMemoryStorage } from '../features/history/testUtils';
+import type { SyncStartModule } from '../features/history/sync/trigger';
 import type { HistoryEntry } from '../features/history/types';
 import { readTokenProperty } from '../features/effects/testUtils';
 import { setupStore } from './store';
@@ -25,6 +26,11 @@ interface RenderWithStoreParams {
    * @default the calculator at `http://localhost:3000/`, whose `assign` is a mock
    */
   page?: AccountPage;
+  /**
+   * Loads the sync of the account history once a user signed in.
+   * @default a sync that does nothing, so that a test of the account sends no request of the history
+   */
+  loadHistorySync?: () => Promise<SyncStartModule>;
 }
 
 /** The address of the page of the tests, that of jsdom. */
@@ -45,6 +51,10 @@ export const createTestPage = (pathname = '/'): AccountPage => ({
 /** Reload of the tests, which jsdom cannot do: it does nothing. */
 const ignoreReload = () => {};
 
+/** A sync of the account history that does nothing, the default of the tests. */
+const loadIdleHistorySync = (): Promise<SyncStartModule> =>
+  Promise.resolve({ startHistorySync: () => undefined });
+
 /**
  * Renders an element with a store of its own, whose history starts from a storage in memory and
  * whose toasts last as long as the tokens say.
@@ -56,12 +66,20 @@ export const renderWithStore = ({
   entries = [],
   clipboard = null,
   reload = ignoreReload,
-  page = createTestPage()
+  page = createTestPage(),
+  loadHistorySync = loadIdleHistorySync
 }: RenderWithStoreParams) => {
   const storage = createMemoryStorage({
     [HISTORY_STORAGE_KEY]: JSON.stringify({ version: HISTORY_STORAGE_VERSION, entries })
   });
-  const store = setupStore({ storage, clipboard, readProperty: readTokenProperty, reload, page });
+  const store = setupStore({
+    storage,
+    clipboard,
+    readProperty: readTokenProperty,
+    reload,
+    page,
+    loadHistorySync
+  });
   const user = userEvent.setup();
 
   return { ...render(<Provider store={store}>{ui}</Provider>), store, storage, user, page };

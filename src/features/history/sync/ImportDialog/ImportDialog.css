@@ -1,0 +1,146 @@
+/* The import of the history of the device (Import mockup), on the modal of src/styles/dialogs.css
+   and a native dialog whose look of the browser it drops, above the scrim: modal-width wide, in
+   the middle of the window at every size, space-4 away from its edges at least. */
+.history-import {
+  z-index: var(--z-modal);
+  max-width: calc(100% - 2 * var(--space-4));
+  max-height: calc(100% - 2 * var(--space-4));
+  margin: auto;
+  border: 0;
+  color: var(--ink);
+  overflow-y: auto;
+}
+
+.history-import:focus {
+  outline: none;
+}
+
+/* The scrim, e-scrim of the design system, as the backdrop of the dialog. */
+.history-import::backdrop {
+  background: var(--scrim);
+}
+
+.history-import__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The avatar of the mockup, control-md wide. */
+.history-import__header .e-avatar {
+  width: var(--control-md);
+  height: var(--control-md);
+}
+
+.history-import__title {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-title);
+}
+
+.history-import__email,
+.history-import__others {
+  margin: 0;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+/* « et 9 autres », space-2 under the rows: with the 18px of lh-label, 26px, the nearest to the 27px
+   of the mockup, which puts the line 10px under the rows at the height of the browser, 17px. */
+.history-import__others {
+  padding-top: var(--space-2);
+  color: var(--ink-faint);
+}
+
+.history-import__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.history-import__text {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.history-import__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A calculation of the device, space-3 above and under it, the nearest token to the 10px of the
+   mockup. */
+.history-import__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.history-import__expression {
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.history-import__result {
+  font-family: var(--font-display);
+  font-size: var(--fs-key-fn);
+  line-height: var(--lh-key-fn);
+  font-weight: var(--fw-history-result);
+  white-space: nowrap;
+}
+
+.history-import__note {
+  margin: 0;
+  font-size: var(--fs-mono-sm);
+  line-height: var(--lh-mono-sm);
+  color: var(--ink-faint);
+}
+
+.history-import__busy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.history-import__busy-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--ink-muted);
+}
+
+/* A skeleton row, on the look of a row of the history (e-hist-item), as high as a result, with
+   the line of its calculation at the top, as the capture draws it: 60% then 72% wide. */
+.history-import__skeleton {
+  display: grid;
+  align-items: start;
+  min-height: var(--fs-history-result);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-200);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.history-import__skeleton-line {
+  width: 60%;
+  height: var(--lh-caption);
+}
+
+.history-import__skeleton:last-child .history-import__skeleton-line {
+  width: 72%;
+}

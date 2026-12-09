@@ -10,6 +10,12 @@ export const HISTORY_STORAGE_KEY = 'calculator.history';
 /** Version of the format of the history in the local storage. */
 export const HISTORY_STORAGE_VERSION = 1;
 
+/**
+ * Key of the local storage under which the state of the sync of the account history is kept, which
+ * the main script reads to know whether the key of the history holds an account history.
+ */
+export const SYNC_STORAGE_KEY = 'calculator.historySync';
+
 /** Milliseconds in a day. */
 export const DAY_MS = 24 * 60 * 60 * 1000;
 

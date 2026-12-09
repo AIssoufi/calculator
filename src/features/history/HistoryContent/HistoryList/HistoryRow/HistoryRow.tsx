@@ -57,6 +57,11 @@ interface HistoryRowProps {
   isEditing?: boolean;
   /** Whether the browser can copy a text, which shows « Copier ». @default false */
   canCopy?: boolean;
+  /**
+   * Whether the server has not received the last change of the row yet, which dims it.
+   * @default false
+   */
+  isPending?: boolean;
   /** Called with the identifier of the row when it is pressed, to select it or not. */
   onSelect?: (id: string) => void;
   /** Called with the identifier of the row once it is pinned or unpinned, to keep its focus. */
@@ -78,6 +83,7 @@ export function HistoryRow({
   isHeld = false,
   isEditing = false,
   canCopy = false,
+  isPending = false,
   onSelect,
   onPin
 }: HistoryRowProps) {
@@ -144,7 +150,10 @@ export function HistoryRow({
   };
 
   return (
-    <li className={getRowClassName({ isSelected: isOpen, isHeld })} data-entry-id={entry.id}>
+    <li
+      className={getRowClassName({ isSelected: isOpen, isHeld, isPending })}
+      data-entry-id={entry.id}
+    >
       <button
         type="button"
         className={ROW_SUMMARY_CLASS}

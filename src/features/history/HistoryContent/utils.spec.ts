@@ -1,5 +1,5 @@
 import { createTestEntry } from '../testUtils';
-import { isEntryHidden } from './utils';
+import { getSyncDisplay, isEntryHidden } from './utils';
 
 describe('isEntryHidden', () => {
   const found = [createTestEntry({ id: 'entry-1' }), createTestEntry({ id: 'entry-2' })];
@@ -21,5 +21,54 @@ describe('isEntryHidden', () => {
   it('compares the identifier exactly', () => {
     expect(isEntryHidden({ foundEntries: found, id: 'entry-' })).toBe(true);
     expect(isEntryHidden({ foundEntries: found, id: '' })).toBe(true);
+  });
+});
+
+describe('getSyncDisplay', () => {
+  it('shows nothing of the sync for a visitor', () => {
+    expect(getSyncDisplay({ view: null, hasHistory: false })).toEqual({
+      isLoading: false,
+      showsPillRow: false,
+      hasFailed: false
+    });
+  });
+
+  it('loads with skeletons a history of the account never loaded, while the device holds none', () => {
+    expect(
+      getSyncDisplay({
+        view: { status: 'syncing', pendingIds: [], hasLoaded: false },
+        hasHistory: false
+      })
+    ).toEqual({ isLoading: true, showsPillRow: false, hasFailed: false });
+  });
+
+  it('shows the pill under the title once loaded, or while calculations show', () => {
+    expect(
+      getSyncDisplay({
+        view: { status: 'syncing', pendingIds: [], hasLoaded: true },
+        hasHistory: false
+      })
+    ).toEqual({ isLoading: false, showsPillRow: true, hasFailed: false });
+    expect(
+      getSyncDisplay({
+        view: { status: 'syncing', pendingIds: [], hasLoaded: false },
+        hasHistory: true
+      })
+    ).toEqual({ isLoading: false, showsPillRow: true, hasFailed: false });
+    expect(
+      getSyncDisplay({
+        view: { status: 'offline', pendingIds: [], hasLoaded: false },
+        hasHistory: false
+      })
+    ).toEqual({ isLoading: false, showsPillRow: true, hasFailed: false });
+  });
+
+  it('shows the banner of a sync that failed, without the pill', () => {
+    expect(
+      getSyncDisplay({
+        view: { status: 'failed', pendingIds: [], hasLoaded: false },
+        hasHistory: false
+      })
+    ).toEqual({ isLoading: false, showsPillRow: false, hasFailed: true });
   });
 });

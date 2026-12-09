@@ -139,3 +139,14 @@ export const requestDisplayNameChange = async ({
 export const requestAccountDeletion = async ({ fetch: send }: RequestParams = {}) => {
   await post({ path: AUTH_PATHS.deleteUser, fetch: send });
 };
+
+// The sync of the account history joins this chunk, which a signed-in user loads as the page
+// opens, and the import dialog reaches it here too: a chunk of the sync shared by two chunks made
+// the bundler split the modules shared with the main script into more chunks, which took the
+// first page about 290 bytes over its budget.
+export {
+  declineImport,
+  importDeviceHistory,
+  readImportOffer,
+  startHistorySync
+} from '../history/sync/start';

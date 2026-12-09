@@ -1,17 +1,13 @@
-import { isAnyOf, type TypedStartListening, type UnknownAction } from '@reduxjs/toolkit';
+import type { TypedStartListening, UnknownAction } from '@reduxjs/toolkit';
 
 import { type CalculatorSliceState, pressEquals } from '../calculator/calculatorSlice';
 import historyReducer, {
   addHistoryEntry,
-  clearHistory,
-  deleteHistoryEntry,
   type HistorySliceState,
-  replaceHistoryEntries,
-  saveHistoryNote,
-  pinHistoryEntry,
-  undoHistoryRemoval
+  replaceHistoryEntries
 } from './historySlice';
 import type { HistoryEntry, HistoryStorage } from './types';
+import { isUserHistoryChange } from './utils/actions';
 import { getRecordedCalculation } from './utils/recording';
 import { isNewerHistoryFormat, parseHistory, readHistoryText, writeHistory } from './utils/storage';
 
@@ -33,16 +29,6 @@ interface AddHistoryListenersParams {
   /** Storage the history is written to, or `null` to keep it in memory only, as in the tests. */
   storage: HistoryStorage | null;
 }
-
-/** Actions that change the history, after which it is written to the storage. */
-const isHistoryChange = isAnyOf(
-  addHistoryEntry,
-  saveHistoryNote,
-  pinHistoryEntry,
-  deleteHistoryEntry,
-  clearHistory,
-  undoHistoryRemoval
-);
 
 /** Parameters of {@link applyToStoredHistory}. */
 interface ApplyToStoredHistoryParams {
@@ -123,7 +109,7 @@ export const addHistoryListeners = ({
     }
   });
   const removeSaving = startListening({
-    matcher: isHistoryChange,
+    matcher: isUserHistoryChange,
     effect: (action, listenerApi) => {
       const storedText = readHistoryText(storage);
 

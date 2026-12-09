@@ -1,0 +1,269 @@
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import {
+  AUTH_PATHS,
+  CALCULATOR_NAME,
+  HISTORY_API_PATH,
+  IMPORT_DEVICE_ENTRIES,
+  IMPORT_DIALOG_NAME,
+  MOCKUP_SESSION,
+  SIGNED_IN_FLAG_KEY
+} from './constants';
+import { seedHistoryEntries } from './utils';
+
+// The sync of the history of an account (T11b), between two browsers signed in to the same
+// account. A real account takes a sign-in with Google or GitHub, which a test cannot do: the tests
+// answer the routes of the Worker themselves, from one history kept here, which stamps each change
+// it receives, as the Worker does.
+
+/** An entry of the history of the account, as the Worker keeps it. */
+interface AccountEntry {
+  /** Identifier of the entry, made by the browser. */
+  id: string;
+  /** The stamp of the server, at its last change. */
+  updatedAt: number;
+}
+
+/** The history of the account, which both browsers read and write. */
+interface AccountServer {
+  /** The entries, by identifier. */
+  entries: Map<string, AccountEntry>;
+  /**
+   * Signs a browser in before its first page, and answers its requests to the Worker.
+   *
+   * @param context - The browser.
+   */
+  connect: (context: BrowserContext) => Promise<void>;
+  /** Cuts or restores the network of a browser, its requests to the Worker included. */
+  setOffline: (params: { context: BrowserContext; isOffline: boolean }) => Promise<void>;
+}
+
+/** Creates the history of an account, empty, on a fake Worker. */
+const createAccountServer = (): AccountServer => {
+  const entries = new Map<string, AccountEntry>();
+  const offlineContexts = new Set<BrowserContext>();
+  let lastStamp = 0;
+
+  const stamp = () => {
+    lastStamp = Math.max(Date.now(), lastStamp + 1);
+
+    return lastStamp;
+  };
+
+  // `GET /api/history?since=`: the changes stamped after `since`, the whole history from 0.
+  const readChanges = (since: number) => {
+    const changes = [...entries.values()]
+      .filter(entry => entry.updatedAt > since)
+      .sort((first, second) => first.updatedAt - second.updatedAt);
+
+    return {
+      entries: changes,
+      cursor: changes.at(-1)?.updatedAt ?? since,
+      isFullHistory: since === 0
+    };
+  };
+
+  // `POST /api/history`: the late change wins, stamped when it arrives.
+  const writeChanges = (changes: AccountEntry[]) => {
+    changes.forEach(change => entries.set(change.id, { ...change, updatedAt: stamp() }));
+
+    return { written: changes.length };
+  };
+
+  return {
+    entries,
+    connect: async context => {
+      await context.addInitScript(key => {
+        if (window.localStorage.getItem(key) === null) {
+          window.localStorage.setItem(key, '1');
+        }
+      }, SIGNED_IN_FLAG_KEY);
+      await context.route('**/api/**', async route => {
+        if (offlineContexts.has(context)) {
+          await route.abort('internetdisconnected');
+          return;
+        }
+
+        const request = route.request();
+        const url = new URL(request.url());
+
+        if (url.pathname === AUTH_PATHS.session) {
+          await route.fulfill({ json: MOCKUP_SESSION });
+          return;
+        }
+
+        if (url.pathname !== HISTORY_API_PATH) {
+          await route.fulfill({ status: 404, json: { message: 'Not found' } });
+          return;
+        }
+
+        const isWrite = request.method() === 'POST';
+
+        await route.fulfill({
+          json: isWrite
+            ? writeChanges((request.postDataJSON() as { changes: AccountEntry[] }).changes)
+            : readChanges(Number(url.searchParams.get('since')) || 0)
+        });
+      });
+    },
+    setOffline: async ({ context, isOffline }) => {
+      if (isOffline) {
+        offlineContexts.add(context);
+      } else {
+        offlineContexts.delete(context);
+      }
+
+      await context.setOffline(isOffline);
+    }
+  };
+};
+
+/** The browsers a test opened, closed after it. */
+const contexts: BrowserContext[] = [];
+
+test.afterEach(async () => {
+  await Promise.all(contexts.splice(0).map(context => context.close()));
+});
+
+/** Parameters of {@link openSignedIn}. */
+interface OpenSignedInParams {
+  /** The browser of the test. */
+  browser: Browser;
+  /** The history of the account. */
+  server: AccountServer;
+  /** The history of the device, before the sign-in, as the storage keeps it. @default none */
+  deviceEntries?: readonly Record<string, unknown>[];
+}
+
+/**
+ * Opens the calculator in a new browser signed in to the account, and waits until its keys listen
+ * to the keyboard (see `smoke.spec.ts`).
+ */
+const openSignedIn = async ({ browser, server, deviceEntries }: OpenSignedInParams) => {
+  const context = await browser.newContext();
+
+  contexts.push(context);
+  await server.connect(context);
+
+  const page = await context.newPage();
+
+  if (deviceEntries) {
+    await seedHistoryEntries({ page, entries: deviceEntries });
+  }
+
+  await page.goto('/');
+  await expect(
+    page.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status')
+  ).toBeVisible();
+
+  return { context, page };
+};
+
+/** The history panel of a page, beside the calculator on a desktop. */
+const getHistory = (page: Page) => page.getByRole('complementary', { name: 'Historique' });
+
+/** Makes a page sync at once, as it does when its window comes back in focus. */
+const focusWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+test('shows on a browser the calculations made on another, both ways', async ({ browser }) => {
+  const server = createAccountServer();
+  const first = await openSignedIn({ browser, server });
+
+  await expect(getHistory(first.page).getByText('Synchronisé')).toBeVisible();
+  await first.page.keyboard.type('7+5=');
+  await expect.poll(() => server.entries.size).toBe(1);
+
+  const second = await openSignedIn({ browser, server });
+  const secondRows = getHistory(second.page).getByRole('listitem');
+
+  await expect(secondRows).toHaveCount(1);
+  await expect(secondRows).toContainText('= 12');
+
+  await second.page.keyboard.type('2*4=');
+  await expect.poll(() => server.entries.size).toBe(2);
+  await focusWindow(first.page);
+
+  const firstRows = getHistory(first.page).getByRole('listitem');
+
+  await expect(firstRows).toHaveCount(2);
+  await expect(firstRows.first()).toContainText('= 8');
+});
+
+test('keeps the calculations made offline, then sends them', async ({ browser }) => {
+  const server = createAccountServer();
+  const { context, page } = await openSignedIn({ browser, server });
+  const history = getHistory(page);
+
+  await expect(history.getByText('Synchronisé')).toBeVisible();
+  await server.setOffline({ context, isOffline: true });
+  await page.keyboard.type('9+1=');
+
+  await expect(history.getByText('Hors ligne · 1 en attente')).toBeVisible();
+  await expect(history.locator('.is-pending')).toHaveCount(1);
+  expect(server.entries.size).toBe(0);
+
+  await server.setOffline({ context, isOffline: false });
+
+  await expect(history.getByText('Synchronisé')).toBeVisible();
+  await expect(history.locator('.is-pending')).toHaveCount(0);
+  expect(server.entries.size).toBe(1);
+});
+
+test('sends the calculations made before the Worker confirmed the session', async ({ browser }) => {
+  const server = createAccountServer();
+  const { context, page } = await openSignedIn({ browser, server });
+
+  await expect(getHistory(page).getByText('Synchronisé')).toBeVisible();
+
+  // The check of the session after the reload waits for the calculation.
+  let answerSession: () => void = () => undefined;
+  const isCalculated = new Promise<void>(resolve => {
+    answerSession = resolve;
+  });
+
+  await context.route(`**${AUTH_PATHS.session}`, async route => {
+    await isCalculated;
+    await route.fallback();
+  });
+  await page.reload();
+  await expect(
+    page.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status')
+  ).toBeVisible();
+  await page.keyboard.type('7+5=');
+  await expect(getHistory(page).getByRole('listitem')).toHaveCount(1);
+  answerSession();
+
+  await expect(getHistory(page).getByText('Synchronisé')).toBeVisible();
+  await expect.poll(() => server.entries.size).toBe(1);
+  await expect(getHistory(page).getByRole('listitem')).toHaveCount(1);
+});
+
+test('adds the history of a device to the account at its first sign-in', async ({ browser }) => {
+  const server = createAccountServer();
+  const first = await openSignedIn({ browser, server });
+
+  // A calculation made before the first check of the session belongs to the device: the import
+  // offers it.
+  await expect(getHistory(first.page).getByText('Synchronisé')).toBeVisible();
+  await first.page.keyboard.type('7+5=');
+  await expect.poll(() => server.entries.size).toBe(1);
+
+  const second = await openSignedIn({ browser, server, deviceEntries: IMPORT_DEVICE_ENTRIES });
+  const dialog = second.page.getByRole('dialog', { name: IMPORT_DIALOG_NAME });
+
+  await expect(dialog).toContainText('12 calculs et 3 notes sont enregistrés sur cet appareil.');
+  await dialog.getByRole('button', { name: 'Ajouter à mon compte' }).click();
+  await expect(dialog.getByRole('status')).toContainText('12 calculs et 3 notes importés.');
+  await dialog.getByRole('button', { name: 'Ouvrir la calculatrice' }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(getHistory(second.page).getByRole('listitem')).toHaveCount(13);
+  expect(server.entries.size).toBe(13);
+
+  await focusWindow(first.page);
+  await expect(getHistory(first.page).getByRole('listitem')).toHaveCount(13);
+
+  // The offer comes once per device: a new visit asks nothing.
+  await second.page.reload();
+  await expect(getHistory(second.page).getByRole('listitem')).toHaveCount(13);
+  await expect(dialog).toBeHidden();
+});

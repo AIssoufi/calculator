@@ -15,6 +15,13 @@ describe('getRowClassName', () => {
     );
   });
 
+  it('dims a row whose change waits for the server', () => {
+    expect(getRowClassName({ isPending: true })).toBe('e-hist-item history-row is-pending');
+    expect(getRowClassName({ isSelected: true, isPending: true })).toBe(
+      'e-hist-item history-row is-selected is-pending'
+    );
+  });
+
   it('leaves a row unmarked while neither, or without a value', () => {
     expect(getRowClassName({ isSelected: false, isHeld: false })).toBe('e-hist-item history-row');
     expect(getRowClassName({})).toBe('e-hist-item history-row');

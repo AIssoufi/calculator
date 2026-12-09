@@ -62,16 +62,24 @@ const hasSameVersion = ({ entry, other }: HasSameVersionParams) =>
 /**
  * Finds the entries an action of the user added or changed: a calculation, a note, a pin, a
  * deletion, « Tout effacer » or « Annuler ». An entry the cap of 500 dropped is no change: the
- * server keeps it.
+ * server keeps it. Neither is an entry read again from the storage, a new object with the same
+ * version: the history of the tab does so after a pull wrote the storage, and the whole history
+ * would leave again.
  *
  * @returns The identifiers, in the order of the entries after the action.
  * @example
  * findChangedIds({ before: [a], after: [{ ...a, note: 'TVA' }] }); // [a.id]
+ * findChangedIds({ before: [a], after: [{ ...a }] }); // []
  */
 export const findChangedIds = ({ before, after }: FindChangedIdsParams): string[] => {
   const previous = indexById(before);
+  const isChanged = (entry: HistoryEntry) => {
+    const other = previous.get(entry.id);
 
-  return after.filter(entry => previous.get(entry.id) !== entry).map(entry => entry.id);
+    return other === undefined || !hasSameVersion({ entry, other });
+  };
+
+  return after.filter(isChanged).map(entry => entry.id);
 };
 
 /**

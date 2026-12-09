@@ -4,6 +4,7 @@ import { SignInDialogHost } from '../../../features/account/SignInDialogHost';
 import Calculator from '../../../features/calculator/Calculator';
 import { Effects } from '../../../features/effects';
 import { History } from '../../../features/history/History';
+import { ImportDialogHost } from '../../../features/history/sync/ImportDialogHost';
 import { ShareDialogHost } from '../../../features/share/ShareDialogHost';
 import { SettingsPanelHost } from '../../../features/settings/SettingsPanelHost';
 import { PageShortcuts } from '../../../features/shortcuts/PageShortcuts';
@@ -107,6 +108,7 @@ export function CalculatorPage({
       <ShareDialogHost />
       <SettingsPanelHost />
       <SignInDialogHost />
+      <ImportDialogHost />
       {dialog}
       <Toast />
       <PageShortcuts />

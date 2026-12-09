@@ -67,6 +67,34 @@ describe('AccountNote', () => {
     expect(container.querySelector('.account-menu-button--above')).toContainElement(avatar);
   });
 
+  it('renders nothing without a text once signed in, as while the history syncs', () => {
+    const { store, container } = renderWithStore({
+      ui: <AccountNote className="history__footer" />
+    });
+
+    act(() => {
+      store.dispatch(sessionChecked(TEST_USER));
+    });
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('keeps the avatar alone without a text on a phone once signed in', async () => {
+    stubMatchMedia(true);
+    const { store, container } = renderWithStore({
+      ui: <AccountNote className="history__footer" />
+    });
+
+    act(() => {
+      store.dispatch(sessionChecked(TEST_USER));
+    });
+
+    expect(
+      await screen.findByRole('button', { name: "Compte d'Adam Issoufi" })
+    ).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass('account-note');
+  });
+
   it('renders the link alone without props', () => {
     const { container } = renderWithStore({ ui: <AccountNote /> });
 

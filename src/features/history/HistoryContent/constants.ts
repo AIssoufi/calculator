@@ -15,3 +15,9 @@ export const LOCAL_HISTORY_TEXT = 'Les calculs restent sur cet appareil.';
 
 /** `x`: the button that closes a sheet. */
 export const CLOSE_ICON_PATH = 'M18 6 6 18M6 6l12 12';
+
+/** Banner of a sync of the account history that failed (design system, « États de chargement »). */
+export const SYNC_FAILED_TEXT = "Impossible de charger l'historique.";
+
+/** Its button, which syncs again. */
+export const RETRY_LABEL = 'Réessayer';
