@@ -11,3 +11,7 @@ docs/design/
 
 # A byte-identical copy of the tokens of the handoff, as scripts/design-system/tokens.spec.mjs checks.
 src/styles/tokens.css
+
+# A byte-identical copy of the designer's guide of the ticket-deviations skill, with only its
+# {{REPO_URL}} replaced, so that it never drifts from the guide the sessions follow.
+docs/deviations/README.md
