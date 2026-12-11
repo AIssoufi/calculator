@@ -1,9 +1,11 @@
 import { act, screen } from '@testing-library/react';
 
-import { renderWithStore } from '../../../app/testUtils';
+import { prepareLazyChunk, renderWithStore } from '../../../app/testUtils';
 import { sessionChecked } from '../accountSlice';
 import { TEST_USER } from '../testUtils';
 import { AccountPageHost } from './AccountPageHost';
+
+prepareLazyChunk(() => import('../AccountPage/AccountPage'));
 
 describe('AccountPageHost', () => {
   it('loads « Mon compte » with the link to the source code, without the calculator', async () => {

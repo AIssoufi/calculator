@@ -1,11 +1,16 @@
 import { act, screen } from '@testing-library/react';
 
-import { renderWithStore } from '../../../app/testUtils';
+import { prepareLazyChunk, renderWithStore } from '../../../app/testUtils';
 import { stubMatchMedia } from '../../effects/testUtils';
 import { Toast } from '../../toast/Toast';
 import { createTestEntry } from '../testUtils';
 import { openHistorySheet, toggleHistoryPanel } from '../viewSlice';
 import { History } from './History';
+
+prepareLazyChunk(async () => {
+  await import('../HistorySheet/HistorySheet');
+  await import('../HistoryContent/HistoryContent');
+});
 
 /** Whether the chunk of the sheet fails to load, as offline or after a deploy. */
 const chunk = vi.hoisted(() => ({ fails: false }));

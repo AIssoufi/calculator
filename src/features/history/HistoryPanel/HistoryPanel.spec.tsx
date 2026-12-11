@@ -1,9 +1,11 @@
 import { act, screen, within } from '@testing-library/react';
 
-import { renderWithStore } from '../../../app/testUtils';
+import { prepareLazyChunk, renderWithStore } from '../../../app/testUtils';
 import { Toast } from '../../toast/Toast';
 import { createTestEntry } from '../testUtils';
 import { HistoryPanel } from './HistoryPanel';
+
+prepareLazyChunk(() => import('../HistoryContent/HistoryContent'));
 
 /** Whether the chunk of the content of the history fails to load, as offline or after a deploy. */
 const chunk = vi.hoisted(() => ({ fails: false }));
@@ -29,10 +31,14 @@ describe('HistoryPanel', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders a complementary landmark named « Historique » at once', () => {
+  it('renders a complementary landmark named « Historique » at once', async () => {
     renderWithStore({ ui: <HistoryPanel /> });
 
     expect(screen.getByRole('complementary', { name: 'Historique' })).toBeInTheDocument();
+
+    // The content loads its code on demand: let that load finish inside act, or React would render
+    // the content outside it once the chunk resolves.
+    await act(() => vi.dynamicImportSettled());
   });
 
   it('shows the history once its content loads, without « Fermer »', async () => {

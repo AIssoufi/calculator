@@ -4,7 +4,9 @@ import { Provider } from 'react-redux';
 
 import App from './App';
 import { setupStore } from '../store';
-import { renderWithStore } from '../testUtils';
+import { prepareLazyChunk, renderWithStore } from '../testUtils';
+
+prepareLazyChunk(() => import('../../features/session/sessionCode'));
 
 const NNBSP = '\u202F';
 const MINUS = '\u2212';

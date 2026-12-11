@@ -1,8 +1,10 @@
 import { act, screen } from '@testing-library/react';
 
-import { renderWithStore } from '../../../app/testUtils';
+import { prepareLazyChunk, renderWithStore } from '../../../app/testUtils';
 import { signInClosed, signInOpened } from '../accountSlice';
 import { SignInDialogHost } from './SignInDialogHost';
+
+prepareLazyChunk(() => import('../SignInDialog/SignInDialog'));
 
 describe('SignInDialogHost', () => {
   it('renders nothing while the dialog is closed', () => {

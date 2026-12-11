@@ -1,10 +1,12 @@
 import { act, screen } from '@testing-library/react';
 
-import { renderWithStore } from '../../../app/testUtils';
+import { prepareLazyChunk, renderWithStore } from '../../../app/testUtils';
 import { stubMatchMedia } from '../../effects/testUtils';
 import { sessionCheckStarted, sessionChecked } from '../accountSlice';
 import { refuseLocalStorage, TEST_USER } from '../testUtils';
 import { AccountNote } from './AccountNote';
+
+prepareLazyChunk(() => import('../AccountMenuButton/AccountMenuButton'));
 
 const TEXT = 'Les calculs restent sur cet appareil.';
 
