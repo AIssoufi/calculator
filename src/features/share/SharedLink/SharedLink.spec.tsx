@@ -1,7 +1,9 @@
 import { act, screen } from '@testing-library/react';
 
-import { renderWithStore } from '../../../app/testUtils';
+import { prepareLazyChunk, renderWithStore } from '../../../app/testUtils';
 import { SharedLink } from './SharedLink';
+
+prepareLazyChunk(() => import('../shareCode'));
 
 /** Whether the chunk of the card fails to load, as offline or after a deploy. */
 const chunk = vi.hoisted(() => ({ fails: false }));

@@ -1,9 +1,11 @@
 import { act, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderWithStore } from '../../../app/testUtils';
+import { prepareLazyChunk, renderWithStore } from '../../../app/testUtils';
 import { selectShownToast } from '../../toast/toastSlice';
 import { SessionRoute } from './SessionRoute';
+
+prepareLazyChunk(() => import('../sessionCode'));
 
 /** Whether the chunk of the sessions fails to load, as offline or after a deploy. */
 const chunk = vi.hoisted(() => ({ fails: false }));

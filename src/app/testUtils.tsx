@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { configure, getConfig, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { Provider } from 'react-redux';
@@ -86,4 +86,33 @@ export const renderWithStore = ({
   const user = userEvent.setup();
 
   return { ...render(<Provider store={store}>{ui}</Provider>), store, storage, user, page };
+};
+
+/**
+ * Timeout of the queries that wait for a chunk loaded on demand, in milliseconds: Vite transforms
+ * the module of a `React.lazy` chunk when it first imports it, which can outlast the 1 s default of
+ * Testing Library while several test files run at once on a loaded machine. It stays under the 5 s
+ * default timeout of a test, which `vite.config.ts` keeps, so that a query fails before its test.
+ */
+export const LAZY_CHUNK_TIMEOUT_MS = 4000;
+
+/**
+ * Prepares a test file whose tests wait for a chunk loaded on demand: imports the module of the
+ * chunk once, so that Vite transforms it before the first render, and gives the queries of the file
+ * {@link LAZY_CHUNK_TIMEOUT_MS} to wait before they fail. Call it once, beside the `describe` of
+ * the file, with the module of the chunk, that the `lazy` of its component imports.
+ *
+ * @param loadChunk - Imports the module of the chunk, such as `() => import('./AccountPage')`.
+ */
+export const prepareLazyChunk = (loadChunk: () => Promise<unknown>) => {
+  const { asyncUtilTimeout } = getConfig();
+
+  beforeAll(async () => {
+    configure({ asyncUtilTimeout: LAZY_CHUNK_TIMEOUT_MS });
+    await loadChunk();
+  });
+
+  afterAll(() => {
+    configure({ asyncUtilTimeout });
+  });
 };

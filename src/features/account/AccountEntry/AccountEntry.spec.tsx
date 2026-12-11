@@ -1,10 +1,12 @@
 import { act, screen, waitFor } from '@testing-library/react';
 
-import { renderWithStore } from '../../../app/testUtils';
+import { prepareLazyChunk, renderWithStore } from '../../../app/testUtils';
 import { stubMatchMedia } from '../../effects/testUtils';
 import { sessionCheckStarted, sessionChecked } from '../accountSlice';
 import { refuseLocalStorage, TEST_USER } from '../testUtils';
 import { AccountEntry, type AccountEntryPart } from './AccountEntry';
+
+prepareLazyChunk(() => import('../AccountMenuButton/AccountMenuButton'));
 
 afterEach(() => {
   vi.unstubAllGlobals();

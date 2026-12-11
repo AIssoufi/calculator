@@ -1,10 +1,12 @@
 import { act, screen } from '@testing-library/react';
 
-import { renderWithStore } from '../../../app/testUtils';
+import { prepareLazyChunk, renderWithStore } from '../../../app/testUtils';
 import { createTestEntry } from '../../history/testUtils';
 import { selectShownToast } from '../../toast/toastSlice';
 import { openShareDialog } from '../shareSlice';
 import { ShareDialogHost } from './ShareDialogHost';
+
+prepareLazyChunk(() => import('../shareCode'));
 
 /** Whether the chunk of the dialog fails to load, as offline or after a deploy. */
 const chunk = vi.hoisted(() => ({ fails: false }));
