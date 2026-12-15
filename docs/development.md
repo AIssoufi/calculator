@@ -106,6 +106,8 @@ The other images of the README, the figures, the architecture, the design system
 node scripts/readme/render-designer-images.mjs numbers evolution
 ```
 
+The logo at the top of the README is the designer's, copied unchanged from [`docs/design/refonte-neon/logo/`](design/refonte-neon/logo/): [`logo-dark.svg`](readme/logo-dark.svg) is `calculatrice-logo.svg`, which GitHub shows on its dark theme, and [`logo-light.svg`](readme/logo-light.svg) is `calculatrice-logo-fond-clair.svg`, on its light theme. Copy them again after a change of the designer. `pnpm test` checks that both copies are identical to their files, that the README and the target README of the designer open on the logo, and that every image they show from the repository exists.
+
 ## Tests
 
 ```bash

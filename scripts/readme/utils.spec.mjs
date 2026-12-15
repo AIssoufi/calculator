@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { createRandom, expandBox, scatterDots, toDataUrl, unionBoxes } from './utils.mjs';
+import {
+  createRandom,
+  expandBox,
+  listLocalImages,
+  scatterDots,
+  toDataUrl,
+  unionBoxes
+} from './utils.mjs';
 
 const PAGE = { width: 100, height: 100 };
 
@@ -180,5 +187,71 @@ describe('toDataUrl', () => {
       toDataUrl({ bytes: new Uint8Array(0), type: 'image/png' }),
       'data:image/png;base64,'
     );
+  });
+});
+
+describe('listLocalImages', () => {
+  it('lists the src and srcset of HTML images and the targets of Markdown images, in order', () => {
+    const markdown = [
+      '<picture><source media="(prefers-color-scheme: dark)" srcset="docs/dark.svg">',
+      '<img src="docs/light.svg" alt="Logo" width="320"></picture>',
+      '![Banner](docs/banner.png "The banner")'
+    ].join('\n');
+
+    assert.deepEqual(listLocalImages(markdown), [
+      'docs/dark.svg',
+      'docs/light.svg',
+      'docs/banner.png'
+    ]);
+  });
+
+  it('takes each candidate of a srcset without its descriptor', () => {
+    assert.deepEqual(listLocalImages('<img srcset="a.png 1x,  b.png 2x ,c.png">'), [
+      'a.png',
+      'b.png',
+      'c.png'
+    ]);
+  });
+
+  it('leaves out the images from elsewhere: web, protocol-relative and data URLs', () => {
+    const markdown = [
+      '<img src="https://img.shields.io/badge/React-19-61dafb">',
+      '<img src="HTTP://example.com/a.png">',
+      '<img src="//cdn.example.com/b.png">',
+      '<img src="data:image/png;base64,AA==">',
+      '![CI](https://github.com/o/r/actions/workflows/ci.yml/badge.svg)',
+      '<img src="docs/kept.png">'
+    ].join('\n');
+
+    assert.deepEqual(listLocalImages(markdown), ['docs/kept.png']);
+  });
+
+  it('drops the query and the fragment of a path, and a reference that is only one', () => {
+    assert.deepEqual(listLocalImages('<img src="a.png?raw=true"><img src="b.svg#sign">'), [
+      'a.png',
+      'b.svg'
+    ]);
+    assert.deepEqual(listLocalImages('<img src="#top"><img src="?v=1">'), []);
+  });
+
+  it('names an image once, however often it shows', () => {
+    assert.deepEqual(listLocalImages('<img src="a.png"> ![A](a.png) <img srcset="a.png 2x">'), [
+      'a.png'
+    ]);
+  });
+
+  it('ignores empty references, and links that are not images', () => {
+    assert.deepEqual(
+      listLocalImages('<img src=""> <img srcset=" , "> ![]() [Docs](docs/engine.md)'),
+      []
+    );
+  });
+
+  it('lists nothing for an empty text or a value that is not a text', () => {
+    assert.deepEqual(listLocalImages(''), []);
+
+    for (const value of [undefined, null, 42, ['<img src="a.png">'], {}]) {
+      assert.deepEqual(listLocalImages(value), [], String(value));
+    }
   });
 });
