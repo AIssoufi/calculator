@@ -13,6 +13,7 @@ Dossier de passation de la refonte de calculator.issoufi.fr. Tout ce qu'il faut 
 | Navigation | [`navigation.md`](navigation.md) | Chaque lien et bouton qui mène à un autre écran |
 | Réponses au rapport d'écarts | [`REPONSES.md`](REPONSES.md) | Les décisions prises sur chaque entrée d'`ECARTS.md`. **Prime sur le design system quand les deux divergent.** |
 | Icônes de l'app | [`icones/`](icones) | Favicon (SVG et ICO), icônes 192 et 512, icône plein cadre pour le manifeste, icône Apple |
+| Logo | [`logo/`](logo) | Logo principal, version fond clair, version une couleur et signe seul, en SVG avec le nom vectorisé, et leurs règles (`logo/README.md`) |
 | Moteur de particules | [`effets/sparks.js`](effets/sparks.js) | Moteur de référence sans dépendance, à porter en TypeScript |
 
 Les versions en ligne, pour le propriétaire : [maquettes](https://claude.ai/artifact/CAfEMPCNnsMfagqZfygNsa) et [design system](https://claude.ai/artifact/6TpoMtmxwUVKPa2psCkiTQ). Les fichiers de ce dossier en sont la copie exacte au moment de la passation.
