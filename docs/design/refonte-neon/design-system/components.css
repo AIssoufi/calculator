@@ -83,6 +83,10 @@
 @media (max-width: 600px) { .e-key { height: var(--key-size-mobile); } }
 .e-logo { margin: 0; font-family: var(--font-display); font-size: var(--fs-logo); line-height: var(--lh-logo); font-weight: var(--fw-logo); letter-spacing: var(--ls-logo); color: var(--ink); }
 @media (max-width: 600px), (max-height: 500px) { .e-logo { font-size: var(--fs-title); } }
+/* Signe du logo devant le nom : SVG en ligne (fiche du README, section Logo), décoratif. */
+.e-brand { display: flex; align-items: center; gap: var(--space-3); }
+.e-logo-mark { display: block; flex: none; width: var(--logo-mark); height: var(--logo-mark); }
+@media (max-width: 600px), (max-height: 500px) { .e-brand { gap: var(--space-2); } .e-logo-mark { width: var(--logo-mark-compact); height: var(--logo-mark-compact); } }
 .e-key--wide { grid-column: span 2; text-align: left; padding-left: var(--space-6); }
 .e-key--fn { font-family: var(--font-sans); font-size: var(--fs-key-fn); font-weight: var(--fw-key-fn); color: var(--ink-muted); }
 .e-key--op { font-size: var(--fs-key-op); font-weight: var(--fw-key-op); color: var(--neon-magenta); text-shadow: 0 0 var(--space-3) var(--magenta-glow); }

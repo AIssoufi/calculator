@@ -8,20 +8,21 @@ import {
   SHARE_CARD_RESULT_GLOW_ALPHA,
   SHARE_CARD_SIZES
 } from './constants';
+import { drawLogoMark, type LogoMarkContext } from './logoMark';
 
 /** The tokens of the design system that the card reads, as CSS gives them. */
 export interface ShareCardTokens {
-  /** Background of the card, `bg-000`. */
+  /** Background of the card and tile of the sign of the logo, `bg-000`. */
   background: string;
+  /** Border of the tile of the sign of the logo, `line`. */
+  line: string;
   /** Text of the result and the name of the app, `ink`. */
   ink: string;
   /** Text of the expression, `ink-muted`. */
   inkMuted: string;
   /** Address of the site, `ink-faint`. */
   inkFaint: string;
-  /** Dot of the name of the app, `neon-cyan`. */
-  cyan: string;
-  /** Note and glow of the result, `neon-amber`. */
+  /** Note, glow of the result and bars of the sign of the logo, `neon-amber`. */
   amber: string;
   /** Font of the result and the name of the app, `font-display`. */
   displayFont: string;
@@ -59,8 +60,10 @@ export interface ShareCardTokens {
   iconStroke: number;
   /** Gap between the lines of the card, `space-1`. */
   lineGap: number;
-  /** Gap after the dot of the name of the app, `space-2`. */
-  dotGap: number;
+  /** Side of the sign of the logo, `logo-mark-sm`. */
+  logoMarkSize: number;
+  /** Gap after the sign of the logo, and before a text beside the address, `space-2`. */
+  brandGap: number;
   /** Padding of the card at the top and bottom, `space-5`. */
   paddingBlock: number;
   /** Padding of the card on the sides, `space-6`. */
@@ -102,10 +105,10 @@ export const readShareCardTokens = (
 
   return {
     background: text('--bg-000'),
+    line: text('--line'),
     ink: text('--ink'),
     inkMuted: text('--ink-muted'),
     inkFaint: text('--ink-faint'),
-    cyan: text('--neon-cyan'),
     amber: text('--neon-amber'),
     displayFont: text('--font-display'),
     sansFont: text('--font-sans'),
@@ -125,7 +128,8 @@ export const readShareCardTokens = (
     iconSize: pixels('--icon-sm'),
     iconStroke: pixels('--icon-stroke'),
     lineGap: pixels('--space-1'),
-    dotGap: pixels('--space-2'),
+    logoMarkSize: pixels('--logo-mark-sm'),
+    brandGap: pixels('--space-2'),
     paddingBlock: pixels('--space-5'),
     paddingInline: pixels('--space-6')
   };
@@ -146,30 +150,30 @@ export const getShareCardFonts = (tokens: ShareCardTokens): string[] => [
 ];
 
 /** The part of a 2D context of a canvas that the card uses. */
-export type ShareCardContext = Pick<
-  CanvasRenderingContext2D,
-  | 'arc'
-  | 'beginPath'
-  | 'fill'
-  | 'fillRect'
-  | 'fillText'
-  | 'measureText'
-  | 'restore'
-  | 'save'
-  | 'scale'
-  | 'stroke'
-  | 'translate'
-  | 'fillStyle'
-  | 'font'
-  | 'lineCap'
-  | 'lineJoin'
-  | 'lineWidth'
-  | 'shadowBlur'
-  | 'shadowColor'
-  | 'strokeStyle'
-  | 'textAlign'
-  | 'textBaseline'
-> &
+export type ShareCardContext = LogoMarkContext &
+  Pick<
+    CanvasRenderingContext2D,
+    | 'beginPath'
+    | 'fill'
+    | 'fillRect'
+    | 'fillText'
+    | 'measureText'
+    | 'restore'
+    | 'save'
+    | 'scale'
+    | 'stroke'
+    | 'translate'
+    | 'fillStyle'
+    | 'font'
+    | 'lineCap'
+    | 'lineJoin'
+    | 'lineWidth'
+    | 'shadowBlur'
+    | 'shadowColor'
+    | 'strokeStyle'
+    | 'textAlign'
+    | 'textBaseline'
+  > &
   Partial<Pick<CanvasRenderingContext2D, 'letterSpacing'>>;
 
 /** Parameters of {@link fitText}. */
@@ -402,19 +406,21 @@ const fillLine = ({ context, text, x, lineTop, lineHeight }: FillLineParams) => 
   context.fillText(text, x, y);
 };
 
-/** Draws the dot and the name of the app at the top left, as the Share mockup does. */
+/**
+ * Draws the sign of the logo, without its sparks, and the name of the app at the top left, as the
+ * Share mockup does: the sign in `logo-mark-sm`, centered on the line of the name, `space-2` before
+ * it.
+ */
 const drawBrand = ({ context, tokens }: DrawBrandParams) => {
-  const { dotSize, dotGlow } = SHARE_CARD_SIZES;
   const centerY = tokens.paddingBlock + tokens.labelLineHeight / 2;
 
-  context.save();
-  context.fillStyle = tokens.cyan;
-  context.shadowColor = tokens.cyan;
-  context.shadowBlur = dotGlow;
-  context.beginPath();
-  context.arc(tokens.paddingInline + dotSize / 2, centerY, dotSize / 2, 0, 2 * Math.PI);
-  context.fill();
-  context.restore();
+  drawLogoMark({
+    context,
+    left: tokens.paddingInline,
+    top: centerY - tokens.logoMarkSize / 2,
+    size: tokens.logoMarkSize,
+    colors: { tile: tokens.background, border: tokens.line, bars: tokens.amber }
+  });
 
   context.save();
   context.fillStyle = tokens.ink;
@@ -424,7 +430,7 @@ const drawBrand = ({ context, tokens }: DrawBrandParams) => {
   fillLine({
     context,
     text: SHARE_CARD_BRAND,
-    x: tokens.paddingInline + dotSize + tokens.dotGap,
+    x: tokens.paddingInline + tokens.logoMarkSize + tokens.brandGap,
     lineTop: tokens.paddingBlock,
     lineHeight: tokens.labelLineHeight
   });
@@ -433,7 +439,7 @@ const drawBrand = ({ context, tokens }: DrawBrandParams) => {
 
 /**
  * Draws the card of a shared calculation on a canvas, as the Share mockup draws it: on `bg-000`,
- * the dot and the name of the app at the top left, the address of the site at the bottom left,
+ * the sign of the logo and the name of the app at the top left, the address of the site at the bottom left,
  * and, aligned on the right from the bottom, the note in amber with its icon, the result in
  * `result-xl` with an amber glow, and the expression above it. The card keeps its layout at any
  * size, anchored to its corners, so that the dialog and the image of 1,200 × 630 draw the same
@@ -472,7 +478,7 @@ export const drawShareCard = ({
   context.fillText(content.host, tokens.paddingInline, bottom);
   const hostWidth = context.measureText(content.host).width;
   // A text that shares its line with the address stops a gap before it.
-  const roomBesideAddress = textWidth - hostWidth - tokens.dotGap;
+  const roomBesideAddress = textWidth - hostWidth - tokens.brandGap;
   // The line of the address and the note, which the result and the expression go above.
   const addressLineStep = tokens.labelLineHeight + tokens.lineGap;
 

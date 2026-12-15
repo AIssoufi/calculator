@@ -9,6 +9,7 @@
 @import '../styles/fonts.css';
 @import '../styles/base.css';
 @import '../app/App/Header/Header.css';
+@import '../components/LogoMark/LogoMark.css';
 @import '../app/App/Footer/Footer.css';
 @import '../features/calculator/Calculator/Screen/Screen.css';
 @import '../styles/buttons.css';

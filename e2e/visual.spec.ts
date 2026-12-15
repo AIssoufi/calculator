@@ -3,11 +3,15 @@ import {
   ACCOUNT_PATH,
   AUTH_PATHS,
   AVATAR_NAME,
+  BP_COMPACT,
+  BP_SHORT,
   CALCULATOR_NAME,
   EMPTY_SESSION_CALCULATOR,
   HISTORY_API_PATH,
   IMPORT_DEVICE_ENTRIES,
   IMPORT_DIALOG_NAME,
+  LOGO_MARK,
+  LOGO_MARK_COMPACT,
   MOCKUP_SESSION,
   NOT_FOUND_PATH,
   PRIVACY_PATH,
@@ -85,8 +89,8 @@ type Edge = 'x' | 'y' | 'right' | 'bottom';
 
 /**
  * A capture, the state of the calculator it shows, and the places measured on it with Pillow: the
- * part of the calculator compared pixel by pixel, the center of the logo dot and the vertical
- * center of the GitHub logo. An edge left unchecked differs for a known reason, given in the
+ * part of the calculator compared pixel by pixel, the center of the sign of the logo and the
+ * vertical center of the GitHub logo. An edge left unchecked differs for a known reason, given in the
  * comment.
  */
 interface Capture {
@@ -113,8 +117,8 @@ interface Capture {
   comparedBox: Box;
   /** Edges of that part that the app must place as the capture does. */
   checkedEdges: readonly Edge[];
-  /** Center of the logo dot, on the capture. */
-  logoDotCenter: Point;
+  /** Center of the sign of the logo, on the capture. */
+  logoMarkCenter: Point;
   /** Vertical center of the GitHub logo of the footer, on the capture. */
   githubLogoCenterY: number;
   /** Share of the compared pixels that may differ, when it has a reason of its own. */
@@ -130,7 +134,7 @@ const CAPTURES: readonly Capture[] = [
     comparedPart: 'body',
     comparedBox: { x: 302, y: 132, width: 424, height: 636 },
     checkedEdges: ['x', 'y', 'right', 'bottom'],
-    logoDotCenter: { x: 52.5, y: 45.5 },
+    logoMarkCenter: { x: 62, y: 46 },
     githubLogoCenterY: 853.5
   },
   {
@@ -142,7 +146,7 @@ const CAPTURES: readonly Capture[] = [
     comparedPart: 'body',
     comparedBox: { x: 172, y: 194, width: 424, height: 636 },
     checkedEdges: ['x', 'y', 'right', 'bottom'],
-    logoDotCenter: { x: 36.5, y: 45.5 },
+    logoMarkCenter: { x: 46, y: 46 },
     githubLogoCenterY: 977.5
   },
   {
@@ -154,7 +158,7 @@ const CAPTURES: readonly Capture[] = [
     comparedPart: 'body',
     comparedBox: { x: 16, y: 64, width: 358, height: 728 },
     checkedEdges: ['x', 'y', 'right', 'bottom'],
-    logoDotCenter: { x: 19.5, y: 35.5 },
+    logoMarkCenter: { x: 28, y: 36 },
     githubLogoCenterY: 813.5
   },
   {
@@ -166,7 +170,7 @@ const CAPTURES: readonly Capture[] = [
     comparedPart: 'keypad',
     comparedBox: { x: 444, y: 11, width: 376, height: 368 },
     checkedEdges: ['x', 'y', 'right', 'bottom'],
-    logoDotCenter: { x: 27.5, y: 29.5 },
+    logoMarkCenter: { x: 36, y: 30 },
     githubLogoCenterY: 359.5
   },
   {
@@ -180,7 +184,7 @@ const CAPTURES: readonly Capture[] = [
     comparedPart: 'main',
     comparedBox: { x: 16, y: 64, width: 358, height: 728 },
     checkedEdges: ['x', 'y', 'right', 'bottom'],
-    logoDotCenter: { x: 19.5, y: 35.5 },
+    logoMarkCenter: { x: 28, y: 36 },
     githubLogoCenterY: 813.5,
     // The card holds more text than any other compared part, and the capture writes the thousands
     // of its two expressions with a space, where the app writes the narrow space of Q27, which
@@ -255,6 +259,39 @@ const roundBox = ({ x, y, width, height }: Box): Box => ({
   width: Math.round(width),
   height: Math.round(height)
 });
+
+/**
+ * The side of the sign of the logo in a window of this size: `logo-mark`, and `logo-mark-compact`
+ * from `bp-compact` of width or `bp-short` of height down, on a phone and in landscape.
+ */
+const getLogoMarkSize = ({ width, height }: { width: number; height: number }) => {
+  const isCompact = width <= BP_COMPACT || height <= BP_SHORT;
+
+  return isCompact ? LOGO_MARK_COMPACT : LOGO_MARK;
+};
+
+// Checks that the sign of the logo of the header takes its size and its place on the capture.
+const checkLogoMark = async ({
+  page,
+  center,
+  viewport
+}: {
+  page: Page;
+  center: Point;
+  viewport: { width: number; height: number };
+}) => {
+  const sign = await getBox(page.locator('.e-logo-mark'));
+  const size = getLogoMarkSize(viewport);
+
+  expect(sign.width, 'the sign width').toBeCloseTo(size, 0);
+  expect(sign.height, 'the sign height').toBeCloseTo(size, 0);
+  expect(Math.abs(sign.x + sign.width / 2 - center.x), 'the sign x').toBeLessThanOrEqual(
+    POSITION_TOLERANCE
+  );
+  expect(Math.abs(sign.y + sign.height / 2 - center.y), 'the sign y').toBeLessThanOrEqual(
+    POSITION_TOLERANCE
+  );
+};
 
 // Takes a screenshot of a box of the page, as the base64 of a PNG.
 const takeScreenshot = async ({ page, box }: { page: Page; box: Box }) =>
@@ -470,20 +507,12 @@ for (const capture of CAPTURES) {
       }
     });
 
-    test('places the logo dot and the GitHub logo as the capture does', async ({ page }) => {
+    test('places the logo sign and the GitHub logo as the capture does', async ({ page }) => {
       await openAtState({ page, capture });
+      await checkLogoMark({ page, center: capture.logoMarkCenter, viewport: capture.viewport });
 
-      const dot = await getBox(page.locator('.header__dot'));
       const githubLogo = await getBox(page.getByRole('contentinfo').locator('svg'));
 
-      expect(
-        Math.abs(dot.x + dot.width / 2 - capture.logoDotCenter.x),
-        'the dot x'
-      ).toBeLessThanOrEqual(POSITION_TOLERANCE);
-      expect(
-        Math.abs(dot.y + dot.height / 2 - capture.logoDotCenter.y),
-        'the dot y'
-      ).toBeLessThanOrEqual(POSITION_TOLERANCE);
       expect(
         Math.abs(githubLogo.y + githubLogo.height / 2 - capture.githubLogoCenterY),
         'the GitHub logo y'
@@ -557,7 +586,9 @@ const SHARE_CAPTURE = {
   // against the first one, 2.2 % and 2.8 %, and 1.3 % and 1.9 % without the three parts (journal
   // J118). The CI and a Linux container of Playwright count the same pixels. The Linux count, 8,652
   // of 297,920, lies 285 pixels under the limit: a new Chromium may pass it, so measure again first.
-  maxDifferingRatio: 0.03
+  maxDifferingRatio: 0.03,
+  // The sign of the logo of the card, logo-mark-sm centered on (137, 167), with 2px around it.
+  cardLogoMarkBox: { x: 126, y: 156, width: 22, height: 22 }
 } as const;
 
 test.describe(`against the Share capture, at ${SHARE_CAPTURE.viewport.width}x${SHARE_CAPTURE.viewport.height}`, () => {
@@ -605,6 +636,31 @@ test.describe(`against the Share capture, at ${SHARE_CAPTURE.viewport.width}x${S
 
     expect(differing / compared, `${differing} of ${compared} pixels differ`).toBeLessThanOrEqual(
       SHARE_CAPTURE.maxDifferingRatio
+    );
+  });
+
+  test('draws the sign of the logo of the card, without sparks, as the capture does', async ({
+    page
+  }) => {
+    const dialog = roundBox(await getBox(await openAsCaptured(page)));
+    const { cardLogoMarkBox, dialogBox } = SHARE_CAPTURE;
+    const screenshotBase64 = await takeScreenshot({
+      page,
+      box: {
+        ...cardLogoMarkBox,
+        x: dialog.x + cardLogoMarkBox.x - dialogBox.x,
+        y: dialog.y + cardLogoMarkBox.y - dialogBox.y
+      }
+    });
+    const { compared, differing } = await countDifferingPixels({
+      page,
+      screenshotBase64,
+      captureName: SHARE_CAPTURE.name,
+      captureBox: cardLogoMarkBox
+    });
+
+    expect(differing / compared, `${differing} of ${compared} pixels differ`).toBeLessThanOrEqual(
+      MAX_DIFFERING_RATIO
     );
   });
 });
@@ -1206,8 +1262,8 @@ const compareParts = async ({
 };
 
 /**
- * A capture of an error page, and the places measured on it with Pillow: the center of the logo
- * dot, the vertical center of the GitHub logo, and the parts compared one by one.
+ * A capture of an error page, and the places measured on it with Pillow: the center of the sign of
+ * the logo, the vertical center of the GitHub logo, and the parts compared one by one.
  */
 interface ErrorPageCapture {
   /** Name of the file of the capture, without its `.png` extension. */
@@ -1221,8 +1277,8 @@ interface ErrorPageCapture {
   open?: (page: Page) => Promise<void>;
   /** Size of the capture, at which the page opens. */
   viewport: { width: number; height: number };
-  /** Center of the logo dot, on the capture. */
-  logoDotCenter: Point;
+  /** Center of the sign of the logo, on the capture. */
+  logoMarkCenter: Point;
   /**
    * Vertical center of the GitHub logo of the footer, on the capture; left out when the capture
    * places the footer apart from the other screens of its frame.
@@ -1252,7 +1308,7 @@ const ERROR_PAGE_CAPTURES: readonly ErrorPageCapture[] = [
     name: 'Error404',
     address: NOT_FOUND_PATH,
     viewport: { width: 1440, height: 900 },
-    logoDotCenter: { x: 53, y: 37 },
+    logoMarkCenter: { x: 62, y: 38 },
     githubLogoCenterY: 854,
     parts: [
       {
@@ -1291,7 +1347,7 @@ const ERROR_PAGE_CAPTURES: readonly ErrorPageCapture[] = [
     name: 'ErrorServer',
     address: SERVICE_UNAVAILABLE_PATH,
     viewport: { width: 390, height: 844 },
-    logoDotCenter: { x: 20, y: 36 },
+    logoMarkCenter: { x: 28, y: 36 },
     githubLogoCenterY: 798,
     parts: [
       {
@@ -1531,7 +1587,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
     address: SESSION_ADDRESS,
     open: openJoinScreen,
     viewport: { width: 390, height: 844 },
-    logoDotCenter: { x: 20, y: 36 },
+    logoMarkCenter: { x: 28, y: 36 },
     githubLogoCenterY: 798,
     parts: [
       {
@@ -1611,7 +1667,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
     address: SESSION_ADDRESS,
     open: openSlowConnectingScreen,
     viewport: { width: 390, height: 844 },
-    logoDotCenter: { x: 20, y: 36 },
+    logoMarkCenter: { x: 28, y: 36 },
     githubLogoCenterY: 798,
     parts: [
       {
@@ -1659,7 +1715,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
     address: SESSION_ADDRESS,
     open: openEndedSessionScreen,
     viewport: { width: 390, height: 844 },
-    logoDotCenter: { x: 20, y: 36 },
+    logoMarkCenter: { x: 28, y: 36 },
     githubLogoCenterY: 798,
     parts: [
       {
@@ -1700,7 +1756,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
     address: '/',
     open: openCollabScreen,
     viewport: { width: 1440, height: 900 },
-    logoDotCenter: { x: 53, y: 46 },
+    logoMarkCenter: { x: 62, y: 46 },
     githubLogoCenterY: 854,
     parts: [
       {
@@ -1783,7 +1839,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
     address: '/',
     open: openCollabMobileScreen,
     viewport: { width: 390, height: 844 },
-    logoDotCenter: { x: 20, y: 36 },
+    logoMarkCenter: { x: 28, y: 36 },
     githubLogoCenterY: 813.5,
     parts: [
       {
@@ -1859,23 +1915,14 @@ for (const capture of [...ERROR_PAGE_CAPTURES, ...SESSION_CAPTURES]) {
       await page.evaluate(() => document.fonts.ready);
     };
 
-    test('places the logo dot and the GitHub logo as the capture does', async ({ page }) => {
+    test('places the logo sign and the GitHub logo as the capture does', async ({ page }) => {
       await openAsCaptured(page);
+      await checkLogoMark({ page, center: capture.logoMarkCenter, viewport: capture.viewport });
 
-      const dot = await getBox(page.locator('.header__dot'));
       // The footer of a shared session holds its tools, with their own icons, on a phone.
       const githubLogo = await getBox(
         page.getByRole('contentinfo').getByRole('link').locator('svg')
       );
-
-      expect(
-        Math.abs(dot.x + dot.width / 2 - capture.logoDotCenter.x),
-        'the dot x'
-      ).toBeLessThanOrEqual(POSITION_TOLERANCE);
-      expect(
-        Math.abs(dot.y + dot.height / 2 - capture.logoDotCenter.y),
-        'the dot y'
-      ).toBeLessThanOrEqual(POSITION_TOLERANCE);
 
       if (capture.githubLogoCenterY === undefined) {
         return;

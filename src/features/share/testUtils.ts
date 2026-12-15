@@ -34,7 +34,7 @@ export interface FakeFontMetrics {
  * texts it draws, since jsdom draws nothing on a canvas.
  *
  * @param fontMetrics - Ascent and descent that it gives every font; none, as an older browser.
- * @returns The context, and the texts, the paths and the scales it drew with.
+ * @returns The context, and the texts, the `Path2D` paths it stroked and the scales it drew with.
  */
 export const createFakeContext = (fontMetrics?: FakeFontMetrics) => {
   const texts: DrawnText[] = [];
@@ -52,18 +52,22 @@ export const createFakeContext = (fontMetrics?: FakeFontMetrics) => {
     textAlign: 'start',
     textBaseline: 'alphabetic',
     letterSpacing: '0px',
-    arc: vi.fn(),
+    arcTo: vi.fn(),
     beginPath: vi.fn(),
+    closePath: vi.fn(),
     fill: vi.fn(),
     fillRect: vi.fn(),
+    moveTo: vi.fn(),
     restore: vi.fn(),
     save: vi.fn(),
     translate: vi.fn(),
     scale: vi.fn((x: number, y: number) => {
       scales.push([x, y]);
     }),
-    stroke: vi.fn((path: unknown) => {
-      strokedPaths.push(path);
+    stroke: vi.fn((path?: unknown) => {
+      if (path !== undefined) {
+        strokedPaths.push(path);
+      }
     }),
     measureText: (text: string) => ({
       width: Array.from(text).length * CHARACTER_WIDTH,
@@ -89,10 +93,10 @@ export const createFakeContext = (fontMetrics?: FakeFontMetrics) => {
 /** The tokens of `tokens.css`, as the card reads them. */
 export const TEST_TOKENS: ShareCardTokens = {
   background: '#05060d',
+  line: '#262b4d',
   ink: '#eef1ff',
   inkMuted: '#9aa0c3',
   inkFaint: '#7a80a6',
-  cyan: '#2ef2ff',
   amber: '#ffc83d',
   displayFont: '"Chakra Petch", "Sora", system-ui, sans-serif',
   sansFont: '"Sora", system-ui, sans-serif',
@@ -112,7 +116,8 @@ export const TEST_TOKENS: ShareCardTokens = {
   iconSize: 16,
   iconStroke: 1.75,
   lineGap: 4,
-  dotGap: 8,
+  logoMarkSize: 18,
+  brandGap: 8,
   paddingBlock: 20,
   paddingInline: 24
 };

@@ -66,7 +66,7 @@ La puce « Ajouter une note » et la note sous le résultat ne s'affichent que l
 
 Quand la hauteur manque sur un téléphone court en portrait (sous environ 610px), la page défile : rien n'est coupé ni caché, les touches gardent `key-size-mobile`. En paysage sous 384px de haut, les touches perdent de la hauteur pour que les cinq rangées tiennent dans la fenêtre visible (`100dvh`), jamais sous `hit-min` : 62px à 667 × 375, 51px à 568 × 320. Leur largeur, la gouttière et les marges ne changent pas ; plus bas encore, la page défile. En paysage, le clavier a la largeur de celui du corps (`calc-width` moins deux `space-6`, 376px), ou la moitié de la page si elle est plus étroite. L'écran a `display-min` de hauteur sur desktop et tablette, en `border-box` ; sur mobile et en paysage, il garde la hauteur de son plus grand contenu (une expression au-dessus d'un résultat en `result-xl`), pour que le clavier ne bouge jamais sous le doigt.
 
-Le logo « Calculatrice » est le titre `h1` de la page, au style `logo` (Chakra Petch 600, 20px, espacé de `ls-logo`), 18px sous `bp-compact` et en paysage, précédé d'un point cyan de `space-2` avec `glow-cyan`.
+Le logo « Calculatrice » est le titre `h1` de la page, au style `logo` (Chakra Petch 600, 20px, espacé de `ls-logo`), 18px sous `bp-compact` et en paysage, précédé du signe du logo en `logo-mark` à `space-3` du nom, `logo-mark-compact` à `space-2` sous `bp-compact` et en paysage (section Logo).
 
 Derrière la calculatrice, le nombre affiché se répète en contour géant : le chiffre fantôme (`e-ghost`, fiche Ghost). Il suit le résultat, n'est jamais lu (`aria-hidden`), et disparaît sous `bp-compact`, en paysage et en contraste forcé.
 
@@ -182,7 +182,7 @@ La calculatrice elle-même n'a jamais de squelette : elle s'affiche immédiateme
 
 ## Partager un calcul
 
-La fenêtre « Partager ce calcul » est une modale de `modal-width-wide`. En haut, une carte de `share-card-height`, aperçu fixe de l'image téléchargée : sans étincelles ni gerbe, puisque l'image ne peut pas les porter. Dans la carte, le point du logo et le nom de l'app en `fs-label` avec `ls-logo` en haut à gauche, l'adresse en `mono-sm` en bas à gauche, et en bas à droite l'expression, le résultat en `result-xl` avec un halo ambre, puis la note.
+La fenêtre « Partager ce calcul » est une modale de `modal-width-wide`. En haut, une carte de `share-card-height`, aperçu fixe de l'image téléchargée : sans étincelles ni gerbe, puisque l'image ne peut pas les porter. Dans la carte, le signe du logo en `logo-mark-sm`, sans étincelles, et le nom de l'app en `fs-label` avec `ls-logo` en haut à gauche, l'adresse en `mono-sm` en bas à gauche, et en bas à droite l'expression, le résultat en `result-xl` avec un halo ambre, puis la note.
 
 L'image fait 1 200 × 630 : la même carte à l'échelle de sa largeur (1 200 / 512), chaque élément ancré à son coin comme dans la fenêtre ; la hauteur en plus agrandit le vide du milieu.
 
@@ -199,6 +199,24 @@ Une page d'erreur garde la calculatrice dans le décor, garde le ton calme et do
 | Session complète | La session est complète | Réessayer, ou calculer seul en attendant |
 | Lien de connexion expiré | Ce lien de connexion a expiré | Recevoir un nouveau lien |
 | Serveur indisponible (statut 503, quand l'API ou la base ne répondent pas sur une navigation) | Le service est momentanément indisponible | Continuer hors ligne |
+
+## Logo
+
+Le signe = de l'icône de l'app : une tuile sombre aux coins arrondis, deux barres ambre, une étincelle cyan puis une magenta au coin en haut à droite. Suivi du nom « Calculatrice » en Chakra Petch 600, il forme le logo. Les fichiers et leurs règles sont dans `../logo/`.
+
+Dans l'interface, le signe est un SVG en ligne de viewBox 64, décoratif (`aria-hidden`), devant le nom qui reste du texte :
+
+```html
+<svg class="e-logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="#05060d" stroke="#262b4d" stroke-width="1" vector-effect="non-scaling-stroke"/>
+  <rect x="15" y="22" width="34" height="7" rx="3.5" fill="#ffc83d"/>
+  <rect x="15" y="35" width="34" height="7" rx="3.5" fill="#ffc83d"/>
+  <circle cx="49" cy="17.5" r="2.4" fill="#2ef2ff"/>
+  <circle cx="54.5" cy="12" r="1.5" fill="#ff5ad4"/>
+</svg>
+```
+
+Les couleurs sont celles de `bg-000`, `line`, `neon-amber`, `neon-cyan` et `neon-magenta`, écrites dans le dessin parce qu'un SVG en ligne ne lit pas les variables de façon sûre partout ; le signe ne change pas avec le thème. Pas de halo sous 32px, pas d'étincelles sous 24px : l'en-tête garde les étincelles (`logo-mark` et `logo-mark-compact`), la carte de partage (`logo-mark-sm`) et le favicon n'en ont pas. En contraste forcé, le signe garde ses couleurs : il est décoratif et le nom reste lisible à côté.
 
 ## Iconographie
 

@@ -123,6 +123,12 @@ export const BP_WIDE = 960;
 /** `hit-min` of the tokens: the smallest side of a button that a finger presses. */
 export const HIT_MIN = 44;
 
+/** `logo-mark` of the tokens: the side of the sign of the logo in a header, on a desktop. */
+export const LOGO_MARK = 28;
+
+/** `logo-mark-compact` of the tokens: the side of the sign of the logo on a phone. */
+export const LOGO_MARK_COMPACT = 24;
+
 /** The window of the Share capture, the dialog alone in its middle. */
 export const SHARE_CAPTURE_VIEWPORT = { width: 720, height: 640 };
 

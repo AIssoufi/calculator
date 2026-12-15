@@ -31,10 +31,15 @@ describe('Header', () => {
     expect(heading).not.toHaveClass('visually-hidden');
   });
 
-  it('hides the dot of the logo from screen readers', () => {
+  it('shows the sign of the logo before the heading, hidden from screen readers', () => {
     const { container } = renderHeader();
+    const heading = screen.getByRole('heading', { level: 1 });
+    const sign = container.querySelector('.e-logo-mark');
 
-    expect(container.querySelector('.header__dot')).toHaveAttribute('aria-hidden', 'true');
+    expect(heading.parentElement).toHaveClass('e-brand');
+    expect(heading.previousElementSibling).toBe(sign);
+    expect(sign).toHaveAttribute('aria-hidden', 'true');
+    expect(heading).toHaveAccessibleName('Calculatrice');
   });
 
   it('holds the sign-in, the shortcuts, the settings and the history in its tools, and no feature not delivered yet', () => {

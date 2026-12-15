@@ -10,6 +10,10 @@
  },
  "pages": [
   {
+   "id": "logo",
+   "name": "Logo"
+  },
+  {
    "id": "refonte",
    "name": "Refonte"
   },
@@ -273,9 +277,18 @@
    "h": 520,
    "title": "Icônes de l’app : favicon, écran d’accueil, Apple",
    "page": "refonte"
+  },
+  "Logo.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1200,
+   "h": 820,
+   "title": "Logo : signe, nom, déclinaisons et petites tailles",
+   "page": "logo"
   }
  },
  "order": [
+  "Logo.dc.html",
   "Main.dc.html",
   "Effects.dc.html",
   "HistRow.dc.html",
@@ -353,6 +366,14 @@
    "kind": "title1",
    "maxW": 3810,
    "page": "etats"
+  },
+  "t7": {
+   "x": 0,
+   "y": -300,
+   "text": "Logo de la calculatrice",
+   "kind": "title1",
+   "maxW": 1200,
+   "page": "logo"
   }
  },
  "designSystems": [
