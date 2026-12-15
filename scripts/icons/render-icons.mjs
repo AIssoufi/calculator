@@ -1,11 +1,13 @@
 // Renders the icons of the app from the designer's SVG sources, in the Chromium of Playwright: the
 // glow of the bars is an SVG filter, which a real browser draws as the design tool does. Each
 // source opens alone, at the size of its icon, and is captured on a transparent background, so the
-// rounded tile keeps transparent corners and the full-bleed square stays opaque. The favicon goes
-// into an ICO file of one PNG image, and its SVG source is copied as it is. Each file is written
-// into public/, which the site serves, and next to its source in docs/design/refonte-neon/icones/,
-// so that both stay identical; `scripts/icons/icons.spec.mjs` checks them. Run it from the root of
-// the repository after a change of a source: its output is the same, byte for byte, at each run.
+// rounded tile keeps transparent corners and the full-bleed square stays opaque. Each capture is
+// compressed again without loss at the best level of zlib, the same pixels about a fifth lighter
+// than Chromium writes them. The favicon goes into an ICO file of one PNG image, and its SVG
+// source is copied as it is. Each file is written into public/, which the site serves, and next to
+// its source in docs/design/refonte-neon/icones/, so that both stay identical;
+// `scripts/icons/icons.spec.mjs` checks them and their budget. Run it from the root of the
+// repository after a change of a source: its output is the same, byte for byte, at each run.
 // Usage: node scripts/icons/render-icons.mjs
 import { chromium } from '@playwright/test';
 import { copyFile, writeFile } from 'node:fs/promises';
@@ -21,10 +23,11 @@ import {
   SOURCES_FOLDER
 } from './constants.mjs';
 import { wrapPngInIco } from './ico.mjs';
+import { recompressPng } from './png.mjs';
 
 /**
  * Opens an SVG source alone in the page, filling a square of the size of the icon, and captures
- * it with the transparent parts of the source kept transparent.
+ * it with the transparent parts of the source kept transparent, compressed again without loss.
  *
  * @param {object} params
  * @param {import('@playwright/test').Page} params.page The page of the browser.
@@ -36,7 +39,7 @@ const renderSource = async ({ page, source, size }) => {
   await page.setViewportSize({ width: size, height: size });
   await page.goto(pathToFileURL(path.resolve(SOURCES_FOLDER, source)).href);
 
-  return page.screenshot({ omitBackground: true });
+  return recompressPng(await page.screenshot({ omitBackground: true }));
 };
 
 /**

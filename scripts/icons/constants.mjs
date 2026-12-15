@@ -49,6 +49,13 @@ export const PNG_ICONS = Object.freeze([
   { source: MASKABLE_ICON_SOURCE, name: 'apple-touch-icon.png', size: APPLE_TOUCH_ICON_SIZE }
 ]);
 
+/**
+ * Most bytes that the PNG icons may weigh in all, which the service worker downloads at the first
+ * visit: their weight once compressed again, 193,719 bytes, rounded up to the next 10,000
+ * (écart #381).
+ */
+export const ICONS_BUDGET_BYTES = 200_000;
+
 /** Bytes that open every PNG file. */
 export const PNG_SIGNATURE = Object.freeze([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -60,8 +67,13 @@ export const PNG_HEADER_CHUNK_TYPE_OFFSET = 12;
 export const PNG_WIDTH_OFFSET = 16;
 export const PNG_HEIGHT_OFFSET = 20;
 
-/** Length of the type of a PNG chunk, in bytes. */
+/** Lengths of the length, the type and the CRC of a PNG chunk, which frame its data, in bytes. */
+export const PNG_CHUNK_LENGTH_BYTES = 4;
 export const PNG_CHUNK_TYPE_BYTES = 4;
+export const PNG_CHUNK_CRC_BYTES = 4;
+
+/** Type of the chunks that hold the compressed data of the image, one after another. */
+export const PNG_IMAGE_DATA_CHUNK_TYPE = 'IDAT';
 
 /** Fewest bytes of a PNG file that hold its size: the signature, then the start of `IHDR`. */
 export const PNG_SIZE_END = 24;

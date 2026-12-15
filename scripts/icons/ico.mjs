@@ -10,48 +10,9 @@ import {
   ICO_MAX_SIZE,
   ICO_NO_PALETTE,
   ICO_RESERVED,
-  ICO_TYPE_ICON,
-  PNG_CHUNK_TYPE_BYTES,
-  PNG_HEADER_CHUNK_TYPE,
-  PNG_HEADER_CHUNK_TYPE_OFFSET,
-  PNG_HEIGHT_OFFSET,
-  PNG_SIGNATURE,
-  PNG_SIZE_END,
-  PNG_WIDTH_OFFSET
+  ICO_TYPE_ICON
 } from './constants.mjs';
-
-/**
- * @typedef {object} ImageSize
- * @property {number} width Width of the image, in pixels.
- * @property {number} height Height of the image, in pixels.
- */
-
-/** Whether a buffer opens with the signature of a PNG file and holds its size. */
-const isPngWithSize = bytes => {
-  const isLongEnough = bytes.length >= PNG_SIZE_END;
-  const hasSignature = PNG_SIGNATURE.every((byte, index) => bytes[index] === byte);
-  const headerChunkTypeEnd = PNG_HEADER_CHUNK_TYPE_OFFSET + PNG_CHUNK_TYPE_BYTES;
-  const firstChunkType = bytes.toString('latin1', PNG_HEADER_CHUNK_TYPE_OFFSET, headerChunkTypeEnd);
-
-  return isLongEnough && hasSignature && firstChunkType === PNG_HEADER_CHUNK_TYPE;
-};
-
-/**
- * Reads the size of a PNG image from its first chunk, without decoding it.
- *
- * @param {Buffer} png The bytes of a PNG file.
- * @returns {ImageSize} The size of the image.
- * @throws {Error} When the bytes are not a PNG file, or too short to hold its size.
- * @example
- *   readPngSize(await readFile('public/icon-192.png')); // { width: 192, height: 192 }
- */
-export const readPngSize = png => {
-  if (!Buffer.isBuffer(png) || !isPngWithSize(png)) {
-    throw new Error('readPngSize needs the bytes of a PNG file');
-  }
-
-  return { width: png.readUInt32BE(PNG_WIDTH_OFFSET), height: png.readUInt32BE(PNG_HEIGHT_OFFSET) };
-};
+import { readPngSize } from './png.mjs';
 
 /** Whether a side of an image fits in an ICO file, from 1 to 256 pixels. */
 const fitsInIco = side => side >= 1 && side <= ICO_MAX_SIZE;
