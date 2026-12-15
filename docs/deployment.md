@@ -1,6 +1,6 @@
 # Deployment
 
-One [Cloudflare Worker](https://developers.cloudflare.com/workers/), `calculator`, serves the app and its shared sessions, and will serve its API, at https://calculator.issoufi.fr ([decision 0015](decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md)). [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) builds it from GitHub:
+One [Cloudflare Worker](https://developers.cloudflare.com/workers/), `calculator`, serves the app, its shared sessions and its API, the accounts and their history, at https://calculator.issoufi.fr ([decision 0015](decisions/0015-host-the-app-and-its-server-on-one-cloudflare-worker.md)). [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) builds it from GitHub:
 
 - every push to `master` deploys the production Worker;
 - every other branch, pull requests included, gets a [Worker Preview](https://developers.cloudflare.com/workers/previews/) at its own URL, `<branch>-calculator.<subdomain>.workers.dev`, with its own Durable Objects. Cloudflare comments the URL on the pull request, and posts the `Workers Builds: calculator` check run on each commit.

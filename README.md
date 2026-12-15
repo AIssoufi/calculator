@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/banner.png" alt="Calculatrice: the calculator on a laptop and a phone, during a session shared by two people" width="100%">
+  <img src="docs/readme/banner.png" alt="Calculatrice: the calculator on a laptop and a phone, during a session shared by three people" width="100%">
 </p>
 
 <h3 align="center">A pocket calculator rebuilt as a neon instrument: particles on every key, live sessions for four people, one engine in the browser and at the edge.</h3>
@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/numbers.png" alt="At a glance: 660+ automated tests, Lighthouse 100 in all four categories on mobile, 0 known vulnerability, 19 architecture decision records, one codebase since 2018, 4 people live on one calculator" width="100%">
+  <img src="docs/readme/numbers.png" alt="At a glance: 6,200+ automated tests, Lighthouse 100 in all four categories on mobile, 0 known vulnerability, 27 architecture decision records, one codebase since 2018, 4 people live on one calculator" width="100%">
 </p>
 
 ## What this project shows
@@ -38,7 +38,7 @@ A calculator is a small product, so every part of it can be done properly. This 
 | **Product and UX design**  | A design system with tokens and component rules, 28 mockups covering every state (loading, offline, errors, sessions), particle effects tuned per key, a phone layout of its own.                        |
 | **Front-end engineering**  | React 19 and TypeScript in strict mode, a framework-free engine, side effects isolated in Redux listeners, a canvas particle system running outside React at 60 fps, a performance budget on the script. |
 | **Real-time and back-end** | Live sessions over WebSocket on Cloudflare Durable Objects, accounts with Better Auth and D1, a history that syncs entry by entry and keeps working offline.                                             |
-| **Quality**                | 660+ tests, end-to-end tests with accessibility checks (axe) and visual comparisons on every pull request, Lighthouse 100 on mobile, a strict Content-Security-Policy.                                   |
+| **Quality**                | 6,200+ tests, end-to-end tests with accessibility checks (axe) and visual comparisons on every pull request, Lighthouse 100 on mobile, a strict Content-Security-Policy.                                 |
 | **Method**                 | One architecture decision record per choice, eight years of the same codebase with each era measured, and a workflow where AI agents write the code under human direction.                               |
 
 ## Features
@@ -46,19 +46,19 @@ A calculator is a small product, so every part of it can be done properly. This 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/feature-particles.png" alt="The eight particle effects">
+      <img src="docs/readme/feature-particles.gif" alt="1,250 × 12 % = typed on the calculator: each digit throws sparks, × lights up in magenta, and = sweeps the screen and bursts into particles">
       <h3>Every key has its effect</h3>
       Digits throw cyan sparks, operators a magenta ring, <code>=</code> sweeps the screen and bursts into a hundred particles. All of it is drawn on one canvas, outside React, and turns off when the system asks for reduced motion.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/feature-live-session.png" alt="A session shared by two people, with the cursor of the other person">
+      <img src="docs/readme/feature-live-session.png" alt="A session shared by three people: the cursor of Sarah rests on the ÷ key, and the history of the session names who calculated what">
       <h3>Calculate together, live</h3>
       Share a link and up to four people use the same calculator, each with a color for their cursor, keys and particles. The server applies every key with the same engine as the browser, so every screen shows the same number.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/feature-history.png" alt="The calculator and its history panel">
+      <img src="docs/readme/feature-history.png" alt="The calculator and its history panel, with a note and a pinned calculation">
       <h3>A history that remembers why</h3>
       Every result lands in the history with its expression. Add a note, pin it, search it, reuse it as the next number. Deleting can be undone for five seconds.
     </td>
@@ -75,7 +75,7 @@ A calculator is a small product, so every part of it can be done properly. This 
       Sign in with Google or GitHub, no password. The calculations already on the device can be imported on the first sign-in.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/feature-offline.png" alt="A shared session reconnecting after a lost connection">
+      <img src="docs/readme/feature-offline.png" alt="A shared session that lost its connection: a banner counts down to the next attempt, and the calculator stays usable">
       <h3>Never waits for the network</h3>
       The calculator keeps working offline. Changes wait in a queue and sync when the network returns; a dropped session reconnects with the same color and role.
     </td>
@@ -148,7 +148,7 @@ Colors, type, spacing, glows, motion and the number of particles of each effect 
 ### Eight years of one codebase
 
 <p align="center">
-  <img src="docs/readme/evolution.png" alt="Evolution from 2018 to 2026: Create React App, React 18 and Redux Toolkit, tested engine and modern tooling, edge back-end, neon redesign; tests from 0 to 660+, vulnerable packages from 304 to 0, Lighthouse 100 in all four categories" width="100%">
+  <img src="docs/readme/evolution.png" alt="Evolution from 2018 to 2026: Create React App, React 18 and Redux Toolkit, tested engine and modern tooling, edge back-end, neon redesign; tests from 0 to 6,200+, vulnerable packages from 304 to 0, Lighthouse 100 in all four categories" width="100%">
 </p>
 
 The calculator started in 2018 as a Create React App. Each migration since then has its decision record and its before and after figures: install and build times, bundle size, tests, vulnerabilities, Lighthouse. See [Evolution](docs/evolution.md).
@@ -190,7 +190,7 @@ pnpm build      # production build
 | ------------------------------------------- | ------------------------------------------------------------------------------------- |
 | [Features](docs/features.md)                | How the particles, the history, the shared calculations and the settings work         |
 | [How it computes](docs/engine.md)           | The rules of the engine, the keyboard and the screen readers                          |
-| [Development](docs/development.md)          | Tests, linting, formatting, commit messages, dependency updates                       |
+| [Development](docs/development.md)          | Tests, linting, formatting, commit messages, dependency updates, the README images    |
 | [Deployment](docs/deployment.md)            | The Worker, its previews, the security headers, the live check and the uptime monitor |
 | [Decisions](docs/decisions/)                | One record per technical decision                                                     |
 | [Evolution](docs/evolution.md)              | How the stack changed since 2018, with its figures                                    |
