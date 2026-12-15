@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { LogoMark } from '../../../components/LogoMark';
 import { AccountEntry } from '../../../features/account/AccountEntry';
 import { HistoryButton } from '../../../features/history/HistoryButton';
 import { SettingsButton } from '../../../features/settings/SettingsButton';
@@ -26,19 +27,21 @@ interface HeaderProps {
 }
 
 /**
- * Renders the header of the page: the logo, a cyan dot and the title « Calculatrice », the heading
- * of the page, the state of the connection when one is given, then the tools, as the Main and
- * MainSignedIn mockups order them: « Se connecter » for a visitor, the tools it is given, such as
- * « Calculer à plusieurs », « Raccourcis clavier », hidden on a phone, « Réglages », which a shared
- * session hides there too, « Historique », then the avatar and its menu once signed in. A phone
- * leaves « Se connecter » and the avatar to the history sheet (M12). Must be rendered inside a
- * react-redux `<Provider>`.
+ * Renders the header of the page: the logo, its sign then the title « Calculatrice », the heading of
+ * the page, whose text stays the name, the state of the connection when one is given, then the
+ * tools, as the Main and MainSignedIn mockups order them: « Se connecter » for a visitor, the tools
+ * it is given, such as « Calculer à plusieurs », « Raccourcis clavier », hidden on a phone,
+ * « Réglages », which a shared session hides there too, « Historique », then the avatar and its
+ * menu once signed in. A phone leaves « Se connecter » and the avatar to the history sheet (M12).
+ * Must be rendered inside a react-redux `<Provider>`.
  */
 export function Header({ status, tools, hidesSettingsOnPhone = false }: HeaderProps) {
   return (
     <header className={hidesSettingsOnPhone ? 'header header--crowded' : 'header'}>
-      <span className="header__dot" aria-hidden="true" />
-      <h1 className="e-logo">{APP_TITLE}</h1>
+      <div className="e-brand">
+        <LogoMark />
+        <h1 className="e-logo">{APP_TITLE}</h1>
+      </div>
       {status}
       <nav className="header__tools" aria-label={TOOLS_LABEL}>
         <AccountEntry part="signIn" />

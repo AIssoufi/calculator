@@ -24,6 +24,16 @@ describe('SessionFrame', () => {
     expect(container.querySelectorAll('canvas')).toHaveLength(2);
   });
 
+  it('shows the sign of the logo before its name, hidden from screen readers', () => {
+    const { container } = renderWithStore({ ui: <SessionFrame /> });
+    const name = screen.getByText('Calculatrice');
+    const sign = container.querySelector('.e-logo-mark');
+
+    expect(name.parentElement).toHaveClass('e-brand');
+    expect(name.previousElementSibling).toBe(sign);
+    expect(sign).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('shows an empty screen without children', () => {
     renderWithStore({ ui: <SessionFrame /> });
 

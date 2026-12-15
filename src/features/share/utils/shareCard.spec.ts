@@ -241,7 +241,7 @@ describe('drawShareCard', () => {
 
     expect(context.fillRect).toHaveBeenCalledWith(0, 0, 512, 200);
     expect(texts).toEqual([
-      expect.objectContaining({ text: 'Calculatrice', x: 40, y: 29, fillStyle: TEST_TOKENS.ink }),
+      expect.objectContaining({ text: 'Calculatrice', x: 50, y: 29, fillStyle: TEST_TOKENS.ink }),
       expect.objectContaining({
         text: 'calculator.issoufi.fr',
         x: 24,
@@ -271,6 +271,41 @@ describe('drawShareCard', () => {
         textAlign: 'right'
       })
     ]);
+  });
+
+  it('draws the sign of the logo at the top left, logo-mark-sm centered on the line of the name', () => {
+    const { context, scales } = createFakeContext();
+
+    drawShareCard({
+      context,
+      width: 512,
+      height: 200,
+      scale: 1,
+      content: VAT_CONTENT,
+      tokens: TEST_TOKENS
+    });
+
+    // The tile spans 18px from the padding, 20 + 18 / 2 = 29 being the middle of the name.
+    expect(context.translate).toHaveBeenCalledWith(24, 20);
+    expect(scales[1]).toEqual([18 / 64, 18 / 64]);
+    expect(context.stroke).toHaveBeenCalledWith();
+    expect(context.strokeStyle).toBe(TEST_TOKENS.line);
+  });
+
+  it('leaves the sign out, and the name at the padding plus its gap, without logo-mark-sm', () => {
+    const { context, texts } = createFakeContext();
+
+    drawShareCard({
+      context,
+      width: 512,
+      height: 200,
+      scale: 1,
+      content: VAT_CONTENT,
+      tokens: { ...TEST_TOKENS, logoMarkSize: 0 }
+    });
+
+    expect(context.moveTo).not.toHaveBeenCalled();
+    expect(texts[0]).toMatchObject({ text: 'Calculatrice', x: 32 });
   });
 
   it('draws the icon of the note before it, in amber, when the browser builds paths', () => {

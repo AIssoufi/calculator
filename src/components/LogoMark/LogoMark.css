@@ -1,0 +1,18 @@
+/* The sign of the logo, copied from docs/design/refonte-neon/design-system/components.css with its
+   name and values (journal J3): logo-mark, and logo-mark-compact on a phone and in landscape. In
+   forced colors, it keeps its own colors: it is decorative, and the name beside it stays readable
+   (design system README, section « Logo »). The error pages import this file too. */
+.e-logo-mark {
+  display: block;
+  flex: none;
+  width: var(--logo-mark);
+  height: var(--logo-mark);
+  forced-color-adjust: none;
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .e-logo-mark {
+    width: var(--logo-mark-compact);
+    height: var(--logo-mark-compact);
+  }
+}

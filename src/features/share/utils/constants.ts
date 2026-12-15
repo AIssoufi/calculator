@@ -1,5 +1,6 @@
 import { OPERATORS } from '../../calculator/constants';
 import type { Operator } from '../../calculator/types';
+import type { LogoMarkRect } from './types';
 
 /**
  * Longest code of a calculation that a link carries, in characters: about 60 terms of long numbers,
@@ -120,19 +121,41 @@ export const SHARE_CARD_DRAWN_WIDTH = 512;
 /** Type of the downloaded image. */
 export const SHARE_IMAGE_TYPE = 'image/png';
 
-/** Name of the app at the top left of the card, after its dot, as in the Share mockup. */
+/** Name of the app at the top left of the card, after the sign of the logo (Share mockup). */
 export const SHARE_CARD_BRAND = 'Calculatrice';
 
 /**
- * Sizes of the card that no token gives, in CSS pixels, from the Share mockup (journal J112): the dot
- * of the name of the site, 8px with a glow of 10px, and the amber glow of the result, 24px. The name
- * and the result take fs-label and result-xl (Q61), which the card reads with the other tokens.
+ * Sizes of the card that no token gives, in CSS pixels, from the Share mockup (journal J112): the
+ * amber glow of the result, 24px. The sign of the logo, the name and the result take
+ * logo-mark-sm, fs-label and result-xl (Q61), which the card reads with the other tokens.
  */
 export const SHARE_CARD_SIZES = Object.freeze({
-  dotSize: 8,
-  dotGlow: 10,
   resultGlow: 24
 });
+
+/**
+ * Side of the square the sign of the logo is drawn in, its viewBox of 64 in the « Logo » section
+ * of the design system README, which the symbol `logo-mark` of `index.html` writes as it is.
+ */
+export const LOGO_MARK_BOX_SIZE = 64;
+
+/** The dark tile of the sign of the logo, behind the bars, in the square of its viewBox. */
+export const LOGO_MARK_TILE: Readonly<LogoMarkRect> = Object.freeze({
+  x: 1,
+  y: 1,
+  width: 62,
+  height: 62,
+  radius: 15
+});
+
+/** Width of the border of the tile, in CSS pixels whatever the size of the sign. */
+export const LOGO_MARK_TILE_BORDER_WIDTH = 1;
+
+/** The two amber bars of the = of the sign, the top one first, in the square of its viewBox. */
+export const LOGO_MARK_BARS: readonly Readonly<LogoMarkRect>[] = Object.freeze([
+  Object.freeze({ x: 15, y: 22, width: 34, height: 7, radius: 3.5 }),
+  Object.freeze({ x: 15, y: 35, width: 34, height: 7, radius: 3.5 })
+]);
 
 /**
  * Alpha of the amber glow of the result of the card, `55` of 255 in the Share mockup, as the two
