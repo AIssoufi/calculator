@@ -126,6 +126,11 @@ export default [
     files: [...E2E_FILES, '*.{js,mjs}', 'scripts/**/*.mjs'],
     languageOptions: { globals: globals.node }
   },
+  // A function of the README capture that Playwright runs in the browser.
+  {
+    files: ['scripts/readme/browser-frame.mjs'],
+    languageOptions: { globals: globals.browser }
+  },
   {
     files: WORKER_FILES,
     languageOptions: { globals: globals.serviceworker }

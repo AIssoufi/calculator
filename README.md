@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/banner.png" alt="Calculatrice: the calculator on a laptop and a phone, during a session shared by two people" width="100%">
+  <img src="docs/readme/banner.png" alt="Calculatrice: the calculator on a laptop and a phone, during a session shared by three people" width="100%">
 </p>
 
 <h3 align="center">A pocket calculator rebuilt as a neon instrument: particles on every key, live sessions for four people, one engine in the browser and at the edge.</h3>
@@ -46,19 +46,19 @@ A calculator is a small product, so every part of it can be done properly. This 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/feature-particles.png" alt="The eight particle effects">
+      <img src="docs/readme/feature-particles.gif" alt="1,250 × 12 % = typed on the calculator: each digit throws sparks, × lights up in magenta, and = sweeps the screen and bursts into particles">
       <h3>Every key has its effect</h3>
       Digits throw cyan sparks, operators a magenta ring, <code>=</code> sweeps the screen and bursts into a hundred particles. All of it is drawn on one canvas, outside React, and turns off when the system asks for reduced motion.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/feature-live-session.png" alt="A session shared by two people, with the cursor of the other person">
+      <img src="docs/readme/feature-live-session.png" alt="A session shared by three people: the cursor of Sarah rests on the ÷ key, and the history of the session names who calculated what">
       <h3>Calculate together, live</h3>
       Share a link and up to four people use the same calculator, each with a color for their cursor, keys and particles. The server applies every key with the same engine as the browser, so every screen shows the same number.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/feature-history.png" alt="The calculator and its history panel">
+      <img src="docs/readme/feature-history.png" alt="The calculator and its history panel, with a note and a pinned calculation">
       <h3>A history that remembers why</h3>
       Every result lands in the history with its expression. Add a note, pin it, search it, reuse it as the next number. Deleting can be undone for five seconds.
     </td>
@@ -75,7 +75,7 @@ A calculator is a small product, so every part of it can be done properly. This 
       Sign in with Google or GitHub, no password. The calculations already on the device can be imported on the first sign-in.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/feature-offline.png" alt="A shared session reconnecting after a lost connection">
+      <img src="docs/readme/feature-offline.png" alt="A shared session that lost its connection: a banner counts down to the next attempt, and the calculator stays usable">
       <h3>Never waits for the network</h3>
       The calculator keeps working offline. Changes wait in a queue and sync when the network returns; a dropped session reconnects with the same color and role.
     </td>
@@ -190,7 +190,7 @@ pnpm build      # production build
 | ------------------------------------------- | ------------------------------------------------------------------------------------- |
 | [Features](docs/features.md)                | How the particles, the history, the shared calculations and the settings work         |
 | [How it computes](docs/engine.md)           | The rules of the engine, the keyboard and the screen readers                          |
-| [Development](docs/development.md)          | Tests, linting, formatting, commit messages, dependency updates                       |
+| [Development](docs/development.md)          | Tests, linting, formatting, commit messages, dependency updates, the README images    |
 | [Deployment](docs/deployment.md)            | The Worker, its previews, the security headers, the live check and the uptime monitor |
 | [Decisions](docs/decisions/)                | One record per technical decision                                                     |
 | [Evolution](docs/evolution.md)              | How the stack changed since 2018, with its figures                                    |
