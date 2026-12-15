@@ -1,4 +1,11 @@
 <p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/logo-dark.svg">
+    <img src="docs/readme/logo-light.svg" alt="Calculatrice" width="320">
+  </picture>
+</p>
+
+<p align="center">
   <img src="docs/readme/banner.png" alt="Calculatrice: the calculator on a laptop and a phone, during a session shared by three people" width="100%">
 </p>
 

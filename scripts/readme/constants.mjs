@@ -7,6 +7,30 @@ export const DESIGNER_SOURCES_FOLDER = 'docs/design/refonte-neon/readme/sources'
 /** Folder of the images of the target README of the designer, a copy of those of the README. */
 export const DESIGNER_IMAGES_FOLDER = 'docs/design/refonte-neon/readme/images';
 
+/**
+ * The README of the repository and the target README of the designer, which names its images by
+ * their path from the root, where it is to be published.
+ */
+export const README_FILES = Object.freeze([
+  'README.md',
+  'docs/design/refonte-neon/readme/README.md'
+]);
+
+/**
+ * The logo at the top of the README, one per color scheme of GitHub, each an unchanged copy of a
+ * file of the designer.
+ */
+export const README_LOGOS = Object.freeze([
+  {
+    copy: 'docs/readme/logo-dark.svg',
+    source: 'docs/design/refonte-neon/logo/calculatrice-logo.svg'
+  },
+  {
+    copy: 'docs/readme/logo-light.svg',
+    source: 'docs/design/refonte-neon/logo/calculatrice-logo-fond-clair.svg'
+  }
+]);
+
 /** Pixel density of the drawn images, as the designer rendered them. */
 export const DESIGNER_IMAGE_SCALE = 2;
 

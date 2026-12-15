@@ -136,3 +136,53 @@ export const scatterDots = ({ count, width, height, seed, colors }) => {
  */
 export const toDataUrl = ({ bytes, type }) =>
   `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
+
+/** The `srcset` and the `src` of an HTML image, and the target of a Markdown image. */
+const IMAGE_REFERENCE_PATTERN = /\bsrcset="([^"]*)"|\bsrc="([^"]*)"|!\[[^\]]*\]\(([^)\s]*)/g;
+
+/** A reference that leaves the repository: a URL with a scheme, such as `https:` or `data:`. */
+const EXTERNAL_REFERENCE_PATTERN = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
+
+/** Whether a reference names a file of the repository rather than a URL with a scheme. */
+const isInRepository = reference => !EXTERNAL_REFERENCE_PATTERN.test(reference);
+
+/** The part of a reference after its path: its query or its fragment. */
+const REFERENCE_SUFFIX_PATTERN = /[?#].*$/;
+
+/** Splits the candidates of a `srcset`, such as `a.png 1x, b.png 2x`, into their URLs. */
+const splitCandidates = value =>
+  value
+    .split(',')
+    .map(candidate => candidate.trim().split(/\s+/)[0])
+    .filter(Boolean);
+
+/** The paths of an image reference: each candidate of a `srcset`, else its `src` or its target. */
+const toPaths = ([, candidates, source, target]) => {
+  const isSourceSet = candidates !== undefined;
+
+  return isSourceSet ? splitCandidates(candidates) : [source ?? target];
+};
+
+/**
+ * Lists the images of a README that live in the repository, as it writes their paths, once each
+ * and in order: the `src` and `srcset` of its HTML images, the targets of its Markdown images,
+ * without their query or fragment. Images from elsewhere, badges and `data:` URLs, are left out.
+ *
+ * @param {string} markdown The text of the README.
+ * @returns {string[]} The paths.
+ * @example
+ * listLocalImages('<img src="docs/a.png"><img src="https://x.dev/b.svg">'); // ['docs/a.png']
+ */
+export const listLocalImages = markdown => {
+  if (typeof markdown !== 'string') {
+    return [];
+  }
+
+  const references = [...markdown.matchAll(IMAGE_REFERENCE_PATTERN)].flatMap(toPaths);
+  const paths = references
+    .filter(isInRepository)
+    .map(reference => reference.replace(REFERENCE_SUFFIX_PATTERN, ''))
+    .filter(Boolean);
+
+  return [...new Set(paths)];
+};
