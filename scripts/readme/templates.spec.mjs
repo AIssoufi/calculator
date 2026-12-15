@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 
 import {
   BANNER_CHIPS,
+  BANNER_LOGO_GAP_PX,
+  BANNER_LOGO_SIGN_PX,
   BANNER_SIZE,
   BANNER_TAGLINE,
   COMPOSED_PHONE_SIZE,
@@ -54,6 +56,7 @@ describe('buildBannerPage', () => {
   const page = buildBannerPage({
     tokens: TOKENS,
     fontFaces: '@font-face{}',
+    logoSignImage: 'data:image/svg+xml;base64,SIGN',
     laptopImage: 'data:image/png;base64,LAPTOP',
     phoneImage: 'data:image/png;base64,PHONE',
     dust: '<i class="dust"></i>'
@@ -67,6 +70,23 @@ describe('buildBannerPage', () => {
     for (const { label, color } of BANNER_CHIPS) {
       assert.ok(page.includes(`<span class="chip" style="color:${color}">${label}</span>`), label);
     }
+  });
+
+  it('puts the logo sign before the name, in place of the former cyan dot', () => {
+    assert.ok(
+      page.includes(
+        '<div class="title"><img src="data:image/svg+xml;base64,SIGN" alt="">Calculatrice</div>'
+      )
+    );
+    assert.ok(!page.includes('.title i{'));
+    assert.ok(!page.includes('--glow-cyan'));
+  });
+
+  it("sizes the sign and its space as the header's logo, scaled to the name of the banner", () => {
+    assert.equal(BANNER_LOGO_SIGN_PX, 100.8);
+    assert.equal(BANNER_LOGO_GAP_PX, 43.2);
+    assert.ok(page.includes('gap:43.2px;'));
+    assert.ok(page.includes('.title img{flex:none;width:100.8px;height:100.8px;margin:-10.4px 0}'));
   });
 
   it('shows the laptop, the phone and the dust in a frame of the size of the banner', () => {

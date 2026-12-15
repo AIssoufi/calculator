@@ -71,6 +71,9 @@ const BANNER_FONTS = [
 /** The tokens of the app, whose colors and radii the composed pages read. */
 const TOKENS_FILE = 'src/styles/tokens.css';
 
+/** The sign of the logo of the designer, with its halo, which the title of the banner shows. */
+const LOGO_SIGN_FILE = 'docs/design/refonte-neon/logo/calculatrice-signe.svg';
+
 /** How many dots of dust the banner scatters, and the seed that keeps them in place. */
 const BANNER_DUST = Object.freeze({ count: 120, seed: 2018 });
 
@@ -174,12 +177,28 @@ const openVatRow = history =>
     .first()
     .click();
 
+/**
+ * Waits for the particle engine of the context, which the app loads on demand once the page shows.
+ * The fixed clock of the page hides its resource timings, so the wait listens to the network of the
+ * context: call it before the page opens, and await it once the page is open.
+ */
+const waitForEffectsEngine = context =>
+  context.waitForEvent('response', response =>
+    EFFECTS_ENGINE_CHUNK_PATTERN.test(new URL(response.url()).pathname)
+  );
+
 /** The history, the Share dialog and the sign-in, on a laptop with three calculations. */
 const captureDesktopScreens = async ({ browser, workbench }) => {
   const context = await openContext({ browser, viewport: DESKTOP_VIEWPORT });
+  const engineLoaded = waitForEffectsEngine(context);
   const page = await openPage({ context, history: HISTORY_ENTRIES });
   const panel = page.getByRole('complementary', { name: NAMES.historyPanel });
 
+  // The history and the ambient dust come with chunks of their own, which a deployment far away
+  // serves after the calculator shows.
+  await panel.getByRole('listitem').filter({ hasText: VAT_NOTE }).waitFor();
+  await engineLoaded;
+  await page.waitForTimeout(ENGINE_START_MS);
   await page.mouse.move(0, 0);
   await writeFramedCapture({
     workbench,
@@ -388,11 +407,7 @@ const filmPage = async ({ context, page, scene }) => {
  */
 const captureParticles = async ({ browser, workbench }) => {
   const context = await openContext({ browser, viewport: DESKTOP_VIEWPORT });
-  // The app loads the particle engine on demand once the page shows. The fixed clock of the page
-  // hides its resource timings, so the wait listens to the network of the context.
-  const engineLoaded = context.waitForEvent('response', response =>
-    EFFECTS_ENGINE_CHUNK_PATTERN.test(new URL(response.url()).pathname)
-  );
+  const engineLoaded = waitForEffectsEngine(context);
   const page = await openPage({ context, history: HISTORY_ENTRIES });
 
   await engineLoaded;
@@ -480,6 +495,7 @@ const writeCompositions = async ({ workbench, phones, session }) => {
     html: buildBannerPage({
       tokens,
       fontFaces: buildFontFaces(fonts),
+      logoSignImage: toDataUrl({ bytes: await readFile(LOGO_SIGN_FILE), type: 'image/svg+xml' }),
       laptopImage: image(session.laptop),
       phoneImage: image(session.typing),
       dust: buildDots(scatterDots({ ...BANNER_DUST, ...BANNER_SIZE, colors: DUST_COLORS }))
