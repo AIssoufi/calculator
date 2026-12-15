@@ -84,7 +84,11 @@ pnpm build && pnpm preview  # then, in another terminal:
 node scripts/readme/capture-readme-images.mjs
 ```
 
-The other images of the README, the figures, the architecture, the design system, the evolution and the workflow, are drawn from the HTML sources of the designer in [`docs/design/refonte-neon/readme/sources/`](design/refonte-neon/readme/sources/).
+The other images of the README, the figures, the architecture, the design system, the evolution and the workflow, are drawn from the HTML sources of the designer in [`docs/design/refonte-neon/readme/sources/`](design/refonte-neon/readme/sources/). After a change of a source, render its image again, into `docs/readme/` and into the images of the target README of the designer, by its name:
+
+```bash
+node scripts/readme/render-designer-images.mjs numbers evolution
+```
 
 ## Tests
 
