@@ -117,10 +117,10 @@ body:has(dialog[open]) .toast-region--page {
   color: var(--neon-red);
 }
 
-/* The text of the toast, on one line while it fits. A text wider than the window, such as
-   « Téléchargement lancé : historique-calculatrice.csv » under 426px (#327), goes on two lines of
-   even widths beside its icon rather than past the window, which keeps the name of the file whole:
-   its width leaves room for the icon on its row. A provisional choice, deviation #363. */
+/* The text of the toast, on one line while it fits: a text of about thirty characters at most
+   fits from a window of 320px. A safety net for a text wider than the window all the same (#363):
+   it goes on two lines of even widths beside its icon rather than past the window, cut by its
+   edge, and its width leaves room for the icon on its row. */
 .toast__message {
   max-width: calc(100% - var(--icon-md) - var(--space-2));
   white-space: normal;

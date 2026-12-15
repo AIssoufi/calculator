@@ -8,6 +8,9 @@ import { createTestEntry } from '../../history/testUtils';
 import { showToast } from '../toastSlice';
 import { Toast } from './Toast';
 
+// A text wider than a phone in portrait, which the toast wraps rather than cuts (#363).
+const LONG_MESSAGE = 'Téléchargement lancé : historique-calculatrice.csv';
+
 describe('Toast', () => {
   it('shows nothing, in a polite live region, until a toast comes', () => {
     const { container } = renderWithStore({ ui: <Toast /> });
@@ -29,14 +32,14 @@ describe('Toast', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('keeps its text in an element of its own, after the icon, which may wrap a long text (#327)', () => {
+  it('keeps its text in an element of its own, after the icon, which may wrap a long text (#363)', () => {
     const { store } = renderWithStore({ ui: <Toast /> });
 
     act(() => {
-      store.dispatch(showToast({ message: 'Téléchargement lancé : historique-calculatrice.csv' }));
+      store.dispatch(showToast({ message: LONG_MESSAGE }));
     });
 
-    const text = screen.getByText('Téléchargement lancé : historique-calculatrice.csv');
+    const text = screen.getByText(LONG_MESSAGE);
 
     expect(text).toHaveClass('toast__message');
     expect(text.tagName).toBe('SPAN');

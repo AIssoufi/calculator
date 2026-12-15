@@ -22,7 +22,7 @@ describe('HistoryExport', () => {
     expect(link).toHaveClass('e-btn');
   });
 
-  it('says the download started as soon as it is pressed', () => {
+  it('says the download started as soon as it is pressed, without the name of the file (#363)', () => {
     const { store } = renderWithStore({ ui: <HistoryExport /> });
     const link = screen.getByRole('link', { name: 'Exporter mon historique (CSV)' });
 
@@ -31,7 +31,7 @@ describe('HistoryExport', () => {
     fireEvent.click(link);
 
     expect(store.getState().toast.shown).toMatchObject({
-      message: 'Téléchargement lancé : historique-calculatrice.csv',
+      message: 'Téléchargement lancé',
       tone: 'success'
     });
   });

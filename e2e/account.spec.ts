@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   ACCOUNT_PATH,
   AUTH_PATHS,
@@ -51,10 +51,15 @@ const KEPT_TYPED_NAME = 'abcdefghijklmnopqrstuvwxyzABCD';
 // The name of the file of « Exporter mon historique (CSV) ».
 const EXPORT_FILE_NAME = 'historique-calculatrice.csv';
 
-// The toast of « Exporter mon historique (CSV) », as soon as it is pressed (#327).
-const EXPORT_STARTED_TOAST = `Téléchargement lancé : ${EXPORT_FILE_NAME}`;
+// The toast of « Exporter mon historique (CSV) », as soon as it is pressed, without the name of the
+// file so that it fits on one line from 320px (#327, #363).
+const EXPORT_STARTED_TOAST = 'Téléchargement lancé';
 
-// Phones in portrait, from the narrowest, on which that toast is wider than the window (#327).
+// The former toast of the export, wider than a phone in portrait: the toast wraps such a text
+// beside its icon rather than cut it at the edge of the window (#363).
+const WIDER_THAN_PHONE_TOAST = `Téléchargement lancé : ${EXPORT_FILE_NAME}`;
+
+// Phones in portrait, from the narrowest, past which the former toast of the export went (#327).
 const PHONE_VIEWPORTS = [NARROW_VIEWPORTS[0], SMALL_PHONE_VIEWPORT, VIEWPORTS[0]];
 
 /**
@@ -79,6 +84,54 @@ const countLinesOfPart = (element: Element, part: string) => {
   range.setEnd(node, start + part.length);
 
   return new Set(Array.from(range.getClientRects(), rect => Math.round(rect.top))).size;
+};
+
+/**
+ * Signs in, opens « Mon compte » and presses « Exporter mon historique (CSV) », whose toast shows
+ * at the press: the download, which the Worker of the preview refuses, does not matter here.
+ *
+ * @param page - The page of the test.
+ * @returns The toast of the page.
+ */
+const showExportToast = async (page: Page) => {
+  await signInAsMockupUser(page);
+  await page.goto(ACCOUNT_PATH);
+  await page.getByRole('link', { name: 'Exporter mon historique (CSV)' }).click();
+
+  return page.locator('.e-toast');
+};
+
+/** The toast to measure, and the window it must stay inside. */
+interface ExpectToastInsideWindowParams {
+  /** The toast of the page, shown. */
+  toast: Locator;
+  /** The width of the window, in CSS pixels. */
+  viewportWidth: number;
+}
+
+/**
+ * Checks that the toast stays inside the window and that its text stays whole, right of its icon,
+ * which sits beside the text, and inside the toast, past no edge.
+ */
+const expectToastInsideWindow = async ({ toast, viewportWidth }: ExpectToastInsideWindowParams) => {
+  const text = toast.locator('.toast__message');
+  const toastBox = await getBox(toast);
+  const textBox = await getBox(text);
+  const iconBox = await getBox(toast.locator('svg'));
+  const iconMiddle = iconBox.y + iconBox.height / 2;
+
+  expect(toastBox.x, 'the left of the toast').toBeGreaterThanOrEqual(0);
+  expect(toastBox.x + toastBox.width, 'the right of the toast').toBeLessThanOrEqual(viewportWidth);
+  expect(textBox.x, 'the text right of the icon').toBeGreaterThan(iconBox.x + iconBox.width);
+  expect(textBox.x + textBox.width, 'the text inside the toast').toBeLessThanOrEqual(
+    toastBox.x + toastBox.width
+  );
+  expect(iconMiddle, 'the icon beside the text').toBeGreaterThan(textBox.y);
+  expect(iconMiddle, 'the icon beside the text').toBeLessThan(textBox.y + textBox.height);
+  expect(
+    await text.evaluate(element => element.scrollWidth <= element.clientWidth),
+    'the text whole, past no edge'
+  ).toBe(true);
 };
 
 /** Gives « Se connecter » of the header, which the history panel of a desktop repeats. */
@@ -498,7 +551,7 @@ test.describe('a signed-in user', () => {
     expect(saved.suggestedFilename()).toBe(EXPORT_FILE_NAME);
     expect(new URL(saved.url()).pathname).toBe('/api/history/export');
     expect(new URL(saved.url()).searchParams.get('tz')).toBe(timeZone);
-    await expect(page.getByText(EXPORT_STARTED_TOAST)).toBeInViewport();
+    await expect(page.getByText(EXPORT_STARTED_TOAST, { exact: true })).toBeInViewport();
     await expect(page).toHaveURL(new RegExp(`${ACCOUNT_PATH}$`));
   });
 
@@ -506,39 +559,38 @@ test.describe('a signed-in user', () => {
     test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
       test.use({ viewport });
 
-      test('keeps the toast of the export whole, beside its icon, inside the window (#327)', async ({
+      test('shows the toast of the export on one line, beside its icon, inside the window (#363)', async ({
         page
       }) => {
-        await signInAsMockupUser(page);
-        await page.goto(ACCOUNT_PATH);
-        // The toast shows at the press: the download, which the Worker of the preview refuses,
-        // does not matter here.
-        await page.getByRole('link', { name: 'Exporter mon historique (CSV)' }).click();
-
-        const toast = page.locator('.e-toast');
+        const toast = await showExportToast(page);
         const text = toast.locator('.toast__message');
 
         await expect(text).toHaveText(EXPORT_STARTED_TOAST);
-
-        const toastBox = await getBox(toast);
-        const textBox = await getBox(text);
-        const iconBox = await getBox(toast.locator('svg'));
-        const iconMiddle = iconBox.y + iconBox.height / 2;
-
-        expect(toastBox.x, 'the left of the toast').toBeGreaterThanOrEqual(0);
-        expect(toastBox.x + toastBox.width, 'the right of the toast').toBeLessThanOrEqual(
-          viewport.width
-        );
-        expect(textBox.x, 'the text right of the icon').toBeGreaterThan(iconBox.x + iconBox.width);
-        expect(textBox.x + textBox.width, 'the text inside the toast').toBeLessThanOrEqual(
-          toastBox.x + toastBox.width
-        );
-        expect(iconMiddle, 'the icon beside the text').toBeGreaterThan(textBox.y);
-        expect(iconMiddle, 'the icon beside the text').toBeLessThan(textBox.y + textBox.height);
+        await expectToastInsideWindow({ toast, viewportWidth: viewport.width });
         expect(
-          await text.evaluate(element => element.scrollWidth <= element.clientWidth),
-          'the text whole, past no edge'
-        ).toBe(true);
+          await text.evaluate(countLinesOfPart, EXPORT_STARTED_TOAST),
+          'the text on one line'
+        ).toBe(1);
+      });
+
+      test('wraps a text wider than the window on two lines beside its icon, never cut (#363)', async ({
+        page
+      }) => {
+        const toast = await showExportToast(page);
+        const text = toast.locator('.toast__message');
+
+        // No toast of the app is wider than a phone any more: the test puts the former text of the
+        // export in the shown toast, to check the rule of its style that wraps such a text.
+        await text.evaluate((element, message) => {
+          element.textContent = message;
+        }, WIDER_THAN_PHONE_TOAST);
+
+        await expect(text).toHaveText(WIDER_THAN_PHONE_TOAST);
+        await expectToastInsideWindow({ toast, viewportWidth: viewport.width });
+        expect(
+          await text.evaluate(countLinesOfPart, WIDER_THAN_PHONE_TOAST),
+          'the text on two lines'
+        ).toBe(2);
         expect(
           await text.evaluate(countLinesOfPart, EXPORT_FILE_NAME),
           'the name of the file on one line'
