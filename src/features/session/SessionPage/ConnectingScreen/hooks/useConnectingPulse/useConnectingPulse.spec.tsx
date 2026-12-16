@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFakeRuntime, readTokenProperty } from '../../../../../effects/testUtils';
-import type { EffectsRuntime } from '../../../../../effects/types';
+import type { EffectsRuntime } from '../../../../../effects/engine/types';
 import { useConnectingPulse } from './useConnectingPulse';
 
 /** The period of the rings, `--dur-shimmer`. */

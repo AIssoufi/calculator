@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useRef } from 'react';
 
 import { clearEffectsRuntime, setEffectsRuntime } from '../../../runtime';
-import type { EffectsRuntime } from '../../../types';
+import type { EffectsRuntime } from '../../../engine/types';
 import { loadEffectsRuntime } from './loadEffectsRuntime';
 
 /** What {@link useEffectsRuntime} needs. */

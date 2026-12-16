@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createFakeRuntime, readTokenProperty, stubMatchMedia } from '../../effects/testUtils';
-import type { EffectsRuntime } from '../../effects/types';
+import type { EffectsRuntime } from '../../effects/engine/types';
 import {
   PEER_COLOR_PROPERTY,
   PEER_INITIAL_CLASS,

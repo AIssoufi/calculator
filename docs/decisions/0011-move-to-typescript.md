@@ -1,7 +1,7 @@
 # 0011. Write the app in TypeScript, in strict mode
 
 - Date: 2026-10-20
-- Status: Accepted
+- Status: Accepted; since [0029](0029-check-the-types-with-typescript-7.md), `tsc` is TypeScript 7.0, and the tools that import `typescript` get the API of TypeScript 6.0
 
 ## Context
 

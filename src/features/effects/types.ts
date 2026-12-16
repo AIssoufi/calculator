@@ -1,5 +1,4 @@
 import type { EFFECT_TOKEN_NAMES, EFFECTS_INTENSITIES } from './constants';
-import type { Sparks } from './engine/types';
 
 /** A setting of the effects: Plein, Doux or Désactivés. */
 export type EffectsSetting = keyof typeof EFFECTS_INTENSITIES;
@@ -60,16 +59,6 @@ export interface EffectsPlan {
   keyId: string;
   /** Effects to play, in order. */
   effects: PlannedEffect[];
-}
-
-/** The engines of the page and the tokens they read, which the listeners play the effects on. */
-export interface EffectsRuntime {
-  /** Engine of the `z-ambient` canvas, under the calculator: the dust and its waves. */
-  ambient: Sparks;
-  /** Engine of the `z-fx` canvas, above it: every other recipe. */
-  fx: Sparks;
-  /** Values of the effect tokens. */
-  tokens: EffectTokens;
 }
 
 /**

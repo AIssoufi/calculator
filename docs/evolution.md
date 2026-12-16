@@ -319,7 +319,7 @@ Decision: [0014. Move to Node.js 26, the Active LTS](decisions/0014-move-to-node
 
 ## 2026: ESLint 10 and @eslint-react
 
-ESLint 9 was no longer supported, and `eslint-plugin-react` did not accept ESLint 10. ESLint 10 now lints the code, `@eslint-react/eslint-plugin` checks the React rules in place of `eslint-plugin-react`, and `eslint-plugin-react-hooks` still checks the hooks (#22). TypeScript stays on 6.0 until typescript-eslint accepts TypeScript 7.
+ESLint 9 was no longer supported, and `eslint-plugin-react` did not accept ESLint 10. ESLint 10 now lints the code, `@eslint-react/eslint-plugin` checks the React rules in place of `eslint-plugin-react`, and `eslint-plugin-react-hooks` still checks the hooks (#22). TypeScript stays on 6.0 until typescript-eslint accepts TypeScript 7. Since #183, `tsc` is TypeScript 7.0, and the tools that import `typescript` get the API of TypeScript 6.0 ([decision 0029](decisions/0029-check-the-types-with-typescript-7.md)).
 
 The Before column is `9b264f6`, the base of the pull request when it was measured, on 2026-12-08, in alternation with the After column, the same commit with the change, on the same machine, with the method of the [introduction](#evolution).
 

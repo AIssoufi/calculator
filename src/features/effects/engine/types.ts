@@ -202,6 +202,20 @@ export interface Sparks {
   destroy: () => void;
 }
 
+/**
+ * The engines of the page and the tokens they read, which the listeners play the effects on. It
+ * stays here, with the engine and its canvas, so that `../types.ts`, which the Worker reads through
+ * the settings of the accounts, refers to no type of the DOM.
+ */
+export interface EffectsRuntime {
+  /** Engine of the `z-ambient` canvas, under the calculator: the dust and its waves. */
+  ambient: Sparks;
+  /** Engine of the `z-fx` canvas, above it: every other recipe. */
+  fx: Sparks;
+  /** Values of the effect tokens. */
+  tokens: EffectTokens;
+}
+
 /** What {@link createSparks} needs. */
 export interface CreateSparksParams {
   /** Canvas to draw on, which fills the viewport. */

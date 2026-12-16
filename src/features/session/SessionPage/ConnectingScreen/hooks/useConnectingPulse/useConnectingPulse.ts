@@ -1,7 +1,7 @@
 import { type RefObject, useEffect } from 'react';
 
 import { getEffectsRuntime } from '../../../../../effects/runtime';
-import type { EffectsRuntime } from '../../../../../effects/types';
+import type { EffectsRuntime } from '../../../../../effects/engine/types';
 import { getCenter, getRect } from '../../../../../effects/utils/geometry';
 import { parseTokenTime } from '../../../../../effects/utils/tokens';
 import { PULSE_PERIOD_TOKEN, PULSE_SECOND_COLOR_TOKEN } from '../../constants';
