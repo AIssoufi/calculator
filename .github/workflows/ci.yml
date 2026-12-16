@@ -13,11 +13,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The checks run as parallel jobs, each from its own install: the static checks and the build, the
+# unit tests, and the end-to-end tests split into shards. Together they took about 8 minutes in one
+# job; side by side, the longest job sets the time of the run.
 jobs:
-  ci:
-    name: Install, lint, test and build
+  static:
+    name: Audit, lint, check the types and build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,9 +54,6 @@ jobs:
       - name: Check the types
         run: pnpm typecheck
 
-      - name: Run the tests once
-        run: pnpm test
-
       - name: Build the app
         run: pnpm build
 
@@ -61,6 +61,62 @@ jobs:
       # the redesign (method of J134, issue #263), and writes their sizes in the summary of the job.
       - name: Check the script budget of the first page
         run: pnpm check:budget
+
+  unit:
+    name: Run the unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Reads the pnpm version from the packageManager field of package.json.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run the tests once
+        run: pnpm test
+
+  # Each shard runs about a third of the tests, which Playwright picks from the same list, and
+  # builds and serves the app itself. A failed shard lets the others finish, so that one run shows
+  # every failed test.
+  e2e:
+    name: Run the end-to-end tests in Chromium (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Reads the pnpm version from the packageManager field of package.json.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       # The cache of the browser is keyed on the Playwright version, which pins its Chromium build.
       - name: Read the Playwright version
@@ -83,15 +139,17 @@ jobs:
 
       - name: Run the end-to-end tests in Chromium
         id: e2e
-        run: pnpm test:e2e
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm test:e2e --shard="$SHARD"
 
-      # A failed end-to-end test leaves its trace and its screenshot in test-results/. A re-run of
-      # the job uploads its own artifact, named after its attempt, next to the first one.
+      # A failed end-to-end test leaves its trace and its screenshot in test-results/. Each shard
+      # uploads its own artifact, and a re-run of the job another one, named after its attempt.
       - name: Upload the traces and screenshots of the failed end-to-end tests
         if: failure() && steps.e2e.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-test-results-attempt-${{ github.run_attempt }}
+          name: e2e-test-results-shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
