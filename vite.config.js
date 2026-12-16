@@ -29,6 +29,12 @@ const WORKER_OUT_DIR = 'build-worker';
 const isVitest = Boolean(process.env.VITEST);
 
 /**
+ * Most workers that Vitest runs outside the CI: the machine that runs a test session locally is
+ * shared, so a local run takes two of its cores at most. The CI keeps the default of Vitest.
+ */
+const LOCAL_MAX_WORKERS = 2;
+
+/**
  * The module that the tests of the Worker read in place of `cloudflare:workers`, which only the
  * runtime of Cloudflare provides: the base class of a Durable Object.
  */
@@ -52,7 +58,7 @@ const CLOUDFLARE_WORKERS_STAND_IN = fileURLToPath(
  * the Node.js test runner instead (see the `test` script). The globals (`describe`, `it`,
  * `expect`, `vi`) let Testing Library clean the DOM up after each test. Vitest empties the CSS that
  * a test of the app imports, but for the tokens, which the tests of the effects read as text, so
- * that they check the real values.
+ * that they check the real values. Outside the CI, it runs two workers at most.
  */
 export default defineConfig({
   environments: {
@@ -64,6 +70,7 @@ export default defineConfig({
   plugins: [react(), isVitest ? [] : cloudflare(), serviceWorkerPlugin()],
   test: {
     globals: true,
+    maxWorkers: process.env.CI ? undefined : LOCAL_MAX_WORKERS,
     projects: [
       {
         extends: true,
