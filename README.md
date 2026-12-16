@@ -186,10 +186,12 @@ Most issues and pull requests are written by Claude Code sessions. A master sess
 ```bash
 pnpm install    # dependencies and git hooks (Node.js 26, pnpm 12, both pinned)
 pnpm start      # the app and its Worker on http://localhost:5173/
-pnpm test       # unit tests
-pnpm test:e2e   # end-to-end tests in Chromium
+pnpm vitest related --run <changed files>                  # the unit tests of a change
+pnpm exec playwright test <spec files> --project=chromium  # its end-to-end tests in Chromium
 pnpm build      # production build
 ```
+
+Locally, check what a change touches: there, Vitest runs 2 workers at most, Playwright 1, and a spec starts the preview server alone. The CI runs everything on each pull request, as parallel jobs: the audit, lint, formatting, types, build and script budget, every unit test, and the end-to-end tests in three shards. See [Development](docs/development.md#tests).
 
 ## Documentation
 

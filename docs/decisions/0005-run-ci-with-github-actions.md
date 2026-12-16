@@ -2,6 +2,7 @@
 
 - Date: 2026-10-20
 - Status: Accepted
+- Revised: 2026-12-16, by CALC-393 (#393), which runs the checks as parallel jobs ([0028](0028-check-locally-what-a-change-touches-and-everything-in-parallel-ci-jobs.md))
 
 ## Context
 
