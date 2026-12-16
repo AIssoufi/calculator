@@ -4,7 +4,8 @@ import {
   HISTORY_LIST_SELECTOR,
   HISTORY_SHEET_SELECTOR
 } from '../history/constants';
-import type { EffectsRuntime, TrailDirection } from './types';
+import type { EffectsRuntime } from './engine/types';
+import type { TrailDirection } from './types';
 import {
   getRect,
   getTrailRowPoint,

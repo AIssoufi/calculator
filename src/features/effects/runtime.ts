@@ -1,6 +1,6 @@
 // The engines of the page, which the `Effects` component creates on its canvases and the listeners
 // of the store play the effects on. The store holds no canvas: only this module knows them.
-import type { EffectsRuntime } from './types';
+import type { EffectsRuntime } from './engine/types';
 
 let currentRuntime: EffectsRuntime | null = null;
 
