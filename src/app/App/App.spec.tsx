@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 
 import App from './App';
+import { stubMatchMedia } from '../../features/effects/testUtils';
 import { setupStore } from '../store';
 import { prepareLazyChunk, renderWithStore } from '../testUtils';
 
@@ -59,6 +60,11 @@ const renderApp = () => ({
   )
 });
 
+// Lays the page out as on a phone, below `bp-wide`, where the history is a sheet: jsdom matches
+// media queries on a screen of 1024 × 768, where the panel of the history beside the calculator
+// adds its search and its sign-in to the order of Tab, and where H toggles that panel.
+const layOutAsPhone = () => stubMatchMedia(false);
+
 const getBody = () => screen.getByRole('region', { name: 'Calculatrice' });
 
 const getKey = (label: string) =>
@@ -72,6 +78,10 @@ const getExpression = () => getBody().querySelector('.e-screen__expr');
 const getPressedKeys = () => within(getBody()).queryAllByRole('button', { pressed: true });
 
 describe('App', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('renders the header, the calculator and the footer, in that order', () => {
     renderApp();
     const banner = screen.getByRole('banner');
@@ -104,6 +114,7 @@ describe('App', () => {
   });
 
   it('reaches the tools of the header, the copy of the result, each key in order, then the footer link', async () => {
+    layOutAsPhone();
     const { user } = renderApp();
 
     for (const name of [
@@ -308,6 +319,7 @@ describe('App', () => {
   });
 
   it('opens the history with H, the screen unchanged', async () => {
+    layOutAsPhone();
     const { store, user } = renderWithStore({ ui: <App /> });
 
     await user.keyboard('7h');

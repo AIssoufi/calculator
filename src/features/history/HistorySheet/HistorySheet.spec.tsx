@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 
 import { useAppSelector } from '../../../app/hooks';
 import { renderWithStore } from '../../../app/testUtils';
+import { MOUSE_POINTER_ID } from '../../../utils/sheetDrag/testUtils';
 import { showToast } from '../../toast/toastSlice';
 import { HISTORY_BUTTON_CLASS } from '../constants';
 import { createTestEntry } from '../testUtils';
@@ -125,7 +126,7 @@ describe('HistorySheet', () => {
     const handle = sheet.querySelector('.e-sheet__handle');
     if (!handle) throw new Error('the handle is rendered');
 
-    fireEvent.pointerDown(handle, { button: 0, clientY: 150 });
+    fireEvent.pointerDown(handle, { pointerId: MOUSE_POINTER_ID, button: 0, clientY: 150 });
     fireEvent.pointerMove(sheet, { clientY: 250 });
 
     expect(sheet.style.transform).toBe('translateY(100px)');
@@ -143,10 +144,10 @@ describe('HistorySheet', () => {
     const { store, sheet } = await renderSheet();
     const heading = screen.getByRole('heading', { level: 2 });
 
-    fireEvent.pointerDown(heading, { button: 0, clientY: 150 });
+    fireEvent.pointerDown(heading, { pointerId: MOUSE_POINTER_ID, button: 0, clientY: 150 });
     fireEvent.pointerMove(sheet, { clientY: 200 });
     fireEvent.pointerUp(sheet);
-    fireEvent.pointerDown(heading, { button: 0, clientY: 150 });
+    fireEvent.pointerDown(heading, { pointerId: MOUSE_POINTER_ID, button: 0, clientY: 150 });
     fireEvent.pointerMove(sheet, { clientY: 600 });
     fireEvent.pointerCancel(sheet);
 
@@ -158,6 +159,7 @@ describe('HistorySheet', () => {
     const { sheet } = await renderSheet();
 
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Fermer' }), {
+      pointerId: MOUSE_POINTER_ID,
       button: 0,
       clientY: 150
     });

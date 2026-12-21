@@ -28,7 +28,7 @@ describe('useMediaQuery', () => {
     expect(query.listenerCount()).toBe(0);
   });
 
-  it('never matches without matchMedia, as in jsdom', () => {
+  it('never matches without matchMedia', () => {
     vi.stubGlobal('matchMedia', undefined);
     const { result } = renderHook(() => useMediaQuery('(width > 960px)'));
 
