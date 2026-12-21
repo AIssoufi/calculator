@@ -15,6 +15,12 @@ import {
 const TOKENS = createTestTokens();
 const BOX = { x: 40, y: 100, width: 320, height: 160 };
 
+/**
+ * What {@link getFont} gives for `italic 500 64px "Chakra Petch", sans-serif`: browsers quote a
+ * family name that holds a space, jsdom 31 does not, and the font of a canvas reads both forms.
+ */
+const SHOWN_FONT = /^italic 500 64px ("Chakra Petch"|Chakra Petch), sans-serif$/;
+
 describe('getRect', () => {
   it('gives the box of an element in the viewport', () => {
     const element = document.createElement('div');
@@ -108,7 +114,7 @@ describe('getFont', () => {
     element.style.font = 'italic 500 64px "Chakra Petch", sans-serif';
     document.body.append(element);
 
-    expect(getFont(element)).toBe('italic 500 64px "Chakra Petch", sans-serif');
+    expect(getFont(element)).toMatch(SHOWN_FONT);
 
     element.remove();
   });
