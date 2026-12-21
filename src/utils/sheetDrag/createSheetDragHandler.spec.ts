@@ -1,6 +1,7 @@
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
 import { createSheetDragHandler } from './createSheetDragHandler';
+import { MOUSE_POINTER_ID } from './testUtils';
 
 /** Top and height of the sheet in the tests, which jsdom does not lay out. */
 const SHEET_BOX = Object.freeze({ top: 144, height: 600 });
@@ -27,7 +28,7 @@ const pointerDown = ({ target, currentTarget, clientY = START_Y, button = 0 }: P
     currentTarget,
     clientY,
     button,
-    pointerId: 1
+    pointerId: MOUSE_POINTER_ID
   }) as unknown as ReactPointerEvent<HTMLElement>;
 
 /** Puts a sheet in the page, laid out at {@link SHEET_BOX}. */

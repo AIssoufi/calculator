@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 
 import { useAppSelector } from '../../../app/hooks';
 import { renderWithStore } from '../../../app/testUtils';
+import { MOUSE_POINTER_ID } from '../../../utils/sheetDrag/testUtils';
 import { stubMatchMedia } from '../../effects/testUtils';
 import { openSettingsPanel, selectOpenSettingsSection } from '../settingsSlice';
 import type { SettingsSection } from '../types';
@@ -167,7 +168,7 @@ describe('SettingsPanel', () => {
   it('never follows a drag as a modal', () => {
     const { store, panel } = renderPanel();
 
-    fireEvent.pointerDown(panel, { button: 0, clientY: 200 });
+    fireEvent.pointerDown(panel, { pointerId: MOUSE_POINTER_ID, button: 0, clientY: 200 });
     fireEvent.pointerMove(panel, { clientY: 600 });
     fireEvent.pointerUp(panel);
 
@@ -189,7 +190,7 @@ describe('SettingsPanel', () => {
       const handle = panel.querySelector('.e-sheet__handle');
       if (!handle) throw new Error('the handle is rendered');
 
-      fireEvent.pointerDown(handle, { button: 0, clientY: 210 });
+      fireEvent.pointerDown(handle, { pointerId: MOUSE_POINTER_ID, button: 0, clientY: 210 });
       fireEvent.pointerMove(panel, { clientY: 260 });
 
       expect(panel.style.transform).toBe('translateY(50px)');
@@ -203,7 +204,12 @@ describe('SettingsPanel', () => {
     it('closes on a press on the scrim, above it', () => {
       const { store, panel } = renderPanel({ showsModal: false });
 
-      fireEvent.pointerDown(panel, { button: 0, clientX: 100, clientY: SHEET_BOX.y - 10 });
+      fireEvent.pointerDown(panel, {
+        pointerId: MOUSE_POINTER_ID,
+        button: 0,
+        clientX: 100,
+        clientY: SHEET_BOX.y - 10
+      });
       fireEvent.click(panel, { clientX: 100, clientY: SHEET_BOX.y - 10 });
 
       expect(isOpen(store)).toBe(false);
@@ -213,6 +219,7 @@ describe('SettingsPanel', () => {
       const { store, panel } = renderPanel({ showsModal: false });
 
       fireEvent.pointerDown(screen.getByRole('button', { name: 'Doux' }), {
+        pointerId: MOUSE_POINTER_ID,
         button: 0,
         clientY: 400
       });
@@ -226,7 +233,7 @@ describe('SettingsPanel', () => {
       const { store, panel } = renderPanel({ showsModal: false });
 
       for (const target of [screen.getByText('Chiffres'), getBody(panel)]) {
-        fireEvent.pointerDown(target, { button: 0, clientY: 400 });
+        fireEvent.pointerDown(target, { pointerId: MOUSE_POINTER_ID, button: 0, clientY: 400 });
         fireEvent.pointerMove(panel, { clientY: 800 });
         fireEvent.pointerUp(panel);
       }

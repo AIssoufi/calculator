@@ -118,7 +118,8 @@ export interface FakeMediaQueryList {
 }
 
 /**
- * Replaces `window.matchMedia`, which jsdom lacks, with a query whose result the test sets.
+ * Replaces `window.matchMedia`, which jsdom matches against a fixed screen of 1024 × 768, with a
+ * query whose result the test sets.
  *
  * @param matches - Whether the query matches at start.
  * @returns The query, which every call of `matchMedia` gives.
