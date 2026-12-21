@@ -5,6 +5,8 @@ import { playCopyBurst, playEffects } from './playEffects';
 const KEY_BOX = { x: 100, y: 500, width: 80, height: 60 };
 const SCREEN_BOX = { x: 20, y: 100, width: 350, height: 164 };
 const RESULT_BOX = { x: 40, y: 180, width: 310, height: 64 };
+/** Size and family of the result, whose family browsers quote and jsdom 31 does not. */
+const RESULT_FONT = /64px ("Chakra Petch"|Chakra Petch)/;
 
 /** Gives an element a box in the viewport. */
 const placeElement = ({ element, box }: { element: Element | null; box: Rect }) => {
@@ -159,7 +161,7 @@ describe('playEffects', () => {
       expect(fx.dissolve).toHaveBeenCalledWith({
         rect: RESULT_BOX,
         text: '1 250',
-        font: expect.stringContaining('64px "Chakra Petch"'),
+        font: expect.stringMatching(RESULT_FONT),
         color: tokens.colors.red
       });
     });
