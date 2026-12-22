@@ -3,7 +3,7 @@ import { MAX_NAME_LENGTH } from '../../src/features/session/constants';
 /**
  * Where the routes of Better Auth answer: `/api/auth/sign-in/social`, `/api/auth/callback/google`,
  * `/api/auth/get-session`… The callback URLs registered with Google and GitHub follow it
- * (docs/deployment.md, « Accounts »).
+ * (docs/deployment/sign-in.md).
  */
 export const AUTH_BASE_PATH = '/api/auth';
 

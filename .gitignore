@@ -27,5 +27,5 @@ yarn-error.log*
 # Written by Wrangler and by the Cloudflare plugin of Vite.
 .wrangler/
 
-# The secrets of the local Worker (docs/development.md), never committed.
+# The secrets of the local Worker (docs/development/local-accounts.md), never committed.
 .dev.vars

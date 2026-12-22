@@ -17,7 +17,7 @@ The super master decided it for the owner on 2026-12-16, for every repository (#
 - **In the CI, everything, as parallel jobs**, each from its own install: the audit, lint, formatting, types, build and script budget in one job; the unit tests in another; and the end-to-end tests in three shards, `pnpm test:e2e --shard=<i>/3`, each restoring the cached Chromium. The CI keeps the default workers of Vitest and Playwright.
 - **Every end-to-end test may run beside the others of its file** (`fullyParallel`). Playwright fills each shard with about the same number of tests, from a list in the order of the files; without it, a whole file goes to one shard and one worker, and the accessibility spec alone, 109 tests, took 175 s.
 
-The rule is written in [Development](../development.md#tests) and [Checks](../ai-workflow/checks.md#targeted-locally-in-full-in-the-ci), and in the README. The repository has no `CLAUDE.md`, and gets none: the sessions receive the rule from the `verify-and-merge` skill, and a `CLAUDE.md` would be loaded by every session (decision of the owner on #393).
+The rule is written in [Development](../development/checks.md) and [Checks](../ai-workflow/checks.md#targeted-locally-in-full-in-the-ci), and in the README. The repository has no `CLAUDE.md`, and gets none: the sessions receive the rule from the `verify-and-merge` skill, and a `CLAUDE.md` would be loaded by every session (decision of the owner on #393).
 
 ## Alternatives considered
 

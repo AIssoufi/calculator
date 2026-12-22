@@ -8,7 +8,7 @@ import { buildSignInAddresses } from './utils/signInAddresses';
 import { parseSession } from './utils/user';
 
 /**
- * The client of the routes of Better Auth in the Worker (docs/deployment.md, « Accounts »), a few
+ * The client of the routes of Better Auth in the Worker (docs/deployment/accounts.md), a few
  * calls of `fetch` on the origin of the app, which the store loads with `import()` only once a
  * visitor signs in or comes back signed in: a visitor who never signed in loads none of it.
  */

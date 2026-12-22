@@ -7,7 +7,7 @@ Every change can be traced back to its ticket, from three places.
 The ticket reference ties everything together:
 
 - the branch is named `CALC-<n>`;
-- every commit has a `Refs: CALC-<n>` trailer, required since [#19](https://github.com/AIssoufi/calculator/pull/19) (see [Commit messages](../development.md#commit-messages));
+- every commit has a `Refs: CALC-<n>` trailer, required since [#19](https://github.com/AIssoufi/calculator/pull/19) (see [Commit messages](../development/commit-messages.md));
 - the pull request closes the issue, and its body records the test plan and lists the deviations, each an issue of its own.
 
 To read the history of a ticket:

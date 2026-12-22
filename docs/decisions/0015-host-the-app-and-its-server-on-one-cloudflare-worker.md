@@ -41,7 +41,7 @@ Since 2026-12-08, each visit of `/` runs the Worker code, the one exception to a
 
 ## Consequences
 
-- [0006](0006-deploy-to-cloudflare-pages.md) is superseded. The owner connected Workers Builds and moved the domain from the Pages project to the Worker on 2026-12-08, in the order that [Deployment](../deployment.md#moving-from-cloudflare-pages) gives. The Pages project still builds the same `build/` folder, with no domain, as the way back until it stops, not before 2027-01-05.
+- [0006](0006-deploy-to-cloudflare-pages.md) is superseded. The owner connected Workers Builds and moved the domain from the Pages project to the Worker on 2026-12-08, in the order that [Deployment](../deployment/moving-from-pages.md) gives. The Pages project still builds the same `build/` folder, with no domain, as the way back until it stops, not before 2027-01-05.
 - [Deployment](../deployment.md), the Live check, which read the `Cloudflare Pages` check run of `master`, and the `<preview>.calculator-1x0.pages.dev` examples changed with the move.
 - Two D1 databases exist: production and `calculator-preview`. OAuth providers accept a callback only on the production domain and on one fixed preview alias ([0017](0017-accounts-with-better-auth-and-d1.md)).
 - The solo calculator keeps working with no request to the Worker beyond its page and its static files, as long as the visitor never signed in.

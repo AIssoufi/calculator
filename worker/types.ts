@@ -1,10 +1,10 @@
 import type { CalculatorSession } from './session/CalculatorSession';
 
 /**
- * The bindings of the Worker, as `wrangler.jsonc` declares them, and its secrets (docs/deployment.md,
- * « Accounts »). The database and the secrets are optional: a Worker Preview without them, or the
- * local Worker before `.dev.vars` is written, serves the app signed out, and answers the routes of
- * the accounts with a 503.
+ * The bindings of the Worker, as `wrangler.jsonc` declares them, and its secrets
+ * (docs/deployment/sign-in.md). The database and the secrets are optional: a Worker Preview without
+ * them, or the local Worker before `.dev.vars` is written, serves the app signed out, and answers
+ * the routes of the accounts with a 503.
  */
 export interface Env {
   /** The static assets: the files of `build/`, with the 404 page of a path that matches none. */
