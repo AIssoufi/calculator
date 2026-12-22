@@ -2,7 +2,7 @@
 
 The manifest made the calculator installable, but without a network the installed app showed the offline page of the browser. The build now writes a service worker, `sw.js`, from a Vite plugin of the repository: it caches the files that the app loads, serves the page from the network first so that each deployment shows on the next visit, and answers from its cache without a network. The app registers it through a Trusted Types policy, which the Content-Security-Policy requires; no dependency was added (#68).
 
-The Before column is `6fcf8db`, the base of the pull request, measured on 2026-12-08 in a detached worktree, in alternation with the After column, the same commit with the change, on the same machine, with the method of the [introduction](#evolution).
+The Before column is `6fcf8db`, the base of the pull request, measured on 2026-12-08 in a detached worktree, in alternation with the After column, the same commit with the change, on the same machine, with the [method of the eras](method.md).
 
 | Figure                                           | Before                                                         | After                                                             |
 | ------------------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -20,8 +20,8 @@ The Before column is `6fcf8db`, the base of the pull request, measured on 2026-1
 | End-to-end tests                                 | 389 Playwright tests in Chromium (18 files)                    | 394 (19 files)                                                    |
 | CI duration                                      | see the pull request of #68                                    | see the pull request of #68                                       |
 
-- Lighthouse 12 has no PWA category, which Lighthouse 11 had: the offline reload replaces its audit. The three runs of each column gave the same scores, on `vite preview`; the production site, measured in the [current state](#current-state), scores 100 in performance.
+- Lighthouse 12 has no PWA category, which Lighthouse 11 had: the offline reload replaces its audit. The three runs of each column gave the same scores, on `vite preview`; the production site, measured in the [current state](current-state.md), scores 100 in performance.
 - The reload without a network and the bytes received by the worker were measured with Playwright 1.64 and its Chromium: a first visit, a wait for the worker to control the page, then the context set offline and the page reloaded. The worker revalidates the files that the page already loaded by their `ETag`, and downloads the others, mostly the PNG icons (151,318 B).
 - The script grew by 610 B raw: the registration of the worker and its Trusted Types policy.
 
-Decision: [0026. Open the app offline with a hand-written service worker](decisions/0026-open-the-app-offline-with-a-service-worker.md)
+Decision: [0026. Open the app offline with a hand-written service worker](../decisions/0026-open-the-app-offline-with-a-service-worker.md)

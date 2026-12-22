@@ -27,6 +27,6 @@ The Before column is `6b36056`, the last commit of the previous era, measured in
 
 Decisions:
 
-- [0008. Build the app with Vite](decisions/0008-move-to-vite.md), which supersedes 0001
-- [0009. Run the tests with Vitest](decisions/0009-move-to-vitest.md)
-- [0010. Install the dependencies with pnpm](decisions/0010-move-to-pnpm.md)
+- [0008. Build the app with Vite](../decisions/0008-move-to-vite.md), which supersedes 0001
+- [0009. Run the tests with Vitest](../decisions/0009-move-to-vitest.md)
+- [0010. Install the dependencies with pnpm](../decisions/0010-move-to-pnpm.md)

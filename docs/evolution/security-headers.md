@@ -2,7 +2,7 @@
 
 The site sent no Content-Security-Policy, no HSTS and no frame protection (#46). `public/_headers` now sends them on every response, the 404 page included, and a Playwright spec reads that file from the build, then serves both pages under its headers in Chromium, where a violation fails the test (#51).
 
-The Before column is `d215782`, the base of the pull request, and the After column its merge `83ac239`, measured on 2026-11-01 as the [introduction](#evolution) tells.
+The Before column is `d215782`, the base of the pull request, and the After column its merge `83ac239`, measured on 2026-11-01 as the [method of the eras](method.md) tells.
 
 | Figure              | Before                       | After                                                            |
 | ------------------- | ---------------------------- | ---------------------------------------------------------------- |
@@ -15,4 +15,4 @@ The Before column is `d215782`, the base of the pull request, and the After colu
 - The end-to-end time is `pnpm exec playwright test --workers=1`, wall clock. It overlaps from one column to the other.
 - The script is unchanged: 255,456 B raw and 81,288 B gzipped, on both commits.
 
-Decision: [0022. Send the security headers from `public/_headers`](decisions/0022-add-security-headers.md)
+Decision: [0022. Send the security headers from `public/_headers`](../decisions/0022-add-security-headers.md)

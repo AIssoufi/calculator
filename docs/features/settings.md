@@ -1,6 +1,6 @@
 # Settings
 
-« Réglages » and « Raccourcis clavier », in the header, open the Settings panel, from [`src/features/settings/`](../src/features/settings/): a modal where the history is a panel beside the body, a sheet from the bottom elsewhere, which a drag downwards closes. « Raccourcis clavier » hides on phones, narrower than `bp-compact` or lower than `bp-short`, where a keyboard is unlikely; `?` opens the panel too.
+« Réglages » and « Raccourcis clavier », in the header, open the Settings panel, from [`src/features/settings/`](../../src/features/settings/): a modal where the history is a panel beside the body, a sheet from the bottom elsewhere, which a drag downwards closes. « Raccourcis clavier » hides on phones, narrower than `bp-compact` or lower than `bp-short`, where a keyboard is unlikely; `?` opens the panel too.
 
 - « Effets » chooses Plein, Doux or Désactivés. The choice plays a preview burst from its segment, on a canvas of the panel, since the browser draws a modal dialog above the canvases of the page, and the store keeps it in the local storage, under `calculator.effects`. Before any choice, Désactivés shows pressed when the system asks for less motion, Plein otherwise; a corrupt stored value counts as no choice.
 - The list of the shortcuts writes each key in a `kbd`: Retour arrière with the icon `delete`, and ⌘ + C with the icon `command` on a Mac, each with its name in a hidden text. « Raccourcis clavier » and `?` open the panel scrolled to the list, its body alone scrolling, so that its title and « Fermer » stay in sight.

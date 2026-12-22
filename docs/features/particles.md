@@ -1,6 +1,6 @@
 # Particles
 
-Each key press plays the particles of the design system (« Particules et mouvement » of its README), from [`src/features/effects/`](../src/features/effects/):
+Each key press plays the particles of the design system (« Particules et mouvement » of its README), from [`src/features/effects/`](../../src/features/effects/):
 
 - `engine/` ports `sparks.js` of the design system, with no dependency. The colors, lives, counts, durations and sizes come from `tokens.css`, read once at start.
 - The engine loads on demand (`import()`), in a chunk of its own of about 4.4 kB gzipped, once the page has rendered: the calculator shows and computes first, and the dust starts a moment later. Until the engine loads, and if it never does, offline after a deployment, keys play no effect.

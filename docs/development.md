@@ -16,7 +16,7 @@ How to install the app, check a change and keep the project up to date. Each fil
 | [Checks](development/checks.md)                     | You check a change locally: the commands for what it touches, ESLint, Prettier and TypeScript                                              |
 | [Unit tests](development/unit-tests.md)             | You write a unit test, or one fails on a console message or on code loaded on demand                                                       |
 | [End-to-end tests](development/end-to-end-tests.md) | You write or run a Playwright test, look for what the specs cover, visual and accessibility tests included, or read the trace of a failure |
-| [CI](development/ci.md)                             | A job of a pull request is red, or the weekly Audit fails                                                                                  |
+| [CI](development/ci.md)                             | A job of a pull request is red, the weekly Audit fails, or you look for what each check guards                                             |
 
 ## Styles and images
 

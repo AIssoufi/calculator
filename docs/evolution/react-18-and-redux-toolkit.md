@@ -16,4 +16,4 @@ Last commit: `59102ea` (2023-08-06).
 | Tests                                                              | 0                                          | 0                                                    |
 | Lighthouse                                                         | not measured                               | not measured                                         |
 
-Decision: [0004. Move the Redux code to Redux Toolkit](decisions/0004-move-to-redux-toolkit.md)
+Decision: [0004. Move the Redux code to Redux Toolkit](../decisions/0004-move-to-redux-toolkit.md)

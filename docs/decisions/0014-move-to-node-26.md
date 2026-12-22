@@ -24,7 +24,7 @@ The pull request of #89 moved the project to Node.js 26:
 
 ## Consequences
 
-- Measured on 2026-10-28 with the method of the [introduction of `docs/evolution.md`](../evolution.md#evolution), Node.js 24.22.0 against Node.js 26.13.0 on the same machine (medians of 3 runs): the clean install takes 0.5 s before and 0.6 s after, the build 0.2 s and 0.2 s, and the test suite 9.1 s and 8.5 s, for the same 661 tests. The built script weighs 255,645 B raw and 81,502 B gzipped before and after, the stylesheet 3,140 B and 1,200 B, and `pnpm audit` reports 0 advisories before and after.
+- Measured on 2026-10-28 with the [method of the eras](../evolution/method.md), Node.js 24.22.0 against Node.js 26.13.0 on the same machine (medians of 3 runs): the clean install takes 0.5 s before and 0.6 s after, the build 0.2 s and 0.2 s, and the test suite 9.1 s and 8.5 s, for the same 661 tests. The built script weighs 255,645 B raw and 81,502 B gzipped before and after, the stylesheet 3,140 B and 1,200 B, and `pnpm audit` reports 0 advisories before and after.
 - The lint, the format check, the type check, the unit tests, the build and the smoke tests pass on Node.js 26.
 - `pnpm install` on Node.js 24 now fails with `ERR_PNPM_UNSUPPORTED_ENGINE`. A contributor still on Node.js 24 runs `nvm install 26` once, then `nvm use`, which selects the version of `.nvmrc`. The other scripts, such as `pnpm build`, still run on Node.js 24: only the install checks the version.
 - The CI duration is in the pull request of #89.

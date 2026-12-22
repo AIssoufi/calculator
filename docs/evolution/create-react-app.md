@@ -18,6 +18,6 @@ Last commit: `ba770d8` (2018-04-27).
 
 Decisions:
 
-- [0001. Bootstrap the app with Create React App](decisions/0001-bootstrap-with-create-react-app.md)
-- [0002. Manage the calculator state with Redux](decisions/0002-manage-state-with-redux.md)
-- [0003. Deploy the demo to GitHub Pages with gh-pages](decisions/0003-deploy-to-github-pages-with-gh-pages.md)
+- [0001. Bootstrap the app with Create React App](../decisions/0001-bootstrap-with-create-react-app.md)
+- [0002. Manage the calculator state with Redux](../decisions/0002-manage-state-with-redux.md)
+- [0003. Deploy the demo to GitHub Pages with gh-pages](../decisions/0003-deploy-to-github-pages-with-gh-pages.md)

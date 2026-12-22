@@ -26,4 +26,4 @@ The Before column is `9aeb689`, the last commit of the previous era, measured in
 - The script grows by 102 B, the error that `src/index.tsx` throws when the page has no `#root` element: the types themselves leave nothing in the build.
 - The install takes longer: typescript-eslint adds 17 packages, and TypeScript 6.0, a JavaScript package, replaces the native binary of TypeScript 7.0 that the configuration loader of commitlint pulled before.
 
-Decision: [0011. Write the app in TypeScript, in strict mode](decisions/0011-move-to-typescript.md)
+Decision: [0011. Write the app in TypeScript, in strict mode](../decisions/0011-move-to-typescript.md)

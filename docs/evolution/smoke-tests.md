@@ -2,7 +2,7 @@
 
 The unit tests run in jsdom, which does no layout, so the layout bugs of #8 and #34 were found by hand. Playwright 1.64 now runs 4 smoke tests in Chromium against the production build served by `vite preview`, locally with `pnpm test:e2e` and on every pull request (#42).
 
-The Before column is `e44fdcf`, the base of the pull request, measured on 2026-10-23 in alternation with the After column on the same machine, with the measuring tool and the method of the [introduction](#evolution).
+The Before column is `e44fdcf`, the base of the pull request, measured on 2026-10-23 in alternation with the After column on the same machine, with the measuring tool and the [method of the eras](method.md).
 
 | Figure               | Before                                                                                           | After                                                                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -16,4 +16,4 @@ The Before column is `e44fdcf`, the base of the pull request, measured on 2026-1
 - The CI caches the 108 MB of the headless shell and its FFmpeg build under the Playwright version: a miss downloads them in about 4 s, a hit restores them in under 2 s.
 - The build, its size and the unit tests are unchanged: Playwright is a development dependency that the app does not import.
 
-Decision: [0012. Smoke test the production build in Chromium with Playwright](decisions/0012-add-playwright-smoke-tests.md)
+Decision: [0012. Smoke test the production build in Chromium with Playwright](../decisions/0012-add-playwright-smoke-tests.md)

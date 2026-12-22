@@ -2,7 +2,7 @@
 
 Every update was found and made by hand (#33). `.github/dependabot.yml` now runs weekly updates of the npm packages, with the minor and patch updates grouped and each major apart, and of the GitHub Actions, all grouped, after a cooldown of 7 days that matches `minimumReleaseAge` (#39).
 
-The Before column is `12e2cf7`, the base of the pull request, and the After column its merge `efbb2ba`, measured on 2026-11-01 as the [introduction](#evolution) tells.
+The Before column is `12e2cf7`, the base of the pull request, and the After column its merge `efbb2ba`, measured on 2026-11-01 as the [method of the eras](method.md) tells.
 
 | Figure              | Before                                   | After                                                            |
 | ------------------- | ---------------------------------------- | ---------------------------------------------------------------- |
@@ -15,4 +15,4 @@ The Before column is `12e2cf7`, the base of the pull request, and the After colu
 - The build is unchanged: 255,456 B raw and 81,288 B gzipped for the script, on both commits.
 - Dependabot opened its first pull request on 2026-11-11, for the GitHub Actions, and its first npm ones on 2026-12-02, once it installed the Node.js of `.nvmrc` (see #79 and #94).
 
-Decision: [0021. Propose dependency updates with Dependabot](decisions/0021-add-dependabot.md)
+Decision: [0021. Propose dependency updates with Dependabot](../decisions/0021-add-dependabot.md)

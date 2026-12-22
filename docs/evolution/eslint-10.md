@@ -1,8 +1,8 @@
 # 2026: ESLint 10 and @eslint-react
 
-ESLint 9 was no longer supported, and `eslint-plugin-react` did not accept ESLint 10. ESLint 10 now lints the code, `@eslint-react/eslint-plugin` checks the React rules in place of `eslint-plugin-react`, and `eslint-plugin-react-hooks` still checks the hooks (#22). TypeScript stays on 6.0 until typescript-eslint accepts TypeScript 7. Since #183, `tsc` is TypeScript 7.0, and the tools that import `typescript` get the API of TypeScript 6.0 ([decision 0029](decisions/0029-check-the-types-with-typescript-7.md)).
+ESLint 9 was no longer supported, and `eslint-plugin-react` did not accept ESLint 10. ESLint 10 now lints the code, `@eslint-react/eslint-plugin` checks the React rules in place of `eslint-plugin-react`, and `eslint-plugin-react-hooks` still checks the hooks (#22). TypeScript stays on 6.0 until typescript-eslint accepts TypeScript 7. Since #183, `tsc` is TypeScript 7.0, and the tools that import `typescript` get the API of TypeScript 6.0 ([decision 0029](../decisions/0029-check-the-types-with-typescript-7.md)).
 
-The Before column is `9b264f6`, the base of the pull request when it was measured, on 2026-12-08, in alternation with the After column, the same commit with the change, on the same machine, with the method of the [introduction](#evolution).
+The Before column is `9b264f6`, the base of the pull request when it was measured, on 2026-12-08, in alternation with the After column, the same commit with the change, on the same machine, with the [method of the eras](method.md).
 
 | Figure                    | Before                                       | After                                            |
 | ------------------------- | -------------------------------------------- | ------------------------------------------------ |
@@ -19,4 +19,4 @@ The Before column is `9b264f6`, the base of the pull request when it was measure
 
 - The lint reports one warning, which it did not before: `useSheetDrag` calls no hook, yet its name starts with `use`.
 
-Decision: [0020. Lint React with @eslint-react, on ESLint 10](decisions/0020-lint-react-with-eslint-react-on-eslint-10.md)
+Decision: [0020. Lint React with @eslint-react, on ESLint 10](../decisions/0020-lint-react-with-eslint-react-on-eslint-10.md)

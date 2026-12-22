@@ -2,7 +2,7 @@
 
 React, Redux Toolkit and React Redux were a major version behind. React and React DOM moved to 19.3, Redux Toolkit to 2.13 and React Redux to 9.3, and the direct `redux` dependency was removed, since Redux Toolkit brings Redux 5 itself (#6). The typed hooks of the store now use the `withTypes` API of React Redux 9. The app is unchanged: the same tests pass, without new warnings, and the page looks the same.
 
-The Before column is `3fa976a`, the last commit of the previous era, measured on 2026-10-21 in alternation with the After column on the same machine, with the measuring tool and the method of the [introduction](#evolution).
+The Before column is `3fa976a`, the last commit of the previous era, measured on 2026-10-21 in alternation with the After column on the same machine, with the measuring tool and the [method of the eras](method.md).
 
 | Figure                           | Before                                                  | After                                                                                                                      |
 | -------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
