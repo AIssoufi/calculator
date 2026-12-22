@@ -101,13 +101,13 @@ A calculator is a small product, so every part of it can be done properly. This 
   <img src="docs/readme/architecture.png" alt="Architecture: the browser runs the React app, the calculator engine, the particles and the local history; one Cloudflare Worker serves the static assets, runs each live session in a Durable Object with the same engine, and exposes an API backed by D1" width="100%">
 </p>
 
-One pure engine computes in the browser and in the Durable Object that holds each session, so four people always see the same number. One Cloudflare Worker serves the site, the API and the sessions, from one origin. [Architecture](docs/architecture.md) gives each choice with its reason and its decision record, and follows a key pressed by another participant, from their finger to your screen.
+One pure engine computes in the browser and in the Durable Object that holds each session, so four people always see the same number. One Cloudflare Worker serves the site, the API and the sessions. See [each choice with its reason, and the path of a shared key](docs/architecture.md).
 
 ## Engineering
 
 ### Quality on every pull request
 
-Types, lint, formatting, unit tests, end-to-end tests against the mockup captures, accessibility on every screen and a design tokens check. The live check then watches the production site a few times a day. See [what each check guards](docs/development/ci.md#what-each-check-guards).
+Types, lint, formatting, unit tests, end-to-end tests against the mockup captures, accessibility on every screen and a design tokens check. A live check watches the production site a few times a day. See [what each check guards](docs/development/ci.md#what-each-check-guards).
 
 ### Design system
 
@@ -123,7 +123,7 @@ Colors, type, spacing, glows, motion and the number of particles of each effect 
   <img src="docs/readme/evolution.png" alt="Evolution from 2018 to 2026: Create React App, React 18 and Redux Toolkit, tested engine and modern tooling, edge back-end, neon redesign; tests from 0 to 6,200+, vulnerable packages from 304 to 0, Lighthouse 100 in all four categories" width="100%">
 </p>
 
-The calculator started in 2018 as a Create React App. Each migration since then has its decision record and its before and after figures: install and build times, bundle size, tests, vulnerabilities, Lighthouse. See [Evolution](docs/evolution.md).
+The calculator started in 2018 as a Create React App. Each migration since then has its decision record and its before and after figures. See [Evolution](docs/evolution.md).
 
 ### Built by AI agents, steered by a human
 
@@ -131,11 +131,11 @@ The calculator started in 2018 as a Create React App. Each migration since then 
   <img src="docs/readme/workflow.png" alt="Workflow: the owner directs a master session, which starts one session per ticket in its own worktree; each session checks its change in a browser, passes the CI gate and merges its pull request, and a designer agent answers the deviations the sessions note" width="100%">
 </p>
 
-Most issues and pull requests are written by Claude Code sessions. A master session starts one session per ticket, which works in its own Git worktree, checks its change in a browser, writes the tests and merges its pull request once the CI is green, and a designer agent answers every gap the code finds between the mockups and reality. I set the direction, decide, and keep the last word. See [AI workflow](docs/ai-workflow/overview.md).
+Most issues and pull requests are written by Claude Code sessions, one per ticket, each in its own Git worktree. A session checks its change in a browser, writes the tests and merges once the CI is green; a designer agent answers every gap between the mockups and reality. I set the direction, decide, and keep the last word. See [AI workflow](docs/ai-workflow/overview.md).
 
 ## Tech stack
 
-React 19, strict TypeScript, Redux Toolkit and Canvas 2D in the browser; Cloudflare Workers, Durable Objects, D1 and Better Auth on the server; Vite, Vitest, Playwright and axe to build and test. See [the tools of each layer](docs/architecture.md#tech-stack).
+React, TypeScript and Redux Toolkit in the browser, Cloudflare Workers, Durable Objects and D1 on the server, Vite, Vitest and Playwright to build and test. See [the tools of each layer](docs/architecture.md#tech-stack).
 
 ## Getting started
 
@@ -147,19 +147,20 @@ pnpm exec playwright test <spec files> --project=chromium  # its end-to-end test
 pnpm build      # production build
 ```
 
-Locally, check what a change touches: there, Vitest runs 2 workers at most, Playwright 1, and a spec starts the preview server alone. The CI runs everything on each pull request, as parallel jobs: the audit, lint, formatting, types, build and script budget, every unit test, and the end-to-end tests in three shards. See [Development](docs/development.md#tests).
+Check locally what a change touches; the CI runs everything. See [Development](docs/development.md#tests).
 
 ## Documentation
 
-| Page                                        | What it covers                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [Features](docs/features.md)                | How the particles, the history, the shared calculations and the settings work         |
-| [How it computes](docs/engine.md)           | The rules of the engine, the keyboard and the screen readers                          |
-| [Development](docs/development.md)          | Tests, linting, formatting, commit messages, dependency updates, the README images    |
-| [Deployment](docs/deployment.md)            | The Worker, its previews, the security headers, the live check and the uptime monitor |
-| [Decisions](docs/decisions/)                | One record per technical decision                                                     |
-| [Evolution](docs/evolution.md)              | How the stack changed since 2018, with its figures                                    |
-| [AI workflow](docs/ai-workflow/overview.md) | How the agents work on this repository                                                |
+| Page                                        | What it covers                                               |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| [Features](docs/features.md)                | How each feature works, and where its code is                |
+| [How it computes](docs/engine.md)           | The rules of the engine, the keyboard and the screen readers |
+| [Architecture](docs/architecture.md)        | Each choice with its reason, and the tools of each layer     |
+| [Development](docs/development.md)          | Setup, tests, commit messages, dependency updates, images    |
+| [Deployment](docs/deployment.md)            | The Worker, its previews, its headers and its monitoring     |
+| [Decisions](docs/decisions/)                | One record per technical decision                            |
+| [Evolution](docs/evolution.md)              | How the stack changed since 2018, with its figures           |
+| [AI workflow](docs/ai-workflow/overview.md) | How the agents work on this repository                       |
 
 ## Author
 
