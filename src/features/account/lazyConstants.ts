@@ -7,7 +7,7 @@
 
 import type { SocialProvider } from './types';
 
-/** The routes of Better Auth in the Worker (docs/deployment.md, « Accounts »). */
+/** The routes of Better Auth in the Worker (docs/deployment/accounts.md). */
 export const AUTH_PATHS = Object.freeze({
   session: '/api/auth/get-session',
   signIn: '/api/auth/sign-in/social',

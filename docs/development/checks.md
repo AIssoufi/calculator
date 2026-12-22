@@ -1,6 +1,6 @@
 # Checks
 
-Locally, check what a change touches, and leave the whole suites to the CI, which runs every check on each pull request (its jobs are listed at the end of this section):
+Locally, check what a change touches, and leave the whole suites to the CI, which runs every check on each pull request (its jobs are listed in [CI](ci.md)):
 
 ```bash
 pnpm exec eslint <changed files>                           # ESLint on the changed files

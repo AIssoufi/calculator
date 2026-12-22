@@ -62,8 +62,8 @@ const readProvider = ({
 };
 
 /**
- * Reads the secrets of the accounts from the bindings of the Worker (docs/deployment.md,
- * « Accounts »).
+ * Reads the secrets of the accounts from the bindings of the Worker
+ * (docs/deployment/sign-in.md).
  *
  * @param env - The bindings of the Worker.
  * @returns The secrets, or `null` when the secret of Better Auth is missing, as on a preview that

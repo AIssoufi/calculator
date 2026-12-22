@@ -5,7 +5,7 @@ import type { ChangesResult, FailedSyncResult, WriteResult } from './types';
 import { parseChangesResponse, parseWriteResponse } from './utils/response';
 
 /**
- * The client of the routes of the history in the Worker (docs/deployment.md, « History »), which
+ * The client of the routes of the history in the Worker (docs/deployment/history.md), which
  * the sync loads with `import()` once the user signed in. Each call gives a result rather than
  * throwing, so that the sync tells an offline browser from an ended session.
  */

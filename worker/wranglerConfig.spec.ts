@@ -18,7 +18,7 @@ interface WranglerConfig {
 const CONFIG_PATH = join(import.meta.dirname, '../wrangler.jsonc');
 
 /**
- * The secrets of the Worker (docs/deployment.md, « Accounts »), which the owner sets with
+ * The secrets of the Worker (docs/deployment/sign-in.md), which the owner sets with
  * `wrangler secret put` and `wrangler preview base-config secret put`. Cloudflare refuses a name
  * given both as a secret and as a variable, so none of them may be a variable.
  */

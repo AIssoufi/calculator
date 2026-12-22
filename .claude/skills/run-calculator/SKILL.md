@@ -45,7 +45,7 @@ Only a signed-in screen needs this. The Worker reads its variables from `.dev.va
 pnpm db:migrate:local                       # creates or updates the local D1 database, in .wrangler/
 ```
 
-Start the app after this step, or restart it: a running server keeps its old variables. For the callback URL of a real sign-in, read "Accounts on a local Worker" in `docs/development.md`.
+Start the app after this step, or restart it: a running server keeps its old variables. For the callback URL of a real sign-in, read `docs/development/local-accounts.md`.
 
 ## 4. Start
 
@@ -110,7 +110,7 @@ pnpm vitest run src/features/calculator/engine.spec.ts
 E2E_PORT=4273 pnpm exec playwright test e2e/smoke.spec.ts --project=chromium -g 'computes with the keyboard'
 ```
 
-For a change, run only what it touches. Read "Tests" in `docs/development.md` for those commands, before you write a test, and when a CI job fails.
+For a change, run only what it touches. Read `docs/development/checks.md` for those commands, `unit-tests.md` or `end-to-end-tests.md` next to it before you write a test, and `ci.md` when a CI job fails.
 
 The CI runs all of this on each pull request, the end-to-end tests in three shards:
 

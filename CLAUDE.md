@@ -35,6 +35,6 @@ and Durable Objects (`worker/`).
 - A screen or a style: the design artifact, or its copy in `docs/design/refonte-neon/README.md`, then
   `docs/styles-and-fonts.md`.
 - The calculation, the keyboard or screen readers: `docs/engine.md`.
-- The Worker, its database, its headers or the accounts: `docs/deployment.md`.
-- Writing tests, a red CI, a commit or a dependency: that section of `docs/development.md`.
+- The Worker, its database, its headers or the accounts: its file in the index `docs/deployment.md`.
+- Writing tests, a red CI, a commit or a dependency: its file in the index `docs/development.md`.
 - Taking a ticket, or a choice that nobody made: `docs/ai-workflow/ticket-lifecycle.md`.

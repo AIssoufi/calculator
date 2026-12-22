@@ -31,5 +31,5 @@ Without an account, the history lives in the browser. With one, it must follow t
 
 ## Consequences
 
-- The sync is a pair of routes, `GET /api/history?since=` and `POST /api/history`, and one table, `history_entry` ([docs/deployment.md](../deployment.md#history)).
-- D1 on the Workers Free plan allows 5 million rows read and 100,000 written a day: a calculation made while signed in reads about 9 rows and writes 2, measured in [docs/deployment.md](../deployment.md#use-of-d1).
+- The sync is a pair of routes, `GET /api/history?since=` and `POST /api/history`, and one table, `history_entry` ([docs/deployment/history.md](../deployment/history.md)).
+- D1 on the Workers Free plan allows 5 million rows read and 100,000 written a day: a calculation made while signed in reads about 9 rows and writes 2, measured in [docs/deployment/history.md](../deployment/history.md#use-of-d1).

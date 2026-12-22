@@ -1,7 +1,8 @@
 // The Cloudflare Worker that serves the app at https://calculator.issoufi.fr (decision 0015).
 // `vite build` builds it with the Cloudflare plugin of Vite and writes the configuration that
-// `wrangler deploy` and `wrangler preview` read; docs/deployment.md tells how Workers Builds runs
-// them. Reference: https://developers.cloudflare.com/workers/wrangler/configuration/
+// `wrangler deploy` and `wrangler preview` read; docs/deployment/workers-builds.md tells how
+// Workers Builds runs them.
+// Reference: https://developers.cloudflare.com/workers/wrangler/configuration/
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "calculator",
@@ -32,10 +33,11 @@
   // that is deployed never changes; a new class or a rename takes a new tag.
   // Reference: https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CalculatorSession"] }],
-  // The D1 database of the accounts (decision 0017), which the owner creates (docs/deployment.md,
-  // « Accounts »). `wrangler d1 migrations apply DB` applies the files of `migrations/` to it, and
-  // with `--preview` to the database of the previews, which `preview_database_id` names for that
-  // command only: the `previews` block below binds it to each Worker Preview.
+  // The D1 database of the accounts (decision 0017), which the owner creates
+  // (docs/deployment/accounts.md). `wrangler d1 migrations apply DB` applies the files of
+  // `migrations/` to it, and with `--preview` to the database of the previews, which
+  // `preview_database_id` names for that command only: the `previews` block below binds it to each
+  // Worker Preview.
   "d1_databases": [
     {
       "binding": "DB",
@@ -46,14 +48,15 @@
     }
   ],
   // Each Worker Preview answers at `<branch>-calculator.<subdomain>.workers.dev`: the branch
-  // `accounts` is the fixed alias registered with Google and GitHub (docs/deployment.md).
+  // `accounts` is the fixed alias registered with Google and GitHub
+  // (docs/deployment/sign-in.md).
   "preview_urls": true,
   // The settings that `wrangler preview` gives the Worker Preview of each branch, over those above:
   // the command refuses a configuration without this block, even an empty one. A preview gets its
   // own Durable Objects and databases, but only for the bindings declared again here: without
   // them, `SESSIONS` and `DB` would not exist in the preview. The previews share the D1 database
   // `calculator-preview`, never the production one. Their secrets are set apart, with
-  // `wrangler preview base-config secret put` (docs/deployment.md).
+  // `wrangler preview base-config secret put` (docs/deployment/sign-in.md).
   // Reference: https://developers.cloudflare.com/workers/previews/resources/
   "previews": {
     "durable_objects": {

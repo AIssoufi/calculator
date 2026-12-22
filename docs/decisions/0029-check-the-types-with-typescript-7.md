@@ -18,7 +18,7 @@ The super master decided on #183, for the owner, on 2026-12-16, not to wait for 
 "typescript7": "npm:typescript@^7.0.2"
 ```
 
-- `typescript7` is TypeScript 7.0.2, whose `tsc` is the only one in `node_modules/.bin`: `pnpm typecheck` runs it on the four projects of [Development](../development.md#tests).
+- `typescript7` is TypeScript 7.0.2, whose `tsc` is the only one in `node_modules/.bin`: `pnpm typecheck` runs it on the four projects of [Development](../development/checks.md).
 - `typescript` is `@typescript/typescript6` 6.0.2, a package of the TypeScript team that re-exports TypeScript 6.0.3 and names its compiler `tsc6`. The tools that import `typescript` get the API of TypeScript 6.0, inside the range of typescript-eslint, so `pnpm install` reports no unmet peer.
 - The alias of TypeScript 7 is named `typescript7`, not `@typescript/native`, the name first chosen on #183: typescript-estree, the parser of typescript-eslint, declares `@typescript/native` as an optional peer, `>=7.1.0-dev.20261009.1 || >=7.1.0-beta <7.1.0-dev`, for an experimental backend that needs TypeScript 7.1. Under that name, pnpm linked TypeScript 7.0 to that peer and reported it as unmet at each install. The owner chose `typescript7`, as in the repository `issoufi.fr` ([issoufi.fr#672](https://github.com/AIssoufi/issoufi.fr/issues/672)).
 
