@@ -91,8 +91,9 @@ les dépôts :
 2. Ouvrez dans le dépôt une issue `Paquet de design : <nom>`, avec le label `design-package`,
    qui donne ce dossier, la liste de ses fichiers et ce qu'ils remplacent. C'est la seule issue
    que vous ouvrez vous-même.
-3. Mettez les écrans du paquet dans l'artefact de design du projet, qui est la seule source : rien
-   n'est copié dans le dépôt.
+3. Mettez les écrans du paquet dans l'artefact de design du projet, qui est la seule source :
+   aucun écran ni capture n'est copié dans le dépôt. Seuls y entrent, dans son dossier du design
+   system, les tokens, les règles et les fiches de composants que le code lit.
 4. Le maître du dépôt lance une session qui ouvre une issue par ticket du `TICKETS.md`, puis ferme
    l'issue du paquet. Vous décidez de ce qu'il faut construire ; le maître décide de l'ordre, selon
    les priorités et les autres tickets du dépôt.
