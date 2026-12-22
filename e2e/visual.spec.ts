@@ -1076,6 +1076,11 @@ interface CapturePart {
    * a deviation moves the part. @default POSITION_TOLERANCE
    */
   positionTolerance?: number;
+  /**
+   * Distance in pixels that the page moves the part down from its place on the capture, when a text
+   * above it is longer than on the capture. @default 0
+   */
+  movedDownBy?: number;
   /** Share of its pixels that may differ, when it has a reason of its own. */
   maxDifferingRatio?: number;
   /**
@@ -1173,7 +1178,10 @@ interface CheckPartPlacesParams {
 const checkPartPlaces = async ({ page, parts }: CheckPartPlacesParams) => {
   for (const part of parts) {
     const actualEdges = getEdges(await getBox(page.locator(part.selector)));
-    const expectedEdges = getEdges(part.captureBox);
+    const expectedEdges = getEdges({
+      ...part.captureBox,
+      y: part.captureBox.y + (part.movedDownBy ?? 0)
+    });
 
     for (const edge of part.checkedEdges) {
       expect
@@ -1997,18 +2005,26 @@ interface AccountCapture {
 }
 
 /**
+ * How much longer than on the capture « Calculer à plusieurs » is since CALC-411, which says what an
+ * ended session keeps: three lines of 24px, which move the sections under it down.
+ */
+const PRIVACY_ADDED_TEXT_HEIGHT = 72;
+
+/**
  * The tops of the sections of the Privacy capture, their title and their text, and the height of
- * their text, as measured on the capture: the page places them to the pixel.
+ * their text, as measured on the capture: the page places them to the pixel, those under a longer
+ * text moved down by what it adds. A text longer than on the capture is compared by its place
+ * alone.
  */
 const PRIVACY_SECTION_TOPS = [
   { title: 170, text: 202, textHeight: 48 },
   { title: 278, text: 310, textHeight: 96 },
-  { title: 434, text: 466, textHeight: 96 },
-  { title: 590, text: 622, textHeight: 48 },
-  { title: 698, text: 730, textHeight: 72 },
-  { title: 830, text: 862, textHeight: 72 },
+  { title: 434, text: 466, textHeight: 96, addedTextHeight: PRIVACY_ADDED_TEXT_HEIGHT },
+  { title: 590, text: 622, textHeight: 48, movedDownBy: PRIVACY_ADDED_TEXT_HEIGHT },
+  { title: 698, text: 730, textHeight: 72, movedDownBy: PRIVACY_ADDED_TEXT_HEIGHT },
+  { title: 830, text: 862, textHeight: 72, movedDownBy: PRIVACY_ADDED_TEXT_HEIGHT },
   // « Vos droits » with the data controller, which the capture draws since écart #337.
-  { title: 962, text: 994, textHeight: 72 }
+  { title: 962, text: 994, textHeight: 72, movedDownBy: PRIVACY_ADDED_TEXT_HEIGHT }
 ];
 
 /**
@@ -2433,7 +2449,8 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
   },
   {
     // The whole page, delivered with T11a, dated the day the accounts go live where the capture
-    // writes 6 décembre 2026 as an example (answer to Q2).
+    // writes 6 décembre 2026 as an example (answer to Q2). Its « Calculer à plusieurs » says what an
+    // ended session keeps since CALC-411, which the capture does not.
     name: 'Privacy',
     viewport: { width: 720, height: 1240 },
     open: async page => {
@@ -2465,25 +2482,29 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
         comparison: 'ink',
         checkedEdges: ['x', 'y', 'right', 'bottom']
       },
-      ...PRIVACY_SECTION_TOPS.flatMap(({ title, text, textHeight }, index) => [
-        {
-          name: `title of section ${index + 1}`,
-          selector: `.privacy-page__section h2 >> nth=${index}`,
-          captureBox: { x: 48, y: title, width: 624, height: 24 },
-          comparison: 'ink' as const,
-          checkedEdges: ['x', 'y', 'right'] as const,
-          // Linux writes some titles 4px wider than the capture.
-          inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
-        },
-        {
-          name: `text of section ${index + 1}`,
-          selector: `.privacy-page__section p >> nth=${index}`,
-          captureBox: { x: 48, y: text, width: 624, height: textHeight },
-          comparison: 'ink' as const,
-          checkedEdges: ['x', 'y', 'right', 'bottom'] as const,
-          inkWidthTolerance: PARAGRAPH_INK_WIDTH_TOLERANCE
-        }
-      ]),
+      ...PRIVACY_SECTION_TOPS.flatMap(
+        ({ title, text, textHeight, addedTextHeight = 0, movedDownBy }, index) => [
+          {
+            name: `title of section ${index + 1}`,
+            selector: `.privacy-page__section h2 >> nth=${index}`,
+            captureBox: { x: 48, y: title, width: 624, height: 24 },
+            movedDownBy,
+            comparison: 'ink' as const,
+            checkedEdges: ['x', 'y', 'right'] as const,
+            // Linux writes some titles 4px wider than the capture.
+            inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
+          },
+          {
+            name: `text of section ${index + 1}`,
+            selector: `.privacy-page__section p >> nth=${index}`,
+            captureBox: { x: 48, y: text, width: 624, height: textHeight + addedTextHeight },
+            movedDownBy,
+            comparison: addedTextHeight > 0 ? ('place' as const) : ('ink' as const),
+            checkedEdges: ['x', 'y', 'right', 'bottom'] as const,
+            inkWidthTolerance: PARAGRAPH_INK_WIDTH_TOLERANCE
+          }
+        ]
+      ),
       {
         name: 'link to the source code',
         selector: '.footer__link',
