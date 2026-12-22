@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { CLOSED_SESSION_KEPT_MS } from '../worker/session/constants';
 import {
   ACCOUNT_PATH,
   AUTH_PATHS,
@@ -36,8 +37,11 @@ const REFUSED_ACCOUNT_SIGN_IN_ADDRESS = `${ACCOUNT_PATH}?connexion=github&error=
 const DATA_CONTROLLER_SENTENCE =
   'Le responsable du traitement est Issoufi Adam, joignable à contact@issoufi.fr.';
 
+// How long a session that ended keeps who hosted it, in hours, as the privacy policy says it.
+const CLOSED_SESSION_KEPT_HOURS = CLOSED_SESSION_KEPT_MS / (60 * 60_000);
+
 // The date of the last change of the privacy policy, as its header writes it.
-const PRIVACY_UPDATE = { datetime: '2026-12-09', label: '9 décembre 2026' };
+const PRIVACY_UPDATE = { datetime: '2026-12-22', label: '22 décembre 2026' };
 
 // A first name of 35 characters, which « Mon compte » kept before it took 30 at most (#310).
 const OLD_LONG_NAME = 'Marie-Bernadette Anne-Charlotte Lou';
@@ -708,6 +712,21 @@ test.describe('the privacy policy', () => {
         'Nous ne gardons ni votre photo de profil, ni votre adresse IP.'
     );
     await expect(page.getByText(/Facebook/)).toHaveCount(0);
+  });
+
+  test('says what an ended session keeps, for how long and why (#411)', async ({ page }) => {
+    await page.goto(PRIVACY_PATH);
+
+    // The duration comes from the code of the session, so that the page cannot drift from it.
+    await expect(
+      page.getByRole('region', { name: 'Calculer à plusieurs' }).locator('p')
+    ).toHaveText(
+      'Pendant une session, votre prénom, la position de votre curseur et vos touches sont transmis en direct aux autres participants. ' +
+        `Quand la session est terminée, elle garde pendant ${CLOSED_SESSION_KEPT_HOURS} heures le prénom de son hôte, la raison et l'heure de sa fin, ` +
+        "pour informer les invités qui arrivent en retard, ainsi que l'heure de sa dernière activité, puis tout est supprimé. " +
+        "Rien d'autre n'y est conservé, ni les prénoms des invités, ni les calculs : " +
+        "les calculs faits ensemble restent dans l'historique de chaque personne, sur son appareil ou dans son compte."
+    );
   });
 
   test('loads its stylesheet, with the fonts of the app', async ({ page }) => {
