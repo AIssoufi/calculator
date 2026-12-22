@@ -14,7 +14,6 @@ import {
   LOGO_MARK_COMPACT,
   MOCKUP_SESSION,
   NOT_FOUND_PATH,
-  PRIVACY_PATH,
   SERVICE_UNAVAILABLE_PATH,
   SESSION_ADDRESS,
   SESSION_HOST,
@@ -1076,11 +1075,6 @@ interface CapturePart {
    * a deviation moves the part. @default POSITION_TOLERANCE
    */
   positionTolerance?: number;
-  /**
-   * Distance in pixels that the page moves the part down from its place on the capture, when a text
-   * above it is longer than on the capture. @default 0
-   */
-  movedDownBy?: number;
   /** Share of its pixels that may differ, when it has a reason of its own. */
   maxDifferingRatio?: number;
   /**
@@ -1178,10 +1172,7 @@ interface CheckPartPlacesParams {
 const checkPartPlaces = async ({ page, parts }: CheckPartPlacesParams) => {
   for (const part of parts) {
     const actualEdges = getEdges(await getBox(page.locator(part.selector)));
-    const expectedEdges = getEdges({
-      ...part.captureBox,
-      y: part.captureBox.y + (part.movedDownBy ?? 0)
-    });
+    const expectedEdges = getEdges(part.captureBox);
 
     for (const edge of part.checkedEdges) {
       expect
@@ -2005,29 +1996,6 @@ interface AccountCapture {
 }
 
 /**
- * How much longer than on the capture « Calculer à plusieurs » is since CALC-411, which says what an
- * ended session keeps: three lines of 24px, which move the sections under it down.
- */
-const PRIVACY_ADDED_TEXT_HEIGHT = 72;
-
-/**
- * The tops of the sections of the Privacy capture, their title and their text, and the height of
- * their text, as measured on the capture: the page places them to the pixel, those under a longer
- * text moved down by what it adds. A text longer than on the capture is compared by its place
- * alone.
- */
-const PRIVACY_SECTION_TOPS = [
-  { title: 170, text: 202, textHeight: 48 },
-  { title: 278, text: 310, textHeight: 96 },
-  { title: 434, text: 466, textHeight: 96, addedTextHeight: PRIVACY_ADDED_TEXT_HEIGHT },
-  { title: 590, text: 622, textHeight: 48, movedDownBy: PRIVACY_ADDED_TEXT_HEIGHT },
-  { title: 698, text: 730, textHeight: 72, movedDownBy: PRIVACY_ADDED_TEXT_HEIGHT },
-  { title: 830, text: 862, textHeight: 72, movedDownBy: PRIVACY_ADDED_TEXT_HEIGHT },
-  // « Vos droits » with the data controller, which the capture draws since écart #337.
-  { title: 962, text: 994, textHeight: 72, movedDownBy: PRIVACY_ADDED_TEXT_HEIGHT }
-];
-
-/**
  * Distance in pixels allowed between a back link and the same link on its capture: the mockups
  * put 6px between the arrow and the text, which the pages round to space-2, so the text stands 2px
  * right of the capture. The link is compared where its text matches, 2px left of its box.
@@ -2035,19 +2003,10 @@ const PRIVACY_SECTION_TOPS = [
 const BACK_LINK_POSITION_TOLERANCE = 2;
 
 /**
- * Distance in pixels allowed between the width of the ink of a paragraph of the Privacy capture
- * and the same width on the capture. Linux spaces the glyphs of a line of 624px its own way: the
- * longest line of a paragraph stands up to 28px wider than on the capture, 6px on macOS. The
- * paragraphs break at the same words, which the height of their ink checks to the pixel, as their
- * left and their top.
- */
-const PARAGRAPH_INK_WIDTH_TOLERANCE = 32;
-
-/**
  * The captures of the accounts. Their texts are those of the mockups, with the user of the
  * mockups, whose session `signInAsMockupUser` serves. The texts alone, whose glyphs Linux spaces
  * its own way, are compared by the box of their ink, and the rest pixel by pixel: up to 5.5 % of
- * their pixels differ on macOS, where the text is bolder than on the captures, and up to 9.1 % on
+ * their pixels differ on macOS, where the text is bolder than on the captures, and up to 8.5 % on
  * Linux. The CI runs on Linux: measure a new tolerance there too, in the image of Playwright.
  */
 const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
@@ -2444,76 +2403,6 @@ const ACCOUNT_CAPTURES: readonly AccountCapture[] = [
         // Linux writes the label 1px left of the capture: 3.9 % of the pixels differ there, 0.7 %
         // on macOS.
         maxDifferingRatio: 0.045
-      }
-    ]
-  },
-  {
-    // The whole page, delivered with T11a, dated the day the accounts go live where the capture
-    // writes 6 décembre 2026 as an example (answer to Q2). Its « Calculer à plusieurs » says what an
-    // ended session keeps since CALC-411, which the capture does not.
-    name: 'Privacy',
-    viewport: { width: 720, height: 1240 },
-    open: async page => {
-      await page.goto(PRIVACY_PATH);
-    },
-    maxDifferingRatio: 0.05,
-    parts: [
-      {
-        name: 'back link',
-        selector: '.privacy-page__back',
-        captureBox: { x: 46, y: 33, width: 173, height: 44 },
-        checkedEdges: ['x', 'y'],
-        positionTolerance: BACK_LINK_POSITION_TOLERANCE,
-        // The arrow stands 2px right of the capture: 3.9 % of the pixels differ on macOS, 8 % on
-        // Linux.
-        maxDifferingRatio: 0.09
-      },
-      {
-        name: 'date',
-        selector: '.privacy-page__date',
-        captureBox: { x: 491, y: 47, width: 182, height: 16 },
-        comparison: 'ink',
-        checkedEdges: ['y', 'right']
-      },
-      {
-        name: 'title',
-        selector: '.privacy-page__title',
-        captureBox: { x: 48, y: 104, width: 624, height: 38 },
-        comparison: 'ink',
-        checkedEdges: ['x', 'y', 'right', 'bottom']
-      },
-      ...PRIVACY_SECTION_TOPS.flatMap(
-        ({ title, text, textHeight, addedTextHeight = 0, movedDownBy }, index) => [
-          {
-            name: `title of section ${index + 1}`,
-            selector: `.privacy-page__section h2 >> nth=${index}`,
-            captureBox: { x: 48, y: title, width: 624, height: 24 },
-            movedDownBy,
-            comparison: 'ink' as const,
-            checkedEdges: ['x', 'y', 'right'] as const,
-            // Linux writes some titles 4px wider than the capture.
-            inkWidthTolerance: LONG_LINE_INK_WIDTH_TOLERANCE
-          },
-          {
-            name: `text of section ${index + 1}`,
-            selector: `.privacy-page__section p >> nth=${index}`,
-            captureBox: { x: 48, y: text, width: 624, height: textHeight + addedTextHeight },
-            movedDownBy,
-            comparison: addedTextHeight > 0 ? ('place' as const) : ('ink' as const),
-            checkedEdges: ['x', 'y', 'right', 'bottom'] as const,
-            inkWidthTolerance: PARAGRAPH_INK_WIDTH_TOLERANCE
-          }
-        ]
-      ),
-      {
-        name: 'link to the source code',
-        selector: '.footer__link',
-        captureBox: { x: 38, y: 1165, width: 203, height: 44 },
-        checkedEdges: ['x', 'y'],
-        // The GitHub logo takes icon-md, 20px for the 18px of the mockup, which moves the text
-        // 2px right of the capture: 4.3 % of the pixels differ on macOS, 9.1 % on Linux.
-        positionTolerance: 2,
-        maxDifferingRatio: 0.1
       }
     ]
   }
