@@ -5,7 +5,7 @@
 
 ## Context
 
-[0011](0011-move-to-typescript.md) wrote the app in TypeScript 6.0 and left TypeScript 7.0, the native port of the compiler, aside: it has no JavaScript API, and typescript-eslint did not accept it. On 2026-12-16 it still does not: typescript-eslint 8.76.0 (`latest`) and 8.76.1-alpha.13 (`canary`) declare the peer range `typescript >=4.8.4 <6.1.0`, @eslint-react builds on its packages, and the JavaScript API comes with TypeScript 7.1, still a release candidate (7.1.1-rc). #22 asked for TypeScript 7 once typescript-eslint supports it, and #183 was opened to wait for it (écart CALC-22-E2).
+[0011](0011-move-to-typescript.md) wrote the app in TypeScript 6.0 and left TypeScript 7.0, the native port of the compiler, aside: it has no JavaScript API, and typescript-eslint did not accept it. On 2026-12-16 it still does not: typescript-eslint 8.76.0 (`latest`) and 8.76.1-alpha.13 (`canary`) declare the peer range `typescript >=4.8.4 <6.1.0`, @eslint-react builds on its packages, and the JavaScript API comes with TypeScript 7.1, still a release candidate (7.1.1-rc). #22 asked for TypeScript 7 once typescript-eslint supports it, and #183 was opened to wait for it.
 
 Besides `tsc`, several tools of the project import the `typescript` package as a library: typescript-eslint and @eslint-react, the configuration loader of commitlint (`cosmiconfig`), the checks of the values written by hand in [`scripts/design-system/`](../../scripts/design-system/), and the spec of the Wrangler configuration, [`worker/wranglerConfig.spec.ts`](../../worker/wranglerConfig.spec.ts).
 

@@ -2,7 +2,7 @@ name: Dependabot check
 
 # Opens an issue when the last weekly run of « Dependabot Updates » failed for npm or GitHub
 # Actions, which otherwise shows only in the Actions tab: the npm runs failed four weeks in a row
-# unnoticed in November 2026 (CALC-94-E2). It comments on the open issue for each new failed run,
+# unnoticed in November 2026 (#191). It comments on the open issue for each new failed run,
 # and closes it once a run succeeds. Dependabot picks the day and the time of its weekly runs
 # (Wednesdays about 16:05 UTC in late 2026), so the check runs every day and reports each run once.
 # GitHub runs a schedule on the default branch only, and is busiest at the start of each hour, hence
