@@ -55,7 +55,7 @@
 }
 
 /* The screen keeps the width of the calculator, its height and the result-xl of its result
-   (deviation CALC-113-E1). */
+   (first deviation on #113). */
 .error-page__screen {
   width: var(--calc-width);
   max-width: 100%;

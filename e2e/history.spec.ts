@@ -297,7 +297,7 @@ test.describe('on a desktop', () => {
 
     // The toast shows once the import of the chunk has failed. The test does not count the
     // requests of the chunk: the import fails with the preload of the build, or with a request of
-    // its own when it starts once the preload has failed (CALC-92-E1).
+    // its own when it starts once the preload has failed (#190).
     await expect(toast).toHaveText(UNAVAILABLE_TOAST_TEXT);
     await expect(toast).toHaveClass(/e-toast--error/);
     await page.keyboard.type('12+3=');

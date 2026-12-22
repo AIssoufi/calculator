@@ -38,4 +38,4 @@ The designer, or the owner, answers on the issue with a comment holding a line t
 - closes the issue when the provisional choice stays;
 - removes the `needs-designer` or `needs-owner` label when a change is wanted. The session of the ticket applies it while the ticket is open; once the ticket is merged, the master starts a session on the deviation as a ticket of its own. The pull request that applies the change closes the issue.
 
-The designer's guide, in French, is [`docs/deviations/README.md`](../deviations/README.md). The `CALC-<n>.md` files next to it are an archive of the deviations written before the issues (see [Traces](traces.md#deviations)): nothing is written or answered there any more.
+The designer's guide, in French, is [`docs/deviations/README.md`](../deviations/README.md). The deviations written before the issues are on the issues too (see [Traces](traces.md#deviations)).

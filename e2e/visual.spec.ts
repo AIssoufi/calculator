@@ -1294,12 +1294,12 @@ interface ErrorPageCapture {
  *
  * On Error404, the screen of the calculator, on the left of the text, keeps the width, the height
  * and the result of the screen of the calculator, as the capture does since the answer to
- * deviation CALC-113-E1; its text is left to the other tests, and its four edges are checked. The
- * column of the text takes `calc-width` too, as the capture does since the answer to deviation
- * CALC-180-E1.
+ * the first deviation on #113; its text is left to the other tests, and its four edges are
+ * checked. The column of the text takes `calc-width` too, as the capture does since the answer to
+ * deviation CALC-199.
  *
  * On ErrorServer, the title takes the heading style of a page on a phone, 24/30 where the mockup
- * writes 26/32 (deviation CALC-113-E2), which moves the column up by 3px: the parts under the
+ * writes 26/32 (second deviation on #113), which moves the column up by 3px: the parts under the
  * header are checked from their left and right edges, and compared at their own place. The tile
  * draws its cloud at space-8, 32px for the 30px of the mockup (journal J24).
  */
@@ -1571,7 +1571,7 @@ const JOIN_SENTENCE_INK_WIDTH_TOLERANCE = 10;
  * deviation CALC-251: its place is left to the unit tests.
  *
  * On ErrorSession, the title takes the heading style of a page on a phone, as on ErrorServer
- * (deviation CALC-113-E2), and is left out.
+ * (second deviation on #113), and is left out.
  *
  * On Collab, only the logo of the header is compared, although the capture draws « Raccourcis
  * clavier », « Historique » and the spacing of the solo screen since the answer to deviation
