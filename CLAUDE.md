@@ -26,12 +26,13 @@ and Durable Objects (`worker/`).
 - The first page has a script budget: load on demand what the solo calculator does not need.
 - The interface is in French; code, comments, commits and docs are in English.
 - A change of tool or architecture adds its record in `docs/decisions/` and its figures in
-  `docs/evolution.md`, in the same pull request.
+  `docs/evolution/` (index in `docs/evolution.md`), in the same pull request.
 
 ## Read before
 
 - Running, testing or signing in to the app: skill `run-calculator`.
-- Changing what the product does: the cahier des charges artifact, then `docs/features.md`.
+- Changing what the product does: the cahier des charges artifact, then its file in the index
+  `docs/features.md`.
 - A screen or a style: the design artifact, or its copy in `docs/design/refonte-neon/README.md`, then
   `docs/styles-and-fonts.md`.
 - The calculation, the keyboard or screen readers: `docs/engine.md`.

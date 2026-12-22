@@ -41,4 +41,4 @@ The build writes a service worker of its own, without a dependency:
 - A page that takes more than 3 seconds to come from the network shows the cached deployment; the next visit shows the new one, which the worker installs meanwhile.
 - Offline, every path opens the app, an unknown one included, where the network shows the 404 page.
 - `sw.js` is part of the deployment and must stay at the root of the build. To remove the worker, deploy a `sw.js` that deletes the `calculator-precache-` caches and unregisters itself, and keep serving it for months: deleting the file would leave the installed workers answering from their caches until the browser drops them.
-- Lighthouse 12 no longer has the PWA category that the ticket mentions: the before and after figures of [`docs/evolution.md`](../evolution.md) measure the offline reload and the four Lighthouse scores instead.
+- Lighthouse 12 no longer has the PWA category that the ticket mentions: the before and after figures of [its era](../evolution/offline.md) measure the offline reload and the four Lighthouse scores instead.

@@ -26,7 +26,7 @@ The pull request of #4 replaced `react-scripts` with Vite 8 and `@vitejs/plugin-
 
 ## Consequences
 
-Measured on 2026-10-20, in alternation with `6b36056`, the last commit with Create React App (see [the evolution](../evolution.md#2026-vite-vitest-pnpm-and-eslint)):
+Measured on 2026-10-20, in alternation with `6b36056`, the last commit with Create React App (see [the evolution](../evolution/vite-vitest-and-pnpm.md)):
 
 - the build went from 4.08 s to 0.23 s, and the dev server serves the page in 0.26 s instead of 3.17 s, though Vite compiles each module when the browser asks for it;
 - the gzipped JavaScript went from 61,168 B to 60,829 B, and the gzipped CSS from 1,175 B to 1,080 B;

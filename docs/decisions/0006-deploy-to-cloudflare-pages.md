@@ -27,6 +27,6 @@ The `gh-pages` branch now holds a page that redirects the old GitHub Pages URL t
 
 - Every push to `master` deploys, and every pull request gets a preview.
 - The build no longer depends on the repository name.
-- On 2026-10-20, Lighthouse 12.8.2 in its mobile setting gave the production site 100 for performance, 90 for accessibility, 100 for best practices and 82 for SEO (see [the baseline](../evolution.md#baseline-of-the-npm-eras)).
+- On 2026-10-20, Lighthouse 12.8.2 in its mobile setting gave the production site 100 for performance, 90 for accessibility, 100 for best practices and 82 for SEO (see [the baseline](../evolution/npm-baseline.md)).
 - The build settings live in the Cloudflare dashboard, not in the repository; the README lists them.
 - Since 2026-12-08, the Pages project serves no domain: the domain moved to the Worker of [0015](0015-host-the-app-and-its-server-on-one-cloudflare-worker.md). The project still builds `master`, as the way back until it stops, not before 2027-01-05 ([Deployment](../deployment/moving-from-pages.md), step 6).

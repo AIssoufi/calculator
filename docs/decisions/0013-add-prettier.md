@@ -27,6 +27,6 @@ The pull request of #55 added Prettier 3.9 and checks the formatting in the CI:
 
 - The CI now fails on a file that Prettier would format, and the pull request of #55 shows it on a file broken on purpose.
 - The formatting commit changed 71 files, with 1,198 lines added and 929 removed, and nothing else: the lint, the types, the 636 unit tests, the 17 smoke tests and the build stayed green. Prettier also realigned the tables of the Markdown files.
-- The project has two more development dependencies, `prettier` and `eslint-config-prettier`. The clean install takes 0.5 s before and after (medians of 3 runs, measured with the method of the [introduction of `docs/evolution.md`](../evolution.md#evolution)), and `pnpm audit` reports no advisory before or after. `pnpm format:check` takes 0.6 s on the whole repository (median of 3 runs). The CI duration is in the pull request of #55.
+- The project has two more development dependencies, `prettier` and `eslint-config-prettier`. The clean install takes 0.5 s before and after (medians of 3 runs, measured with the [method of the eras](../evolution/method.md)), and `pnpm audit` reports no advisory before or after. `pnpm format:check` takes 0.6 s on the whole repository (median of 3 runs). The CI duration is in the pull request of #55.
 - The build and its size are unchanged: neither package is imported by the app.
 - Nothing formats a file before a commit: the editor formats it, or `pnpm format`, and the CI catches what both missed.
