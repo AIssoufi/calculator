@@ -7,9 +7,10 @@ import {
   LAPTOP_WINDOW_VIEWPORTS,
   NARROW_VIEWPORTS,
   SMALL_LANDSCAPE_VIEWPORT,
+  SMALLEST_LANDSCAPE_VIEWPORT,
   VIEWPORTS
 } from './constants';
-import { readTokenColor } from './utils';
+import { getBox, readTokenColor, signInAsMockupUser } from './utils';
 
 // Keys of the keypad: four rows of four and a last row of three.
 const KEY_COUNT = 19;
@@ -63,7 +64,7 @@ const FITTING_LANDSCAPE_VIEWPORTS = [
   { viewport: { width: LANDSCAPE_VIEWPORT.width, height: 384 }, keyHeight: KEY_SIZE_MOBILE },
   { viewport: { width: LANDSCAPE_VIEWPORT.width, height: 383 }, keyHeight: 63.8 },
   { viewport: SMALL_LANDSCAPE_VIEWPORT, keyHeight: 62.2 },
-  { viewport: { width: 568, height: 320 }, keyHeight: 51.2 },
+  { viewport: SMALLEST_LANDSCAPE_VIEWPORT, keyHeight: 51.2 },
   { viewport: { width: LANDSCAPE_VIEWPORT.width, height: 284 }, keyHeight: HIT_MIN }
 ];
 
@@ -94,6 +95,27 @@ const FIRST_OPERAND = '2';
 const ARMED_OPERATOR_NAME = 'Multiplier';
 const OTHER_OPERATOR_NAME = 'Plus';
 const OTHER_DIGIT_NAME = '7';
+
+// The phones where the header has the least room (CALC-432), and whether the name of the logo fits
+// beside its sign there. In landscape it leaves the sign alone up to about 690px wide: the tests
+// stay 10px away from that width, which depends on a tenth of a pixel of the font.
+const PHONE_HEADERS = [
+  { viewport: { width: 320, height: 568 }, isNameShown: true },
+  { viewport: { width: 390, height: 844 }, isNameShown: true },
+  { viewport: SMALLEST_LANDSCAPE_VIEWPORT, isNameShown: false },
+  { viewport: SMALL_LANDSCAPE_VIEWPORT, isNameShown: false },
+  { viewport: { width: 680, height: 375 }, isNameShown: false },
+  { viewport: { width: 700, height: 375 }, isNameShown: true },
+  { viewport: LANDSCAPE_VIEWPORT, isNameShown: true }
+];
+
+// The result of a cleared calculation.
+const CLEARED_RESULT = '0';
+
+// The tools of the header of a phone, in order, signed in or not: the history sheet holds the
+// account (M12).
+const TOOLS_NAME = 'Outils';
+const PHONE_TOOL_NAMES = ['Calculer à plusieurs', 'Réglages', 'Historique'];
 
 // The key =, which keeps its amber background under the pointer (question Q36).
 const EQUALS_NAME = 'Égal';
@@ -160,12 +182,25 @@ const holds = async ({ outer, inner }: { outer: Locator; inner: Locator }) => {
   );
 };
 
+// Gives the right edge that the header of a phone may not pass: the keys in landscape, and in
+// portrait the margin of the page, as wide as the one on its left.
+const getHeaderLimit = async (page: Page) => {
+  const { width, height } = page.viewportSize() ?? LANDSCAPE_VIEWPORT;
+  const isLandscape = width > height;
+  if (isLandscape) {
+    return (await getBox(page.locator(KEY_SELECTOR).first())).x;
+  }
+
+  return width - (await getBox(page.getByRole('banner'))).x;
+};
+
 // Every screen size the layout is checked at.
 const LAYOUT_VIEWPORTS = [
   ...VIEWPORTS,
   ...LAPTOP_WINDOW_VIEWPORTS,
   LANDSCAPE_VIEWPORT,
   SMALL_LANDSCAPE_VIEWPORT,
+  SMALLEST_LANDSCAPE_VIEWPORT,
   ...NARROW_VIEWPORTS
 ];
 
@@ -337,6 +372,73 @@ for (const viewport of LAYOUT_VIEWPORTS) {
       expect(await holds({ outer: body.locator('.e-screen'), inner: expression })).toBe(true);
     });
   });
+}
+
+for (const { viewport, isNameShown } of PHONE_HEADERS) {
+  for (const isSignedIn of [false, true]) {
+    const account = isSignedIn ? 'signed in' : 'signed out';
+
+    test.describe(`the header of a phone at ${viewport.width}x${viewport.height}, ${account}`, () => {
+      test.use({ viewport });
+
+      test.beforeEach(async ({ page }) => {
+        if (isSignedIn) {
+          await signInAsMockupUser(page);
+        }
+      });
+
+      test('keeps its tools whole, named and pressable, clear of the margin and the keys', async ({
+        page
+      }) => {
+        await openCalculator(page);
+
+        const tools = page.getByRole('navigation', { name: TOOLS_NAME }).getByRole('button');
+        const limit = await getHeaderLimit(page);
+        const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+
+        expect(scrollWidth, 'the page width').toBeLessThanOrEqual(viewport.width);
+        await expect(tools).toHaveCount(PHONE_TOOL_NAMES.length);
+
+        for (const [index, name] of PHONE_TOOL_NAMES.entries()) {
+          const tool = tools.nth(index);
+          const box = await getBox(tool);
+
+          await expect(tool).toHaveAccessibleName(name);
+          expect(box.width, `the width of ${name}`).toBeGreaterThanOrEqual(HIT_MIN);
+          expect(box.height, `the height of ${name}`).toBeGreaterThanOrEqual(HIT_MIN);
+          expect(box.x + box.width, `the right edge of ${name}`).toBeLessThanOrEqual(
+            limit + LAYOUT_TOLERANCE
+          );
+          expect(await isOnTop(tool), `${name} is on top`).toBe(true);
+        }
+      });
+
+      test('shows the name of the logo whole or not at all, and keeps it as the heading', async ({
+        page
+      }) => {
+        await openCalculator(page);
+
+        const heading = page.getByRole('heading', { level: 1, name: CALCULATOR_NAME });
+
+        await expect(heading).toHaveCount(1);
+        await (isNameShown
+          ? expect(heading).toBeInViewport({ ratio: 1 })
+          : expect(heading).not.toBeInViewport());
+      });
+
+      test('clears the calculation with a press in the middle of C', async ({ page }) => {
+        const body = await openCalculator(page);
+        const clearKey = await getBox(body.locator(KEY_SELECTOR).first());
+
+        await page.keyboard.type(FIRST_OPERAND);
+        await expect(body.getByRole('status')).toHaveText(FIRST_OPERAND);
+        // A press at a point of the page, which goes to whatever covers the key.
+        await page.mouse.click(clearKey.x + clearKey.width / 2, clearKey.y + clearKey.height / 2);
+
+        await expect(body.getByRole('status')).toHaveText(CLEARED_RESULT);
+      });
+    });
+  }
 }
 
 test.describe('with the keyboard focus on an armed operator', () => {

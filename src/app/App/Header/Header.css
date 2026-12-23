@@ -76,6 +76,40 @@
   }
 }
 
+/* On a phone, upright or in landscape, the tools keep their size and the logo takes the width they
+   leave. The header never passes its column, whose width it would push past the window, or past the
+   keys in landscape (CALC-432): where the name does not fit whole beside the sign, it wraps under
+   it, out of sight, as the OrderLandscape mockup draws it, and stays the heading of the page for a
+   screen reader. A shared session has its own rules, below. */
+@media (max-width: 600px), (max-height: 500px) {
+  .header:not(.header--crowded) {
+    min-width: 0;
+  }
+
+  .header:not(.header--crowded) > .e-brand {
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    min-width: var(--logo-mark-compact);
+    height: var(--logo-mark-compact);
+    overflow: hidden;
+  }
+
+  .header:not(.header--crowded) > .header__tools {
+    flex: none;
+  }
+}
+
+/* The narrowest phones bring the buttons closer, so that the name fits beside them: space-1 apart at
+   320px wide, 20 times space-4, as the MobileNarrow mockup draws them, then half of each pixel more,
+   up to space-2 from 336px. */
+@media (max-width: 600px) {
+  .header:not(.header--crowded),
+  .header:not(.header--crowded) > .header__tools {
+    gap: clamp(var(--space-1), calc((100vw - 20 * var(--space-4)) / 2), var(--space-2));
+  }
+}
+
 /* The header of a shared session holds the pill and the participants. It may be narrower than its
    content: the summary of the session shortens first, then the tools, whole, go to a second line,
    when four participants leave no room for them on a narrow screen. Below bp-wide, « Raccourcis
