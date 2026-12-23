@@ -75,19 +75,19 @@ export const EFFECT_TOKEN_NAMES = Object.freeze({
 /**
  * The spray of a digit or the comma: a cone opened upward, in radians, and a speed, in CSS pixels
  * per frame of 60 Hz, faster than a burst. Values of the mockup `Main.dc.html`, with no token, like
- * the speeds of `sparks.js` (journal J52).
+ * the speeds of `sparks.js`.
  */
 export const SPRAY = Object.freeze({ cone: 2.2, speed: 3.2 });
 
 /**
  * Speed of the spark of `C`, `AC`, `±` and `%`, in CSS pixels per frame of 60 Hz (value of the
- * mockup `Main.dc.html`, no token: journal J52).
+ * mockup `Main.dc.html`, a rendering setting with no token).
  */
 export const SPARK_SPEED = 2.4;
 
 /**
  * Speed of the burst of a `=` that computes nothing, in CSS pixels per frame of 60 Hz (value of the
- * mockup `Main.dc.html`, no token: journal J52).
+ * mockup `Main.dc.html`, a rendering setting with no token).
  */
 export const EQUALS_BURST_SPEED = 2;
 
@@ -96,6 +96,6 @@ export const SHAKE_CYCLES = 3;
 
 /**
  * Wait before the Envol of « Réutiliser » measures the result: the next task, once React shows the
- * reused number and takes away the chip « Ajouter une note », which lifted it (journal J89).
+ * reused number and takes away the chip « Ajouter une note », which lifted it.
  */
 export const REUSE_TRAIL_DELAY_MS = 0;

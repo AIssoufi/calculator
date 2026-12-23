@@ -125,9 +125,9 @@ const isReplayableTerm = (term: ReplayedTerm): boolean => {
  * Replays a calculation with the engine, from an empty calculator, as if its keys were typed then
  * `=` pressed: the engine computes the result again, whatever result came with the calculation.
  * Each number is typed as the expression writes it, and a number taken from a rounded result
- * computes with its full value and its rounded mark, as it did on the screen it comes from (Q59,
- * #182); without its full value, as in a row of the history kept before #149, such a calculation
- * can give another last digit. It lives next to the engine, never in it.
+ * computes with its full value and its rounded mark, as it did on the screen it comes from (#182);
+ * without its full value, as in a row of the history kept before #149, such a calculation can give
+ * another last digit. It lives next to the engine, never in it.
  *
  * @param terms - Terms of the calculation, without its `=`, alternating numbers and operators;
  * the caller checks their order.

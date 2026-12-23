@@ -10,8 +10,8 @@ import type { RecordedCalculation } from '../history/types';
 export type GuestRole = 'calculate' | 'watch';
 
 /**
- * Color of a participant, a token of the design system, global to the session (Q17): the host in
- * `ink`, the guests in `peer-1` to `peer-3` in order of arrival.
+ * Color of a participant, a token of the design system, global to the session: the host in `ink`,
+ * the guests in `peer-1` to `peer-3` in order of arrival.
  */
 export type ParticipantColor = 'ink' | 'peer-1' | 'peer-2' | 'peer-3';
 

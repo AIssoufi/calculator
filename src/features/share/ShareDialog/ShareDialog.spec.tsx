@@ -231,7 +231,7 @@ describe('ShareDialog', () => {
     expect(screen.getByRole('button', { name: 'Télécharger l’image' })).toBeVisible();
   });
 
-  it('offers the link of a rounded result, with its full value (Q59)', async () => {
+  it('offers the link of a rounded result, with its full value', async () => {
     const share = vi.fn(() => Promise.resolve());
     const { user } = renderDialog({
       entry: createTestEntry({
@@ -265,7 +265,7 @@ describe('ShareDialog', () => {
     });
   });
 
-  it('offers no link for a row kept before #149, which gives another result (J116)', () => {
+  it('offers no link for a row kept before #149, which gives another result', () => {
     renderDialog({
       entry: createTestEntry({
         expression: [

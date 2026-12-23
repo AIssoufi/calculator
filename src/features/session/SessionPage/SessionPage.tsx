@@ -71,14 +71,14 @@ const createDefaultController = ({ store, startsHosting }: CreateControllerParam
  * session » in its header (those two buttons under the keys of a phone, where « Réglages » leaves
  * the header), the banner of a lost connection, the cursors of the others over the calculator
  * while this one sends its own, who pressed the last key on the screen, and only its results and
- * errors announced (R16); or the page ErrorSession for a session it cannot enter or had to leave;
- * or the solo calculator once the participant left. From « Calculer à plusieurs », the solo
- * calculator with Inviter open, until the link of the new session first goes out. Inviter closes
- * on the solo calculator, and closing it before the session exists gives the session up (écart
- * #279). « Voir une démonstration », in Inviter before the session exists and on the page of
- * unavailable sessions, gives the session up and opens the demonstration (#414), which goes back to
- * the solo calculator. « Calculer à plusieurs » that holds the focus as the session starts to run
- * hands it to « Inviter » (#351). Must be rendered inside a react-redux `<Provider>`.
+ * errors announced; or the page ErrorSession for a session it cannot enter or had to leave; or the
+ * solo calculator once the participant left. From « Calculer à plusieurs », the solo calculator
+ * with Inviter open, until the link of the new session first goes out. Inviter closes on the solo
+ * calculator, and closing it before the session exists gives the session up (écart #279). « Voir
+ * une démonstration », in Inviter before the session exists and on the page of unavailable
+ * sessions, gives the session up and opens the demonstration (#414), which goes back to the solo
+ * calculator. « Calculer à plusieurs » that holds the focus as the session starts to run hands it
+ * to « Inviter » (#351). Must be rendered inside a react-redux `<Provider>`.
  */
 export function SessionPage({
   startsHosting = false,

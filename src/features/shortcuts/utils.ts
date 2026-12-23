@@ -11,7 +11,7 @@ import type { OpenDialog, PageShortcut, ShortcutPress } from './types';
 
 /**
  * Tells whether the target of a keyboard event is a field, or inside one, whose typing belongs to
- * it, such as the search of the history (R9).
+ * it, such as the search of the history.
  *
  * @param target - Target of a keyboard event; anything other than an element is not one.
  * @returns Whether the target is, or is inside, an element of {@link EDITABLE_SELECTOR}.
@@ -83,7 +83,7 @@ interface MatchPageShortcutParams {
   press: ShortcutPress;
   /** Whether the command key of the platform is ⌘, on a Mac, rather than Ctrl. @default false */
   isApple?: boolean;
-  /** Whether the key was typed in a field, which keeps it (R9). @default false */
+  /** Whether the key was typed in a field, which keeps it. @default false */
   isInField?: boolean;
   /** Whether the page holds selected text, which the browser copies itself. @default false */
   hasSelection?: boolean;
@@ -92,13 +92,13 @@ interface MatchPageShortcutParams {
 }
 
 /**
- * Tells which shortcut of the page a key press asks for (Settings mockup, M10, R9, Q13):
+ * Tells which shortcut of the page a key press asks for (Settings mockup):
  *
  * - H opens or closes the history, and also closes its sheet; any other dialog keeps it.
  * - Ctrl C, or ⌘C on a Mac, copies the result, unless text is selected, which the browser copies,
  *   or a dialog is open; with Shift or Alt, it is a shortcut of the browser.
  * - `?`, typed with Shift or without, opens the Settings panel on the list of the shortcuts, unless
- *   a dialog is open, the sheet of the history included (J81).
+ *   a dialog is open, the sheet of the history included.
  *
  * A key held down repeats nothing, a key typed in a field or composed by an input method belongs to
  * them, and any other combination with Ctrl, ⌘ or Alt is left to the browser.

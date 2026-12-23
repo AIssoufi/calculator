@@ -3,7 +3,7 @@ import { chooseOperator, evaluate, getDisplayValue, inputDigit } from './engine'
 import { reuseValue } from './reuse';
 
 describe('reuseValue', () => {
-  it('puts a number back on the screen, as a result the calculation starts from (M4)', () => {
+  it('puts a number back on the screen, as a result the calculation starts from', () => {
     const state = reuseValue({ value: '150' });
 
     expect(state).toEqual({ ...INITIAL_STATE, entry: '150', result: 150, justEvaluated: true });

@@ -28,7 +28,7 @@ describe('getShortcutRows', () => {
     });
   });
 
-  it('copies with ⌘ + C on a Mac, drawn with the icon command (J15)', () => {
+  it('copies with ⌘ + C on a Mac, drawn with the icon command', () => {
     expect(findRow(getShortcutRows(true), 'Copier le résultat')).toEqual({
       action: 'Copier le résultat',
       keys: [{ label: 'Commande', iconPath: COMMAND_ICON_PATH }, { label: 'C' }],
@@ -43,7 +43,7 @@ describe('getShortcutRows', () => {
     expect(others(true)).toEqual(others(false));
   });
 
-  it('draws Retour arrière with the icon delete, next to Échap (Q13)', () => {
+  it('draws Retour arrière with the icon delete, next to Échap', () => {
     expect(findRow(getShortcutRows(), 'C puis AC')?.keys).toEqual([
       { label: 'Échap' },
       { label: 'Retour arrière', iconPath: BACKSPACE_ICON_PATH }

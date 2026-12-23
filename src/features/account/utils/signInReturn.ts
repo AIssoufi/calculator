@@ -27,7 +27,7 @@ export const toLocalAddress = (url: URL) => `${url.pathname}${url.search}${url.h
 /**
  * Reads the address of a page for a sign-in that came back to it: the Worker sends a refused or
  * cancelled sign-in back to the screen of origin with `connexion=<service>`, to which Better Auth
- * adds `error=<reason>` (I30 of `REPONSES.md`).
+ * adds `error=<reason>`.
  *
  * @param href - The address of the page, as `location.href`.
  * @returns The service that refused, if any, and the address without these parameters.

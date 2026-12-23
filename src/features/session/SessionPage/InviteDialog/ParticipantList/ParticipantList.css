@@ -1,5 +1,5 @@
 /* The participants of the Invite mockup: rows of 48px, 4px apart, under a caption 6px higher, which
-   space-2 rounds (journal J24). */
+   space-2 rounds. */
 .participant-list {
   display: flex;
   flex-direction: column;

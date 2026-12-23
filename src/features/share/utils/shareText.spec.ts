@@ -13,7 +13,7 @@ const VAT_TERMS: HistoryTerm[] = [
 const VAT_TEXT = `1${THOUSANDS_SEPARATOR}250 × 12 % = 150`;
 
 describe('formatShareText', () => {
-  it('writes the calculation, its result and its note after a middle dot (M6)', () => {
+  it('writes the calculation, its result and its note after a middle dot', () => {
     expect(formatShareText({ terms: VAT_TERMS, result: '150', note: 'TVA facture Dupont' })).toBe(
       `${VAT_TEXT} · TVA facture Dupont`
     );

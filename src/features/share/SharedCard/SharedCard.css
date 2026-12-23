@@ -1,8 +1,7 @@
 /* The card of a shared calculation, copied from
-   docs/design/refonte-neon/design-system/components.css with its names and values (journal J3), its
-   text and its buttons as the Shared mockup draws them:
-   the expression in the type of a row of the history, the result inline in history-result, the
-   note in amber as in a row, and the two chips at hit-min. */
+   docs/design/refonte-neon/design-system/components.css with its names and values, its text and its
+   buttons as the Shared mockup draws them: the expression in the type of a row of the history, the
+   result inline in history-result, the note in amber as in a row, and the two chips at hit-min. */
 .e-shared-card {
   position: relative;
   display: flex;
@@ -60,7 +59,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The icon of the note takes icon-sm, as in a row of the history (journal J24). */
+/* The icon of the note takes icon-sm, as in a row of the history. */
 .e-shared-card__note svg {
   flex: none;
   width: var(--icon-sm);
@@ -95,11 +94,10 @@
   width: var(--calc-width);
 }
 
-/* Above the body, where both fit in the window without scrolling (answer to Q56): a phone in
-   portrait at least bp-tall high (answer to Q71), and a tablet or a desktop at least
-   bp-shared-card high, where the keys stay whole and only the footer may scroll, 92px at
-   1440 × 900 (answer to Q74). The landmark sets them in a column while the card shows, without its
-   margins, so that the body stays whole in the window (journal J104). */
+/* Above the body, where both fit in the window without scrolling: a phone in portrait at least
+   bp-tall high, and a tablet or a desktop at least bp-shared-card high, where the keys stay whole
+   and only the footer may scroll, 92px at 1440 × 900. The landmark sets them in a column while the
+   card shows, without its margins, so that the body stays whole in the window. */
 @media (width <= 600px) and (height >= 836px), (width > 600px) and (height >= 870px) {
   .calculator:has(> .e-shared-card) {
     flex-direction: column;
@@ -121,11 +119,11 @@
   }
 }
 
-/* Desktop with the history panel: the top of the panel stays aligned on the top of the body, not
-   on the card (answer to Q56). The page gives the card and the body a row each, which the landmark
-   shares as a subgrid, between two rows that split the free height, so that both stay centered
-   together as in a column; the panel takes the row of the body. The space under the card is its
-   margin, rather than a gap of the subgrid, which would add half of it to the row of the body. */
+/* Desktop with the history panel: the top of the panel stays aligned on the top of the body, not on
+   the card. The page gives the card and the body a row each, which the landmark shares as a
+   subgrid, between two rows that split the free height, so that both stay centered together as in a
+   column; the panel takes the row of the body. The space under the card is its margin, rather than
+   a gap of the subgrid, which would add half of it to the row of the body. */
 @media (width > 960px) and (height >= 870px) {
   .app:has(> .history-panel):has(> .calculator > .e-shared-card) {
     grid-template-rows: auto 1fr auto auto 1fr auto;
@@ -153,11 +151,10 @@
 }
 
 /* Elsewhere, the card lies over the top of the screen of the calculator, which shows the same
-   calculation, until it closes: the keys stay whole and still (answer to Q56). The hook
-   useOverlayPlacement gives its top, from the top of the landmark: at the top of the screen, or
-   from the top of the header when the card is higher than the room down to the keys (answer to
-   Q73). Over the screen, at z-shared-card, it stays under the remote cursors, the bursts of the
-   effects and the toast. */
+   calculation, until it closes: the keys stay whole and still. The hook useOverlayPlacement gives
+   its top, from the top of the landmark: at the top of the screen, or from the top of the header
+   when the card is higher than the room down to the keys. Over the screen, at z-shared-card, it
+   stays under the remote cursors, the bursts of the effects and the toast. */
 @media (height < 836px), (width > 600px) and (height < 870px) {
   .calculator > .e-shared-card {
     position: absolute;
@@ -179,8 +176,8 @@
 }
 
 /* Wider than bp-wide, the tools stay beside the card, at z-header, and take the background of the
-   page, so that neither the edge nor the glow of the card runs through them (answer to Q73). A tool
-   under the pointer keeps the background of its hover. */
+   page, so that neither the edge nor the glow of the card runs through them. A tool under the
+   pointer keeps the background of its hover. */
 .app:has(> .calculator > .e-shared-card[data-over-header]) > .header .e-iconbtn:not(:hover) {
   background: var(--bg-000);
 }
@@ -193,10 +190,10 @@
 }
 
 /* Phone in landscape, always over the top of the column of the screen, space-2 under the header,
-   with no threshold (answer to Q72): across the column of the screen, in the grid of the page
-   (CalculatorPage.css), which the landmark shares as a subgrid (Calculator.css). In this layout, where the
-   screen shows its calculation at its bottom, the card covers its empty top wherever the column is
-   high enough. */
+   with no threshold: across the column of the screen, in the grid of the page (CalculatorPage.css),
+   which the landmark shares as a subgrid (Calculator.css). In this layout, where the screen shows
+   its calculation at its bottom, the card covers its empty top wherever the column is high
+   enough. */
 @media (height <= 500px) {
   .calculator > .e-shared-card {
     grid-area: 1 / 1 / -1 / 2;

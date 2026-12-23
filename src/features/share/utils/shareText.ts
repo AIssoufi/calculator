@@ -21,8 +21,8 @@ export interface FormatShareTextParams {
 }
 
 /**
- * Writes a calculation as « Copier en texte » copies it (answer to M6): the calculation as the
- * screen writes it, its result in French, then its note after a middle dot.
+ * Writes a calculation as « Copier en texte » copies it: the calculation as the screen writes it,
+ * its result in French, then its note after a middle dot.
  *
  * @param params - The terms, the result and the note of the calculation.
  * @returns The text, `''` without a term or a result.
@@ -49,8 +49,8 @@ export const formatShareText = ({
 };
 
 /**
- * Names the downloaded image after its result, written as a spreadsheet reads it back (Q45), so
- * that the name holds no space: `calcul-150.png`, `calcul-1250,75.png`, `calcul--7,25.png`.
+ * Names the downloaded image after its result, written as a spreadsheet reads it back, so that the
+ * name holds no space: `calcul-150.png`, `calcul-1250,75.png`, `calcul--7,25.png`.
  *
  * @param result - Result, as the engine writes it; any other value, which could hold a character
  * a file name refuses, gives `calcul.png`.

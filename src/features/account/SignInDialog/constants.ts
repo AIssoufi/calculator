@@ -1,6 +1,6 @@
 import type { SocialProvider } from '../types';
 
-/** The path of the privacy page, a static page without script (journal J12). */
+/** The path of the privacy page, a static page without script. */
 export const PRIVACY_PATH = '/confidentialite';
 
 /** The texts of the sign-in dialog (SignIn mockup). */

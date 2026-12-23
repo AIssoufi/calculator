@@ -13,8 +13,8 @@ export const getParticipantsCaption = (count: number): string =>
   `Participants · ${count} sur ${MAX_PARTICIPANTS}`;
 
 /**
- * Gives the line of the free seats, with the plural of M13, and none once the session is full
- * (écart #282).
+ * Gives the line of the free seats, in the singular for a single one, and none once the session is
+ * full (écart #282).
  *
  * @param count - How many seats are free.
  * @returns « 1 place libre », « 3 places libres », or an empty text when no seat is free.

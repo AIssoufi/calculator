@@ -35,19 +35,19 @@ interface GetMarkParams {
  * The numbers are those of the expression, as the engine writes them, with `.` for the decimal
  * point: a negative number, `0.`, `1e-7` or `1.5e+16`. A number taken from a result that the
  * screen rounds is written with its full value, up to 17 significant digits, as in
- * `0.3333333333333333x3` (Q59): a number with more than 12 significant digits is read back as
- * such a value, which the expression shows rounded and the engine computes with. A number without
- * a mark is read as rounded or exact from its writing, as every link was read before #182
+ * `0.3333333333333333x3`: a number with more than 12 significant digits is read back as such a
+ * value, which the expression shows rounded and the engine computes with. A number without a mark
+ * is read as rounded or exact from its writing, as every link was read before #182
  * (`isReadAsRounded`): a full value past 15 significant digits, trailing zeros left out, or a
  * number written with a positive exponent below `2^53` or with the 12 digits of the screen. A
- * number whose writing would be read otherwise carries a mark before it, `~` for a rounded one,
- * as in `~100000000x1000`, `!` for an exact one, as in `!1234567890123456+1` (#182): a link
- * written before #182 reads as it did, and one written since gives back the result of its row.
- * The mark comes before the number, since many apps leave a `~` or a `!` that ends an address out
- * of its link. A `-` right after an operand is the operator, and a `-` that starts an operand is
- * its sign: `-5--2` is −5 − (−2). `x` stands for ×. A space stands for `+`, since a form decoder
- * reads a `+` of the address as a space. The engine computes the result again when a link opens:
- * the code carries none.
+ * number whose writing would be read otherwise carries a mark before it, `~` for a rounded one, as
+ * in `~100000000x1000`, `!` for an exact one, as in `!1234567890123456+1` (#182): a link written
+ * before #182 reads as it did, and one written since gives back the result of its row. The mark
+ * comes before the number, since many apps leave a `~` or a `!` that ends an address out of its
+ * link. A `-` right after an operand is the operator, and a `-` that starts an operand is its sign:
+ * `-5--2` is −5 − (−2). `x` stands for ×. A space stands for `+`, since a form decoder reads a `+`
+ * of the address as a space. The engine computes the result again when a link opens: the code
+ * carries none.
  */
 
 /** Gives the terms of a coded term: its number, as a percent or not, then its operator, if any. */

@@ -1,7 +1,7 @@
 /* The loading states of the design system, copied from
-   docs/design/refonte-neon/design-system/components.css with their names and values (journal J3):
-   the skeletons of the history and of the import, and the spinner of a shared session and of the
-   import. Each stylesheet or component that shows one imports this file. */
+   docs/design/refonte-neon/design-system/components.css with their names and values: the skeletons
+   of the history and of the import, and the spinner of a shared session and of the import. Each
+   stylesheet or component that shows one imports this file. */
 
 /* Skeleton: a block of the size of what loads, crossed by a shine. */
 .e-skel {

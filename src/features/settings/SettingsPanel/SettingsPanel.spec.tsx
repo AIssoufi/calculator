@@ -244,7 +244,7 @@ describe('SettingsPanel', () => {
     });
   });
 
-  it('scrolls its body alone to the list of the shortcuts when opened on it (I27)', () => {
+  it('scrolls its body alone to the list of the shortcuts when opened on it', () => {
     stubShortcutsLayout();
     const { panel } = renderPanel({ section: 'shortcuts' });
 

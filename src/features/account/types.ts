@@ -1,4 +1,4 @@
-/** A sign-in service that the sign-in dialog offers (decision 0017, Q11 of `REPONSES.md`). */
+/** A sign-in service that the sign-in dialog offers (decision 0017). */
 export type SocialProvider = 'google' | 'github';
 
 /** The signed-in user, as the session of the Worker gives it. */

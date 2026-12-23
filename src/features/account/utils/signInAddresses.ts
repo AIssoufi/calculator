@@ -23,9 +23,9 @@ export interface BuildSignInAddressesParams {
 
 /**
  * Builds the addresses that the Worker sends the user back to after a sign-in: the screen of
- * origin, a shared calculation or an invitation included (I30 of `REPONSES.md`), or « Mon compte »
- * for a visitor who opened it (#260), and the same address with the service that refused, for the
- * refusal banner of the sign-in dialog.
+ * origin, a shared calculation or an invitation included, or « Mon compte » for a visitor who
+ * opened it (#260), and the same address with the service that refused, for the refusal banner of
+ * the sign-in dialog.
  *
  * @param params - The service, the address of the screen of origin, and whether the sign-in leads
  * to « Mon compte ».

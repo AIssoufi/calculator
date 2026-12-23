@@ -36,9 +36,9 @@ import './SettingsPanel.css';
  * list of the keyboard shortcuts. A modal dialog that keeps the focus, first on « Fermer »: in the
  * middle of the window where the history is a panel, and a sheet from the bottom elsewhere, whose
  * content scrolls and which a drag downwards closes (`Sheet` guideline). Opened from « Raccourcis
- * clavier » or `?`, it scrolls to the list of the shortcuts (I27). « Fermer », Escape or a press
- * beside it close it, and the focus goes back to where it was. Must be rendered inside a
- * react-redux `<Provider>`, while the panel is open.
+ * clavier » or `?`, it scrolls to the list of the shortcuts. « Fermer », Escape or a press beside
+ * it close it, and the focus goes back to where it was. Must be rendered inside a react-redux
+ * `<Provider>`, while the panel is open.
  */
 export function SettingsPanel() {
   const dispatch = useAppDispatch();

@@ -14,7 +14,7 @@ export const LINK_PARAMS = Object.freeze({
 
 /**
  * Toast once the Share dialog fails to load, offline or after a deploy, with « Recharger », as the
- * history says it (answer to Q48, journal J111).
+ * history says it.
  */
 export const SHARE_UNAVAILABLE_TOAST = 'Partage indisponible';
 

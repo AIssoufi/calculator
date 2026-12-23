@@ -1,5 +1,5 @@
 /* The body of the calculator, copied from docs/design/refonte-neon/design-system/components.css
-   with its names and values (journal J3). */
+   with its names and values. */
 .e-calc {
   box-sizing: border-box;
   width: var(--calc-width);
@@ -13,7 +13,7 @@
 }
 
 /* The widths of the design system README (« Largeurs d'écran »). Tablet and desktop: the body,
-   centered while the history panel does not exist (T4), above the ghost digit. */
+   centered while the history panel does not exist, above the ghost digit. */
 .calculator {
   position: relative;
   display: flex;
@@ -22,10 +22,10 @@
   padding: var(--space-8) 0;
 }
 
-/* Tightened desktop and tablet, between bp-short and bp-tall of height (question Q33): the main
-   landmark without margin, the body in space-4, and the screen without display-min. As on a phone
-   (question Q42), the screen keeps the height of its tallest content, a line of expression above a
-   result in result-xl, so that the keys stay still while a calculation is typed (journal J60). */
+/* Tightened desktop and tablet, between bp-short and bp-tall of height: the main landmark without
+   margin, the body in space-4, and the screen without display-min. As on a phone, the screen keeps
+   the height of its tallest content, a line of expression above a result in result-xl, so that the
+   keys stay still while a calculation is typed. */
 @media (width > 600px) and (height > 500px) and (height < 836px) {
   .calculator {
     padding: 0;
@@ -43,9 +43,9 @@
 }
 
 /* Phone, in portrait or in landscape: display-min holds only on a desktop or a tablet at least
-   bp-tall high (question Q30). The screen keeps the height of its tallest content, a line of
-   expression above a result in result-xl, and its bottom padding (question Q42), so that the keys
-   fit on short phones (journal J39) and never move under the finger (journal J45). */
+   bp-tall high. The screen keeps the height of its tallest content, a line of expression above a
+   result in result-xl, and its bottom padding, so that the keys fit on short phones and never move
+   under the finger. */
 @media (max-width: 600px), (max-height: 500px) {
   .calculator .e-screen {
     min-height: calc(var(--lh-expr) + var(--space-1) + var(--lh-result-xl) + var(--space-2));
@@ -86,9 +86,9 @@
 }
 
 /* Phone in landscape: no body, the screen on the left between the header and the footer, the keys
-   on the right over the whole height, as wide as those of the body (question Q29). The main
-   landmark and the body share the grid of the page (CalculatorPage.css), its columns and rows, with subgrid.
-   The keys keep their mobile height wherever the window holds them. */
+   on the right over the whole height, as wide as those of the body. The main landmark and the body
+   share the grid of the page (CalculatorPage.css), its columns and rows, with subgrid. The keys
+   keep their mobile height wherever the window holds them. */
 @media (max-height: 500px) {
   .calculator {
     grid-area: 1 / 1 / -1 / -1;

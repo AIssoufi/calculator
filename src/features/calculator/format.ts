@@ -49,9 +49,9 @@ export const formatFrenchNumber = (text: unknown): string => {
 /**
  * Writes a number of the engine as it is copied, in a form that a spreadsheet or another
  * calculator reads back as a number: no thousands separator, a decimal comma, and the ordinary
- * minus sign of the engine (answer to Q45 of `docs/design/refonte-neon/REPONSES.md`). « Copier »
- * of the history copies this text, and so will the click on the result and Ctrl C. Like
- * {@link formatFrenchNumber}, it keeps every digit the engine wrote and is pure.
+ * minus sign of the engine. « Copier » of the history copies this text, and so will the click on
+ * the result and Ctrl C. Like {@link formatFrenchNumber}, it keeps every digit the engine wrote and
+ * is pure.
  *
  * @param text - A number as the engine writes it, such as `'-1250.75'` or `'1.23456789013e+11'`.
  * @returns The number to copy, without a comma when no digit follows it; any other text, such as

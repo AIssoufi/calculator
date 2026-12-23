@@ -17,7 +17,7 @@ export const HOST_DESCRIPTION =
 export const HOST_FOOTNOTE =
   "Le lien cesse de fonctionner dès que vous terminez la session. Personne n'a besoin de compte pour rejoindre.";
 
-/** Label of the field of the first name of the host (M11). */
+/** Label of the field of the first name of the host. */
 export const NAME_LABEL = 'Votre prénom, vu par les invités';
 
 /** Hidden label of the field of the link. */

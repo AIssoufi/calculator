@@ -16,7 +16,7 @@ describe('getDragOffset', () => {
 });
 
 describe('shouldCloseSheet', () => {
-  it('closes from a quarter of the height of the sheet (J71)', () => {
+  it('closes from a quarter of the height of the sheet', () => {
     expect(shouldCloseSheet({ offset: 175, height: 700 })).toBe(true);
     expect(shouldCloseSheet({ offset: 400, height: 700 })).toBe(true);
   });

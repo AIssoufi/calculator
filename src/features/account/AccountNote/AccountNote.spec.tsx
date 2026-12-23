@@ -61,7 +61,7 @@ describe('AccountNote', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('shows the avatar beside the reminder on a phone once signed in (M12)', async () => {
+  it('shows the avatar beside the reminder on a phone once signed in', async () => {
     stubMatchMedia(true);
     const { store, container } = renderWithStore({
       ui: <AccountNote text={TEXT} className="history__footer" />

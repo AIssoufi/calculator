@@ -19,7 +19,7 @@ export interface StartAccountParams {
 }
 
 /**
- * Starts the account as the page opens (decision 0015, R12 of `REPONSES.md`):
+ * Starts the account as the page opens (decision 0015):
  * - a sign-in refused or cancelled by the service, back on its screen of origin, takes the flag
  *   away and opens the sign-in dialog with its refusal banner. One that came back to « Mon
  *   compte », `/compte?connexion=<service>` as the app asks for it, is that of a visitor who opened

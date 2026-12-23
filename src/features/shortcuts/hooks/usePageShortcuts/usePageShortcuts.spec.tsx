@@ -137,7 +137,7 @@ describe('usePageShortcuts', () => {
       expect(store.getState().historyView.isSheetOpen).toBe(true);
     });
 
-    it('types in a field rather than opening the history (R9)', () => {
+    it('types in a field rather than opening the history', () => {
       const { store } = renderProbe();
       const field = document.body.appendChild(document.createElement('input'));
 
@@ -227,7 +227,7 @@ describe('usePageShortcuts', () => {
       expect(event.defaultPrevented).toBe(true);
     });
 
-    it('types in a field rather than opening the panel (R9)', () => {
+    it('types in a field rather than opening the panel', () => {
       const { store } = renderProbe();
       const field = document.body.appendChild(document.createElement('input'));
 

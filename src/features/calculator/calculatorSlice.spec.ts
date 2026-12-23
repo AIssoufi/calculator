@@ -168,7 +168,7 @@ describe('calculatorSlice', () => {
     expect(calculatorReducer(state, pressToggleSign())).toBe(state);
   });
 
-  it('puts a result of the history back on the screen, with an empty expression (M4)', () => {
+  it('puts a result of the history back on the screen, with an empty expression', () => {
     const state = reduce([
       pressDigit('5'),
       pressOperator(OPERATORS.ADD),

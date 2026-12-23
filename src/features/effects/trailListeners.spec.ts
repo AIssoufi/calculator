@@ -66,7 +66,7 @@ describe('addTrailListeners', () => {
     return context;
   };
 
-  it('flies from the screen to the new row once the line of = has cleared (J89)', async () => {
+  it('flies from the screen to the new row once the line of = has cleared', async () => {
     vi.useFakeTimers();
     const { store, runtime } = start();
 
@@ -83,7 +83,7 @@ describe('addTrailListeners', () => {
     );
   });
 
-  it('flies from a reused row to the result where the screen then shows it (J89)', async () => {
+  it('flies from a reused row to the result where the screen then shows it', async () => {
     vi.useFakeTimers();
     const { store, runtime } = start();
     showRow('reused');

@@ -1,7 +1,7 @@
 /* The sign of the logo, copied from docs/design/refonte-neon/design-system/components.css with its
-   name and values (journal J3): logo-mark, and logo-mark-compact on a phone and in landscape. In
-   forced colors, it keeps its own colors: it is decorative, and the name beside it stays readable
-   (design system README, section « Logo »). The error pages import this file too. */
+   name and values: logo-mark, and logo-mark-compact on a phone and in landscape. In forced colors,
+   it keeps its own colors: it is decorative, and the name beside it stays readable (design system
+   README, section « Logo »). The error pages import this file too. */
 .e-logo-mark {
   display: block;
   flex: none;

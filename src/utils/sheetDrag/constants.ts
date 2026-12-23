@@ -1,6 +1,6 @@
 /**
  * Share of the height of a sheet that a downward drag must reach to close it, rather than let it
- * slide back (journal J71).
+ * slide back.
  */
 export const SHEET_CLOSING_SHARE = 0.25;
 

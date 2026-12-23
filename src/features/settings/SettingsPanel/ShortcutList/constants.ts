@@ -8,8 +8,8 @@ export const JOINER_TEXTS: Readonly<Record<ShortcutJoiner, string>> = Object.fre
 });
 
 /**
- * `delete`: Retour arrière, which none of the fonts draws as ⌫ (`Kbd` guideline, Q26), as the
- * Settings mockup writes it.
+ * `delete`: Retour arrière, which none of the fonts draws as ⌫ (`Kbd` guideline), as the Settings
+ * mockup writes it.
  */
 export const BACKSPACE_ICON_PATH =
   'M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM12 9l6 6M18 9l-6 6';
@@ -21,15 +21,15 @@ export const COMMAND_ICON_PATH =
 /** Ctrl, the command key of the copy everywhere but on a Mac. */
 const CONTROL_KEY: ShortcutKey = Object.freeze({ label: 'Ctrl' });
 
-/** ⌘, the command key of the copy on a Mac (J15), drawn with its icon. */
+/** ⌘, the command key of the copy on a Mac, drawn with its icon. */
 const COMMAND_KEY: ShortcutKey = Object.freeze({ label: 'Commande', iconPath: COMMAND_ICON_PATH });
 
 /** Action of the row of the copy, whose command key depends on the platform. */
 export const COPY_ACTION = 'Copier le résultat';
 
 /**
- * The rows of the list, in the order of the Settings mockup, with Retour arrière in « C puis AC »
- * (Q13); the row of the copy takes the command key of the platform (see {@link getShortcutRows}).
+ * The rows of the list, in the order of the Settings mockup, with Retour arrière in « C puis AC »;
+ * the row of the copy takes the command key of the platform (see {@link getShortcutRows}).
  */
 export const SHORTCUT_ROWS: readonly ShortcutRow[] = Object.freeze([
   { action: 'Chiffres', keys: [{ label: '0 à 9' }] },

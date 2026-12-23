@@ -198,7 +198,7 @@ describe('matchPageShortcut', () => {
       expect(matchPageShortcut({ press: { key, ctrlKey: true } })).toBe('copyResult');
     });
 
-    it.each(['c', 'C'])('copies the result with ⌘ and %s on a Mac (J15)', key => {
+    it.each(['c', 'C'])('copies the result with ⌘ and %s on a Mac', key => {
       expect(matchPageShortcut({ press: { key, metaKey: true }, isApple: true })).toBe(
         'copyResult'
       );
@@ -259,7 +259,7 @@ describe('matchPageShortcut', () => {
     });
 
     it.each(['historySheet', 'other'] as const)(
-      'does nothing while a dialog is open, here %s (J81)',
+      'does nothing while a dialog is open, here %s',
       openDialog => {
         expect(matchPageShortcut({ press: { key: '?' }, openDialog })).toBeNull();
       }
@@ -280,7 +280,7 @@ describe('matchPageShortcut', () => {
       { key: '?' },
       { key: 'c', ctrlKey: true },
       { key: 'c', metaKey: true }
-    ])('is ignored in a field (R9): %j', press => {
+    ])('is ignored in a field: %j', press => {
       expect(matchPageShortcut({ press, isInField: true })).toBeNull();
       expect(matchPageShortcut({ press, isInField: true, isApple: true })).toBeNull();
     });

@@ -1,8 +1,7 @@
 /* The Share dialog, as the Share mockup draws it, on the modal of src/styles/dialogs.css, and the
-   switch and the primary chip of docs/design/refonte-neon/design-system/components.css, copied
-   with their names and values (journal J3) until another screen uses them. The modal is
-   modal-width-wide, the width of a modal that holds an image (answer to Q61), on a native dialog
-   whose look of the browser it drops. */
+   switch and the primary chip of docs/design/refonte-neon/design-system/components.css, copied with
+   their names and values until another screen uses them. The modal is modal-width-wide, the width
+   of a modal that holds an image, on a native dialog whose look of the browser it drops. */
 .e-share {
   width: min(100%, var(--modal-width-wide));
   z-index: var(--z-modal);
@@ -51,7 +50,7 @@ body:has(.e-share[open]) dialog:not(.e-share) .toast-region {
 
 /* The field and « Copier le lien » on one line, as in the Share mockup, while the field keeps
    share-link-min; narrower, the chip goes under the field, which takes the whole line rather than
-   showing its first characters alone (answer to Q61). */
+   showing its first characters alone. */
 .e-share__link {
   display: flex;
   flex-wrap: wrap;
@@ -90,7 +89,7 @@ body:has(.e-share[open]) dialog:not(.e-share) .toast-region {
 
 /* The line under the actions. With a note, both of its texts sit in one cell, the one that does
    not hold hidden: the dialog keeps the height of the longer, and « Inclure la note » never moves
-   it under the pointer (journal J121). */
+   it under the pointer. */
 .e-share__privacy {
   margin: 0;
   display: grid;

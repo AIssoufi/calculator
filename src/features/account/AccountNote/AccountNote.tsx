@@ -29,8 +29,8 @@ function SheetAccountMenuButton() {
  * refuses the local storage, where a sign-in cannot succeed, « Synchronisation impossible dans ce
  * navigateur. Les calculs restent sur cet appareil. », without the link (#323); once signed in, the
  * reminder alone, beside the avatar and its menu on a phone, upright or in landscape, whose header
- * leaves them out (M12). Without a text, a user signed in gets the avatar alone on a phone, and
- * nothing elsewhere. Must be rendered inside a react-redux `<Provider>`.
+ * leaves them out. Without a text, a user signed in gets the avatar alone on a phone, and nothing
+ * elsewhere. Must be rendered inside a react-redux `<Provider>`.
  */
 export function AccountNote({ text = '', className = '' }: AccountNoteProps) {
   const dispatch = useAppDispatch();

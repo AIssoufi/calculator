@@ -71,7 +71,7 @@ const loadAccountApi = () => import('./api');
 
 /**
  * Adds the listeners of the account to the store (decision 0017). Each one loads the client of the
- * Worker on demand, so that a visitor who never signed in loads and sends nothing (R12):
+ * Worker on demand, so that a visitor who never signed in loads and sends nothing:
  * - the check of the session, once the flag of a sign-in is set, which takes the flag away when
  *   the session ended;
  * - the sign-in, which sets the flag and opens the page of the service, or shows the refusal

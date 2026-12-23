@@ -1,6 +1,6 @@
 /* The segmented control, copied from docs/design/refonte-neon/design-system/components.css with its
-   name and values (journal J3), which the setting « Effets » and Inviter of a shared session use: a
-   pill, its segments at their own width. */
+   name and values, which the setting « Effets » and Inviter of a shared session use: a pill, its
+   segments at their own width. */
 .e-seg {
   display: inline-flex;
   padding: var(--space-1);
@@ -29,10 +29,10 @@
   box-shadow: var(--glow-cyan);
 }
 
-/* The keyboard focus of a segment, as components.css writes it since the answer to Q70: glow-cyan
-   and the transparent ring of every control in base.css, and on the pressed segment, which already
-   glows, the ring of a lit button, neon-cyan 2px away, as Q46 decided for « Historique » (journal
-   J130). No ring at rest, which forced colors would draw around each segment. */
+/* The keyboard focus of a segment, as components.css writes it: glow-cyan and the transparent ring
+   of every control in base.css, and on the pressed segment, which already glows, the ring of a lit
+   button, neon-cyan 2px away, as « Historique » in the header has it. No ring at rest, which forced
+   colors would draw around each segment. */
 .e-seg button[aria-pressed='true']:focus-visible {
   outline-color: var(--neon-cyan);
 }

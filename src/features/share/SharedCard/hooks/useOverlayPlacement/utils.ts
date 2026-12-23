@@ -35,13 +35,12 @@ const isUnderScreen = ({ keys, screen }: { keys: VerticalSpan; screen: VerticalS
   isMeasured(keys) && keys.top >= screen.bottom;
 
 /**
- * Gives where the card of a shared calculation lies over the screen of the calculator (answer to
- * Q56): at the top of the screen, at least `space-2` under the header. A card higher than the room
- * down to the keys, `space-2` above them, or down to the bottom of the screen where the keys sit
- * beside it, rises over the header rather than covering the keys, and then starts at the top of
- * the header: it covers the logo whole rather than cutting it, and its top edge passes above the
- * tools of the header. On a window too low even for that, it covers the top of the keys (journal
- * J139).
+ * Gives where the card of a shared calculation lies over the screen of the calculator: at the top
+ * of the screen, at least `space-2` under the header. A card higher than the room down to the keys,
+ * `space-2` above them, or down to the bottom of the screen where the keys sit beside it, rises
+ * over the header rather than covering the keys, and then starts at the top of the header: it
+ * covers the logo whole rather than cutting it, and its top edge passes above the tools of the
+ * header. On a window too low even for that, it covers the top of the keys.
  *
  * @param params - The boxes of the screen, the header and the keys, the height of the card and the
  *   gap.

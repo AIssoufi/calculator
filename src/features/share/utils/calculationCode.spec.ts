@@ -66,7 +66,7 @@ describe('parseCalculationCode', () => {
     expect(parseCalculationCode('50%x4')).toEqual([percent('50'), operator('*'), number('4')]);
   });
 
-  it('reads a number past 12 significant digits as a full value (Q59)', () => {
+  it('reads a number past 12 significant digits as a full value', () => {
     expect(parseCalculationCode('0.3333333333333333x3')).toEqual([
       { ...number('0.333333333333'), fullValue: '0.3333333333333333', isRounded: true },
       operator('*'),

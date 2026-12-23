@@ -13,8 +13,8 @@ export const INCLUDE_NOTE_LABEL = 'Inclure la note';
 export const LINK_FIELD_LABEL = 'Lien du calcul';
 
 /**
- * Labels of the actions of the dialog, the toasts that confirm them (Share mockup, M6), and the
- * toast of a share menu of the system that fails (journal J111).
+ * Labels of the actions of the dialog, the toasts that confirm them (Share mockup), and the toast
+ * of a share menu of the system that fails.
  */
 export const SHARE_ACTIONS = Object.freeze({
   copyLink: { label: 'Copier le lien', toast: 'Lien copié' },
@@ -29,12 +29,12 @@ export const SHARE_PRIVACY_NOTE =
 
 /**
  * Line under the actions when the link carries no note: the calculation has none, or « Inclure la
- * note » leaves it out (recommendation of Q66, journal J121).
+ * note » leaves it out.
  */
 export const SHARE_PRIVACY_NOTE_WITHOUT_NOTE =
   'Le lien contient le calcul, rien d’autre. Aucun compte n’est nécessaire pour l’ouvrir.';
 
-/** Toast once the browser could not make the image (journal J111). */
+/** Toast once the browser could not make the image. */
 export const DOWNLOAD_FAILED_TOAST = 'Image impossible à enregistrer';
 
 /** Title of the content that « Partager… » hands to the share menu of the system. */

@@ -1,6 +1,6 @@
 /* Who pressed the last key, in the top left corner of the screen (Collab mockup: 16px from the
    left, 14px from the top, rounded to space-3; 6px between the avatar and the name, rounded to
-   space-2; journal J24). The text takes the style of the label of a cursor, 12px in Sora 600. */
+   space-2). The text takes the style of the label of a cursor, 12px in Sora 600. */
 .key-author {
   position: absolute;
   left: var(--space-4);

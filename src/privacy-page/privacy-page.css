@@ -1,8 +1,8 @@
 /* The privacy policy, confidentialite.html, from the Privacy mockup: « Retour à la calculatrice »
-   and the date of the last update, the title, the sections, then the links of the footer. It
-   runs no script and draws no particles, as the error pages (journal J12), and loads this one
-   stylesheet from the root of the site, with the fonts of the app: no inline style, so the
-   Content-Security-Policy allows none. The footer is that of the calculator. */
+   and the date of the last update, the title, the sections, then the links of the footer. It runs
+   no script and draws no particles, as the error pages, and loads this one stylesheet from the root
+   of the site, with the fonts of the app: no inline style, so the Content-Security-Policy allows
+   none. The footer is that of the calculator. */
 
 @import '../styles/tokens.css';
 @import '../styles/fonts.css';

@@ -14,7 +14,7 @@ const toCharacters = (text: unknown): string[] => (typeof text === 'string' ? [.
 
 /**
  * Tells whether a result takes `result-md`: beyond 9 displayed characters, spaces included, on
- * every width (answer to Q24 in `REPONSES.md`).
+ * every width.
  *
  * @param text - The result as the screen shows it, such as `'12 500 000'`.
  * @returns `true` from 10 characters; `false` for a shorter text or a value that is not a text.

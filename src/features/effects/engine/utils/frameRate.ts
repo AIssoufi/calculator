@@ -42,8 +42,8 @@ interface IsPhoneLayoutParams {
 
 /**
  * Tells whether a page of this size takes a layout drawn for a phone: Mobile, narrower than
- * `bp-compact`, or Landscape, lower than `bp-short`. There the dust draws 30 frames a second, as
- * risk R1 of `ECARTS.md` asks when 60 make the key presses slower (journal J55).
+ * `bp-compact`, or Landscape, lower than `bp-short`. There the dust draws 30 frames a second, since
+ * 60 make the key presses slower.
  *
  * @example
  * isPhoneLayout({ width: 844, height: 390, compactWidth: 600, shortHeight: 500 }); // true

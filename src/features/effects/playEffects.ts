@@ -73,7 +73,7 @@ const playKeyEffect = ({ effect, elements, runtime }: PlayEffectParams): void =>
       ambient.wave({ ...center, color: colors[effect.color] });
       break;
     case 'spray':
-      // The mockup starts it 10px above the center of the key, rounded to `space-2` (journal J51).
+      // The mockup starts it 10px above the center of the key, rounded to `space-2`.
       fx.burst({
         x: center.x,
         y: center.y - sizes.smallGap,
@@ -198,8 +198,8 @@ interface PlayCopyBurstParams {
 /**
  * Plays the small cyan burst of a copy of the result (`Display` guideline): from the point of the
  * click, or from the center of the result for a copy from the keyboard, with as few points as the
- * smallest burst of the keys, `particle-function`, and their life, `life-function` (journal J124).
- * Without a point nor a result in the page, nothing plays.
+ * smallest burst of the keys, `particle-function`, and their life, `life-function`. Without a point
+ * nor a result in the page, nothing plays.
  */
 export const playCopyBurst = ({ runtime, origin, root = document }: PlayCopyBurstParams): void => {
   const result = root.querySelector(`.${RESULT_CLASS}`);

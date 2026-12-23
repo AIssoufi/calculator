@@ -13,9 +13,9 @@ export interface ScreenListenerState {
 }
 
 /**
- * Adds the listener of the screen to the store (decision 0019): a copy of the result copies it as
- * a spreadsheet reads it back, `1250,75` for `1 250,75` (Q45), through the clipboard, which says
- * « Copié ». An error has no number to copy, and copies nothing.
+ * Adds the listener of the screen to the store (decision 0019): a copy of the result copies it as a
+ * spreadsheet reads it back, `1250,75` for `1 250,75`, through the clipboard, which says « Copié ».
+ * An error has no number to copy, and copies nothing.
  *
  * @param startListening - `startListening` of the listener middleware of the store.
  * @returns A function that removes the listener.

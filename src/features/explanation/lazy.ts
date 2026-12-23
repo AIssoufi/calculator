@@ -5,7 +5,7 @@ const loadChunk = () => import('./chunk');
 
 /**
  * The button of the screen that opens the explanation of the order of the operations, loaded on
- * demand, so that the main script of the page stays light (journal J80).
+ * demand, so that the main script of the page stays light.
  */
 export const LazyExplanationButton = lazy(() =>
   loadChunk().then(module => ({ default: module.ExplanationButton }))

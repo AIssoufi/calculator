@@ -104,8 +104,8 @@ export const calculatorSlice = createPlainSlice({
     pressAllClear: state => pressKey({ state, key: { type: 'clearAll' }, apply: clearAll }),
     /**
      * Puts a result of the history back on the screen, as « Réutiliser » does: the calculation
-     * starts again from it, with its full value and its rounded mark, and the expression empties
-     * (M4). A value that is not a number changes nothing.
+     * starts again from it, with its full value and its rounded mark, and the expression empties. A
+     * value that is not a number changes nothing.
      */
     reuseResult: (state, action: PayloadAction<ReusedResult>) => {
       const engine = reuseValue({ ...action.payload, state: state.engine });

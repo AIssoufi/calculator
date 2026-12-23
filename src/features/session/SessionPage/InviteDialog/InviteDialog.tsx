@@ -54,7 +54,7 @@ export interface InviteDialogProps {
   link?: string;
   /**
    * Whether this browser hosts the session: its first name, the choice for the guests, « Retirer »
-   * and the end of the session; a guest sees the link and the participants only (M12).
+   * and the end of the session; a guest sees the link and the participants only.
    * @default false
    */
   isHost?: boolean;
@@ -102,7 +102,7 @@ export interface InviteDialogProps {
  * first name: « Copier le lien », « Envoyer l'invitation… », Enter in the field or the focus of the
  * link create the session, and without a first name the field is marked invalid and takes the
  * focus; until then, « Voir une démonstration » shows a session to a host with nobody to invite
- * (#414). A guest sees the link, the participants and « Envoyer l'invitation… » only (M12). A modal
+ * (#414). A guest sees the link, the participants and « Envoyer l'invitation… » only. A modal
  * dialog that keeps the focus, first on the field of the host, or « Fermer » for a guest, whose
  * toasts show inside it; the focus goes back to the button that opened it, or, when that one went
  * away or cannot take it, to the first button of the page that opens Inviter and can. Must be

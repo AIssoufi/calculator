@@ -30,7 +30,7 @@ interface ShouldCloseSheetParams {
 
 /**
  * Tells whether a drag released at an offset closes the sheet: from {@link SHEET_CLOSING_SHARE} of
- * its height (journal J71); a shorter drag lets it slide back.
+ * its height; a shorter drag lets it slide back.
  *
  * @returns Whether the sheet closes.
  * @example shouldCloseSheet({ offset: 200, height: 700 }) // true

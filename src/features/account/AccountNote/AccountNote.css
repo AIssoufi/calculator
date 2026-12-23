@@ -21,7 +21,7 @@
   border-radius: var(--radius-xs);
 }
 
-/* Signed in on a phone: the reminder, then the avatar on the right (M12). */
+/* Signed in on a phone: the reminder, then the avatar on the right. */
 .account-note {
   display: flex;
   align-items: center;

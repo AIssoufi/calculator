@@ -1,5 +1,5 @@
 /* The confirmation of the Invite mockup: the warning, then both buttons side by side, 10px apart,
-   which space-3 rounds (journal J24). */
+   which space-3 rounds. */
 .end-session {
   display: flex;
   flex-direction: column;

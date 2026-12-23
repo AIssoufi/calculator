@@ -31,13 +31,13 @@ const browserPage: RoutePage = {
 
 /**
  * Tells whether the page shows « Mon compte » rather than the calculator: at `/compte`, which the
- * Worker answers with the page of the app (journal J12), while the user is signed in or the app
- * asks the Worker. A visitor who is not signed in finds the calculator in its place, at `/`, with
- * the sign-in dialog open, which leads to « Mon compte » once signed in, and leaves the visitor on
- * the calculator once closed (#260); in a browser that refuses the local storage, where a sign-in
- * cannot succeed, without the dialog (#323). A user who signs out or deletes the account on the
- * page stays on it, empty, while the page leaves for the calculator. Must be called inside a
- * react-redux `<Provider>`, once for the page.
+ * Worker answers with the page of the app, while the user is signed in or the app asks the Worker.
+ * A visitor who is not signed in finds the calculator in its place, at `/`, with the sign-in dialog
+ * open, which leads to « Mon compte » once signed in, and leaves the visitor on the calculator once
+ * closed (#260); in a browser that refuses the local storage, where a sign-in cannot succeed,
+ * without the dialog (#323). A user who signs out or deletes the account on the page stays on it,
+ * empty, while the page leaves for the calculator. Must be called inside a react-redux
+ * `<Provider>`, once for the page.
  *
  * @param page - The page of the browser, which the tests replace.
  * @returns Whether to render « Mon compte ».

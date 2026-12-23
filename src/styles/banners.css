@@ -1,8 +1,8 @@
 /* The status banners of the design system, copied from
-   docs/design/refonte-neon/design-system/components.css with their names and values (journal J3):
-   the slow and the lost connection of a shared session, the refused sign-in, the confirmation of
-   a deletion, the history that does not load and the import done. Each stylesheet or component
-   that shows one imports this file. */
+   docs/design/refonte-neon/design-system/components.css with their names and values: the slow and
+   the lost connection of a shared session, the refused sign-in, the confirmation of a deletion, the
+   history that does not load and the import done. Each stylesheet or component that shows one
+   imports this file. */
 .e-banner {
   display: flex;
   align-items: center;

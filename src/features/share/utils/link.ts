@@ -148,10 +148,10 @@ interface CreateSharedLinkParams extends CreateSharedSearchParams {
 /**
  * Writes the link of a calculation of the history, only when the calculator that opens it gives
  * back the same result. A number taken from a rounded result travels with its full value, so the
- * row « 0,333333333333 × 3 = 1 » gives back `1` (Q59), and with its rounded mark, so the row
+ * row « 0,333333333333 × 3 = 1 » gives back `1`, and with its rounded mark, so the row
  * « 1 234 567 890 123 456 + 1 » gives back an exact result (#182). A row kept before #149 holds
  * that number rounded to 12 digits alone, while the engine computed with its whole value: its link
- * would give « 0,999999999999 » to the one who receives it, so it has none (J116).
+ * would give « 0,999999999999 » to the one who receives it, so it has none.
  *
  * @param params - The terms of the calculation, its result, its note and the origin of the site.
  * @returns The link, `''` when no link can carry the calculation, when its link would give another
