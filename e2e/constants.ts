@@ -8,8 +8,8 @@ export const LAPTOP_VIEWPORT = { width: 1280, height: 800 };
 export const DESKTOP_VIEWPORT = { width: 1520, height: 972 };
 
 /**
- * A small phone, lower than `bp-tall` but higher than `bp-tall-phone`, which shows the chip
- * « Ajouter une note » (question Q51).
+ * A small phone, lower than `bp-tall` but higher than `bp-tall-phone`. The links of its footer take
+ * two lines, which leave its screen no room for the chip « Ajouter une note » (#415).
  */
 export const SMALL_PHONE_VIEWPORT = { width: 375, height: 667 };
 
@@ -38,12 +38,15 @@ export const LAPTOP_WINDOW_VIEWPORTS = [
 
 /**
  * Windows on each side of the sizes where the chip « Ajouter une note » shows (question Q51): a
- * phone in portrait just at and just under `bp-tall-phone` (650px) high, and windows just at and
- * just over `bp-compact` (600px) wide, just under `bp-tall` high.
+ * phone in portrait just at and just under `bp-tall-phone` (650px) high, a narrower one, whose
+ * footer takes a second line of 44px (#415), just at and just under 694px high, and windows just at
+ * and just over `bp-compact` (600px) wide, just under `bp-tall` high.
  */
 export const CHIP_EDGE_VIEWPORTS = [
   { width: 390, height: 650 },
   { width: 390, height: 649 },
+  { width: 375, height: 694 },
+  { width: 375, height: 693 },
   { width: 600, height: 835 },
   { width: 601, height: 835 }
 ];
@@ -129,6 +132,9 @@ export const BP_SHARED_CARD = 870;
  * (question Q51).
  */
 export const BP_TALL_PHONE = 650;
+
+/** The widest phone in portrait whose footer places its two links on two lines, in pixels (#415). */
+export const TWO_LINE_FOOTER_MAX_WIDTH = 388;
 
 /**
  * `bp-short` of the tokens: from this height down, the page takes the layout of a phone in

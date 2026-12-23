@@ -73,6 +73,19 @@ describe('LastNote', () => {
     expect(screen.queryByRole('button', { name: 'Ajouter une note' })).toBeNull();
   });
 
+  it('keeps the chip, then the note, in the box that measures the room of the screen (#415)', () => {
+    const { store, container, id } = renderAfterEquals();
+    const room = container.querySelector<HTMLElement>('.last-note');
+
+    expect(room).toContainElement(screen.getByRole('button', { name: 'Ajouter une note' }));
+
+    act(() => {
+      store.dispatch(saveHistoryNote({ id, note: 'TVA facture Dupont' }));
+    });
+
+    expect(room).toContainElement(screen.getByText('TVA facture Dupont'));
+  });
+
   it('leaves once the next key leaves the result', () => {
     const { store, container } = renderAfterEquals();
 

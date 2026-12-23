@@ -10,8 +10,9 @@ import './LastNote.css';
  * Renders, under the result of a `=`, the chip « Ajouter une note », which opens the history on the
  * field of the note of that calculation, in the panel or in the sheet; once the note is saved, the
  * note itself, in amber (Main). Nothing shows once the next key leaves that result, nor where the
- * screen cannot hold them without pushing the keys (Q51). It sits apart from the result, which
- * alone is announced (I18). Must be rendered inside a react-redux `<Provider>`, in the screen.
+ * screen cannot hold them without pushing the keys (Q51): on a phone, the box around them measures
+ * the room that the screen leaves, and hides them without it (#415). It sits apart from the result,
+ * which alone is announced (I18). Must be rendered inside a react-redux `<Provider>`, in the screen.
  */
 export function LastNote() {
   const dispatch = useAppDispatch();
@@ -22,18 +23,20 @@ export function LastNote() {
     return null;
   }
 
-  if (lastEntry.note) {
-    return <div className="e-screen__note">{lastEntry.note}</div>;
-  }
-
   return (
-    <button
-      type="button"
-      className="e-chip e-chip--amber"
-      onClick={() => dispatch(addLastEntryNote({ inPanel: showsPanel }))}
-    >
-      <Icon path={NOTE_ICON_PATH} />
-      {ADD_NOTE_TEXT}
-    </button>
+    <div className="last-note">
+      {lastEntry.note ? (
+        <div className="e-screen__note">{lastEntry.note}</div>
+      ) : (
+        <button
+          type="button"
+          className="e-chip e-chip--amber"
+          onClick={() => dispatch(addLastEntryNote({ inPanel: showsPanel }))}
+        >
+          <Icon path={NOTE_ICON_PATH} />
+          {ADD_NOTE_TEXT}
+        </button>
+      )}
+    </div>
   );
 }

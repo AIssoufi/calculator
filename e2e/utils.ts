@@ -10,6 +10,7 @@ import {
   NESTED_UNKNOWN_PATH,
   EMPTY_SESSION_CALCULATOR,
   FOOTER_LINKS,
+  HIT_MIN,
   SESSION_GUEST,
   SESSION_HOST,
   SESSION_SOCKET_PATTERN,
@@ -18,6 +19,7 @@ import {
   SETTLING_FRAME_COUNT,
   SHARE_DIALOG_NAME,
   SIGNED_IN_FLAG_KEY,
+  TWO_LINE_FOOTER_MAX_WIDTH,
   UNKNOWN_ROOT_FOLDER,
   VAT_ENTRY
 } from './constants';
@@ -194,13 +196,15 @@ export const readTokenTime = async ({ page, token }: ReadTokenTimeParams): Promi
 /**
  * Tells whether a window shows the chip « Ajouter une note » under the result, where the screen
  * holds it without pushing the keys (question Q51): a phone in portrait at least `bp-tall-phone`
- * high, and a wider window at least `bp-tall` high. Landscape is lower than `bp-tall-phone`.
+ * high, and `hit-min` more where the footer takes a second line from its screen (#415), and a wider
+ * window at least `bp-tall` high. Landscape is lower than `bp-tall-phone`.
  *
  * @param viewport - Size of the window, in CSS pixels.
  * @returns Whether the screen shows the chip after `=`.
  */
 export const holdsChip = ({ width, height }: { width: number; height: number }): boolean => {
-  const isTooLow = height < BP_TALL_PHONE;
+  const secondFooterLine = width <= TWO_LINE_FOOTER_MAX_WIDTH ? HIT_MIN : 0;
+  const isTooLow = height < BP_TALL_PHONE + secondFooterLine;
   const isTightenedWindow = width > BP_COMPACT && height < BP_TALL;
 
   return !isTooLow && !isTightenedWindow;

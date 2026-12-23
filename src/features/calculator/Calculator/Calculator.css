@@ -53,7 +53,9 @@
 }
 
 /* Mobile: no body, the keys on the background, and the screen without its frame taking the
-   height left above them, unless it shows an error. */
+   height left above them, unless it shows an error. That height never comes from its content, so
+   that nothing it shows pushes the keys: LastNote.css reads it, 100cqh, to know whether the chip
+   « Ajouter une note » fits. */
 @media (max-width: 600px) {
   .calculator {
     align-items: stretch;
@@ -71,6 +73,7 @@
   }
 
   .calculator .e-screen {
+    container-type: size;
     flex: 1 0 auto;
     margin: var(--space-2) 0 var(--space-4);
     padding: 0 var(--space-2) var(--space-2);
