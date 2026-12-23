@@ -1,7 +1,7 @@
 import type { CursorPosition } from '../../../../../types';
 import { toCursorPosition } from '../../../../hooks/useCursorRelay/utils';
 import type { Box } from '../../../../hooks/useCursorRelay/utils';
-import { KEY_SPOT, REST_SPOTS } from './constants';
+import { KEY_SPOT, MIN_ROOM_UNDER_POINT_PX, REST_SPOTS } from './constants';
 
 /** Parameters of {@link placeDemoCursor}. */
 export interface PlaceDemoCursorParams {
@@ -17,7 +17,8 @@ export interface PlaceDemoCursorParams {
 
 /**
  * Gives where the cursor of a person of the demonstration is: on the key that they press, otherwise
- * at its rest, on the empty side of the screen.
+ * at its rest, on the empty side of the screen. It points higher on a small key, so that the card of
+ * the guide does not cover its name.
  *
  * @returns The position, as fractions of the body, or `null` for a person who has no place, or a
  * body without a size, whose cursor does not show.
@@ -29,10 +30,12 @@ export const placeDemoCursor = ({
   keyBox
 }: PlaceDemoCursorParams): CursorPosition | null => {
   if (keyBox) {
+    const pointTop = Math.min(keyBox.height * KEY_SPOT.y, keyBox.height - MIN_ROOM_UNDER_POINT_PX);
+
     return toCursorPosition({
       box: calcBox,
       clientX: keyBox.left + keyBox.width * KEY_SPOT.x,
-      clientY: keyBox.top + keyBox.height * KEY_SPOT.y
+      clientY: keyBox.top + pointTop
     });
   }
 

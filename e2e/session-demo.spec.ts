@@ -281,6 +281,30 @@ test.describe('in a window of 320px with a mouse', () => {
   });
 });
 
+for (const viewport of [NARROW_VIEWPORTS[0], SMALLEST_LANDSCAPE_VIEWPORT]) {
+  test.describe(`in a window of ${viewport.width}x${viewport.height} with a mouse`, () => {
+    test.use({ viewport, reducedMotion: 'reduce' });
+
+    test('keeps the names of the cursors above the card of the guide', async ({ page }) => {
+      await page.goto('/');
+      await openDemoFromInviter(page);
+
+      for (const { result } of MOMENTS.slice(1)) {
+        await getDemoGuide(page).getByRole('button', { name: 'Suivant' }).click();
+        await expect(getResult(page)).toHaveText(result);
+
+        const card = await getBox(getDemoGuide(page));
+
+        for (const flag of await page.locator('.demo .e-cursor__flag').all()) {
+          const { y, height } = await getBox(flag);
+
+          expect(y + height, 'the bottom of the name').toBeLessThanOrEqual(card.y);
+        }
+      }
+    });
+  });
+}
+
 test.describe('with less motion', () => {
   test.use({ viewport: LAPTOP_VIEWPORT, reducedMotion: 'reduce' });
 

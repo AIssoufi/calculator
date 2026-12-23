@@ -17,6 +17,22 @@ describe('placeDemoCursor', () => {
     ).toEqual({ x: (124 + 44 - 100) / 400, y: (254 + 36 - 50) / 600 });
   });
 
+  it.each([
+    { height: 57, pointTop: 28.5, place: 'in the middle of a key that is high enough' },
+    { height: 56, pointTop: 28, place: 'in the middle of the lowest of these keys' },
+    { height: 55, pointTop: 27, place: 'above the middle of a lower key' },
+    { height: 40, pointTop: 12, place: 'above the middle of the lowest key' }
+  ])('points $place, $height px high', ({ height, pointTop }) => {
+    const position = placeDemoCursor({
+      personId: PYTHAGORE.id,
+      calcBox: CALC_BOX,
+      screenBox: SCREEN_BOX,
+      keyBox: { ...KEY_BOX, height }
+    });
+
+    expect(position?.y).toBeCloseTo((KEY_BOX.top + pointTop - CALC_BOX.top) / CALC_BOX.height);
+  });
+
   it('rests each person at a place of their own on the screen', () => {
     const boxes = { calcBox: CALC_BOX, screenBox: SCREEN_BOX, keyBox: null };
 
