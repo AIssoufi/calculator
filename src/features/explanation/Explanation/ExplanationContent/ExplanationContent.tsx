@@ -14,8 +14,8 @@ import {
 import { getExplanationTexts } from '../../utils';
 import './ExplanationContent.css';
 
-/** The `=` of a step, which never starts a line. */
-const STEP_EQUALS = `${NO_BREAK_SPACE}=${NO_BREAK_SPACE}`;
+/** The `=` of a step, which stays on the line of its result. */
+const STEP_EQUALS = `=${NO_BREAK_SPACE}`;
 
 /** Props of {@link ExplanationContent}. */
 interface ExplanationContentProps {
@@ -65,9 +65,11 @@ export function ExplanationContent({ terms = [], closeRef, onClose }: Explanatio
             // eslint-disable-next-line @eslint-react/no-array-index-key
             <li key={index} className="explanation__step">
               <span>
-                {operation}
-                {STEP_EQUALS}
-                <strong className="explanation__result">{result}</strong>
+                {operation}{' '}
+                <span className="explanation__outcome">
+                  {STEP_EQUALS}
+                  <strong className="explanation__result">{result}</strong>
+                </span>
               </span>
             </li>
           ))}

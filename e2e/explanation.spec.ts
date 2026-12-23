@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CALCULATOR_NAME,
   DESKTOP_VIEWPORT,
@@ -46,6 +46,19 @@ const PLAIN_KEYS = ['2+3=', '2*3+4=', '2/0='];
 const [SMALLEST_PHONE_VIEWPORT] = NARROW_VIEWPORTS;
 const SMALLEST_VIEWPORTS = [SMALLEST_PHONE_VIEWPORT, SMALLEST_LANDSCAPE_VIEWPORT];
 
+// Calculations whose steps take the most room: three or four of them, with the longest numbers.
+const LONG_CALCULATIONS = [
+  { keys: '2+3*4/7=', title: 'Pourquoi 2,85714285714 ?', stepCount: 3 },
+  { keys: '2+3*4/7*9=', title: 'Pourquoi 25,7142857143 ?', stepCount: 4 },
+  { keys: '100+200*300*400*500=', title: 'Pourquoi 18 000 000 000 ?', stepCount: 4 },
+  { keys: '1/3+1/7*3=', title: 'Pourquoi 0,571428571429 ?', stepCount: 4 },
+  {
+    keys: '123456789+987654321*987654321/123456789*987654321=',
+    title: 'Pourquoi 8,77914959122e+18 ?',
+    stepCount: 4
+  }
+];
+
 // Opens the app and waits until the button, which loads on demand, shows on the screen.
 const openCalculator = async (page: Page) => {
   await page.goto('/');
@@ -69,6 +82,47 @@ const getKeyBoxes = async (page: Page) => {
 
   return Promise.all((await page.locator(KEY_SELECTOR).all()).map(getBox));
 };
+
+// Checks that every part of a sheet shows whole, without scrolling, and that no text passes its width.
+const expectWholeSheet = async ({ page, sheet }: { page: Page; sheet: Locator }) => {
+  await waitForStableLayout(page);
+
+  const parts = [
+    sheet.getByRole('heading', { level: 2 }),
+    sheet.getByRole('button', { name: CLOSE_NAME }),
+    ...(await sheet.getByRole('paragraph').all()),
+    ...(await sheet.getByRole('listitem').all())
+  ];
+
+  for (const part of parts) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+
+  const cutElements = await sheet.evaluate(element =>
+    [element, ...element.querySelectorAll('*')]
+      .filter(({ scrollWidth, clientWidth }) => clientWidth > 0 && scrollWidth > clientWidth)
+      .map(({ className }) => className)
+  );
+
+  expect(cutElements, 'the elements whose text passes their width').toEqual([]);
+  expect(await overflowsWidth(page)).toBe(false);
+};
+
+// Gives the results of the steps that break in the middle, on two lines.
+const getBrokenResults = (sheet: Locator) =>
+  sheet
+    .getByRole('listitem')
+    .getByRole('strong')
+    .evaluateAll(results =>
+      results
+        .filter(result => {
+          const text = document.createRange();
+          text.selectNodeContents(result);
+
+          return text.getClientRects().length > 1;
+        })
+        .map(({ textContent }) => textContent)
+    );
 
 // Tells whether the page passes the width of the window.
 const overflowsWidth = (page: Page) =>
@@ -135,28 +189,23 @@ for (const viewport of SMALLEST_VIEWPORTS) {
       await expect(sheet).toContainText(VISITOR_CAPTION);
       await expect(sheet.getByRole('listitem')).toHaveText(VISITOR_STEPS);
       await expect(sheet).toContainText(SCIENTIFIC_ANSWER);
-      await waitForStableLayout(page);
-
-      const parts = [
-        sheet.getByRole('heading', { level: 2 }),
-        sheet.getByRole('button', { name: CLOSE_NAME }),
-        ...(await sheet.getByRole('paragraph').all()),
-        ...(await sheet.getByRole('listitem').all())
-      ];
-
-      for (const part of parts) {
-        await expect(part).toBeInViewport({ ratio: 1 });
-      }
-
-      const cutElements = await sheet.evaluate(element =>
-        [element, ...element.querySelectorAll('*')]
-          .filter(({ scrollWidth, clientWidth }) => clientWidth > 0 && scrollWidth > clientWidth)
-          .map(({ className }) => className)
-      );
-
-      expect(cutElements, 'the elements whose text passes their width').toEqual([]);
-      expect(await overflowsWidth(page)).toBe(false);
+      await expectWholeSheet({ page, sheet });
     });
+
+    for (const { keys, title, stepCount } of LONG_CALCULATIONS) {
+      test(`the sheet shows ${keys} whole, without breaking a result`, async ({ page }) => {
+        const { resultButton } = await openCalculator(page);
+
+        await page.keyboard.type(keys);
+        await resultButton.click();
+
+        const sheet = page.getByRole('dialog', { name: title });
+
+        await expect(sheet.getByRole('listitem')).toHaveCount(stepCount);
+        await expectWholeSheet({ page, sheet });
+        expect(await getBrokenResults(sheet)).toEqual([]);
+      });
+    }
   });
 }
 
