@@ -13,6 +13,9 @@ const getPresentationLink = () =>
 /** Gives the link to the source code. */
 const getSourceLink = () => screen.getByRole('link', { name: 'Code source' });
 
+/** Gives the link to the site of the author. */
+const getAuthorLink = () => screen.getByRole('link', { name: 'Par Issoufi Adam' });
+
 describe('Footer', () => {
   it('is the content information of the page', () => {
     render(<Footer />);
@@ -20,22 +23,28 @@ describe('Footer', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 
-  it('links to the presentation of the project, then to its source code, and only to them', () => {
+  it('links to the presentation, to the source code, then to the author, and only to them', () => {
     render(<Footer />);
 
-    expect(screen.getAllByRole('link')).toEqual([getPresentationLink(), getSourceLink()]);
+    expect(screen.getAllByRole('link')).toEqual([
+      getPresentationLink(),
+      getSourceLink(),
+      getAuthorLink()
+    ]);
     expect(getPresentationLink()).toHaveAttribute(
       'href',
       'https://github.com/AIssoufi/calculator#readme'
     );
     expect(getSourceLink()).toHaveAttribute('href', 'https://github.com/AIssoufi/calculator');
+    expect(getAuthorLink()).toHaveAttribute('href', 'https://issoufi.fr');
   });
 
-  it('says that the presentation is in English, and nothing of the kind about the source code', () => {
+  it('says that the presentation is in English, and nothing of the kind about the other links', () => {
     render(<Footer />);
 
     expect(getPresentationLink()).toHaveAttribute('hreflang', 'en');
     expect(getSourceLink()).not.toHaveAttribute('hreflang');
+    expect(getAuthorLink()).not.toHaveAttribute('hreflang');
   });
 
   it('opens each link in the same tab, named by its own text', () => {
@@ -67,6 +76,7 @@ describe('Footer', () => {
 
     expect(getSourceLink().querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(getPresentationLink().querySelector('svg')).toBeNull();
+    expect(getAuthorLink().querySelector('svg')).toBeNull();
   });
 
   it('draws the GitHub logo from the symbol of the page, in the color of the link', () => {

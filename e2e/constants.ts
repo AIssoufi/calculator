@@ -37,14 +37,14 @@ export const LAPTOP_WINDOW_VIEWPORTS = [
 ];
 
 /**
- * Windows on each side of the sizes where the chip « Ajouter une note » shows (question Q51): a
- * phone in portrait just at and just under `bp-tall-phone` (650px) high, a narrower one, whose
- * footer takes a second line of 44px (#415), just at and just under 694px high, and windows just at
- * and just over `bp-compact` (600px) wide, just under `bp-tall` high.
+ * Windows on each side of the sizes where the chip « Ajouter une note » shows (question Q51): two
+ * phones in portrait, whose footer takes a second line of 44px (#415, #416), just at and just under
+ * 694px high, which is `bp-tall-phone` (650px) and that line, and windows just at and just over
+ * `bp-compact` (600px) wide, just under `bp-tall` high.
  */
 export const CHIP_EDGE_VIEWPORTS = [
-  { width: 390, height: 650 },
-  { width: 390, height: 649 },
+  { width: 390, height: 694 },
+  { width: 390, height: 693 },
   { width: 375, height: 694 },
   { width: 375, height: 693 },
   { width: 600, height: 835 },
@@ -65,6 +65,12 @@ export const NARROW_VIEWPORTS = [
 
 /** A small phone in landscape, lower than 390px, as the iPhone SE (answers to Q55 and Q56). */
 export const SMALL_LANDSCAPE_VIEWPORT = { width: 667, height: 375 };
+
+/**
+ * A wide phone in landscape, as the iPhone 14 Pro Max, whose column of the screen holds the three
+ * links of the footer on one line (#416).
+ */
+export const WIDE_LANDSCAPE_VIEWPORT = { width: 932, height: 430 };
 
 /**
  * The smallest phone in landscape, the first iPhone SE, where the column of the header is the
@@ -99,9 +105,12 @@ export const UNKNOWN_ROOT_FOLDER = '/a/';
 /** The repository of the app, which the link « Code source » of each page opens. */
 export const SOURCE_CODE_URL = 'https://github.com/AIssoufi/calculator';
 
+/** The website of the author, which the last link of each page opens (#416). */
+export const AUTHOR_URL = 'https://issoufi.fr';
+
 /**
  * The links of the footer of each page, in order: the presentation of the project, which is the
- * README of the repository and is in English, then the repository (#415).
+ * README of the repository and is in English, then the repository (#415), then the author (#416).
  */
 export const FOOTER_LINKS = [
   {
@@ -109,7 +118,8 @@ export const FOOTER_LINKS = [
     href: `${SOURCE_CODE_URL}#readme`,
     language: 'en'
   },
-  { name: 'Code source', href: SOURCE_CODE_URL, language: null }
+  { name: 'Code source', href: SOURCE_CODE_URL, language: null },
+  { name: 'Par Issoufi Adam', href: AUTHOR_URL, language: null }
 ] as const;
 
 /** `bp-compact` of the tokens: from this width down, the page takes the layout of a phone. */
@@ -133,8 +143,8 @@ export const BP_SHARED_CARD = 870;
  */
 export const BP_TALL_PHONE = 650;
 
-/** The widest phone in portrait whose footer places its two links on two lines, in pixels (#415). */
-export const TWO_LINE_FOOTER_MAX_WIDTH = 388;
+/** The widest phone in portrait whose footer places its links on two lines, in pixels (#416). */
+export const TWO_LINE_FOOTER_MAX_WIDTH = 514;
 
 /**
  * `bp-short` of the tokens: from this height down, the page takes the layout of a phone in

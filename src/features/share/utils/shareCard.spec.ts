@@ -1,5 +1,7 @@
-import { NOTE_ICON_PATH } from '../../history/constants';
+import indexHtml from '../../../../index.html?raw';
+import { NOTE_ICON_SYMBOL } from '../../history/constants';
 import { CHARACTER_WIDTH, createFakeContext, TEST_TOKENS, VAT_CONTENT } from '../testUtils';
+import { NOTE_ICON_PATH } from './constants';
 import {
   drawShareCard,
   fitText,
@@ -325,6 +327,13 @@ describe('drawShareCard', () => {
     expect(createPath).toHaveBeenCalledWith(NOTE_ICON_PATH);
     expect(strokedPaths).toEqual([{ path: NOTE_ICON_PATH }]);
     expect(context.translate).toHaveBeenCalledWith(488 - 180 - 20, 171 - 8);
+  });
+
+  it('draws the icon of the note with the outline that the page shows', () => {
+    const page = new DOMParser().parseFromString(indexHtml, 'text/html');
+    const outline = page.querySelector(`symbol${NOTE_ICON_SYMBOL} > path`);
+
+    expect(outline?.getAttribute('d')).toBe(NOTE_ICON_PATH);
   });
 
   it('draws the image of 1,200 × 630 at its scale, anchored to the corners', () => {

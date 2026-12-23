@@ -20,7 +20,8 @@ import {
   SMALL_LANDSCAPE_VIEWPORT,
   SMALL_PHONE_VIEWPORT,
   SWEEP_WATCH_MS,
-  VIEWPORTS
+  VIEWPORTS,
+  WIDE_LANDSCAPE_VIEWPORT
 } from './constants';
 import { getBox, overlap, waitForStableLayout, watchCanvas } from './utils';
 
@@ -266,6 +267,7 @@ const CARD_VIEWPORTS: readonly Viewport[] = [
   { width: 375, height: 553 },
   ...NARROW_VIEWPORTS,
   LANDSCAPE_VIEWPORT,
+  WIDE_LANDSCAPE_VIEWPORT,
   SMALL_LANDSCAPE_VIEWPORT,
   SMALLEST_LANDSCAPE_VIEWPORT,
   { width: BP_WIDE, height: 633 },
@@ -434,10 +436,13 @@ for (const viewport of HIDDEN_TOOLS_VIEWPORTS) {
   });
 }
 
-// In landscape at 844 × 390, the card covers only the empty top of the screen, which shows its
-// calculation at its bottom: the card looks as above the body (answer to Q56).
-test.describe(`in landscape at ${LANDSCAPE_VIEWPORT.width} × ${LANDSCAPE_VIEWPORT.height}`, () => {
-  test.use({ viewport: LANDSCAPE_VIEWPORT });
+// In landscape on a wide phone, whose footer holds on one line, the card covers only the empty top
+// of the screen, which shows its calculation at its bottom: the card looks as above the body
+// (answer to Q56). On a narrower one, such as 844 × 390, the link to the author takes a second line
+// of the footer, the screen gives it 44px, and the card covers the calculation until it closes, as
+// on the lower phones (answer to Q72, #416).
+test.describe(`in landscape at ${WIDE_LANDSCAPE_VIEWPORT.width} × ${WIDE_LANDSCAPE_VIEWPORT.height}`, () => {
+  test.use({ viewport: WIDE_LANDSCAPE_VIEWPORT });
 
   test('shows the card between the header and the calculation of the screen', async ({ page }) => {
     const card = await getBox(await openSharedLink({ page }));

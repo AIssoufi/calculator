@@ -22,6 +22,7 @@ describe('CalculatorPage', () => {
       screen.getByRole('link', { name: 'Présentation du projet (en anglais)' })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Code source' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Par Issoufi Adam' })).toBeInTheDocument();
   });
 
   it('shows the state of the connection in the header, and the banner under it', () => {

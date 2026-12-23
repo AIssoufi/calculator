@@ -41,6 +41,14 @@
   height: var(--icon-md);
 }
 
+/* Tablet and desktop: the author on the right, across from the links about the project (Main and
+   Tablet mockups). */
+@media (width > 600px) and (height > 500px) {
+  .footer__link:last-child {
+    margin-left: auto;
+  }
+}
+
 @media (max-width: 600px), (max-height: 500px) {
   .footer__links {
     column-gap: var(--space-4);

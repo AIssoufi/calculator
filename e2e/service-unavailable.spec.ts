@@ -103,7 +103,9 @@ test('gives its error code, with the link to report the problem', async ({ page 
   );
 });
 
-test('links to the presentation of the project, then to its source code', async ({ page }) => {
+test('links to the project, its source code, then its author, the last stop of Tab', async ({
+  page
+}) => {
   await page.goto(SERVICE_UNAVAILABLE_PATH);
 
   await checkFooterLinks(page);

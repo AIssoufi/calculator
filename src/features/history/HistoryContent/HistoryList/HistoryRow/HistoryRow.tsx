@@ -7,7 +7,7 @@ import { formatCopiedNumber, formatFrenchNumber } from '../../../../calculator/f
 import { copyText } from '../../../../clipboard/actions';
 import { COPIED_TOAST } from '../../../../clipboard/constants';
 import { reuseHistoryEntry } from '../../../actions';
-import { NOTE_ICON_PATH } from '../../../constants';
+import { NOTE_ICON_SYMBOL } from '../../../constants';
 import {
   deleteHistoryEntry,
   pinHistoryEntry,
@@ -175,7 +175,7 @@ export function HistoryRow({
       </button>
       {entry.note && !isEditing && (
         <div className="e-hist-item__note">
-          <Icon path={NOTE_ICON_PATH} />
+          <Icon symbol={NOTE_ICON_SYMBOL} />
           {entry.note}
         </div>
       )}
@@ -210,7 +210,7 @@ export function HistoryRow({
             title={ROW_ACTION_LABELS.note.title}
             onClick={editNote}
           >
-            <Icon path={NOTE_ICON_PATH} />
+            <Icon symbol={NOTE_ICON_SYMBOL} />
           </button>
           <button
             type="button"

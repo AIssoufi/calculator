@@ -139,7 +139,7 @@ describe('App', () => {
       expect(getKey(label)).toHaveFocus();
     }
 
-    for (const name of ['Présentation du projet (en anglais)', 'Code source']) {
+    for (const name of ['Présentation du projet (en anglais)', 'Code source', 'Par Issoufi Adam']) {
       await user.tab();
 
       expect(screen.getByRole('link', { name })).toHaveFocus();

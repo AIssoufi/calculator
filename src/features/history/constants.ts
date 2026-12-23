@@ -213,9 +213,11 @@ export const HISTORY_BUTTON_CLASS = 'history-button';
  */
 export const HISTORY_BUTTON_SELECTOR = `.${HISTORY_BUTTON_CLASS}`;
 
-/** `sticky-note`: the note of a calculation, in its row and in the chip under the result. */
-export const NOTE_ICON_PATH =
-  'M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8ZM15 3v4a2 2 0 0 0 2 2h4';
+/**
+ * `sticky-note`: the note of a calculation, in its row, in the chip under the result and on the card
+ * of a shared calculation, drawn by a symbol of `index.html`.
+ */
+export const NOTE_ICON_SYMBOL = '#note-icon';
 
 /**
  * Wait before `=` takes the focus after « Réutiliser »: the next task, once the page shows the
