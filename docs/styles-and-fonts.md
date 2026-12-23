@@ -1,6 +1,6 @@
 # Styles and fonts
 
-How the app applies the design system of [`refonte-neon/`](design/refonte-neon/): its tokens, the check of the values written by hand, and the fonts served by the site.
+How the app applies the design system of the artifact `calculator/design-system`: its tokens, the check of the values written by hand, and the fonts served by the site.
 
 ## Stylesheets
 

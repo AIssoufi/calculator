@@ -1,7 +1,7 @@
 /* The avatar and the account menu (Menu guideline, MainSignedIn mockup). The menu, e-menu of the
-   design system copied from docs/design/refonte-neon/design-system/components.css with its names
-   and values, opens space-2 under the avatar in the header, or above it at the bottom of the
-   history sheet, on its right edge, menu-width wide. */
+   design system copied from the artifact `calculator/design-system` with its names and values,
+   opens space-2 under the avatar in the header, or above it at the bottom of the history sheet, on
+   its right edge, menu-width wide. */
 .account-menu-button {
   position: relative;
   flex: none;

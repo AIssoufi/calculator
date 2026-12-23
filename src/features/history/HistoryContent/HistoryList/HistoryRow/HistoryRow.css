@@ -1,5 +1,5 @@
-/* A row of the history, copied from docs/design/refonte-neon/design-system/components.css with its
-   names and values. */
+/* A row of the history, copied from the artifact `calculator/design-system` with its names and
+   values. */
 .e-hist-item {
   display: grid;
   grid-template-columns: 1fr auto;

@@ -1,5 +1,5 @@
-/* The key of the design system, copied from docs/design/refonte-neon/design-system/components.css
-   with its names and values, and its forced colors block. */
+/* The key of the design system, copied from the artifact `calculator/design-system` with its names
+   and values, and its forced colors block. */
 
 .e-key {
   height: var(--key-size);

@@ -1,6 +1,6 @@
-/* The avatar of the design system, copied from
-   docs/design/refonte-neon/design-system/components.css with its name and values, and the color of
-   each participant as a class: the Content-Security-Policy allows no inline style. */
+/* The avatar of the design system, copied from the artifact `calculator/design-system` with its
+   name and values, and the color of each participant as a class: the Content-Security-Policy allows
+   no inline style. */
 .e-avatar {
   width: var(--avatar-size);
   height: var(--avatar-size);

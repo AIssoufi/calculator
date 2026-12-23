@@ -1,5 +1,5 @@
-/* The body of the calculator, copied from docs/design/refonte-neon/design-system/components.css
-   with its names and values. */
+/* The body of the calculator, copied from the artifact `calculator/design-system` with its names
+   and values. */
 .e-calc {
   box-sizing: border-box;
   width: var(--calc-width);

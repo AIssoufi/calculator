@@ -1,7 +1,7 @@
 /* The Share dialog, as the Share mockup draws it, on the modal of src/styles/dialogs.css, and the
-   switch and the primary chip of docs/design/refonte-neon/design-system/components.css, copied with
-   their names and values until another screen uses them. The modal is modal-width-wide, the width
-   of a modal that holds an image, on a native dialog whose look of the browser it drops. */
+   switch and the primary chip of the artifact `calculator/design-system`, copied with their names
+   and values until another screen uses them. The modal is modal-width-wide, the width of a modal
+   that holds an image, on a native dialog whose look of the browser it drops. */
 .e-share {
   width: min(100%, var(--modal-width-wide));
   z-index: var(--z-modal);

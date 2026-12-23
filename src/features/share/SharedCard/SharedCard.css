@@ -1,7 +1,7 @@
-/* The card of a shared calculation, copied from
-   docs/design/refonte-neon/design-system/components.css with its names and values, its text and its
-   buttons as the Shared mockup draws them: the expression in the type of a row of the history, the
-   result inline in history-result, the note in amber as in a row, and the two chips at hit-min. */
+/* The card of a shared calculation, copied from the artifact `calculator/design-system` with its
+   names and values, its text and its buttons as the Shared mockup draws them: the expression in the
+   type of a row of the history, the result inline in history-result, the note in amber as in a row,
+   and the two chips at hit-min. */
 .e-shared-card {
   position: relative;
   display: flex;

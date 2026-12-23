@@ -1,8 +1,8 @@
 // Settings of the rendering of the particles: speeds, sizes, frictions and shares of randomness.
-// They are reference values of `docs/design/refonte-neon/effets/sparks.js`, with no token: the
-// designer keeps them in the module of the effects, as rendering settings rather than choices of
-// design. Only `FRAME_RATE`, which measures the device, is new to the port. Speeds are in CSS
-// pixels per frame of 60 Hz, frictions are the share of the speed kept per frame.
+// They are reference values of the `sparks.js` of the design system, with no token: the designer
+// keeps them in the module of the effects, as rendering settings rather than choices of design.
+// Only `FRAME_RATE`, which measures the device, is new to the port. Speeds are in CSS pixels per
+// frame of 60 Hz, frictions are the share of the speed kept per frame.
 
 /** Duration of a frame at 60 Hz, in milliseconds: the unit of the speeds. */
 export const REFERENCE_FRAME_MS = 1000 / 60;

@@ -1,5 +1,5 @@
-/* The grid of the keys, copied from docs/design/refonte-neon/design-system/components.css: four
-   columns, the `0` on two of them. */
+/* The grid of the keys, copied from the artifact `calculator/design-system`: four columns, the `0`
+   on two of them. */
 .e-keys {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -29,9 +29,9 @@
   margin-left: auto;
 }
 
-/* The sign of the logo and its name, side by side, copied from
-   docs/design/refonte-neon/design-system/components.css with its name and values: space-3 apart,
-   space-2 on a phone and in landscape. The sign itself is the LogoMark component. */
+/* The sign of the logo and its name, side by side, copied from the artifact
+   `calculator/design-system` with its name and values: space-3 apart, space-2 on a phone and in
+   landscape. The sign itself is the LogoMark component. */
 .e-brand {
   display: flex;
   align-items: center;
@@ -44,8 +44,8 @@
   }
 }
 
-/* The logo, copied from docs/design/refonte-neon/design-system/components.css with its name and
-   values, in the logo style: Chakra Petch 600, 18px on phones and in landscape. */
+/* The logo, copied from the artifact `calculator/design-system` with its name and values, in the
+   logo style: Chakra Petch 600, 18px on phones and in landscape. */
 .e-logo {
   margin: 0;
   font-family: var(--font-display);

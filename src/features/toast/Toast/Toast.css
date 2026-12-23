@@ -81,9 +81,9 @@ body:has(dialog[open]) .toast-region--page {
   }
 }
 
-/* The toast, copied from docs/design/refonte-neon/design-system/components.css with its names and
-   values. Its text stays on one line, as its guideline asks: narrower than its content, the toast
-   takes its action to the next line, under its text, and never goes past the window. */
+/* The toast, copied from the artifact `calculator/design-system` with its names and values. Its
+   text stays on one line, as its guideline asks: narrower than its content, the toast takes its
+   action to the next line, under its text, and never goes past the window. */
 .e-toast {
   position: relative;
   z-index: var(--z-toast);

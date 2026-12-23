@@ -1,6 +1,6 @@
 /* Under the result, just after a calculation: the chip « Ajouter une note », then the note that
    replaces it, in amber on one line, at the height of the chip so that nothing moves. Copied from
-   docs/design/refonte-neon/design-system/components.css with its names and values. */
+   the artifact `calculator/design-system` with its names and values. */
 .e-screen .e-chip {
   margin-top: calc(2 * var(--space-1));
 }

@@ -1,6 +1,6 @@
-/* The icon buttons, the chips, the fields and the caption of the design system, copied from
-   docs/design/refonte-neon/design-system/components.css with their names and values: the header,
-   the history, the toasts and the Settings panel share them. */
+/* The icon buttons, the chips, the fields and the caption of the design system, copied from the
+   artifact `calculator/design-system` with their names and values: the header, the history, the
+   toasts and the Settings panel share them. */
 
 .e-iconbtn {
   width: var(--hit-min);

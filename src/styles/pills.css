@@ -1,6 +1,5 @@
-/* The state pill of the design system, copied from
-   docs/design/refonte-neon/design-system/components.css with its names and values, which the
-   error pages and the header of a shared session show. */
+/* The state pill of the design system, copied from the artifact `calculator/design-system` with its
+   names and values, which the error pages and the header of a shared session show. */
 .e-pill {
   display: inline-flex;
   align-items: center;

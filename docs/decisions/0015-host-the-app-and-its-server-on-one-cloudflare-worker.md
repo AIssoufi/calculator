@@ -6,7 +6,7 @@
 
 ## Context
 
-The neon redesign (`docs/design/refonte-neon/`) adds three features that need a server: shared sessions, where up to four people use one calculator live; accounts; and the sync of the history. The app is a static build on Cloudflare Pages ([0006](0006-deploy-to-cloudflare-pages.md)). A shared session needs a process that holds its state and its WebSocket connections: on Cloudflare, a Durable Object. Pages cannot define one: a Pages project must bind to a Durable Object declared in a separate Worker, and Cloudflare recommends Workers for this case.
+The neon redesign adds three features that need a server: shared sessions, where up to four people use one calculator live; accounts; and the sync of the history. The app is a static build on Cloudflare Pages ([0006](0006-deploy-to-cloudflare-pages.md)). A shared session needs a process that holds its state and its WebSocket connections: on Cloudflare, a Durable Object. Pages cannot define one: a Pages project must bind to a Durable Object declared in a separate Worker, and Cloudflare recommends Workers for this case.
 
 ## Decision
 

@@ -1,8 +1,7 @@
-/* The full-width buttons of the design system, copied from
-   docs/design/refonte-neon/design-system/components.css with their names and values, which the
-   error pages, the pages of a shared session, the sign-in dialog and « Mon compte » use. Each
-   stylesheet or component that uses them imports this file, so that a page loads them only once it
-   shows one. */
+/* The full-width buttons of the design system, copied from the artifact `calculator/design-system`
+   with their names and values, which the error pages, the pages of a shared session, the sign-in
+   dialog and « Mon compte » use. Each stylesheet or component that uses them imports this file, so
+   that a page loads them only once it shows one. */
 .e-btn {
   min-height: var(--control-lg);
   width: 100%;

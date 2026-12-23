@@ -1,6 +1,7 @@
-// The rules of the design system on the values of the styles (`docs/design/refonte-neon/
-// design-system/README.md`): every color, size and duration comes from a token of tokens.css, with
-// the exceptions that the README writes down and those that the comments of this folder explain.
+// The rules of the design system on the values of the styles (README of the
+// artifact `calculator/design-system`): every color, size and duration comes from a token of
+// tokens.css, with the exceptions that the README writes down and those that the comments of this
+// folder explain.
 
 /** Why a value is refused, as the messages of the check say it. */
 export const REASONS = Object.freeze({

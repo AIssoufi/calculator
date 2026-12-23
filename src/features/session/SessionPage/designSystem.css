@@ -1,6 +1,6 @@
-/* The components of the design system that only the pages of a shared session use, copied from
-   docs/design/refonte-neon/design-system/components.css with their names and values: they load with
-   the chunk of the sessions, never with the solo calculator. */
+/* The components of the design system that only the pages of a shared session use, copied from the
+   artifact `calculator/design-system` with their names and values: they load with the chunk of the
+   sessions, never with the solo calculator. */
 
 @import '../../../styles/buttons.css';
 @import '../../../styles/banners.css';
