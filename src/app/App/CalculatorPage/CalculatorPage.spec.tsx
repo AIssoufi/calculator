@@ -2,8 +2,11 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { stubMatchMedia } from '../../../features/effects/testUtils';
+import { prepareExplanationButton } from '../../../features/explanation/testUtils';
 import { renderWithStore } from '../../testUtils';
 import { CalculatorPage } from './CalculatorPage';
+
+prepareExplanationButton();
 
 describe('CalculatorPage', () => {
   afterEach(() => {
@@ -73,6 +76,14 @@ describe('CalculatorPage', () => {
 
     expect(body.querySelector('.overlay')).not.toBeNull();
     expect(body.querySelector('.e-screen .corner')).toHaveTextContent('Sarah');
+  });
+
+  it('explains the order of the operations in the corner of the screen by default (#413)', () => {
+    renderWithStore({ ui: <CalculatorPage /> });
+
+    const button = screen.getByRole('button', { name: 'Calcul de gauche à droite' });
+
+    expect(button.closest('.e-screen')).not.toBeNull();
   });
 
   it('shows the history panel it is given beside the calculator, on the desktop', () => {

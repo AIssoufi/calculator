@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 
+import { LazyChunk } from '../../../components/LazyChunk';
 import { SignInDialogHost } from '../../../features/account/SignInDialogHost';
 import Calculator from '../../../features/calculator/Calculator';
 import { Effects } from '../../../features/effects';
+import { LazyExplanationButton } from '../../../features/explanation/lazy';
 import { History } from '../../../features/history/History';
 import { ImportDialogHost } from '../../../features/history/sync/ImportDialogHost';
 import { ShareDialogHost } from '../../../features/share/ShareDialogHost';
@@ -60,7 +62,7 @@ interface CalculatorPageProps {
   calculatorOverlay?: ReactNode;
   /**
    * Shown in the top left corner of the screen of the calculator, such as who pressed the last key
-   * of a shared session. Nothing by default.
+   * of a shared session. The button that explains the order of the operations by default (#413).
    */
   screenCorner?: ReactNode;
   /**
@@ -90,7 +92,7 @@ export function CalculatorPage({
   banner,
   isResultLive = true,
   calculatorOverlay,
-  screenCorner,
+  screenCorner = <LazyChunk chunk={LazyExplanationButton} />,
   historyPanel
 }: CalculatorPageProps) {
   return (

@@ -2,7 +2,7 @@ import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { HISTORY_LABEL, PANEL_LAYOUT_QUERY } from '../constants';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
-import { HISTORY_BUTTON_TITLE, HISTORY_ICON_PATH, HISTORY_KEY_SHORTCUT } from './constants';
+import { HISTORY_BUTTON_TITLE, HISTORY_ICON_SYMBOL, HISTORY_KEY_SHORTCUT } from './constants';
 import { getHistoryButtonClassName } from './utils';
 import { getHistoryToggleAction } from '../utils/toggle';
 import { selectIsPanelOpen, selectIsSheetOpen } from '../viewSlice';
@@ -34,7 +34,7 @@ export function HistoryButton() {
       title={HISTORY_BUTTON_TITLE}
       onClick={toggle}
     >
-      <Icon path={HISTORY_ICON_PATH} />
+      <Icon symbol={HISTORY_ICON_SYMBOL} />
     </button>
   );
 }

@@ -2,7 +2,7 @@ import { type FocusEvent, useRef } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
-import { ALERT_ICON_PATH, CHECK_ICON_PATH } from '../constants';
+import { ALERT_ICON_SYMBOL, CHECK_ICON_SYMBOL } from '../constants';
 import { hideToast, selectShownToast } from '../toastSlice';
 import { getFocusOrigin, getRegionClassName, getToastClassName, isInsideRegion } from './utils';
 import './Toast.css';
@@ -33,7 +33,7 @@ export function Toast({ inSheet = false }: ToastProps) {
 
   const isFailure = toast?.tone === 'error';
   const hasIcon = toast?.tone !== 'neutral';
-  const iconPath = isFailure ? ALERT_ICON_PATH : CHECK_ICON_PATH;
+  const iconSymbol = isFailure ? ALERT_ICON_SYMBOL : CHECK_ICON_SYMBOL;
 
   const rememberFocusOrigin = (event: FocusEvent<HTMLDivElement>) => {
     const { relatedTarget, currentTarget } = event;
@@ -79,7 +79,7 @@ export function Toast({ inSheet = false }: ToastProps) {
     >
       {toast && (
         <div className={getToastClassName(isFailure)}>
-          {hasIcon && <Icon path={iconPath} />}
+          {hasIcon && <Icon symbol={iconSymbol} />}
           <span className="toast__message">{toast.message}</span>
           {toast.action && (
             <button type="button" className="e-chip toast__action" onClick={runAction}>

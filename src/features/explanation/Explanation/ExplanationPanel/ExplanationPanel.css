@@ -1,0 +1,8 @@
+/* The panel of the history (HistoryPanel.css), whose size and place it keeps. The explanation holds
+   the padding, so that it scrolls up to the frame. */
+.explanation-panel {
+  --explanation-gap: var(--space-4);
+  --explanation-padding: var(--space-6);
+
+  padding: 0;
+}

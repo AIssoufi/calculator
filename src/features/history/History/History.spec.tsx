@@ -4,12 +4,13 @@ import { prepareLazyChunk, renderWithStore } from '../../../app/testUtils';
 import { stubMatchMedia } from '../../effects/testUtils';
 import { Toast } from '../../toast/Toast';
 import { createTestEntry } from '../testUtils';
-import { openHistorySheet, toggleHistoryPanel } from '../viewSlice';
+import { openExplanation, openHistorySheet, toggleHistoryPanel } from '../viewSlice';
 import { History } from './History';
 
 prepareLazyChunk(async () => {
   await import('../HistorySheet/HistorySheet');
   await import('../HistoryContent/HistoryContent');
+  await import('../../explanation/chunk');
 });
 
 /** Whether the chunk of the sheet fails to load, as offline or after a deploy. */
@@ -103,6 +104,24 @@ describe('History', () => {
     expect(screen.getByRole('dialog', { name: 'Historique' })).toBeInTheDocument();
     expect(screen.queryByRole('complementary')).toBeNull();
   });
+
+  it.each([
+    { place: 'the panel', isWide: true, role: 'complementary' },
+    { place: 'the sheet', isWide: false, role: 'dialog' }
+  ])(
+    'gives the place of $place to the explanation while it is open (#413)',
+    async ({ isWide, role }) => {
+      stubMatchMedia(isWide);
+      const { store } = renderWithStore({ ui: <History /> });
+
+      act(() => {
+        store.dispatch(openExplanation({ terms: [], takesFocus: true }));
+      });
+      await act(() => vi.dynamicImportSettled());
+
+      expect(screen.getByRole(role)).toHaveAccessibleName('De gauche à droite');
+    }
+  );
 
   it('hides the panel once closed', () => {
     stubMatchMedia(true);

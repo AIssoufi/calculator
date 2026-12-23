@@ -2,6 +2,7 @@ import type { PayloadAction } from '@reduxjs/toolkit';
 
 import { createPlainSlice, mergeState } from '../../utils/createPlainSlice';
 import { isCalculatorAction } from '../calculator/calculatorSlice';
+import type { OpenedExplanation } from '../explanation/types';
 import {
   addHistoryEntry,
   clearHistory,
@@ -35,6 +36,11 @@ export interface HistoryViewSliceState {
    * that holds calculations (Import mockup).
    */
   isImportOpen: boolean;
+  /**
+   * The explanation of the order of the operations, which shows where the history does, or `null`
+   * while it is closed (#413).
+   */
+  explanation: OpenedExplanation | null;
 }
 
 /** Part of the root state that the selectors of this slice read. */
@@ -73,7 +79,8 @@ export const createHistoryViewState = ({
   isSheetOpen: false,
   editingNoteId: null,
   lastEntryId: null,
-  isImportOpen: false
+  isImportOpen: false,
+  explanation: null
 });
 
 /**
@@ -94,13 +101,21 @@ export const historyViewSlice = createPlainSlice({
   name: 'historyView',
   initialState: createHistoryViewState(),
   reducers: {
-    /** Opens the panel of the desktop, or closes it with the field of a note it showed. */
+    /**
+     * Opens the panel of the desktop, in place of the explanation if it shows there, or closes it
+     * with the field of a note it showed.
+     */
     toggleHistoryPanel: state => {
-      const isPanelOpen = !state.isPanelOpen;
-      const changes = isPanelOpen ? { isPanelOpen } : { isPanelOpen, editingNoteId: null };
+      const isPanelOpen = state.explanation !== null || !state.isPanelOpen;
+      const editingNoteId = isPanelOpen ? state.editingNoteId : null;
 
-      return mergeState({ state, changes });
+      return mergeState({ state, changes: { isPanelOpen, editingNoteId, explanation: null } });
     },
+    /** Opens the explanation in place of the history, whose field of a note closes. */
+    openExplanation: (state, action: PayloadAction<OpenedExplanation>) =>
+      mergeState({ state, changes: { editingNoteId: null, explanation: action.payload } }),
+    /** Closes the explanation: the panel of the desktop shows the history again if it did. */
+    closeExplanation: state => mergeState({ state, changes: { explanation: null } }),
     /** Opens the import of the history of the device, which the sync of the account offers. */
     historyImportOpened: state => mergeState({ state, changes: { isImportOpen: true } }),
     /** Closes the import, whatever the user chose. */
@@ -126,7 +141,10 @@ export const historyViewSlice = createPlainSlice({
 
       const openPlace = action.payload.inPanel ? { isPanelOpen: true } : { isSheetOpen: true };
 
-      return mergeState({ state, changes: { editingNoteId: state.lastEntryId, ...openPlace } });
+      return mergeState({
+        state,
+        changes: { editingNoteId: state.lastEntryId, explanation: null, ...openPlace }
+      });
     }
   },
   extraReducers: builder => {
@@ -167,23 +185,35 @@ export const historyViewSlice = createPlainSlice({
 
 export const {
   addLastEntryNote,
+  closeExplanation,
   closeHistorySheet,
   closeNoteEditor,
   editHistoryNote,
   historyImportClosed,
   historyImportOpened,
+  openExplanation,
   openHistorySheet,
   toggleHistoryPanel
 } = historyViewSlice.actions;
 
 /**
- * Selects whether the panel of the desktop is open.
+ * Selects whether the panel of the desktop shows the history.
  *
  * @param state - Root state of the store.
- * @returns Whether the panel shows beside the body, beyond `bp-wide`.
+ * @returns Whether the panel shows beside the body, beyond `bp-wide`: `false` while the explanation
+ * takes its place, even if the history comes back after it.
  */
-export const selectIsPanelOpen = (state: HistoryViewRootState): boolean =>
-  state.historyView.isPanelOpen;
+export const selectIsPanelOpen = ({ historyView }: HistoryViewRootState): boolean =>
+  historyView.isPanelOpen && historyView.explanation === null;
+
+/**
+ * Selects the explanation of the order of the operations.
+ *
+ * @param state - Root state of the store.
+ * @returns What it explains, or `null` while it is closed.
+ */
+export const selectExplanation = (state: HistoryViewRootState): OpenedExplanation | null =>
+  state.historyView.explanation;
 
 /**
  * Selects whether the sheet is open.

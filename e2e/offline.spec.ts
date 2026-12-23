@@ -20,6 +20,10 @@ test.use({ serviceWorkers: 'allow' });
 const TYPED_KEYS = '2+3*4=';
 const EXPECTED_RESULT = '20';
 
+// The button that explains that result, and the title of its explanation.
+const EXPLANATION_BUTTON_NAME = 'Pourquoi ce résultat ?';
+const EXPLANATION_TITLE = 'Pourquoi 20 ?';
+
 // The result of the calculation of the shared link of the Share mockup, 1250 × 12 %.
 const SHARED_RESULT = '150';
 
@@ -157,6 +161,9 @@ test('opens and computes without a network after a first visit', async ({ page, 
 
   await page.keyboard.type(TYPED_KEYS);
   await expect(result).toHaveText(EXPECTED_RESULT);
+  // The explanation of that result loads its own chunk (#413), beside the history or in a sheet.
+  await page.getByRole('button', { name: EXPLANATION_BUTTON_NAME }).click();
+  await expect(page.getByRole('heading', { name: EXPLANATION_TITLE })).toBeVisible();
   // The Settings panel loads its own chunk, on demand.
   await openSettingsPanel(page);
   await expect(page).toHaveTitle(PAGE_TITLE);

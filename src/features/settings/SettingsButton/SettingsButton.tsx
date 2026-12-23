@@ -25,7 +25,7 @@ interface SettingsButtonProps {
 export function SettingsButton({ section = 'effects' }: SettingsButtonProps) {
   const dispatch = useAppDispatch();
   const content = isSettingsSection(section) ? SETTINGS_BUTTONS[section] : SETTINGS_BUTTONS.effects;
-  const { label, title, keyShortcut, iconPath, className } = content;
+  const { label, title, keyShortcut, iconSymbol, className } = content;
 
   const open = () => {
     dispatch(openSettingsPanel(section));
@@ -41,7 +41,7 @@ export function SettingsButton({ section = 'effects' }: SettingsButtonProps) {
       title={title}
       onClick={open}
     >
-      <Icon path={iconPath} />
+      <Icon symbol={iconSymbol} />
     </button>
   );
 }

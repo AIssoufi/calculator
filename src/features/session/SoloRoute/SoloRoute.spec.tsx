@@ -2,8 +2,11 @@ import { act, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithStore } from '../../../app/testUtils';
+import { prepareExplanationButton } from '../../explanation/testUtils';
 import { selectShownToast } from '../../toast/toastSlice';
 import { SoloRoute } from './SoloRoute';
+
+prepareExplanationButton();
 
 /** Whether the chunk of the sessions fails to load, as offline or after a deploy. */
 const chunk = vi.hoisted(() => ({ fails: false }));

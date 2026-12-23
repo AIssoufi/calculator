@@ -1,0 +1,153 @@
+/* The explanation, in the panel or in the sheet (Order, OrderMobileOpen and OrderLandscapeOpen
+   mockups). Its frame gives it its room, --explanation-gap and --explanation-padding: it scrolls
+   whole, « Fermer » included, where long numbers or a low window leave it too little height, so that
+   the arrow keys scroll it from the button that holds the focus. */
+.explanation {
+  flex: 1;
+  min-height: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--explanation-gap);
+  padding: var(--explanation-padding);
+  overflow-y: auto;
+}
+
+.explanation__header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.explanation__header .e-iconbtn {
+  flex: none;
+}
+
+.explanation__title {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-title);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.explanation__body {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--explanation-gap);
+}
+
+.explanation__text {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-body);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.explanation__caption {
+  overflow-wrap: anywhere;
+}
+
+.explanation__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The caption belongs to the steps: space-2 apart, whatever the gap of the frame. */
+.explanation__caption + .explanation__steps {
+  margin-top: calc(var(--space-2) - var(--explanation-gap));
+}
+
+.explanation__step {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-200);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--fs-expr);
+  line-height: var(--lh-expr);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+/* A step too long for one line breaks before its `=`, which keeps the result whole. */
+.explanation__outcome {
+  display: inline-block;
+}
+
+.explanation__result {
+  font-weight: inherit;
+  color: var(--ink);
+}
+
+/* On a phone, three or four steps with long numbers fill the window: closer, they fit in it. */
+@media (max-width: 600px), (max-height: 500px) {
+  .explanation__steps:has(> :nth-child(3)) > .explanation__step {
+    padding: var(--space-1) var(--space-3);
+  }
+
+  .explanation__steps:has(> :nth-child(4)) {
+    gap: var(--space-1) var(--space-2);
+  }
+}
+
+/* On a phone in landscape, the steps stand side by side, two of them with the same width: a long one
+   goes to the next line rather than breaking its number. */
+@media (height <= 500px) {
+  .explanation__steps {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .explanation__step {
+    flex: auto;
+    min-width: calc(50% - var(--space-1));
+  }
+
+  .explanation__steps:has(> :nth-child(3)) {
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .explanation__steps:has(> :nth-child(3)) > .explanation__step {
+    min-width: 0;
+    min-height: 0;
+  }
+}
+
+/* On a phone in landscape, and in portrait lower than bp-tall-phone (650px), four steps have no margin
+   above and below: there, a long negative number takes a line of its own, and a step takes three. */
+@media (height <= 500px), (orientation: portrait) and (height < 650px) {
+  .explanation__steps:has(> :nth-child(4)) > .explanation__step {
+    min-height: 0;
+    padding-block: 0;
+  }
+
+  .explanation:has(.explanation__step:nth-child(4)) {
+    --explanation-gap: var(--space-1);
+  }
+}
+
+@media (forced-colors: active) {
+  .explanation__step {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}

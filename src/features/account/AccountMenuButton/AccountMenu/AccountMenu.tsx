@@ -144,7 +144,7 @@ export function AccountMenu({
           className="e-menu__item"
           onClick={showShortcuts}
         >
-          <Icon path={SETTINGS_BUTTONS.shortcuts.iconPath} />
+          <Icon symbol={SETTINGS_BUTTONS.shortcuts.iconSymbol} />
           {SHORTCUTS_LABEL}
         </button>
         <button

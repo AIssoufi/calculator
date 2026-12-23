@@ -5,7 +5,7 @@ import { Icon } from '../../../components/Icon';
 import { useBackdropClose } from '../../../hooks/useBackdropClose';
 import { getFocusReturnTarget } from '../../../utils/focusReturn';
 import { CLOSE_ICON_PATH, CLOSE_LABEL } from '../../settings/SettingsPanel/constants';
-import { ALERT_ICON_PATH } from '../../toast/constants';
+import { ALERT_ICON_SYMBOL } from '../../toast/constants';
 import { selectSignIn, signInClosed, signInRequested } from '../accountSlice';
 import { SIGN_IN_LABEL, SOCIAL_PROVIDERS } from '../constants';
 import type { SocialProvider } from '../types';
@@ -116,7 +116,7 @@ export function SignInDialog() {
       </p>
       {failedProvider !== null && (
         <div className="e-banner e-banner--lost" role="alert">
-          <Icon path={ALERT_ICON_PATH} />
+          <Icon symbol={ALERT_ICON_SYMBOL} />
           <span>{describeSignInFailure(failedProvider)}</span>
         </div>
       )}

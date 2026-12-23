@@ -11,6 +11,7 @@ import {
   IMPORT_DEVICE_ENTRIES,
   IMPORT_DIALOG_NAME,
   LANDSCAPE_VIEWPORT,
+  NARROW_VIEWPORTS,
   NOT_FOUND_PATH,
   PRIVACY_PATH,
   SERVICE_UNAVAILABLE_PATH,
@@ -38,7 +39,8 @@ import {
   routeSession,
   seedHistoryEntries,
   signInAsMockupUser,
-  stubSystemShare
+  stubSystemShare,
+  waitForStableLayout
 } from './utils';
 
 // The rules of WCAG 2.0, 2.1 and 2.2 at levels A and AA, with the best practices of axe. axe 4.14
@@ -144,6 +146,33 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
       await openSettingsPanel(page);
 
       expect(await readViolations(page), 'the axe violations of the panel').toEqual([]);
+    });
+  });
+}
+
+// The explanation of the order of the operations (#413): its button on the screen, at rest then after
+// a surprising result, and the explanation, a panel in place of the history or a sheet elsewhere.
+for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT, ...NARROW_VIEWPORTS]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the explanation of a result has no axe violation', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByRole('button', { name: 'Calcul de gauche à droite' })).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the button at rest').toEqual([]);
+
+      await page.keyboard.type('2+3*4=');
+      const button = page.getByRole('button', { name: 'Pourquoi ce résultat ?' });
+      await expect(button).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the button').toEqual([]);
+
+      await button.click();
+      await expect(page.getByRole('heading', { name: 'Pourquoi 20 ?' })).toBeVisible();
+      await waitForStableLayout(page);
+
+      expect(await readViolations(page), 'the axe violations of the explanation').toEqual([]);
     });
   });
 }

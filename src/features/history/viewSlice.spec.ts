@@ -10,14 +10,17 @@ import {
 import { createTestEntry, TEST_NOW } from './testUtils';
 import viewReducer, {
   addLastEntryNote,
+  closeExplanation,
   closeHistorySheet,
   closeNoteEditor,
   createHistoryViewState,
   editHistoryNote,
   historyImportClosed,
   historyImportOpened,
+  openExplanation,
   openHistorySheet,
   selectEditingNoteId,
+  selectExplanation,
   selectIsHistoryImportOpen,
   selectIsPanelOpen,
   selectIsSheetOpen,
@@ -38,7 +41,8 @@ describe('historyViewSlice', () => {
       isSheetOpen: false,
       editingNoteId: null,
       lastEntryId: null,
-      isImportOpen: false
+      isImportOpen: false,
+      explanation: null
     });
   });
 
@@ -48,7 +52,8 @@ describe('historyViewSlice', () => {
       isSheetOpen: false,
       editingNoteId: null,
       lastEntryId: null,
-      isImportOpen: false
+      isImportOpen: false,
+      explanation: null
     });
   });
 
@@ -83,6 +88,65 @@ describe('historyViewSlice', () => {
     expect(viewReducer(state, pressDigit('1'))).toBe(state);
     expect(viewReducer(state, closeNoteEditor())).toBe(state);
     expect(viewReducer(state, clearHistory())).toBe(state);
+  });
+});
+
+describe('the explanation of the order of the operations (#413)', () => {
+  /** What the button of the screen opens, with the keyboard, after a calculation. */
+  const EXPLANATION = Object.freeze({ terms: CALCULATION.expression, takesFocus: true });
+
+  /** The view once the explanation is open. */
+  const openFrom = (state = createHistoryViewState()) =>
+    viewReducer(state, openExplanation(EXPLANATION));
+
+  it('takes the place of the panel, which comes back once it closes', () => {
+    const opened = openFrom();
+    const closed = viewReducer(opened, closeExplanation());
+
+    expect(selectExplanation({ historyView: opened })).toEqual(EXPLANATION);
+    expect(selectIsPanelOpen({ historyView: opened })).toBe(false);
+    expect(selectExplanation({ historyView: closed })).toBeNull();
+    expect(selectIsPanelOpen({ historyView: closed })).toBe(true);
+  });
+
+  it('leaves a panel hidden before it hidden after it', () => {
+    const opened = openFrom(createHistoryViewState({ isPanelOpen: false }));
+
+    expect(selectIsPanelOpen({ historyView: viewReducer(opened, closeExplanation()) })).toBe(false);
+  });
+
+  it.each([true, false])(
+    'gives its place to the history with « Historique », the panel open before: %s',
+    isPanelOpen => {
+      const opened = openFrom(createHistoryViewState({ isPanelOpen }));
+      const toggled = viewReducer(opened, toggleHistoryPanel());
+
+      expect(selectExplanation({ historyView: toggled })).toBeNull();
+      expect(selectIsPanelOpen({ historyView: toggled })).toBe(true);
+    }
+  );
+
+  it('closes the field of a note when it opens', () => {
+    const editing = viewReducer(createHistoryViewState(), editHistoryNote('entry-1'));
+
+    expect(selectEditingNoteId({ historyView: openFrom(editing) })).toBeNull();
+  });
+
+  it.each([true, false])('gives its place to the note of the result, in the panel: %s', inPanel => {
+    const added = addHistoryEntry(CALCULATION);
+    const recorded = viewReducer(createHistoryViewState(), added);
+    const noted = viewReducer(openFrom(recorded), addLastEntryNote({ inPanel }));
+
+    expect(selectExplanation({ historyView: noted })).toBeNull();
+    expect(selectEditingNoteId({ historyView: noted })).toBe(added.payload.id);
+  });
+
+  it('stays the same while keys are pressed, and once closed twice', () => {
+    const opened = openFrom();
+    const closed = viewReducer(opened, closeExplanation());
+
+    expect(viewReducer(opened, pressDigit('1'))).toBe(opened);
+    expect(viewReducer(closed, closeExplanation())).toBe(closed);
   });
 });
 
