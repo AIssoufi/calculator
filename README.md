@@ -33,7 +33,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/numbers.png" alt="At a glance: 6,200+ automated tests, Lighthouse 100 in all four categories on mobile, 0 known vulnerability, 27 architecture decision records, one codebase since 2018, 4 people live on one calculator" width="100%">
+  <img src="docs/readme/numbers.png" alt="At a glance: 6,200+ automated tests, Lighthouse 100 in all four categories on mobile, 0 known vulnerability, 25+ architecture decision records, one codebase since 2018, 4 people live on one calculator" width="100%">
 </p>
 
 ## What this project shows
@@ -42,8 +42,8 @@ A calculator is a small product, so every part of it can be done properly. This 
 
 |                            |                                                                                                                                                                                                          |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Product and UX design**  | A design system with tokens and component rules, 28 mockups covering every state (loading, offline, errors, sessions), particle effects tuned per key, a phone layout of its own.                        |
-| **Front-end engineering**  | React 19 and TypeScript in strict mode, a framework-free engine, side effects isolated in Redux listeners, a canvas particle system running outside React at 60 fps, a performance budget on the script. |
+| **Product and UX design**  | A design system with tokens and component rules, mockups covering every state (loading, offline, errors, sessions), particle effects tuned per key, a phone layout of its own.                           |
+| **Front-end engineering**  | React 19 and TypeScript in strict mode, a framework-free engine, side effects isolated in Redux listeners, a canvas particle system outside React, built for 60 fps, a performance budget on the script. |
 | **Real-time and back-end** | Live sessions over WebSocket on Cloudflare Durable Objects, accounts with Better Auth and D1, a history that syncs entry by entry and keeps working offline.                                             |
 | **Quality**                | 6,200+ tests, end-to-end tests with accessibility checks (axe) and visual comparisons on every pull request, Lighthouse 100 on mobile, a strict Content-Security-Policy.                                 |
 | **Method**                 | One architecture decision record per choice, eight years of the same codebase with each era measured, and a workflow where AI agents write the code under human direction.                               |
@@ -55,7 +55,7 @@ A calculator is a small product, so every part of it can be done properly. This 
     <td width="50%" valign="top">
       <img src="docs/readme/feature-particles.gif" alt="1,250 × 12 % = typed on the calculator: each digit throws sparks, × lights up in magenta, and = sweeps the screen and bursts into particles">
       <h3>Every key has its effect</h3>
-      Digits throw cyan sparks, operators a magenta ring, <code>=</code> sweeps the screen and bursts into a hundred particles. All of it is drawn on one canvas, outside React, and turns off when the system asks for reduced motion.
+      Digits throw cyan sparks, operators a magenta ring, <code>=</code> sweeps the screen and bursts into a hundred particles. All of it is drawn on canvas, outside React, and turns off when the system asks for reduced motion.
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/feature-live-session.png" alt="A session shared by three people: the cursor of Sarah rests on the ÷ key, and the history of the session names who calculated what">
@@ -128,10 +128,10 @@ The calculator started in 2018 as a Create React App. Each migration since then 
 ### Built by AI agents, steered by a human
 
 <p align="center">
-  <img src="docs/readme/workflow.png" alt="Workflow: the owner directs a master session, which starts one session per ticket in its own worktree; each session checks its change in a browser, passes the CI gate and merges its pull request, and a designer agent answers the deviations the sessions note" width="100%">
+  <img src="docs/readme/workflow.png" alt="Workflow: the owner directs a master session, which starts one session per ticket in its own worktree; each session checks its change in a browser, passes the CI gate and merges its pull request, and the designer or the owner answers the deviations the sessions note" width="100%">
 </p>
 
-Most issues and pull requests are written by Claude Code sessions, one per ticket, each in its own Git worktree. A session checks its change in a browser, writes the tests and merges once the CI is green; a designer agent answers every gap between the mockups and reality. I set the direction, decide, and keep the last word. See [AI workflow](docs/ai-workflow/overview.md).
+Most issues and pull requests are written by Claude Code sessions, one per ticket, each in its own Git worktree. A session checks its change in a browser, writes the tests and merges once the CI is green; a designer agent answers the gaps between the mockups and reality. I set the direction, decide, and keep the last word. See [AI workflow](docs/ai-workflow/overview.md).
 
 ## Tech stack
 
