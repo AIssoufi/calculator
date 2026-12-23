@@ -8,7 +8,7 @@ export const TOAST_DURATION_TOKENS = Object.freeze({
 });
 
 /** `check`: a toast of success. */
-export const CHECK_ICON_PATH = 'M20 6 9 17l-5-5';
+export const CHECK_ICON_SYMBOL = '#check-icon';
 
 /** `circle-alert`: a toast of failure (`Toast` guideline). */
-export const ALERT_ICON_PATH = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 8v4M12 16h.01';
+export const ALERT_ICON_SYMBOL = '#alert-icon';

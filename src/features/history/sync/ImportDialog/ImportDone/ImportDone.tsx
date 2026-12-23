@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { Icon } from '../../../../../components/Icon';
-import { CHECK_ICON_PATH } from '../../../../toast/constants';
+import { CHECK_ICON_SYMBOL } from '../../../../toast/constants';
 import { IMPORT_DONE_LABEL } from '../constants';
 import { describeImportDone, type ImportDoneCounts } from '../utils';
 
@@ -33,7 +33,7 @@ export function ImportDone({ added = NOTHING_ADDED, onClose }: ImportDoneProps) 
   return (
     <div className="history-import__step">
       <div className="e-banner e-banner--ok" role="status">
-        <Icon path={CHECK_ICON_PATH} />
+        <Icon symbol={CHECK_ICON_SYMBOL} />
         <span>
           <strong>{lead}</strong> {rest}
         </span>

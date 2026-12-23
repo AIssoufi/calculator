@@ -4,7 +4,7 @@ import { MAX_NAME_LENGTH } from '../../constants';
 import { normalizeName } from '../../protocol';
 import type { Participant } from '../../types';
 import { findHostName } from '../../utils';
-import { SIGN_IN_ICON_PATH } from '../../../account/constants';
+import { SIGN_IN_ICON_SYMBOL } from '../../../account/constants';
 import { Avatar } from '../../../../components/Avatar';
 import { Icon } from '../../../../components/Icon';
 import { useFocusOnMount } from '../hooks/useFocusOnMount';
@@ -118,7 +118,7 @@ export function JoinScreen({
         </button>
         {canSignIn && (
           <button type="button" className="e-btn" aria-haspopup="dialog" onClick={onSignIn}>
-            <Icon path={SIGN_IN_ICON_PATH} />
+            <Icon symbol={SIGN_IN_ICON_SYMBOL} />
             {SIGN_IN_FIRST_LABEL}
           </button>
         )}

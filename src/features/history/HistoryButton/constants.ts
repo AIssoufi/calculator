@@ -1,6 +1,5 @@
-/** `history`: the button of the history. */
-export const HISTORY_ICON_PATH =
-  'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2';
+/** `history`: the button of the history, drawn by a symbol of `index.html`. */
+export const HISTORY_ICON_SYMBOL = '#history-icon';
 
 /** Tooltip of the button, which names its shortcut, H, as the Main mockup writes it. */
 export const HISTORY_BUTTON_TITLE = 'Historique  H';

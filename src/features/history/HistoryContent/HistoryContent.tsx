@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { AccountNote } from '../../account/AccountNote';
-import { ALERT_ICON_PATH } from '../../toast/constants';
+import { ALERT_ICON_SYMBOL } from '../../toast/constants';
 import { HISTORY_LABEL } from '../constants';
 import { clearHistory, selectShownEntries } from '../historySlice';
 import { useSyncView } from '../sync/hooks/useSyncView';
@@ -116,7 +116,7 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
       {showsPillRow && <div className="history__sync">{pill}</div>}
       {failure && (
         <div className="e-banner e-banner--lost" role="alert">
-          <Icon path={ALERT_ICON_PATH} />
+          <Icon symbol={ALERT_ICON_SYMBOL} />
           <span>{SYNC_FAILURE_TEXTS[failure]}</span>
           <button type="button" className="e-chip e-banner__action" onClick={retrySync}>
             {RETRY_LABEL}

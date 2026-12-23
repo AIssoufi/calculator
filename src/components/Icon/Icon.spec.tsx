@@ -1,8 +1,12 @@
 import { render } from '@testing-library/react';
 
 import indexHtml from '../../../index.html?raw';
+import { SIGN_IN_ICON_SYMBOL } from '../../features/account/constants';
+import { HISTORY_ICON_SYMBOL } from '../../features/history/HistoryButton/constants';
 import { USER_PLUS_ICON_SYMBOL } from '../../features/session/InviteButton/constants';
+import { SETTINGS_BUTTONS } from '../../features/settings/SettingsButton/constants';
 import { SHARE_ICON_SYMBOL } from '../../features/share/constants';
+import { ALERT_ICON_SYMBOL, CHECK_ICON_SYMBOL } from '../../features/toast/constants';
 import { Icon } from './Icon';
 
 /** Outline of the `x` icon of Lucide. */
@@ -46,7 +50,13 @@ describe('Icon', () => {
 
   it.each([
     { name: 'share-2', symbol: SHARE_ICON_SYMBOL, start: 'M21 5a3 3' },
-    { name: 'user-plus', symbol: USER_PLUS_ICON_SYMBOL, start: 'M16 21v-2a4 4' }
+    { name: 'user-plus', symbol: USER_PLUS_ICON_SYMBOL, start: 'M16 21v-2a4 4' },
+    { name: 'keyboard', symbol: SETTINGS_BUTTONS.shortcuts.iconSymbol, start: 'M4 4h16a2 2' },
+    { name: 'settings-2', symbol: SETTINGS_BUTTONS.effects.iconSymbol, start: 'M20 7h-9' },
+    { name: 'history', symbol: HISTORY_ICON_SYMBOL, start: 'M3 12a9 9' },
+    { name: 'log-in', symbol: SIGN_IN_ICON_SYMBOL, start: 'M15 3h4a2 2' },
+    { name: 'check', symbol: CHECK_ICON_SYMBOL, start: 'M20 6 9 17' },
+    { name: 'circle-alert', symbol: ALERT_ICON_SYMBOL, start: 'M12 2a10 10' }
   ])('finds the symbol of $name in the page, without a color of its own', ({ symbol, start }) => {
     const shape = page.querySelector(`div[hidden] > svg > symbol${symbol}`);
     const paths = Array.from(shape?.querySelectorAll('path') ?? []);

@@ -32,8 +32,11 @@ export const SOCIAL_PROVIDERS: readonly SocialProvider[] = ['google', 'github'];
 /** The label of the chip of the header, and of the link of the history (Main mockup). */
 export const SIGN_IN_LABEL = 'Se connecter';
 
-/** `log-in`: the icon of « Se connecter » in the header (Main mockup). */
-export const SIGN_IN_ICON_PATH = 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3';
+/**
+ * `log-in`: the icon of « Se connecter » in the header (Main mockup), drawn by a symbol of
+ * `index.html`.
+ */
+export const SIGN_IN_ICON_SYMBOL = '#log-in-icon';
 
 /** The toasts of a call that the Worker refused or could not receive. */
 export const ACCOUNT_FAILURE_TOASTS = Object.freeze({

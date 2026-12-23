@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../../app/hooks';
 import { Icon } from '../../../../components/Icon';
-import { ALERT_ICON_PATH } from '../../../toast/constants';
+import { ALERT_ICON_SYMBOL } from '../../../toast/constants';
 import { selectIsDeletionPending } from '../../accountSlice';
 import { accountDeletionRequested } from '../../actions';
 import { ACCOUNT_PAGE_TEXTS, DELETE_ICON_PATH, DELETION_CONFIRMATION_WORD } from '../constants';
@@ -61,7 +61,7 @@ export function AccountDeletion() {
         {isConfirming && (
           <>
             <div className="e-banner e-banner--lost" role="alert">
-              <Icon path={ALERT_ICON_PATH} />
+              <Icon symbol={ALERT_ICON_SYMBOL} />
               <span>{ACCOUNT_PAGE_TEXTS.deletionWarning}</span>
             </div>
             <div className="e-field">

@@ -1,7 +1,7 @@
 import { useAppDispatch } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { signInOpened } from '../accountSlice';
-import { SIGN_IN_ICON_PATH, SIGN_IN_LABEL } from '../constants';
+import { SIGN_IN_ICON_SYMBOL, SIGN_IN_LABEL } from '../constants';
 import './SignInButton.css';
 
 /**
@@ -23,7 +23,7 @@ export function SignInButton() {
       aria-haspopup="dialog"
       onClick={openSignIn}
     >
-      <Icon path={SIGN_IN_ICON_PATH} />
+      <Icon symbol={SIGN_IN_ICON_SYMBOL} />
       {SIGN_IN_LABEL}
     </button>
   );
