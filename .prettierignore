@@ -1,5 +1,8 @@
 # Prettier also skips what .gitignore lists: node_modules/, build/, coverage/ and test-results/.
 
+# The official text of the license, kept word for word under the copyright line.
+/LICENSE.md
+
 # Written by pnpm.
 pnpm-lock.yaml
 
