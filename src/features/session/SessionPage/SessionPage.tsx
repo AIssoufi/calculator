@@ -13,7 +13,9 @@ import type { SessionController } from '../client/types';
 import { ConnectingScreen } from './ConnectingScreen';
 import { InviteButton } from '../InviteButton';
 import { ConnectionPill } from './ConnectionPill';
+import { DemoScreen } from './DemoScreen';
 import { useCursorRelay } from './hooks/useCursorRelay';
+import { useDemoVisit } from './hooks/useDemoVisit';
 import { useInviteFocusHandoff } from './hooks/useInviteFocusHandoff';
 import { useSessionController } from './hooks/useSessionController';
 import { InviteDialog } from './InviteDialog';
@@ -73,8 +75,10 @@ const createDefaultController = ({ store, startsHosting }: CreateControllerParam
  * or the solo calculator once the participant left. From « Calculer à plusieurs », the solo
  * calculator with Inviter open, until the link of the new session first goes out. Inviter closes
  * on the solo calculator, and closing it before the session exists gives the session up (écart
- * #279). « Calculer à plusieurs » that holds the focus as the session starts to run hands it to
- * « Inviter » (#351). Must be rendered inside a react-redux `<Provider>`.
+ * #279). « Voir une démonstration », in Inviter before the session exists and on the page of
+ * unavailable sessions, gives the session up and opens the demonstration (#414), which goes back to
+ * the solo calculator. « Calculer à plusieurs » that holds the focus as the session starts to run
+ * hands it to « Inviter » (#351). Must be rendered inside a react-redux `<Provider>`.
  */
 export function SessionPage({
   startsHosting = false,
@@ -89,6 +93,7 @@ export function SessionPage({
     create: () => createController({ store, startsHosting })
   });
   const [isInviteOpen, setIsInviteOpen] = useState(startsHosting);
+  const demo = useDemoVisit();
   const trackStartButton = useInviteFocusHandoff();
   const leave = () => controller.leave();
   const retry = () => controller.retry();
@@ -121,6 +126,16 @@ export function SessionPage({
     setIsInviteOpen(true);
   };
 
+  const openDemo = () => {
+    setIsInviteOpen(false);
+    controller.leave();
+    demo.open();
+  };
+
+  if (demo.isOpen) {
+    return <DemoScreen onLeave={demo.leave} />;
+  }
+
   switch (view.screen) {
     case 'join':
       return (
@@ -144,6 +159,7 @@ export function SessionPage({
             onSolo={leave}
             onOpenHistory={() => controller.leave({ opensHistory: true })}
             onRetry={retry}
+            onOpenDemo={openDemo}
           />
         </SessionFrame>
       );
@@ -163,6 +179,7 @@ export function SessionPage({
                 guestRole={view.guestRole}
                 onCreate={name => controller.create(name)}
                 onChooseGuestRole={role => controller.chooseGuestRole(role)}
+                onOpenDemo={openDemo}
                 onClose={closeInvite}
               />
             )

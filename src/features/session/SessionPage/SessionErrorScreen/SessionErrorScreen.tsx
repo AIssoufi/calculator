@@ -3,6 +3,7 @@ import type { MouseEvent } from 'react';
 import { Icon } from '../../../../components/Icon';
 import { SOLO_PATH } from '../../client/constants';
 import type { SessionClosedReason } from '../../types';
+import { DemoLink } from '../DemoLink';
 import { useFocusOnMount } from '../hooks/useFocusOnMount';
 import { USERS_ICON_PATH } from './constants';
 import type { ErrorAction } from './types';
@@ -23,6 +24,8 @@ interface SessionErrorScreenProps {
   onOpenHistory?: () => void;
   /** Tries to enter the session again. */
   onRetry?: () => void;
+  /** Opens the demonstration, which the page offers for the reason `unavailable` only. */
+  onOpenDemo?: () => void;
 }
 
 /** Props of {@link ErrorActionButton}. */
@@ -65,7 +68,8 @@ function ErrorActionButton({ action, isPrimary = false, onPress }: ErrorActionBu
 /**
  * Renders the page ErrorSession of the mockup for a session the browser cannot enter or left
  * against its will: the tile of the group, the title, which takes the focus, what happened in a
- * few calm words, and two buttons, to the solo calculator, its history, or a new attempt.
+ * few calm words, and two buttons, to the solo calculator, its history, or a new attempt. While the
+ * sessions are unavailable, « Voir une démonstration » under them shows what one looks like (#414).
  */
 export function SessionErrorScreen({
   reason = 'unknown',
@@ -73,7 +77,8 @@ export function SessionErrorScreen({
   retryAt = null,
   onSolo,
   onOpenHistory,
-  onRetry
+  onRetry,
+  onOpenDemo
 }: SessionErrorScreenProps) {
   const headingRef = useFocusOnMount<HTMLHeadingElement>();
   const { title, text, primary, secondary } = getErrorContent({ reason, hostName, retryAt });
@@ -91,6 +96,7 @@ export function SessionErrorScreen({
       <div className="session-error__actions">
         <ErrorActionButton action={primary} isPrimary onPress={handlers[primary.kind]} />
         <ErrorActionButton action={secondary} onPress={handlers[secondary.kind]} />
+        {reason === 'unavailable' && <DemoLink onOpen={onOpenDemo} />}
       </div>
     </div>
   );

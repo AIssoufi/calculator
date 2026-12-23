@@ -5,6 +5,8 @@ import { renderWithStore } from '../../../app/testUtils';
 import { sessionCheckStarted, sessionChecked } from '../../account/accountSlice';
 import { refuseLocalStorage, TEST_USER } from '../../account/testUtils';
 import type { AccountUser } from '../../account/types';
+import { pressDigit, pressEquals, pressOperator } from '../../calculator/calculatorSlice';
+import { chooseEffectsSetting } from '../../effects/effectsSlice';
 import { stubMatchMedia } from '../../effects/testUtils';
 import { createSessionController } from '../client/controller';
 import {
@@ -412,6 +414,83 @@ describe('SessionPage', () => {
       await user.click(screen.getByRole('button', { name: 'Calculer à plusieurs' }));
 
       expect(controller.host).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('the demonstration', () => {
+    /** Opens the demonstration from the page that shows its link. */
+    const openDemo = async ({ user }: Pick<ReturnType<typeof renderPage>, 'user'>) => {
+      await user.click(screen.getByRole('button', { name: 'Voir une démonstration' }));
+    };
+
+    /** The title of the demonstration, or `null` elsewhere. */
+    const queryDemoTitle = () => screen.queryByRole('heading', { level: 1, name: /Démonstration/ });
+
+    it('opens from Inviter, gives up the session, and goes back to the calculator', async () => {
+      const page = renderPage(HOSTING_VIEW, { startsHosting: true });
+
+      vi.mocked(page.controller.leave).mockImplementation(() => page.show({ screen: 'solo' }));
+      await openDemo(page);
+
+      expect(page.controller.leave).toHaveBeenCalledOnce();
+      expect(queryDemoTitle()).toHaveFocus();
+      expect(screen.queryByRole('dialog')).toBeNull();
+
+      await page.user.click(screen.getByRole('button', { name: 'Quitter la démonstration' }));
+
+      expect(queryDemoTitle()).toBeNull();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Calculer à plusieurs' })).toHaveFocus();
+    });
+
+    it('opens from the page of unavailable sessions, and goes back to the calculator', async () => {
+      const page = renderPage({
+        screen: 'closed',
+        reason: 'unavailable',
+        hostName: null,
+        retryAt: null
+      });
+
+      vi.mocked(page.controller.leave).mockImplementation(() => page.show({ screen: 'solo' }));
+      await openDemo(page);
+      expect(queryDemoTitle()).toHaveFocus();
+
+      await page.user.click(screen.getByRole('button', { name: 'Quitter la démonstration' }));
+      expect(page.container.querySelector('.app')).not.toBeNull();
+    });
+
+    it('gives back the calculation in progress and the history as they were', async () => {
+      const page = renderPage(HOSTING_VIEW, { startsHosting: true });
+
+      vi.mocked(page.controller.leave).mockImplementation(() => page.show({ screen: 'solo' }));
+      act(() => {
+        page.store.dispatch(pressDigit('7'));
+        page.store.dispatch(pressOperator('+'));
+        page.store.dispatch(pressDigit('2'));
+        page.store.dispatch(pressEquals());
+        page.store.dispatch(pressOperator('/'));
+        page.store.dispatch(pressDigit('5'));
+        page.store.dispatch(chooseEffectsSetting('off'));
+      });
+
+      const { calculator, history } = page.store.getState();
+      const readScreen = () => page.container.querySelector('.e-screen')?.textContent;
+      const screenBefore = readScreen();
+
+      expect(history.entries).toHaveLength(1);
+
+      await openDemo(page);
+
+      for (let moment = 1; moment < 4; moment += 1) {
+        await page.user.click(screen.getByRole('button', { name: 'Suivant' }));
+      }
+
+      expect(screen.getByRole('button', { name: 'Revoir' })).toBeInTheDocument();
+      await page.user.click(screen.getByRole('button', { name: 'Quitter la démonstration' }));
+
+      expect(page.store.getState().calculator).toEqual(calculator);
+      expect(page.store.getState().history).toEqual(history);
+      expect(readScreen()).toBe(screenBefore);
     });
   });
 

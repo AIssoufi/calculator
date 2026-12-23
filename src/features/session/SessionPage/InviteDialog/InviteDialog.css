@@ -41,6 +41,19 @@
   color: var(--ink-muted);
 }
 
+/* The way to the demonstration, close to the text above it: the height of the link already keeps it
+   apart from the field (InviteDemo mockup of #414). */
+.invite__demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-3);
+  margin: calc(-1 * var(--space-2)) 0;
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--ink-muted);
+}
+
 /* The field of the first name, at the height of the buttons of the header in the mockup. */
 .invite__name-input {
   height: var(--hit-min);

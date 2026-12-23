@@ -128,6 +128,11 @@ body:has(dialog[open]) .toast-region--page {
   text-wrap: balance;
 }
 
+/* Without an icon, nothing shares the row of the text. */
+.toast__message:only-child {
+  max-width: 100%;
+}
+
 /* The action of the toast, « Annuler » or « Recharger », a chip of pill-height, as in the Main
    mockup. */
 .toast__action {

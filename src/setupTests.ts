@@ -27,3 +27,10 @@ HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) {
   this.open = false;
   this.dispatchEvent(new Event('close'));
 };
+
+// jsdom lays nothing out: its getClientRects gives no box to any element, as if the whole page were
+// hidden. Give one empty box to an element of the page, and none to a removed one, as a browser
+// does; a test of a hidden element spies on the method.
+Element.prototype.getClientRects = function getClientRects() {
+  return (this.isConnected ? [this.getBoundingClientRect()] : []) as unknown as DOMRectList;
+};

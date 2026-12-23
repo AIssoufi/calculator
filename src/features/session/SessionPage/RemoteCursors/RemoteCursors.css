@@ -57,6 +57,13 @@
   display: flex;
 }
 
+/* Near the right edge of the window, the label goes on the left of the arrow, at the same height,
+   so that it never leaves the window (decision of #440). */
+.e-cursor.is-flag-left .e-cursor__flag {
+  left: auto;
+  right: 100%;
+}
+
 .e-cursor__name {
   min-width: 0;
   overflow: hidden;

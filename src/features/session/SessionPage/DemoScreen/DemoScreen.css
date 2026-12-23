@@ -1,0 +1,169 @@
+/* The page of the demonstration (Demo, DemoMobile and DemoLandscape mockups of #414): the header,
+   the picture of the calculator and the card that guides the visitor, all visible without
+   scrolling. demo-chrome is the height that everything but the keys takes, which leaves them the
+   rest of the window; on a window lower than that, the page scrolls under the card, which stays.
+   100vh is the fallback of browsers without the dynamic viewport unit. */
+.demo {
+  --demo-dur-travel: var(--dur-sweep);
+  --demo-key-rows: 5;
+  --demo-key-min: var(--control-md);
+  --demo-key-max: var(--key-size);
+  --demo-keys-gap: var(--space-3);
+  --demo-toast-gap: var(--space-2);
+  --demo-guide-height: calc(var(--hit-min) + 2 * var(--space-3));
+  --demo-chrome: calc(
+    2 * var(--space-6) + var(--hit-min) + var(--space-4) + 2 * var(--space-6) + var(--display-min) +
+      var(--space-4) + 4 * var(--demo-keys-gap) + var(--space-6) + var(--demo-guide-height)
+  );
+  --demo-key-size: clamp(
+    var(--demo-key-min),
+    (100vh - var(--demo-chrome)) / var(--demo-key-rows),
+    var(--demo-key-max)
+  );
+  --demo-keys-height: calc(
+    var(--demo-key-rows) * var(--demo-key-size) + (var(--demo-key-rows) - 1) * var(--demo-keys-gap)
+  );
+
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-12);
+}
+
+@supports (height: 100dvh) {
+  .demo {
+    --demo-key-size: clamp(
+      var(--demo-key-min),
+      (100dvh - var(--demo-chrome)) / var(--demo-key-rows),
+      var(--demo-key-max)
+    );
+  }
+}
+
+.demo__main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  padding-top: var(--space-4);
+}
+
+/* The card of the guide and its toast. They stick to the bottom of the window, so that the two
+   buttons are always on the screen, even where the page is higher than the window, at 200 % zoom
+   too, and stay above the light of the effects. */
+.demo__foot {
+  position: sticky;
+  bottom: var(--space-2);
+  z-index: var(--z-toast);
+  width: 100%;
+  max-width: calc(var(--calc-width) + var(--space-8) + var(--panel-width));
+}
+
+/* The toast shows just above the card, wherever the card is: it covers none of its text. */
+.demo .toast-region--page {
+  position: absolute;
+  top: auto;
+  right: 0;
+  bottom: calc(100% + var(--demo-toast-gap));
+  left: 0;
+  height: auto;
+}
+
+/* Tablet, from bp-compact to bp-wide, whose sentence may take two lines. */
+@media (max-width: 960px) {
+  .demo {
+    padding: var(--space-6) var(--space-8);
+  }
+}
+
+/* Tightened desktop and tablet, between bp-short and bp-tall of height, as the calculator of the
+   page: smaller margins, and the body in space-4 with a screen as high as its text. */
+@media (width > 600px) and (height > 500px) and (height < 836px) {
+  .demo {
+    --demo-key-max: var(--key-size-mobile);
+    --demo-chrome: calc(
+      2 * var(--space-2) + var(--hit-min) + var(--space-2) + 2 * var(--space-4) + var(--space-4) +
+        var(--lh-expr) + var(--space-1) + var(--lh-result-xl) + var(--space-3) + var(--space-4) +
+        4 * var(--demo-keys-gap) + var(--space-3) + var(--demo-guide-height)
+    );
+
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+
+  .demo__main {
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+  }
+}
+
+/* Mobile, below bp-compact: the screen takes the height that the keys leave, at least
+   demo-screen-min, which holds the row of the author, the expression and the result. A window both
+   narrow and low, as a page zoomed to 400 %, has no room for the two columns of the landscape: it
+   takes this one too, and scrolls under the card. */
+@media (max-width: 500px), (max-width: 600px) and (height > 500px) {
+  .demo {
+    --demo-key-max: var(--key-size-mobile);
+    --demo-keys-gap: var(--space-2);
+    --demo-screen-min: calc(var(--control-md) + var(--lh-expr) + var(--lh-result-md));
+    --demo-toast-gap: var(--space-8);
+    --demo-guide-height: calc(
+      2 * var(--space-3) + 3 * var(--lh-body) + var(--space-2) + var(--hit-min)
+    );
+    --demo-chrome: calc(
+      2 * var(--space-2) + var(--hit-min) + var(--space-3) + var(--demo-screen-min) + 4 *
+        var(--demo-keys-gap) + var(--space-3) + var(--demo-guide-height)
+    );
+
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .demo__main {
+    align-items: stretch;
+    gap: var(--space-3);
+    padding-top: 0;
+  }
+}
+
+/* Phone in landscape, below bp-short: two columns, the header and the screen on the left, the keys
+   on the right, and the card under both. */
+@media (width > 500px) and (max-height: 500px) {
+  .demo {
+    --demo-key-max: var(--key-size-mobile);
+    --demo-keys-gap: calc(var(--space-3) / 2);
+    --demo-keys-width: calc(4 * var(--key-size-mobile) + var(--space-1));
+    --demo-guide-height: calc(3 * var(--lh-label) + var(--space-3));
+    --demo-chrome: calc(
+      2 * var(--space-2) + 4 * var(--demo-keys-gap) + var(--space-2) + var(--demo-guide-height)
+    );
+
+    grid-template-columns: minmax(0, 1fr) var(--demo-keys-width);
+    grid-template-rows: auto 1fr auto;
+    column-gap: var(--space-6);
+    padding: var(--space-2) var(--space-6);
+  }
+
+  .demo .demo-header {
+    grid-area: 1 / 1;
+  }
+
+  .demo__main {
+    grid-area: 1 / 1 / -1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    gap: inherit;
+    padding: 0;
+  }
+
+  .demo__foot {
+    grid-area: 3 / 1 / 4 / -1;
+    max-width: none;
+    margin-top: var(--space-2);
+  }
+}

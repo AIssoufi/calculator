@@ -1,0 +1,25 @@
+/* « Voir une démonstration », a cyan link in the size of the text around it, as high as a target of
+   the hand (InviteDemo and Unavailable mockups of #414). */
+.demo-link {
+  min-height: var(--hit-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--neon-cyan);
+  font: inherit;
+  font-weight: var(--fw-label);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.demo-link:hover {
+  color: var(--ink);
+}
+
+.demo-link:focus-visible {
+  box-shadow: var(--glow-cyan);
+}

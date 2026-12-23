@@ -20,11 +20,13 @@ import { MAX_NAME_LENGTH } from '../../constants';
 import { normalizeName } from '../../protocol';
 import type { GuestRole, Participant } from '../../types';
 import { findHostName } from '../../utils';
+import { DemoLink } from '../DemoLink';
 import { focusInviteOpener, takesFocus } from '../inviteFocus';
 import {
   CLOSE_ICON_PATH,
   CLOSE_LABEL,
   COPY_LINK,
+  DEMO_QUESTION,
   GUEST_ROLE_CHOICES,
   GUEST_ROLE_GROUP_LABEL,
   GUEST_ROLE_LABEL,
@@ -85,6 +87,8 @@ export interface InviteDialogProps {
   onRemove?: (participant: Participant) => void;
   /** « Terminer », once confirmed. */
   onEnd?: () => void;
+  /** Opens the demonstration, which the dialog offers until the session exists. */
+  onOpenDemo?: () => void;
   /** Closes the dialog: « Fermer », Escape, or a press beside it. */
   onClose?: () => void;
 }
@@ -97,7 +101,8 @@ export interface InviteDialogProps {
  * tout le monde » with its confirmation. Before the session exists, the link goes out only with a
  * first name: « Copier le lien », « Envoyer l'invitation… », Enter in the field or the focus of the
  * link create the session, and without a first name the field is marked invalid and takes the
- * focus. A guest sees the link, the participants and « Envoyer l'invitation… » only (M12). A modal
+ * focus; until then, « Voir une démonstration » shows a session to a host with nobody to invite
+ * (#414). A guest sees the link, the participants and « Envoyer l'invitation… » only (M12). A modal
  * dialog that keeps the focus, first on the field of the host, or « Fermer » for a guest, whose
  * toasts show inside it; the focus goes back to the button that opened it, or, when that one went
  * away or cannot take it, to the first button of the page that opens Inviter and can. Must be
@@ -116,6 +121,7 @@ export function InviteDialog({
   onChooseGuestRole,
   onRemove,
   onEnd,
+  onOpenDemo,
   onClose
 }: InviteDialogProps) {
   const dispatch = useAppDispatch();
@@ -268,6 +274,12 @@ export function InviteDialog({
         </button>
       </div>
       <p className="invite__text">{description}</p>
+      {isDraft && (
+        <p className="invite__demo">
+          {DEMO_QUESTION}
+          <DemoLink onOpen={onOpenDemo} />
+        </p>
+      )}
       {isHost && (
         <form className="e-field" onSubmit={submitName} noValidate>
           <label className="e-field__label" htmlFor={nameInputId}>

@@ -17,7 +17,7 @@ import {
   REFUSED_KEY_CLASS
 } from './constants';
 import type { ParticipantColor } from '../types';
-import type { PeerKeyFeedback } from './types';
+import type { PeerKeyFeedback, PlayPeerKeyParams } from './types';
 
 /** Parameters of {@link tintRuntime}. */
 export interface TintRuntimeParams {
@@ -40,8 +40,13 @@ export interface CreatePeerKeyFeedbackParams {
   getRuntime?: () => EffectsRuntime | null;
 }
 
-/** Gives the selector of a key, by its identifier. */
-const toKeySelector = (key: KeyId) => `[data-key-id="${key}"]`;
+/**
+ * Gives the selector of a key of the calculator.
+ *
+ * @param key - The identifier of the key.
+ * @returns A selector for `querySelector`.
+ */
+export const toKeySelector = (key: KeyId): string => `[data-key-id="${key}"]`;
 
 /**
  * Gives the engines of the page painted in the color of a participant (`Presence` guideline: the
@@ -60,6 +65,89 @@ export const tintRuntime = ({ runtime, color }: TintRuntimeParams): EffectsRunti
   };
 
   return { ...runtime, fx, tokens: { ...runtime.tokens, colors } };
+};
+
+/** Parameters of {@link lightPeerKey}. */
+export interface LightPeerKeyParams {
+  /** Where to look for the key. */
+  root: ParentNode;
+  /** The key that another participant pressed. */
+  key: KeyId;
+  /** Their color. */
+  color: ParticipantColor;
+  /** Their initial, for a screen that does not show their cursor. @default null */
+  initial?: string | null;
+}
+
+/**
+ * Lights a key that another participant pressed in their color (`is-peer`), with their initial on
+ * its corner when it is given. The disc of the initial, as the CollabMobile mockup draws it, gives
+ * way to the one of a later press. It is hidden from screen readers, which never hear the keys of
+ * the others (R16), so the name of the key stays its label.
+ *
+ * @returns The way to put the key out, which does nothing for a key that the page does not hold.
+ */
+export const lightPeerKey = ({
+  root,
+  key,
+  color,
+  initial = null
+}: LightPeerKeyParams): (() => void) => {
+  const element = root.querySelector<HTMLElement>(toKeySelector(key));
+
+  if (!element) {
+    return () => undefined;
+  }
+
+  const disc = initial ? element.ownerDocument.createElement('span') : null;
+
+  element.style.setProperty(PEER_COLOR_PROPERTY, `var(${toColorProperty(color)})`);
+  element.classList.add(PEER_KEY_CLASS);
+
+  if (disc && initial) {
+    element.querySelector(`.${PEER_INITIAL_CLASS}`)?.remove();
+    disc.className = `e-avatar e-avatar--sm is-${color} ${PEER_INITIAL_CLASS}`;
+    disc.setAttribute('aria-hidden', 'true');
+    disc.textContent = initial;
+    element.append(disc);
+  }
+
+  return () => {
+    element.classList.remove(PEER_KEY_CLASS);
+    disc?.remove();
+  };
+};
+
+/** Parameters of {@link playPeerEffects}. */
+export interface PlayPeerEffectsParams extends Omit<PlayPeerKeyParams, 'initial'> {
+  /** Where to look for the keys and the screen. */
+  root: ParentNode;
+  /** Gives the value of a CSS variable, by its name with its leading `--`. */
+  readProperty: (name: string) => string;
+  /** The engines of the page, or `null` without canvases, which plays nothing. */
+  runtime: EffectsRuntime | null;
+}
+
+/**
+ * Plays the effects of a key that another participant pressed, in their color. Without engines,
+ * without a color, or for a key that changes nothing, nothing plays.
+ */
+export const playPeerEffects = ({
+  root,
+  key,
+  color,
+  before,
+  after,
+  readProperty,
+  runtime
+}: PlayPeerEffectsParams): void => {
+  const action = getKeyAction({ keyId: key, canClearEntry: canClearEntry(before.engine) });
+  const plan = planEffects({ action, before: before.engine, after: after.engine });
+  const cssColor = readProperty(toColorProperty(color)).trim();
+
+  if (runtime && plan && cssColor !== '') {
+    playEffects({ plan, runtime: tintRuntime({ runtime, color: cssColor }), root });
+  }
 };
 
 /**
@@ -85,28 +173,10 @@ export const createPeerKeyFeedback = ({
 
   return {
     playPeerKey: ({ key, color, before, after, initial }) => {
-      const element = root.querySelector<HTMLElement>(toKeySelector(key));
-      const colorProperty = toColorProperty(color);
+      const durationMs = parseTokenTime(readProperty(PEER_LIGHT_DURATION_TOKEN));
 
-      if (element) {
-        const durationMs = parseTokenTime(readProperty(PEER_LIGHT_DURATION_TOKEN));
-
-        element.style.setProperty(PEER_COLOR_PROPERTY, `var(${colorProperty})`);
-        lightFor({ element, className: PEER_KEY_CLASS, durationMs });
-
-        if (initial) {
-          showInitial({ element, initial, color, durationMs });
-        }
-      }
-
-      const runtime = getRuntime();
-      const action = getKeyAction({ keyId: key, canClearEntry: canClearEntry(before.engine) });
-      const plan = planEffects({ action, before: before.engine, after: after.engine });
-      const cssColor = readProperty(colorProperty).trim();
-
-      if (runtime && plan && cssColor !== '') {
-        playEffects({ plan, runtime: tintRuntime({ runtime, color: cssColor }), root });
-      }
+      setTimeout(lightPeerKey({ root, key, color, initial }), durationMs);
+      playPeerEffects({ root, key, color, before, after, readProperty, runtime: getRuntime() });
     },
     shakeKey: key => {
       const element = root.querySelector<HTMLElement>(toKeySelector(key));
@@ -127,37 +197,6 @@ export const createPeerKeyFeedback = ({
       }
     }
   };
-};
-
-/** Parameters of {@link showInitial}. */
-interface ShowInitialParams {
-  /** The key that another participant pressed. */
-  element: HTMLElement;
-  /** Their initial. */
-  initial: string;
-  /** Their color. */
-  color: ParticipantColor;
-  /** How long the initial stays, in milliseconds: as long as the key stays lit. */
-  durationMs: number;
-}
-
-/**
- * Puts the initial of another participant on the corner of the key they pressed, on a small disc
- * in their color, as the CollabMobile mockup draws it, until the key goes out; the initial of an
- * earlier press of that key gives way to it. The disc is hidden from screen readers, which never
- * hear the keys of the others (R16), so the name of the key stays its label.
- */
-const showInitial = ({ element, initial, color, durationMs }: ShowInitialParams) => {
-  const disc = element.ownerDocument.createElement('span');
-
-  element.querySelector(`.${PEER_INITIAL_CLASS}`)?.remove();
-  disc.className = `e-avatar e-avatar--sm is-${color} ${PEER_INITIAL_CLASS}`;
-  disc.setAttribute('aria-hidden', 'true');
-  disc.textContent = initial;
-  element.append(disc);
-  setTimeout(() => {
-    disc.remove();
-  }, durationMs);
 };
 
 /** Parameters of the light of a key, which goes out by itself. */

@@ -2,9 +2,10 @@ import type { UnknownAction } from '@reduxjs/toolkit';
 
 /**
  * Tone of a toast: its icon, `check` in `neon-lime` or `circle-alert` in `neon-red` (`Toast`
- * guideline).
+ * guideline), or no icon for `neutral`, which says neither a success nor a failure (Demo mockup of
+ * #414).
  */
-export type ToastTone = 'success' | 'error';
+export type ToastTone = 'success' | 'error' | 'neutral';
 
 /**
  * The button of a toast (`Toast` guideline: one action at most), which keeps the toast `dur-undo`.

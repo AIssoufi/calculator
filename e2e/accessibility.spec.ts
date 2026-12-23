@@ -30,7 +30,9 @@ import {
   buildSessionCalculator,
   buildSessionResult,
   createSessionAsAdam,
+  getDemoGuide,
   holdsChip,
+  openDemoFromInviter,
   openSettingsPanel,
   openShareDialog,
   routeSession,
@@ -288,7 +290,8 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
 
 // Inviter and the shared calculator, in each layout: Inviter before the session exists, then for
 // its host with a guest, « Retirer » and the confirmation of the end; the shared calculator of a
-// guest, with its pill, its summary and its avatars, then the Inviter of that guest.
+// guest, with its pill, its summary and its avatars, then the Inviter of that guest; and the
+// demonstration that Inviter opens for a visitor alone.
 for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
   test.describe(`at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
@@ -316,6 +319,25 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
       await expect(dialog.getByRole('alert')).toBeVisible();
 
       expect(await readViolations(page), 'the axe violations of the end').toEqual([]);
+    });
+
+    test('the demonstration of a session has no axe violation, at its start and its end', async ({
+      page
+    }) => {
+      await page.goto('/');
+      await openDemoFromInviter(page);
+
+      expect(await readViolations(page), 'the axe violations of its start').toEqual([]);
+
+      const nextButton = getDemoGuide(page).getByRole('button', { name: 'Suivant' });
+
+      while (await nextButton.isVisible()) {
+        await nextButton.click();
+      }
+
+      await expect(getDemoGuide(page).getByRole('button', { name: 'Revoir' })).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of its end').toEqual([]);
     });
 
     test('the shared calculator of a guest and their Inviter have no axe violation', async ({

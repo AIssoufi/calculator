@@ -67,6 +67,20 @@ describe('Toast', () => {
     expect(screen.getByText('Copie impossible').closest('.e-toast')).toHaveClass('e-toast--error');
   });
 
+  it('shows a neutral word without an icon', () => {
+    const { store, container } = renderWithStore({ ui: <Toast /> });
+
+    act(() => {
+      store.dispatch(showToast({ message: 'Vous regardez une démonstration', tone: 'neutral' }));
+    });
+
+    expect(container.querySelector('.e-toast')).toHaveTextContent(
+      'Vous regardez une démonstration'
+    );
+    expect(container.querySelector('.e-toast')).not.toHaveClass('e-toast--error');
+    expect(container.querySelector('.e-toast svg')).toBeNull();
+  });
+
   it('dispatches the action of « Annuler », then hides the toast', async () => {
     const entry = createTestEntry();
     const { store, user } = renderWithStore({ ui: <Toast />, entries: [entry] });

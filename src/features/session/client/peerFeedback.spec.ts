@@ -8,7 +8,13 @@ import {
   PEER_KEY_CLASS,
   REFUSED_KEY_CLASS
 } from './constants';
-import { createPeerKeyFeedback, tintRuntime } from './peerFeedback';
+import {
+  createPeerKeyFeedback,
+  lightPeerKey,
+  playPeerEffects,
+  tintRuntime,
+  toKeySelector
+} from './peerFeedback';
 import { EMPTY_CALCULATOR, stateAfter } from './testUtils';
 
 /** The orange of the second guest, `--peer-2`. */
@@ -74,6 +80,94 @@ describe('tintRuntime', () => {
     tintRuntime({ runtime, color: PEER_2 });
 
     expect(runtime.tokens.colors.cyan).toBe(cyan);
+  });
+});
+
+describe('toKeySelector', () => {
+  it('finds a key by its identifier, whatever its characters', () => {
+    const root = document.createElement('div');
+
+    root.innerHTML = '<button data-key-id="operator-+"></button><button data-key-id="equals">';
+
+    expect(root.querySelector(toKeySelector('operator-+'))).toBe(root.firstElementChild);
+    expect(root.querySelector(toKeySelector('equals'))).toBe(root.lastElementChild);
+  });
+});
+
+describe('lightPeerKey', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('keeps the key lit in the color of the participant until it is put out', () => {
+    const root = renderKeys();
+    const key = getKey(root, 'digit-7');
+    const putOut = lightPeerKey({ root, key: 'digit-7', color: 'peer-2', initial: 'H' });
+
+    expect(key).toHaveClass(PEER_KEY_CLASS);
+    expect(key.style.getPropertyValue(PEER_COLOR_PROPERTY)).toBe('var(--peer-2)');
+    expect(key.querySelector(`.${PEER_INITIAL_CLASS}`)).toHaveTextContent('H');
+
+    putOut();
+
+    expect(key).not.toHaveClass(PEER_KEY_CLASS);
+    expect(key.querySelector(`.${PEER_INITIAL_CLASS}`)).toBeNull();
+  });
+
+  it('shows no initial unless it is given, nor an empty one', () => {
+    const root = renderKeys();
+
+    lightPeerKey({ root, key: 'digit-7', color: 'peer-2' });
+    lightPeerKey({ root, key: 'equals', color: 'peer-2', initial: '' });
+
+    expect(root.querySelector(`.${PEER_INITIAL_CLASS}`)).toBeNull();
+    expect(root.querySelectorAll(`.${PEER_KEY_CLASS}`)).toHaveLength(2);
+  });
+
+  it('does nothing for a key that the page does not hold', () => {
+    const root = renderKeys();
+    const putOut = lightPeerKey({ root, key: 'percent', color: 'peer-2', initial: 'H' });
+
+    expect(putOut).not.toThrow();
+    expect(root.querySelector(`.${PEER_KEY_CLASS}`)).toBeNull();
+  });
+});
+
+describe('playPeerEffects', () => {
+  /** The key 7 of a second participant, on an empty calculator. */
+  const PRESS = {
+    key: 'digit-7',
+    color: 'peer-2',
+    before: EMPTY_CALCULATOR,
+    after: stateAfter(['digit-7'])
+  } as const;
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('plays the effects of the key in the color of the participant, without lighting it', () => {
+    const root = renderKeys();
+    const runtime = createFakeRuntime() as unknown as EffectsRuntime;
+
+    playPeerEffects({ ...PRESS, root, readProperty: readTokenProperty, runtime });
+
+    expect(runtime.fx.burst).toHaveBeenCalledWith(
+      expect.objectContaining({ colors: [PEER_2, PEER_2, runtime.tokens.colors.ink] })
+    );
+    expect(root.querySelector(`.${PEER_KEY_CLASS}`)).toBeNull();
+  });
+
+  it('plays nothing without engines or without a color', () => {
+    const root = renderKeys();
+    const runtime = createFakeRuntime() as unknown as EffectsRuntime;
+
+    playPeerEffects({ ...PRESS, root, readProperty: () => ' ', runtime });
+
+    expect(runtime.fx.burst).not.toHaveBeenCalled();
+    expect(() =>
+      playPeerEffects({ ...PRESS, root, readProperty: readTokenProperty, runtime: null })
+    ).not.toThrow();
   });
 });
 

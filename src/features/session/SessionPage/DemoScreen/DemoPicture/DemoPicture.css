@@ -1,0 +1,128 @@
+/* The picture of the demonstration (Demo, DemoMobile and DemoLandscape mockups of #414): the
+   calculator of a session, drawn without the page around it. */
+.demo-picture {
+  position: relative;
+  z-index: var(--z-content);
+}
+
+.demo-picture__content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+}
+
+/* The keys lose height, down to demo-key-min, rather than push the guide out of the window: the
+   page gives demo-key-size what is left of its height (DemoScreen.css). Nobody presses them. */
+.demo-calc .e-key {
+  height: var(--demo-key-size);
+}
+
+.demo-calc .e-keys {
+  gap: var(--demo-keys-gap);
+}
+
+/* A cursor of the demonstration goes from one key to the next in one move, where a real one sends
+   its places one after the other. */
+.demo-calc .e-cursor {
+  transition:
+    left var(--demo-dur-travel) ease-out,
+    top var(--demo-dur-travel) ease-out;
+}
+
+.demo-picture.is-calm .e-cursor {
+  transition: none;
+}
+
+/* Tightened desktop and tablet, as the calculator of the page (Calculator.css). */
+@media (width > 600px) and (height > 500px) and (height < 836px) {
+  .demo-calc {
+    padding: var(--space-4);
+  }
+
+  .demo-calc .e-screen {
+    min-height: calc(
+      var(--space-4) + var(--lh-expr) + var(--space-1) + var(--lh-result-xl) + var(--space-3)
+    );
+  }
+}
+
+/* A phone, upright or in landscape: no body and no frame around the screen, whose result takes the
+   size of a long one, so that the screen leaves its height to the guide. */
+@media (max-width: 600px), (max-height: 500px) {
+  .demo-calc {
+    width: auto;
+    padding: 0;
+    gap: 0;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .demo-calc .e-screen {
+    min-height: 0;
+    padding: 0 var(--space-2);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .demo-calc .e-screen__result {
+    --result-size: var(--fs-result-md);
+
+    line-height: var(--lh-result-md);
+  }
+
+  .demo-calc .key-author {
+    left: var(--space-2);
+    top: var(--space-1);
+  }
+}
+
+@media (max-width: 500px), (max-width: 600px) and (height > 500px) {
+  .demo-picture,
+  .demo-picture__content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: normal;
+  }
+
+  .demo-calc {
+    flex: 1;
+  }
+
+  .demo-calc .e-screen {
+    flex: 1;
+    min-height: var(--demo-screen-min);
+    margin: var(--space-1) 0 var(--space-2);
+  }
+}
+
+/* A phone in landscape: the screen on the left, under the header, and the keys, or the history in
+   their place, on the right over the two rows, with subgrid from the page down to the body. */
+@media (width > 500px) and (max-height: 500px) {
+  .demo-picture,
+  .demo-picture__content,
+  .demo-calc {
+    grid-area: 1 / 1 / 3 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    gap: inherit;
+  }
+
+  .demo-calc .e-screen {
+    grid-area: 2 / 1;
+  }
+
+  .demo-calc .e-keys,
+  .demo-calc .demo-history {
+    grid-area: 1 / 2 / 3 / 3;
+    align-content: center;
+  }
+
+  .demo-calc .demo-history {
+    justify-content: center;
+  }
+}
