@@ -430,3 +430,38 @@ export const SIGN_IN_NAME = 'Se connecter';
 
 /** The address that the Worker gives for the page of a service, served by the test. */
 export const SERVICE_PAGE_PATH = '/__e2e__/oauth';
+
+/**
+ * The rules that axe checks: WCAG 2.0, 2.1 and 2.2 at levels A and AA, with its best practices. axe
+ * 4.14 has no `wcag22a` tag, and `wcag21a` holds the 2.1 level A rule `label-content-name-mismatch`.
+ */
+export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+/** The heading of the demonstration, which says that its people are not real. */
+export const DEMO_TITLE = 'Démonstration · participants fictifs';
+
+/** The sentence of each moment, and the result that the shared screen ends on. */
+export const DEMO_MOMENTS = [
+  {
+    sentence: 'Pythagore et Hypatie, chacun sur son écran, partagent la même calculatrice.',
+    result: '0'
+  },
+  {
+    sentence: 'Pythagore tape 48 + 36, puis =. Hypatie voit chaque touche et le résultat, 84.',
+    result: '84'
+  },
+  {
+    sentence: 'Hypatie continue : ÷ 4, puis =. L’écran de Pythagore affiche 21 aussi.',
+    result: '21'
+  },
+  {
+    sentence: 'Les deux calculs restent dans l’historique de chacun. On peut être jusqu’à quatre.',
+    result: '21'
+  }
+];
+
+/**
+ * How long a test waits for the result of a moment, in milliseconds: the longest one plays for
+ * almost five seconds, the wait that Playwright gives by default.
+ */
+export const DEMO_MOMENT_TIMEOUT_MS = 15_000;

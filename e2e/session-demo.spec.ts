@@ -2,6 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 import {
   CALCULATOR_NAME,
+  DEMO_MOMENTS,
+  DEMO_MOMENT_TIMEOUT_MS,
+  DEMO_TITLE,
   HIT_MIN,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
@@ -28,41 +31,12 @@ import {
 // page of the unavailable sessions, calls no server, and gives back the calculation and the history
 // as they were. `offline.spec.ts` opens it without a network.
 
-/** The heading of the demonstration, which says that its people are not real. */
-const DEMO_TITLE = 'Démonstration · participants fictifs';
-
-/** The sentence of each moment, and the result that the shared screen ends on. */
-const MOMENTS = [
-  {
-    sentence: 'Pythagore et Hypatie, chacun sur son écran, partagent la même calculatrice.',
-    result: '0'
-  },
-  {
-    sentence: 'Pythagore tape 48 + 36, puis =. Hypatie voit chaque touche et le résultat, 84.',
-    result: '84'
-  },
-  {
-    sentence: 'Hypatie continue : ÷ 4, puis =. L’écran de Pythagore affiche 21 aussi.',
-    result: '21'
-  },
-  {
-    sentence: 'Les deux calculs restent dans l’historique de chacun. On peut être jusqu’à quatre.',
-    result: '21'
-  }
-];
-
 /** The keys of a calculation that the visitor leaves unfinished, and what the screen shows of it. */
 const UNFINISHED_KEYS = '12+7';
 const UNFINISHED_RESULT = '7';
 
 /** A phone in portrait, from which the ticket asks to reach the demonstration. */
 const PHONE_VIEWPORT = VIEWPORTS[0];
-
-/**
- * How long a test waits for the result of a moment, in milliseconds: the longest one plays for
- * almost five seconds, the wait that Playwright gives by default.
- */
-const MOMENT_TIMEOUT_MS = 15_000;
 
 /** The routes of the Worker: its API, and the sockets of the sessions. */
 const WORKER_PATH_PATTERN = /^\/(api|session)\//;
@@ -140,12 +114,12 @@ test.describe('on a phone, without a second person nor an account', () => {
 
     const guide = getDemoGuide(page);
 
-    for (const [index, { sentence, result }] of MOMENTS.entries()) {
+    for (const [index, { sentence, result }] of DEMO_MOMENTS.entries()) {
       await expect(guide.getByRole('status')).toHaveText(sentence);
-      await expect(guide.getByText(`${index + 1} sur ${MOMENTS.length}`)).toBeVisible();
-      await expect(getResult(page)).toHaveText(result, { timeout: MOMENT_TIMEOUT_MS });
+      await expect(guide.getByText(`${index + 1} sur ${DEMO_MOMENTS.length}`)).toBeVisible();
+      await expect(getResult(page)).toHaveText(result, { timeout: DEMO_MOMENT_TIMEOUT_MS });
 
-      if (index < MOMENTS.length - 1) {
+      if (index < DEMO_MOMENTS.length - 1) {
         await guide.getByRole('button', { name: 'Suivant' }).click();
       }
     }
@@ -157,8 +131,8 @@ test.describe('on a phone, without a second person nor an account', () => {
     ]);
 
     await guide.getByRole('button', { name: 'Revoir' }).click();
-    await expect(guide.getByRole('status')).toHaveText(MOMENTS[0].sentence);
-    await expect(getResult(page)).toHaveText(MOMENTS[0].result);
+    await expect(guide.getByRole('status')).toHaveText(DEMO_MOMENTS[0].sentence);
+    await expect(getResult(page)).toHaveText(DEMO_MOMENTS[0].result);
 
     await guide.getByRole('button', { name: 'Quitter la démonstration' }).click();
     await expectVisitorState(page, state);
@@ -184,7 +158,7 @@ test.describe('on a phone, without a second person nor an account', () => {
     await page.getByText('8', { exact: true }).click({ force: true });
     await expect(page.getByText('Vous regardez une démonstration')).toBeVisible();
     await page.keyboard.type('5');
-    await expect(getResult(page)).toHaveText(MOMENTS[0].result);
+    await expect(getResult(page)).toHaveText(DEMO_MOMENTS[0].result);
 
     await getDemoGuide(page).getByRole('button', { name: 'Quitter la démonstration' }).click();
     await expectVisitorState(page, state);
@@ -215,7 +189,7 @@ test('is reached, followed and left with the keyboard alone', async ({ page }) =
   await expect(leaveButton).toBeFocused();
   await page.keyboard.press('Tab');
 
-  for (const { sentence } of MOMENTS.slice(1)) {
+  for (const { sentence } of DEMO_MOMENTS.slice(1)) {
     await expect(guide.getByRole('button', { name: 'Suivant' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(guide.getByRole('status')).toHaveText(sentence);
@@ -247,7 +221,9 @@ test('opens from the page of the sessions that the daily limit closed', async ({
   await link.click();
   await expect(getTitle(page)).toBeFocused();
   await getDemoGuide(page).getByRole('button', { name: 'Suivant' }).click();
-  await expect(getResult(page)).toHaveText(MOMENTS[1].result, { timeout: MOMENT_TIMEOUT_MS });
+  await expect(getResult(page)).toHaveText(DEMO_MOMENTS[1].result, {
+    timeout: DEMO_MOMENT_TIMEOUT_MS
+  });
   await getDemoGuide(page).getByRole('button', { name: 'Quitter la démonstration' }).click();
 
   await expect(page).toHaveURL('/');
@@ -266,9 +242,9 @@ test.describe('in a window of 320px with a mouse', () => {
 
     const readFlagEdges = await recordFlagEdges(page);
 
-    for (const { result } of MOMENTS.slice(1)) {
+    for (const { result } of DEMO_MOMENTS.slice(1)) {
       await getDemoGuide(page).getByRole('button', { name: 'Suivant' }).click();
-      await expect(getResult(page)).toHaveText(result, { timeout: MOMENT_TIMEOUT_MS });
+      await expect(getResult(page)).toHaveText(result, { timeout: DEMO_MOMENT_TIMEOUT_MS });
     }
 
     const { frameCount, sideCount, left, right, pageWidth } = await readFlagEdges();
@@ -289,7 +265,7 @@ for (const viewport of [NARROW_VIEWPORTS[0], SMALLEST_LANDSCAPE_VIEWPORT]) {
       await page.goto('/');
       await openDemoFromInviter(page);
 
-      for (const { result } of MOMENTS.slice(1)) {
+      for (const { result } of DEMO_MOMENTS.slice(1)) {
         await getDemoGuide(page).getByRole('button', { name: 'Suivant' }).click();
         await expect(getResult(page)).toHaveText(result);
 
@@ -312,7 +288,7 @@ test.describe('with less motion', () => {
     await page.goto('/');
     await openDemoFromInviter(page);
 
-    for (const { result } of MOMENTS.slice(1)) {
+    for (const { result } of DEMO_MOMENTS.slice(1)) {
       await getDemoGuide(page).getByRole('button', { name: 'Suivant' }).click();
       // Read once, without waiting: a moment that played would still show its start.
       expect(await getResult(page).innerText()).toBe(result);
@@ -341,8 +317,8 @@ for (const viewport of [
 
       await expect(leaveButton.locator('svg'), 'the exit icon').toBeVisible();
 
-      for (const [index, { sentence }] of MOMENTS.entries()) {
-        const isLast = index === MOMENTS.length - 1;
+      for (const [index, { sentence }] of DEMO_MOMENTS.entries()) {
+        const isLast = index === DEMO_MOMENTS.length - 1;
         const nextButton = guide.getByRole('button', { name: isLast ? 'Revoir' : 'Suivant' });
 
         await expect(guide.getByRole('status')).toHaveText(sentence);
