@@ -1,6 +1,6 @@
 /* The sheet of the history, on the sheet of src/styles/dialogs.css and a native dialog whose look
    of the browser it drops. It keeps the height of 85 % of the screen whatever the list, so that a
-   search never moves it (journal J74), rises in dur-panel, and follows a drag downwards. */
+   search never moves it, rises in dur-panel, and follows a drag downwards. */
 
 /* The scrim, e-scrim of the design system, as the backdrop of the dialog. */
 .history-sheet::backdrop {

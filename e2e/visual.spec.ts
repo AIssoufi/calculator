@@ -42,11 +42,10 @@ import {
   type Point
 } from './utils';
 
-// The page compares the app with the captures of the designer, each at its own size (journal J11
-// of `docs/design/refonte-neon/ECARTS.md`), with the effects off and a fixed random seed, so that a
-// particle drawn by mistake lands at the same place on every run. The captures are drawn with the
-// fonts of the design system and without the dust (question Q32): the comparison takes the text
-// in, and checks the place of the logo, the keys and the footer.
+// The page compares the app with the captures of the designer, each at its own size, with the
+// effects off and a fixed random seed, so that a particle drawn by mistake lands at the same place
+// on every run. The captures are drawn with the fonts of the design system and without the dust:
+// the comparison takes the text in, and checks the place of the logo, the keys and the footer.
 
 // Folder of the captures, from the root of the repository, where Playwright runs.
 const CAPTURES_FOLDER = 'design/captures';
@@ -128,7 +127,7 @@ interface Capture {
 
 const CAPTURES: readonly Capture[] = [
   {
-    // The history panel, open by default, sets the body on its left, as on the capture (T4).
+    // The history panel, open by default, sets the body on its left, as on the capture.
     name: 'Main',
     viewport: { width: 1440, height: 900 },
     typedKeys: '',
@@ -139,8 +138,8 @@ const CAPTURES: readonly Capture[] = [
     githubLogoCenterY: 853.5
   },
   {
-    // The screen holds the chip « Ajouter une note » that T4 brings, as on the capture: the whole
-    // body, framed by its line, from 172 to 595 and from 194 to 829.
+    // The screen holds the chip « Ajouter une note », as on the capture: the whole body, framed by
+    // its line, from 172 to 595 and from 194 to 829.
     name: 'Tablet',
     viewport: { width: 768, height: 1024 },
     typedKeys: '1250*12%=',
@@ -151,8 +150,8 @@ const CAPTURES: readonly Capture[] = [
     githubLogoCenterY: 977.5
   },
   {
-    // The screen holds the chip « Ajouter une note », space-1 under the result as on the capture
-    // redrawn with Q51: the whole body, from the screen down to the last key, at 792.
+    // The screen holds the chip « Ajouter une note », space-1 under the result as on the redrawn
+    // capture: the whole body, from the screen down to the last key, at 792.
     name: 'Mobile',
     viewport: { width: 390, height: 844 },
     typedKeys: '1250*12%=',
@@ -163,8 +162,9 @@ const CAPTURES: readonly Capture[] = [
     githubLogoCenterY: 813.5
   },
   {
-    // The body of landscape holds the toolbar, where the capture shows « Inviter » and « Réglages »,
-    // which later tickets bring (T6, T10): the keypad alone. The screen shows no chip (Q51).
+    // The body of landscape holds the toolbar, where the capture shows « Inviter » and
+    // « Réglages », which later tickets bring: the keypad alone. The screen shows no chip, for
+    // which landscape has no room.
     name: 'Landscape',
     viewport: { width: 844, height: 390 },
     typedKeys: '1250*12%=',
@@ -177,8 +177,8 @@ const CAPTURES: readonly Capture[] = [
     githubLogoCenterY: 359.5 - HIT_MIN
   },
   {
-    // The card of a calculation received by link, above the body (T5): the main landmark, from
-    // the header to the last key, as on Mobile. The screen shows no chip, since no `=` was typed.
+    // The card of a calculation received by link, above the body: the main landmark, from the
+    // header to the last key, as on Mobile. The screen shows no chip, since no `=` was typed.
     name: 'Shared',
     viewport: { width: 390, height: 844 },
     address: SHARED_VAT_ADDRESS,
@@ -190,9 +190,9 @@ const CAPTURES: readonly Capture[] = [
     logoMarkCenter: { x: 28, y: 36 },
     githubLogoCenterY: 813.5,
     // The card holds more text than any other compared part, and the capture writes the thousands
-    // of its two expressions with a space, where the app writes the narrow space of Q27, which
+    // of its two expressions with a space, where the app writes the narrow no-break space, which
     // moves the rest of each line: 1.8 % of the pixels differ with Chromium on macOS, 1.3 % without
-    // the two lines (journal J108).
+    // the two lines.
     maxDifferingRatio: 0.025
   }
 ];
@@ -597,12 +597,12 @@ const SHARE_CAPTURE = {
   dialogBox: { x: 80, y: 54, width: 560, height: 532 },
   // The card and the field of the link write the address of the site, `localhost` in the test and
   // `calculator.issoufi.fr` on the capture, and the capture writes the thousands of the expression
-  // with a space, where the app writes the narrow space of Q27. The dialog holds more text than
+  // with a space, where the app writes the narrow no-break space. The dialog holds more text than
   // any other compared part, whose edges Linux smooths its own way: against the capture redrawn
-  // with the answer to Q61, 2.2 % of the pixels differ with Chromium on macOS and 2.9 % on Linux;
-  // against the first one, 2.2 % and 2.8 %, and 1.3 % and 1.9 % without the three parts (journal
-  // J118). The CI and a Linux container of Playwright count the same pixels. The Linux count, 8,652
-  // of 297,920, lies 285 pixels under the limit: a new Chromium may pass it, so measure again first.
+  // with the sizes of the tokens, 2.2 % of the pixels differ with Chromium on macOS and 2.9 % on
+  // Linux; against the first one, 2.2 % and 2.8 %, and 1.3 % and 1.9 % without the three parts. The
+  // CI and a Linux container of Playwright count the same pixels. The Linux count, 8,652 of
+  // 297,920, lies 285 pixels under the limit: a new Chromium may pass it, so measure again first.
   maxDifferingRatio: 0.03,
   // The sign of the logo of the card, logo-mark-sm centered on (137, 167), with 2px around it.
   cardLogoMarkBox: { x: 126, y: 156, width: 22, height: 22 }
@@ -726,14 +726,13 @@ const INK_WIDTH_TOLERANCE = 3;
  * The Settings capture: the panel alone, 432px wide, 24px inside a frame of 480 × 680, before
  * any choice with the effects on, Plein pressed. Its parts are compared one by one, each from its
  * own top: the app rounds the gaps of the mockup to the spacing tokens and lets the panel end with
- * its content (journal J127), which moves the parts under the first ones by a few pixels.
+ * its content, which moves the parts under the first ones by a few pixels.
  *
  * The parts hold more edges of glyphs and of keys than the body, and less background: up to 2.3 %
  * of their pixels differ on macOS (the title « Effets ») and 4.4 % on Linux (the row « Ouvrir
  * l’historique »). The description and the heading of the shortcuts, texts alone, differ by 4.8 %
  * and 1.3 % on macOS but by 15.4 % and 14 % on Linux, whose glyphs stand up to 3px from those of
- * macOS at the end of a line: the box of their ink is compared instead, to the pixel (journal
- * J127).
+ * macOS at the end of a line: the box of their ink is compared instead, to the pixel.
  */
 const SETTINGS_CAPTURE = {
   name: 'Settings',
@@ -779,7 +778,7 @@ const SETTINGS_CAPTURE = {
       },
       // The mockup writes Ctrl, + and C with spaces in this row alone, where the other rows and
       // the app put space-1 between keys: Ctrl and + stand 1px to the left of the capture, and
-      // 5.8 % of the pixels differ on macOS, 5.6 % on Linux (journal J127).
+      // 5.8 % of the pixels differ on macOS, 5.6 % on Linux.
       maxDifferingRatio: index === COPY_ROW_INDEX ? 0.065 : undefined
     }))
   ] satisfies SettingsPart[]
@@ -903,11 +902,11 @@ const INVITE_TOP_HEIGHT = 350;
  * hosting the session that Sarah joined, the guests allowed to calculate, with « Envoyer
  * l'invitation… » as a phone shows it.
  *
- * The mockup puts 6px under the caption of the participants and 10px between its two buttons,
- * which `space-2` and `space-3` round (journal J24, as J36 rounds the 10px of the header): the
- * dialog is {@link INVITE_ROUNDING} taller, so its parts are compared one by one, each from its own
- * top. The field of the link writes the address of the site, `localhost` in the test and
- * `calculator.issoufi.fr` on the capture, and is left out.
+ * The mockup puts 6px under the caption of the participants and 10px between its two buttons, which
+ * `space-2` and `space-3` round as the 10px of the header: the dialog is {@link INVITE_ROUNDING}
+ * taller, so its parts are compared one by one, each from its own top. The field of the link writes
+ * the address of the site, `localhost` in the test and `calculator.issoufi.fr` on the capture, and
+ * is left out.
  *
  * The parts hold the text of the dialog, whose glyphs Linux smooths and spaces its own way: on
  * macOS up to 2.4 % of their pixels differ (the rows of the participants), on Linux up to 4.6 %
@@ -1307,7 +1306,7 @@ interface ErrorPageCapture {
 
 /**
  * The captures of the static error pages. The pages round the gaps of the mockups to the spacing
- * tokens, and draw the links of the footer in the label style, with a 20px GitHub logo (journal J36).
+ * tokens, and draw the links of the footer in the label style, with a 20px GitHub logo.
  *
  * On Error404, the screen of the calculator, on the left of the text, keeps the width, the height
  * and the result of the screen of the calculator, as the capture does since the answer to
@@ -1318,7 +1317,7 @@ interface ErrorPageCapture {
  * On ErrorServer, the title takes the heading style of a page on a phone, 24/30 where the mockup
  * writes 26/32 (second deviation on #113), which moves the column up by 3px: the parts under the
  * header are checked from their left and right edges, and compared at their own place. The tile
- * draws its cloud at space-8, 32px for the 30px of the mockup (journal J24).
+ * draws its cloud at space-8, 32px for the 30px of the mockup.
  */
 const ERROR_PAGE_CAPTURES: readonly ErrorPageCapture[] = [
   {
@@ -1382,8 +1381,8 @@ const ERROR_PAGE_CAPTURES: readonly ErrorPageCapture[] = [
         selector: '.error-page__icon',
         captureBox: { x: 16, y: 187, width: 64, height: 64 },
         checkedEdges: ['x', 'right'],
-        // The cloud at space-8, 32px for the 30px of the mockup (journal J24): 4.7 % of the pixels
-        // of the tile differ, on macOS as on Linux.
+        // The cloud at space-8, 32px for the 30px of the mockup: 4.7 % of the pixels of the tile
+        // differ, on macOS as on Linux.
         maxDifferingRatio: 0.06
       },
       {
@@ -1567,8 +1566,8 @@ const openCollabMobileScreen = async (page: Page) => {
 
 /**
  * Distance in pixels allowed between a part of Join above its buttons and the same part on its
- * capture: the 10px between the two buttons of the mockup take space-3 (journal J36), 2px more,
- * which moves the centered column 1.5px up, half a pixel of its centering included.
+ * capture: the 10px between the two buttons of the mockup take space-3, 2px more, which moves the
+ * centered column 1.5px up, half a pixel of its centering included.
  */
 const JOIN_COLUMN_POSITION_TOLERANCE = 2;
 
@@ -1596,7 +1595,7 @@ const JOIN_SENTENCE_INK_WIDTH_TOLERANCE = 10;
  * « Synchronisé », as the capture does since the answer to deviation CALC-294.
  *
  * On CollabMobile, key 8 of Sarah is compared with the keys, her initial space-1 past its corner,
- * the 6px of the mockup rounded (journal J24), 2px nearer.
+ * the 6px of the mockup rounded, 2px nearer.
  */
 const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
   {
@@ -1740,8 +1739,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
         selector: '.session-error__icon',
         captureBox: { x: 16, y: 256, width: 64, height: 64 },
         checkedEdges: ['x', 'y', 'right', 'bottom'],
-        // The people at space-8, 32px for the 30px of the mockup, as the cloud of ErrorServer
-        // (journal J24).
+        // The people at space-8, 32px for the 30px of the mockup, as the cloud of ErrorServer.
         maxDifferingRatio: 0.06
       },
       {
@@ -1784,8 +1782,8 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
       },
       {
         // The label stands space-3 from the top of the screen, the 14px of the mockup rounded,
-        // 2px higher, and its name space-2 from the avatar, 2px further than the 6px of the
-        // mockup (journal J24): it is checked from its left, and its ink from its own box.
+        // 2px higher, and its name space-2 from the avatar, 2px further than the 6px of the mockup:
+        // it is checked from its left, and its ink from its own box.
         name: 'author of the last key',
         selector: '.key-author',
         captureBox: { x: 342, y: 170, width: 63, height: 20 },
@@ -1823,9 +1821,9 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
         checkedEdges: ['x', 'y']
       },
       {
-        // The expression writes the thousands of 2 400 with the narrow space of Q27, where the
-        // capture writes a space: the rest of the line stands further left, and 2.4 % of the
-        // pixels differ on macOS, 2.5 % on Linux.
+        // The expression writes the thousands of 2 400 with the narrow no-break space, where the
+        // capture writes a space: the rest of the line stands further left, and 2.4 % of the pixels
+        // differ on macOS, 2.5 % on Linux.
         name: 'row of Adam',
         selector: '.session-history .history-row:first-child',
         captureBox: { x: 782, y: 194, width: 332, height: 86 },
@@ -1833,7 +1831,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
         maxDifferingRatio: 0.03
       },
       {
-        // The rows stand space-3 apart, the 10px of the mockup rounded (journal J72): 2px lower.
+        // The rows stand space-3 apart, the 10px of the mockup rounded: 2px lower.
         name: 'row of Sarah',
         selector: '.session-history .history-row:nth-child(2)',
         captureBox: { x: 782, y: 290, width: 332, height: 86 },
@@ -1992,8 +1990,8 @@ for (const capture of [...ERROR_PAGE_CAPTURES, ...SESSION_CAPTURES]) {
 }
 
 /**
- * A capture of a screen of the accounts (T11a), how to reach its state, and the parts compared one
- * by one, each at the place measured on the capture, from the screenshots of the app.
+ * A capture of a screen of the accounts, how to reach its state, and the parts compared one by one,
+ * each at the place measured on the capture, from the screenshots of the app.
  */
 interface AccountCapture {
   /** Name of the file of the capture, without its `.png` extension. */

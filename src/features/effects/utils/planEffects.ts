@@ -121,8 +121,8 @@ export const planEffects = ({ action, before, after }: PlanEffectsParams): Effec
 
 /**
  * Plans the effects of a calculation that shows as if it had just been computed, such as the one a
- * shared link opens (`SharedCard` guideline, answer to Q58): those of a `=` that computes, the
- * amber wave from `=` and the line cleared under the screen.
+ * shared link opens (`SharedCard` guideline): those of a `=` that computes, the amber wave from `=`
+ * and the line cleared under the screen.
  *
  * @returns The plan, from the key `=`.
  */

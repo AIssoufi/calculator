@@ -35,7 +35,7 @@
 }
 
 /* « Rejoindre la session » and « Me connecter d'abord », 10px apart on the mockup, rounded to
-   space-3 (journal J36). */
+   space-3. */
 .session-join__actions {
   display: flex;
   flex-direction: column;

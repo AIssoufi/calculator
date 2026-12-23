@@ -1,6 +1,7 @@
-// The rules of the design system on the values of the styles (`docs/design/refonte-neon/
-// design-system/README.md`): every color, size and duration comes from a token of tokens.css, with
-// the exceptions that the README and the journal of ECARTS.md write down.
+// The rules of the design system on the values of the styles (README of the
+// artifact `calculator/design-system`): every color, size and duration comes from a token of
+// tokens.css, with the exceptions that the README writes down and those that the comments of this
+// folder explain.
 
 /** Why a value is refused, as the messages of the check say it. */
 export const REASONS = Object.freeze({
@@ -35,14 +36,14 @@ export const CONTAINER_UNITS = Object.freeze(['cqw', 'cqh', 'cqi', 'cqb', 'cqmin
 
 /**
  * The whole viewport or query container in one of their units, such as `100dvh` or `100cqi`, which
- * works as a percentage: allowed like them (journal J29).
+ * works as a percentage: allowed like them.
  */
 export const WHOLE_AMOUNT = 100;
 
 /**
  * Hairlines of 1px, and rings and offsets of 2px, which the README allows by hand. They are
  * allowed in every property, negative too, since components.css also writes them in paddings,
- * borders and shadows (journal J28).
+ * borders and shadows.
  */
 export const ALLOWED_PIXEL_SIZES = Object.freeze([1, 2]);
 

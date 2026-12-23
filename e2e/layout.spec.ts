@@ -17,8 +17,8 @@ import { checkFooterLinks, getBox, readTokenColor, signInAsMockupUser, type Box 
 // Keys of the keypad: four rows of four and a last row of three.
 const KEY_COUNT = 19;
 
-// The widest result of the engine, in its longest format (Q4 of `REPONSES.md`): it shows
-// `9,99999998e+17`, 14 characters, and must step down rather than leave the screen.
+// The widest result of the engine, in its longest format: it shows `9,99999998e+17`, 14 characters,
+// and must step down rather than leave the screen.
 const WIDEST_RESULT_KEYS = '999999999*999999999=';
 const WIDEST_RESULT = '9,99999998e+17';
 
@@ -37,19 +37,19 @@ const EXPRESSION_OVERFLOW = 'ellipsis';
 const LAYOUT_TOLERANCE = 0.5;
 
 // Height of the tightened page between bp-short and bp-tall, in pixels, with the screen at the
-// height of its tallest content (question Q42 of `docs/design/refonte-neon/ECARTS.md`).
+// height of its tallest content.
 const TIGHTENED_PAGE_HEIGHT = 642;
 
-// The breakpoints of the layouts, in pixels, as the media queries write them (journal J1):
-// `bp-compact` of width, `bp-short` and `bp-tall` of height.
+// The breakpoints of the layouts, in pixels, as the media queries write them: `bp-compact` of
+// width, `bp-short` and `bp-tall` of height.
 const COMPACT_WIDTH = 600;
 const SHORT_HEIGHT = 500;
 const TALL_HEIGHT = 836;
 
-// Minimum height of the screen on each layout, its padding included (question Q42): `display-min`
-// on desktop and tablet; elsewhere the height of its tallest content, a line of expression above a
-// result in result-xl (22, 4 and 68px), with the padding of the screen: `space-4` above and
-// `space-3` below on the tightened desktop, `space-2` below on a phone, in portrait or landscape.
+// Minimum height of the screen on each layout, its padding included: `display-min` on desktop and
+// tablet; elsewhere the height of its tallest content, a line of expression above a result in
+// result-xl (22, 4 and 68px), with the padding of the screen: `space-4` above and `space-3` below
+// on the tightened desktop, `space-2` below on a phone, in portrait or landscape.
 const SCREEN_MIN_HEIGHT = { desktop: '164px', tightened: '122px', phone: '102px' };
 
 // The height of a key on a phone, `key-size-mobile`, and the least it may take, `hit-min`, in
@@ -163,8 +163,7 @@ const FOOTER_LINK_MIN_GAP = 16;
 // of a pixel.
 const KEY_HEIGHT_DIGITS = 1;
 
-// The token of the background of a key under the pointer, and the one that = keeps there
-// (question Q36).
+// The token of the background of a key under the pointer, and the one that = keeps there.
 const HOVER_BACKGROUND_TOKEN = '--bg-300';
 const EQUALS_BACKGROUND_TOKEN = '--amber-soft';
 
@@ -197,11 +196,11 @@ const PHONE_HEADERS = [
 const CLEARED_RESULT = '0';
 
 // The tools of the header of a phone, in order, signed in or not: the history sheet holds the
-// account (M12).
+// account.
 const TOOLS_NAME = 'Outils';
 const PHONE_TOOL_NAMES = ['Calculer à plusieurs', 'Réglages', 'Historique'];
 
-// The key =, which keeps its amber background under the pointer (question Q36).
+// The key =, which keeps its amber background under the pointer.
 const EQUALS_NAME = 'Égal';
 
 // Opens the app, waits until React has rendered the screen (see `smoke.spec.ts`) and returns the
@@ -299,8 +298,8 @@ const BREAKPOINT_VIEWPORTS = [
   { width: LAPTOP_VIEWPORT.width, height: TALL_HEIGHT }
 ];
 
-// Laptop windows at least as high as the tightened page, header and footer included (question
-// Q33): the whole page fits them, without scrolling.
+// Laptop windows at least as high as the tightened page, header and footer included: the whole page
+// fits them, without scrolling.
 const UNSCROLLED_VIEWPORTS = [LAPTOP_VIEWPORT, ...LAPTOP_WINDOW_VIEWPORTS].filter(
   ({ height }) => height >= TIGHTENED_PAGE_HEIGHT
 );

@@ -9,7 +9,7 @@ export const AUTH_BASE_PATH = '/api/auth';
 
 /**
  * The sign-in services that the sign-in dialog offers (decision 0017): Facebook was dropped for
- * good (#258), and the e-mail link waits for a way to send e-mail (Q3 of `REPONSES.md`).
+ * good (#258), and the e-mail link waits for a way to send e-mail.
  */
 export const SOCIAL_PROVIDER_IDS = ['google', 'github'] as const;
 
@@ -28,11 +28,10 @@ export const DISPLAY_NAME_MAX_LENGTH = MAX_NAME_LENGTH;
 
 /**
  * Fields of the tables of Better Auth that the app never keeps, so that the privacy page says the
- * truth (decision 0017, R13 and Q2 of `REPONSES.md`): the photo of the profile, the IP address and
- * the browser of a session, and the tokens of Google and GitHub, used once at sign-in to read the
- * name and the e-mail address. Their columns exist, since Better Auth reads them, but
- * `migrations/0001_accounts.sql` forbids any value in them, and the hooks of `createAuth` drop
- * them before each write.
+ * truth (decision 0017): the photo of the profile, the IP address and the browser of a session, and
+ * the tokens of Google and GitHub, used once at sign-in to read the name and the e-mail address.
+ * Their columns exist, since Better Auth reads them, but `migrations/0001_accounts.sql` forbids any
+ * value in them, and the hooks of `createAuth` drop them before each write.
  */
 export const DISCARDED_FIELDS = {
   user: ['image'],

@@ -7,10 +7,10 @@
     <meta name="theme-color" content="#05060d" />
     <!--
       The page of a service unavailable (ErrorServer mockup), which the Worker serves with a 503
-      status when the API or the database fail on a navigation (answer to M16). It may answer any
-      address, so the build writes the paths of its files from the root (vite.config.js), and
-      « Réessayer » links to the address it answers, whatever it is. It runs no script and holds no
-      inline style: its stylesheet, src/error-pages/error-pages.css, is built from the tokens.
+      status when the API or the database fail on a navigation. It may answer any address, so the
+      build writes the paths of its files from the root (vite.config.js), and « Réessayer » links to
+      the address it answers, whatever it is. It runs no script and holds no inline style: its
+      stylesheet, src/error-pages/error-pages.css, is built from the tokens.
     -->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -63,7 +63,7 @@
         </p>
         <div class="error-page__actions">
           <a class="e-btn e-btn--primary" href="/">Continuer hors ligne</a>
-          <!-- An empty address is the one of the page: the same request again (journal J7). -->
+          <!-- An empty address is the one of the page: the same request again. -->
           <a class="e-btn" href="">Réessayer</a>
         </div>
         <!-- Prettier would split the closing tag of the link from its period. -->

@@ -84,7 +84,7 @@ describe('toBuildPath', () => {
 });
 
 describe('listFirstPageScripts', () => {
-  it('lists the entry script and the chunks it preloads, as the method of J134 counts them', () => {
+  it('lists the entry script and the chunks it preloads, as the budget counts them', () => {
     assert.deepEqual(listFirstPageScripts(BUILT_PAGE), [
       'assets/index-CUTNP5dq.js',
       'assets/Icon-DGYJ0bch.js'

@@ -95,7 +95,7 @@ describe('Toast', () => {
     expect(screen.queryByText('Calcul supprimé')).toBeNull();
   });
 
-  it('shows the action that the toast offers, such as « Recharger », then dispatches it (Q48)', async () => {
+  it('shows the action that the toast offers, such as « Recharger », then dispatches it', async () => {
     const reload = vi.fn();
     const { store, user, container } = renderWithStore({ ui: <Toast />, reload });
 

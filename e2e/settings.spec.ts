@@ -28,7 +28,7 @@ const PREVIEW_CANVAS = 'dialog .e-particles--fx';
 /** The phone of `VIEWPORTS`, where the panel is a sheet. */
 const PHONE_VIEWPORT = VIEWPORTS[0];
 
-/** How far a drag moves the sheet down, more than a quarter of its height (journal J71). */
+/** How far a drag moves the sheet down, more than a quarter of its height. */
 const CLOSING_DRAG_PX = 300;
 
 /** The body of the panel, which scrolls under its header. */
@@ -251,7 +251,7 @@ test.describe('on the desktop of the captures', () => {
     await expect(page.getByRole('dialog', { name: SETTINGS_NAME })).toHaveCount(0);
   });
 
-  test('reads ⌘ + C for the copy on a Mac (J15)', async ({ page }) => {
+  test('reads ⌘ + C for the copy on a Mac', async ({ page }) => {
     await stubPlatform({ page, platform: 'MacIntel' });
     await openCalculator(page);
     const { dialog } = await openSettingsPanel(page);
@@ -270,7 +270,7 @@ test.describe('on the desktop of the captures', () => {
     await expect(copyRow.getByRole('definition')).toHaveText('Ctrl+C');
   });
 
-  test('rings a segment in forced colors only once it has the focus (J130)', async ({ page }) => {
+  test('rings a segment in forced colors only once it has the focus', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await openCalculator(page);
     await openSettingsPanel(page);

@@ -53,9 +53,9 @@ interface AddHistoryUiListenersParams {
 
 /**
  * Adds the listeners of the interface of the history to the store (decision 0019): the toast of a
- * deletion and of « Tout effacer », with « Annuler » (J8), the toast hidden with the sheet (J87),
- * the reuse of a result, the toast of a saved note, the toast of a history that does not load, whose
- * « Recharger » reloads the page (Q48), and the memory of the panel of the desktop (J14).
+ * deletion and of « Tout effacer », with « Annuler », the toast hidden with the sheet, the reuse of
+ * a result, the toast of a saved note, the toast of a history that does not load, whose
+ * « Recharger » reloads the page, and the memory of the panel of the desktop.
  *
  * @returns A function that removes the listeners.
  */
@@ -83,7 +83,7 @@ export const addHistoryUiListeners = ({
     }
   });
   // The toast of the sheet goes with it: on a phone, the toast of the page would cover « 0 » and
-  // « , » (journal J87).
+  // « , ».
   const removeSheetToast = startListening({
     actionCreator: closeHistorySheet,
     effect: (_action, listenerApi) => {
@@ -103,13 +103,13 @@ export const addHistoryUiListeners = ({
         reuseResult({ value: result, fullValue: resultFullValue, isRounded: isResultRounded })
       );
 
-      // On a phone, the sheet covers the screen that shows the reused number (journal J94).
+      // On a phone, the sheet covers the screen that shows the reused number.
       if (selectIsSheetOpen(listenerApi.getState())) {
         listenerApi.dispatch(closeHistorySheet());
       }
 
       // `=` then takes the focus, so that Enter computes what follows the reused number rather than
-      // pressing « Réutiliser » again or opening the sheet (journal J94).
+      // pressing « Réutiliser » again or opening the sheet.
       await listenerApi.delay(REUSE_FOCUS_DELAY_MS);
       document.querySelector<HTMLElement>(EQUALS_KEY_SELECTOR)?.focus();
     }
@@ -124,15 +124,15 @@ export const addHistoryUiListeners = ({
       }
     }
   });
-  // The chip « Ajouter une note » opens the panel too, which the storage keeps open (J14).
+  // The chip « Ajouter une note » opens the panel too, which the storage keeps open.
   const removePanelMemory = startListening({
     matcher: isAnyOf(toggleHistoryPanel, addLastEntryNote),
     effect: (_action, listenerApi) => {
       writePanelOpen({ storage, isOpen: listenerApi.getState().historyView.isPanelOpen });
     }
   });
-  // The browser keeps the failure of a module until the page reloads (journal J83): the toast says
-  // so each time the history fails to show, and its action reloads the page (Q48).
+  // The browser keeps the failure of a module until the page reloads: the toast says so each time
+  // the history fails to show, and its action reloads the page.
   const removeUnavailableToast = startListening({
     actionCreator: reportHistoryUnavailable,
     effect: (_action, listenerApi) => {

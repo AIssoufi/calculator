@@ -30,7 +30,7 @@ export const ACCOUNT_ICON_PATH =
   'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z';
 
 /**
- * The texts of the account menu that are its own (Menu guideline, MainSignedIn mockup, journal J9):
+ * The texts of the account menu that are its own (Menu guideline, MainSignedIn mockup):
  * « Raccourcis clavier » is the label of the button of the header.
  */
 export const MENU_TEXTS = Object.freeze({
@@ -38,7 +38,7 @@ export const MENU_TEXTS = Object.freeze({
   signOut: 'Se déconnecter'
 });
 
-/** The text that tells which service the user signed in with: « connecté avec Google » (M13). */
+/** The text that tells which service the user signed in with: « connecté avec Google ». */
 export const CONNECTED_WITH_PREFIX = 'connecté avec';
 
 /** The text between the e-mail address and the service, in the menu and on « Mon compte ». */

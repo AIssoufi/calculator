@@ -24,7 +24,7 @@ describe('ShortcutList', () => {
     expect(screen.getByRole('region', { name: 'Raccourcis clavier' })).toContainElement(heading);
   });
 
-  it('lists the shortcuts of the Settings mockup, Retour arrière named (Q13)', () => {
+  it('lists the shortcuts of the Settings mockup, Retour arrière named', () => {
     vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
     render(<ShortcutList />);
 
@@ -52,7 +52,7 @@ describe('ShortcutList', () => {
     expect(within(keys[1]).getByText('Retour arrière')).toHaveClass('visually-hidden');
   });
 
-  it('copies with ⌘ + C on a Mac, ⌘ drawn with its icon and named Commande (J15)', () => {
+  it('copies with ⌘ + C on a Mac, ⌘ drawn with its icon and named Commande', () => {
     vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
     render(<ShortcutList />);
     const copyKeys = screen.getAllByRole('definition')[7];

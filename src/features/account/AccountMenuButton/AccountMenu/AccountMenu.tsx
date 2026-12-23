@@ -44,11 +44,11 @@ const getMenuItems = (menu: HTMLElement | null) => [
 ];
 
 /**
- * Renders the account menu under the avatar (Menu guideline, MainSignedIn mockup, journal J9): the
- * name of the user and « adam@issoufi.fr · connecté avec Google » on top, then « Mon compte »,
- * « Raccourcis clavier » and « Se déconnecter ». It follows the WAI-ARIA menu pattern: the arrows,
- * Home and End move the focus between the items, Escape closes it and gives the focus back to the
- * avatar, Tab closes it and goes on from the avatar. Renders nothing without a user. Must be rendered inside a
+ * Renders the account menu under the avatar (Menu guideline, MainSignedIn mockup): the name of the
+ * user and « adam@issoufi.fr · connecté avec Google » on top, then « Mon compte », « Raccourcis
+ * clavier » and « Se déconnecter ». It follows the WAI-ARIA menu pattern: the arrows, Home and End
+ * move the focus between the items, Escape closes it and gives the focus back to the avatar, Tab
+ * closes it and goes on from the avatar. Renders nothing without a user. Must be rendered inside a
  * react-redux `<Provider>`.
  */
 export function AccountMenu({

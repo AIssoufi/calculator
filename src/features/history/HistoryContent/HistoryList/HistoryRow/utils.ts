@@ -4,7 +4,7 @@ import type { HistoryAuthor } from '../../../types';
 interface GetRowClassNameParams {
   /** Whether the row is selected, cyan with its actions shown. @default false */
   isSelected?: boolean;
-  /** Whether the row keeps its actions shown during a press of the pointer (J82). @default false */
+  /** Whether the row keeps its actions shown during a press of the pointer. @default false */
   isHeld?: boolean;
   /**
    * Whether the server has not received the last change of the row yet, which dims it

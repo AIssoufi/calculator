@@ -24,10 +24,10 @@ export const SESSION_KEY_IDS: readonly KeyId[] = Object.freeze([
 /** Most participants of a session, the host included (decision 0016). */
 export const MAX_PARTICIPANTS = 4;
 
-/** Color of the host (Q17). */
+/** Color of the host. */
 export const HOST_COLOR: ParticipantColor = 'ink';
 
-/** Colors of the guests, the first free one going to each guest who arrives (Q17). */
+/** Colors of the guests, the first free one going to each guest who arrives. */
 export const GUEST_COLORS: readonly ParticipantColor[] = Object.freeze([
   'peer-1',
   'peer-2',

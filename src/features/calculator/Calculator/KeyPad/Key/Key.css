@@ -1,5 +1,5 @@
-/* The key of the design system, copied from docs/design/refonte-neon/design-system/components.css
-   with its names and values (journal J3), and its forced colors block. */
+/* The key of the design system, copied from the artifact `calculator/design-system` with its names
+   and values, and its forced colors block. */
 
 .e-key {
   height: var(--key-size);
@@ -28,7 +28,7 @@
   }
 }
 
-/* Tightened desktop and tablet, between bp-short and bp-tall of height (question Q33). */
+/* Tightened desktop and tablet, between bp-short and bp-tall of height. */
 @media (width > 600px) and (height > 500px) and (height < 836px) {
   .e-key {
     height: var(--key-size-mobile);
@@ -69,8 +69,7 @@
   background: var(--bg-300);
 }
 
-/* = keeps its amber background under the pointer: a family never takes the color of another
-   (question Q36). */
+/* = keeps its amber background under the pointer: a family never takes the color of another. */
 .e-key--eq:hover {
   background: var(--amber-soft);
 }
@@ -113,7 +112,7 @@
 }
 
 /* The keyboard focus stays visible on an armed operator: glow-cyan wins over the magenta glow, on
-   the same background (question Q35, journal J47). */
+   the same background. */
 .e-key--op.is-armed:focus-visible {
   box-shadow: var(--glow-cyan);
 }
@@ -138,7 +137,7 @@
     outline: 2px solid Highlight;
   }
 
-  /* An armed key is dashed, so that it never passes for the focused key (question Q35). */
+  /* An armed key is dashed, so that it never passes for the focused key. */
   .e-key.is-armed {
     outline: 2px dashed Highlight;
   }

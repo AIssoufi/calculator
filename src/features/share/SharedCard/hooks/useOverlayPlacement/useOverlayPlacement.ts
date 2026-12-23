@@ -20,15 +20,15 @@ interface UseOverlayPlacementParams {
 
 /**
  * Places the card of a shared calculation over the screen of the calculator, where the styles lay
- * it over the page because the card and the body do not fit in the window together (answer to
- * Q56): at the top of the screen, or from the top of the header when the card is higher than the
- * room down to the keys, so that the keys keep their place, uncovered wherever the window allows
- * it (see {@link getOverlayTop}). The styles read the place as `--shared-card-top`, from the top
- * of the main landmark that holds the card, and `data-over-header` marks a card that rises over
- * the header. It follows the size of the window, of the card, of the landmark, of the screen and
- * of the keys; where the card sits above the body instead, both are removed. It stops following
- * them once the card closes or unmounts, and then removes the mark. Without a card, its landmark,
- * a screen or the header of the page, it does nothing.
+ * it over the page because the card and the body do not fit in the window together: at the top of
+ * the screen, or from the top of the header when the card is higher than the room down to the keys,
+ * so that the keys keep their place, uncovered wherever the window allows it (see
+ * {@link getOverlayTop}). The styles read the place as `--shared-card-top`, from the top of the
+ * main landmark that holds the card, and `data-over-header` marks a card that rises over the
+ * header. It follows the size of the window, of the card, of the landmark, of the screen and of the
+ * keys; where the card sits above the body instead, both are removed. It stops following them once
+ * the card closes or unmounts, and then removes the mark. Without a card, its landmark, a screen or
+ * the header of the page, it does nothing.
  *
  * @param params - The card, a child of the main landmark, and whether it shows.
  */

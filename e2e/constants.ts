@@ -14,9 +14,8 @@ export const DESKTOP_VIEWPORT = { width: 1520, height: 972 };
 export const SMALL_PHONE_VIEWPORT = { width: 375, height: 667 };
 
 /**
- * The four widths of the visual tests (journal J11 of `docs/design/refonte-neon/ECARTS.md`): a
- * phone, a tablet, a laptop and the desktop of the captures. The specs of `e2e/` check the pages
- * at these screen sizes.
+ * The four widths where the visual tests check the layout: a phone, a tablet, a laptop and the
+ * desktop of the captures. The specs of `e2e/` check the pages at these screen sizes.
  */
 export const VIEWPORTS = [
   { width: 390, height: 844 },
@@ -26,9 +25,8 @@ export const VIEWPORTS = [
 ];
 
 /**
- * Laptop windows lower than `bp-tall` (836px), where desktop and tablet tighten (question Q33 of
- * `docs/design/refonte-neon/ECARTS.md`): a browser on screens of 1366 × 768 and 1280 × 720, and
- * a small laptop.
+ * Laptop windows lower than `bp-tall` (836px), where desktop and tablet tighten: a browser on
+ * screens of 1366 × 768 and 1280 × 720, and a small laptop.
  */
 export const LAPTOP_WINDOW_VIEWPORTS = [
   { width: 1366, height: 657 },
@@ -37,10 +35,10 @@ export const LAPTOP_WINDOW_VIEWPORTS = [
 ];
 
 /**
- * Windows on each side of the sizes where the chip « Ajouter une note » shows (question Q51): two
- * phones in portrait, whose footer takes a second line of 44px (#415, #416), just at and just under
- * 694px high, which is `bp-tall-phone` (650px) and that line, and windows just at and just over
- * `bp-compact` (600px) wide, just under `bp-tall` high.
+ * Windows on each side of the sizes where the chip « Ajouter une note » shows, those whose screen
+ * holds it without pushing the keys: two phones in portrait, whose footer takes a second line of
+ * 44px (#415, #416), just at and just under 694px high, which is `bp-tall-phone` (650px) and that
+ * line, and windows just at and just over `bp-compact` (600px) wide, just under `bp-tall` high.
  */
 export const CHIP_EDGE_VIEWPORTS = [
   { width: 390, height: 694 },
@@ -63,7 +61,7 @@ export const NARROW_VIEWPORTS = [
   { width: 640, height: 400 }
 ];
 
-/** A small phone in landscape, lower than 390px, as the iPhone SE (answers to Q55 and Q56). */
+/** A small phone in landscape, lower than 390px, as the iPhone SE. */
 export const SMALL_LANDSCAPE_VIEWPORT = { width: 667, height: 375 };
 
 /**
@@ -90,8 +88,8 @@ export const NOT_FOUND_PATH = '/404';
 
 /**
  * The page of a service unavailable, which the Worker serves with a 503 status when the API or the
- * database fail on a navigation (answer to M16). The tests open the file itself, where the static
- * assets serve it: they redirect `/503.html` to this path.
+ * database fail on a navigation. The tests open the file itself, where the static assets serve it:
+ * they redirect `/503.html` to this path.
  */
 export const SERVICE_UNAVAILABLE_PATH = '/503';
 
@@ -127,19 +125,18 @@ export const BP_COMPACT = 600;
 
 /**
  * `bp-tall` of the tokens: below this height, the screen of a laptop window keeps the height of its
- * content (question Q42), and shows no chip « Ajouter une note » (question Q51).
+ * content, and shows no chip « Ajouter une note ».
  */
 export const BP_TALL = 836;
 
 /**
  * `bp-shared-card` of the tokens: from this height up, the card of a shared calculation sits above
- * the body of a tablet or a desktop, and lower down over its screen (question Q74).
+ * the body of a tablet or a desktop, and lower down over its screen.
  */
 export const BP_SHARED_CARD = 870;
 
 /**
- * `bp-tall-phone` of the tokens: below this height, a phone shows no chip « Ajouter une note »
- * (question Q51).
+ * `bp-tall-phone` of the tokens: below this height, a phone shows no chip « Ajouter une note ».
  */
 export const BP_TALL_PHONE = 650;
 
@@ -171,8 +168,8 @@ export const SHARE_CAPTURE_VIEWPORT = { width: 720, height: 640 };
 export const HISTORY_CHUNK_PATTERN = /\/assets\/HistoryContent-[^/]+\.js$/;
 
 /**
- * Text of the toast « Historique indisponible · Recharger » (answer to Q48), its action included,
- * as `toHaveText` reads it.
+ * Text of the toast « Historique indisponible · Recharger », its action included, as `toHaveText`
+ * reads it.
  */
 export const UNAVAILABLE_TOAST_TEXT = 'Historique indisponibleRecharger';
 
@@ -243,8 +240,8 @@ export const VAT_ENTRY = {
 };
 
 /**
- * Two calculations of a shared session as the history keeps them (T10b): one of Sarah, a guest, and
- * one of the person of this browser, Karim, each with the initial of who pressed `=`.
+ * Two calculations of a shared session as the history keeps them: one of Sarah, a guest, and one of
+ * the person of this browser, Karim, each with the initial of who pressed `=`.
  */
 export const SESSION_HISTORY_ENTRIES = [
   {
@@ -309,7 +306,7 @@ export const IMPORT_DEVICE_ENTRIES = Array.from({ length: IMPORT_ENTRY_COUNT }, 
   };
 });
 
-/** Accessible name of the dialog that offers the import of the history of the device (T11b). */
+/** Accessible name of the dialog that offers the import of the history of the device. */
 export const IMPORT_DIALOG_NAME = "Importer l'historique";
 
 /**
@@ -382,7 +379,7 @@ export const SESSION_WELCOME = {
   guestRole: 'calculate'
 };
 
-/** The result of the screen, which a shared session keeps out of the live regions (R16). */
+/** The result of the screen, which a shared session keeps out of the live regions. */
 export const RESULT_SELECTOR = '.e-screen__result';
 
 /** « Mon compte », a route of the app that the Worker serves with its page. */
@@ -406,7 +403,7 @@ export const AUTH_PATHS = {
   deleteUser: '/api/auth/delete-user'
 } as const;
 
-/** The route of the history of an account in the Worker (T11b). */
+/** The route of the history of an account in the Worker. */
 export const HISTORY_API_PATH = '/api/history';
 
 /**

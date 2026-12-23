@@ -38,7 +38,7 @@ describe('History', () => {
     vi.restoreAllMocks();
   });
 
-  it('closes a sheet that fails to load, and says « Historique indisponible · Recharger » (Q48)', async () => {
+  it('closes a sheet that fails to load, and says « Historique indisponible · Recharger »', async () => {
     // React reports each error it catches on the console.
     vi.spyOn(console, 'error').mockImplementation(() => {});
     stubMatchMedia(false);
@@ -64,7 +64,7 @@ describe('History', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('shows the panel, open by default, where the history is a panel (J14)', async () => {
+  it('shows the panel, open by default, where the history is a panel', async () => {
     stubMatchMedia(true);
     renderWithStore({ ui: <History />, entries: [createTestEntry()] });
 

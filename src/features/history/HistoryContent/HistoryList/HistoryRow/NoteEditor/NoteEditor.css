@@ -1,6 +1,6 @@
-/* The field and « OK » side by side, as in HistRow, 8px apart: space-2. The 10px from the result
-   round up to space-3, as the note of tokens.json and journal J72 say. « OK » is as high as the
-   field. */
+/* The field and « OK » side by side, as in HistRow, 8px apart: space-2. The 10px from the result,
+   as far from space-2 as from space-3, round up, as the note of tokens.json says. « OK » is as high
+   as the field. */
 .note-editor {
   display: flex;
   gap: var(--space-2);

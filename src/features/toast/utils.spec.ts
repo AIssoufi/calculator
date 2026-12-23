@@ -25,7 +25,7 @@ describe('getToastDuration', () => {
     expect(getToastDuration({ toast, readProperty: readTokenProperty })).toBe(5000);
   });
 
-  it('reads a time the minifier wrote in seconds (J56)', () => {
+  it('reads a time the minifier wrote in seconds', () => {
     expect(getToastDuration({ toast: createToast(), readProperty: () => '2.2s' })).toBe(2200);
   });
 

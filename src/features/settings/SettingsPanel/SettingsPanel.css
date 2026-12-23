@@ -15,8 +15,8 @@
 }
 
 /* As a modal, where the history is a panel: 432px wide as the panel of the Settings mockup,
-   modal-width less two space-6 (journal J128), with space-5 between its parts as there; in the
-   middle of the window, space-4 away from its edges at least. */
+   modal-width less two space-6, with space-5 between its parts as there; in the middle of the
+   window, space-4 away from its edges at least. */
 .settings.e-modal {
   width: min(100%, calc(var(--modal-width) - 2 * var(--space-6)));
   max-width: calc(100% - 2 * var(--space-4));
@@ -57,8 +57,8 @@
 }
 
 /* The body scrolls, which clips it on both axes: it reaches the edges of the panel, its content
-   kept in place by as much padding, so that the glow of a segment and the outlines of forced
-   colors spill beside the content as in the Settings mockup (journal J130). */
+   kept in place by as much padding, so that the glow of a segment and the outlines of forced colors
+   spill beside the content as in the Settings mockup. */
 .settings__body {
   min-height: 0;
   overflow-y: auto;

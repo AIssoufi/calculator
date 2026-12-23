@@ -133,7 +133,7 @@ describe('getFont', () => {
 });
 
 describe('getTrailScreenPoint', () => {
-  it('meets the screen `space-8` from its right end, at mid-height (J51)', () => {
+  it('meets the screen `space-8` from its right end, at mid-height', () => {
     expect(TOKENS.sizes.largeGap).toBe(32);
     expect(getTrailScreenPoint({ rect: BOX, tokens: TOKENS })).toEqual({ x: 328, y: 180 });
   });
@@ -146,7 +146,7 @@ describe('getTrailScreenPoint', () => {
 });
 
 describe('getTrailRowPoint', () => {
-  it('meets a row `space-8` from its top left corner, on its expression (J51)', () => {
+  it('meets a row `space-8` from its top left corner, on its expression', () => {
     expect(getTrailRowPoint({ rect: BOX, tokens: TOKENS })).toEqual({ x: 72, y: 132 });
   });
 });

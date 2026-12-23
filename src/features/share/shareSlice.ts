@@ -17,8 +17,8 @@ interface ShareRootState {
 const INITIAL_STATE: ShareSliceState = { sharedEntryId: null };
 
 /**
- * Redux slice of the Share dialog (T5, Share mockup): « Partager le calcul » of a row of the
- * history opens it on that calculation, and it closes with « Fermer », Escape or a press beside it.
+ * Redux slice of the Share dialog (Share mockup): « Partager le calcul » of a row of the history
+ * opens it on that calculation, and it closes with « Fermer », Escape or a press beside it.
  */
 export const shareSlice = createPlainSlice({
   name: 'share',

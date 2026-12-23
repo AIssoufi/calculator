@@ -62,8 +62,8 @@ interface CreateShareImageParams {
 }
 
 /**
- * Draws the image of the card, 1,200 × 630 (M6), and writes it as the address of a PNG, `data:`,
- * which needs no `blob:` address that the Content-Security-Policy would refuse (R10).
+ * Draws the image of the card, 1,200 × 630, and writes it as the address of a PNG, `data:`, which
+ * needs no `blob:` address that the Content-Security-Policy would refuse.
  *
  * @returns The address of the image, `null` when the browser draws nothing.
  */
@@ -197,10 +197,9 @@ interface GetPrivacyLinesParams {
 }
 
 /**
- * Gives the lines under the actions, which say what the link carries (Q66). When the calculation
- * has a note, both lines stay in the page, the one that does not hold hidden: the longer keeps the
- * height of the dialog, so that « Inclure la note » never resizes it and moves it under the
- * pointer.
+ * Gives the lines under the actions, which say what the link carries. When the calculation has a
+ * note, both lines stay in the page, the one that does not hold hidden: the longer keeps the height
+ * of the dialog, so that « Inclure la note » never resizes it and moves it under the pointer.
  *
  * @returns The lines, in the order of the page.
  */

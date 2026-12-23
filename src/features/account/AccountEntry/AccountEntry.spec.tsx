@@ -54,7 +54,7 @@ describe('AccountEntry', () => {
     expect(screen.queryByRole('button', { name: 'Se connecter' })).toBeNull();
   });
 
-  it('leaves both to the history sheet on a phone (M12)', () => {
+  it('leaves both to the history sheet on a phone', () => {
     stubMatchMedia(true);
     const { store, container } = renderWithStore({ ui: <AccountEntry /> });
 

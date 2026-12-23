@@ -84,7 +84,7 @@ describe('HistoryContent', () => {
     expect(await screen.findByRole('heading', { name: 'Historique 2' })).toBeInTheDocument();
   });
 
-  it('lists only the calculations the search finds, by number or by note (M5)', async () => {
+  it('lists only the calculations the search finds, by number or by note', async () => {
     vi.useRealTimers();
     const { user } = renderWithStore({
       ui: <HistoryContent />,
@@ -114,7 +114,7 @@ describe('HistoryContent', () => {
     expect(screen.getByRole('button', { name: 'Tout effacer' })).toBeInTheDocument();
   });
 
-  it('clears a search that hides the row whose note opens, and only then (J92)', async () => {
+  it('clears a search that hides the row whose note opens, and only then', async () => {
     vi.useRealTimers();
     const tva = createTestEntry({ note: 'TVA facture Dupont' });
     const courses = createTestEntry({ result: '58.65', note: 'Courses' });

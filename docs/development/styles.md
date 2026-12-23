@@ -1,6 +1,6 @@
 # Styles and fonts
 
-The app follows the design system of [`docs/design/refonte-neon/`](../design/refonte-neon/). Every color, length, duration and breakpoint comes from one of its tokens.
+The app follows the design system of the artifact `calculator/design-system`. Every color, length, duration and breakpoint comes from one of its tokens.
 
 - `src/styles/tokens.css` holds its tokens, the only copy that the app, the scripts and the tests read: a change comes from the design artifact `calculator/design-system`, never from an edit by hand.
 - `src/styles/fonts.css` declares the three families, which the site serves itself: no request goes to Google.

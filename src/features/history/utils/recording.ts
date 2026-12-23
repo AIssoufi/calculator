@@ -18,8 +18,7 @@ const isHistoryTerm = (term: Expression['terms'][number]): term is HistoryTerm =
 
 /**
  * Gives the calculation that a press of `=` adds to the history: one for each `=` that applies an
- * operator, a repeated `=` included, and none for `5 =`, `2 + =`, an ignored `=` or an error (M5
- * in `REPONSES.md`).
+ * operator, a repeated `=` included, and none for `5 =`, `2 + =`, an ignored `=` or an error.
  *
  * @returns The terms of the calculation without its `=`, and its result as the engine writes it,
  * with its full value when the text rounds it and whether it is rounded (#182); `null` when the

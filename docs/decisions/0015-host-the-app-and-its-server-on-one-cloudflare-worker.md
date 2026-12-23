@@ -1,12 +1,12 @@
 # 0015. Host the app and its server on one Cloudflare Worker
 
 - Date: 2026-12-06
-- Status: Accepted; the Worker has served `calculator.issoufi.fr` since 2026-12-08; the Worker, its static assets, its routes, its security headers, its 503 page and its previews are implemented by the pull request of #114, the Durable Objects of the sessions by the pull request of #115, the API and the D1 databases come with the accounts (T11a)
-- Revised: 2026-12-06, after the gap report of the redesign (R11, R12); 2026-12-08, the page of the app reaches the Worker for the preview of a shared link ([#221](https://github.com/AIssoufi/calculator/issues/221))
+- Status: Accepted; the Worker has served `calculator.issoufi.fr` since 2026-12-08; the Worker, its static assets, its routes, its security headers, its 503 page and its previews are implemented by the pull request of #114, the Durable Objects of the sessions by the pull request of #115, the API and the D1 databases come with the accounts (#116)
+- Revised: 2026-12-06, after the gap report of the redesign: what the move from Pages to the Worker changes for the headers, the 404 page and the previews, and no request for a visitor who never signed in; 2026-12-08, the page of the app reaches the Worker for the preview of a shared link ([#221](https://github.com/AIssoufi/calculator/issues/221))
 
 ## Context
 
-The neon redesign (`docs/design/refonte-neon/`) adds three features that need a server: shared sessions, where up to four people use one calculator live; accounts; and the sync of the history. The app is a static build on Cloudflare Pages ([0006](0006-deploy-to-cloudflare-pages.md)). A shared session needs a process that holds its state and its WebSocket connections: on Cloudflare, a Durable Object. Pages cannot define one: a Pages project must bind to a Durable Object declared in a separate Worker, and Cloudflare recommends Workers for this case.
+The neon redesign adds three features that need a server: shared sessions, where up to four people use one calculator live; accounts; and the sync of the history. The app is a static build on Cloudflare Pages ([0006](0006-deploy-to-cloudflare-pages.md)). A shared session needs a process that holds its state and its WebSocket connections: on Cloudflare, a Durable Object. Pages cannot define one: a Pages project must bind to a Durable Object declared in a separate Worker, and Cloudflare recommends Workers for this case.
 
 ## Decision
 

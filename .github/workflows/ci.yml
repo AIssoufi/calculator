@@ -57,8 +57,8 @@ jobs:
       - name: Build the app
         run: pnpm build
 
-      # Fails when the scripts that the first page loads, gzipped, weigh more than the budget of
-      # the redesign (method of J134, issue #263), and writes their sizes in the summary of the job.
+      # Fails when the scripts that the first page loads, each gzipped, weigh more together than the
+      # budget of the redesign (issue #263), and writes their sizes in the summary of the job.
       - name: Check the script budget of the first page
         run: pnpm check:budget
 

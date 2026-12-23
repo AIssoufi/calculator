@@ -17,8 +17,7 @@ export const SCRIPT_EXTENSIONS = Object.freeze(['.ts', '.tsx']);
 export const SPEC_FILE_PATTERN = /\.spec\.tsx?$/;
 
 /**
- * Tokens whose values a media query may repeat, since it cannot read a variable (journal J1 of
- * `docs/design/refonte-neon/ECARTS.md`).
+ * Tokens whose values a media query may repeat, since it cannot read a variable.
  */
 export const BREAKPOINT_TOKENS = Object.freeze([
   'bp-compact',
@@ -36,11 +35,11 @@ export const BREAKPOINT_TOKENS = Object.freeze([
  */
 
 /**
- * Files written before the neon redesign, which still hold values written by hand: the check
- * allows them until the ticket that rewrites each one, which takes it off this list. T8 (#113)
- * emptied it with the last of them, the former `public/404.html`: every file of the app now takes
- * its values from the tokens. The check fails on a listed file that holds no such value any more,
- * so that the list only shrinks.
+ * Files written before the neon redesign, which still hold values written by hand: the check allows
+ * them until the ticket that rewrites each one, which takes it off this list. #113 emptied it with
+ * the last of them, the former `public/404.html`: every file of the app now takes its values from
+ * the tokens. The check fails on a listed file that holds no such value any more, so that the list
+ * only shrinks.
  *
  * @type {readonly LegacyFile[]}
  */

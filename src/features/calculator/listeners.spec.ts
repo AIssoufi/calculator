@@ -41,7 +41,7 @@ const typeNumber = (store: ReturnType<typeof setup>['store'], text: string) => {
 };
 
 describe('addScreenListeners', () => {
-  it('copies the result as a spreadsheet reads it back, without the thousands space (Q45)', () => {
+  it('copies the result as a spreadsheet reads it back, without the thousands space', () => {
     const { store, copies } = setup();
 
     typeNumber(store, '1000.5');

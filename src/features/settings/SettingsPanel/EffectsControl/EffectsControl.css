@@ -1,7 +1,7 @@
 @import '../../../../styles/segmented.css';
 
 /* The setting « Effets » of the Settings mockup: its text, then the segmented control 10px lower,
-   rounded to space-3 as tokens.json says (journal J127). */
+   rounded to space-3 as tokens.json says. */
 .effects-control {
   display: flex;
   flex-direction: column;

@@ -1,5 +1,5 @@
-/* A key of the keyboard, copied from docs/design/refonte-neon/design-system/components.css with its
-   name and values (journal J3). */
+/* A key of the keyboard, copied from the artifact `calculator/design-system` with its name and
+   values. */
 .e-kbd {
   font-family: var(--font-mono);
   font-size: var(--fs-mono-sm);

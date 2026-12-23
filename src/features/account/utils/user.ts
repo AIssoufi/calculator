@@ -53,7 +53,7 @@ export const parseSession = (body: unknown): AccountUser | null => {
 
 /**
  * Gives the line under the name of the user in the menu and on « Mon compte »: the e-mail address
- * and the service of the session, « adam@issoufi.fr · connecté avec Google » (M13).
+ * and the service of the session, « adam@issoufi.fr · connecté avec Google ».
  *
  * @param user - The signed-in user.
  * @returns The line, the e-mail address alone when the session does not say its service.

@@ -192,7 +192,7 @@ describe('Screen', () => {
 });
 
 describe('Screen, copy of the result', () => {
-  it('copies the result as a spreadsheet reads it back, on a click (Q45)', async () => {
+  it('copies the result as a spreadsheet reads it back, on a click', async () => {
     const { copyButton, writeText } = renderScreen('1000.5 + 250.25 =');
 
     await userEvent.click(copyButton!);

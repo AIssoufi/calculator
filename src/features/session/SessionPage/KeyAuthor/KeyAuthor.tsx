@@ -17,7 +17,7 @@ interface KeyAuthorProps {
  * Renders who pressed the last key of a shared session, in the top left corner of the screen
  * (Collab and CollabMobile mockups): their avatar and their first name in their color, or the
  * outlined avatar and « Vous » for the person of this browser. Screen readers never hear it, as
- * they never hear the keys of the others (R16). Renders nothing before the first key, or once that
+ * they never hear the keys of the others. Renders nothing before the first key, or once that
  * participant left the session.
  */
 export function KeyAuthor({ participants = [], you = null, participantId = null }: KeyAuthorProps) {

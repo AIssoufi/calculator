@@ -37,8 +37,8 @@ export interface HistoryContentProps {
  * Renders the history, in the panel of the desktop or in the sheet (Main and MobileHistory
  * mockups): its heading with the count of calculations, « Tout effacer », the search, the list and
  * the reminder that the calculations stay on the device, with « Se connecter » for a visitor and
- * the avatar of a user signed in on a phone (M12). While the account history syncs, the pill of the
- * sync shows under the title and the rows not yet received by the server are dimmed (MainSignedIn
+ * the avatar of a user signed in on a phone. While the account history syncs, the pill of the sync
+ * shows under the title and the rows not yet received by the server are dimmed (MainSignedIn
  * mockup), skeletons replace the search and the list while it loads for the first time (Loading
  * mockup), the banner « Impossible de charger l'historique. Réessayer » says a first load that
  * failed, and « Synchronisation impossible. Réessayer » a sync that failed over the history it
@@ -60,8 +60,8 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
   const pendingIds = useMemo(() => new Set(syncView?.pendingIds), [syncView]);
   const pill = <SyncPill status={syncView?.status} pendingCount={pendingIds.size} />;
 
-  // When the field of a note opens, from the chip « Ajouter une note », a search that hides its
-  // row gives way to it (journal J92).
+  // When the field of a note opens, from the chip « Ajouter une note », a search that hides its row
+  // gives way to it.
   if (editingNoteId !== lastEditingNoteId) {
     setLastEditingNoteId(editingNoteId);
 
@@ -81,7 +81,7 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
     }
   };
 
-  // « Tout effacer » hides with the rows (J78): the focus moves to the search field.
+  // « Tout effacer » hides with the rows: the focus moves to the search field.
   const clearAll = () => {
     dispatch(clearHistory());
     searchFieldRef.current?.focus();

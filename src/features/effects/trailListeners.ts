@@ -8,8 +8,8 @@ import { playTrail } from './trail';
 /**
  * Adds the listeners of the Envol to the store (decision 0019): after `=`, the trail flies from the
  * screen to the new row once the line of `=` has cleared, in `dur-sweep`, by which time the row is
- * on the page (journal J89); after « Réutiliser », it flies from the row to the result once the
- * screen shows the reused number.
+ * on the page; after « Réutiliser », it flies from the row to the result once the screen shows the
+ * reused number.
  *
  * @param startListening - `startListening` of the listener middleware of the store.
  * @returns A function that removes the listeners.

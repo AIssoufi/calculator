@@ -1,6 +1,6 @@
 /**
  * Elements whose typing belongs to them, the search and the notes of the history included: a key
- * typed there presses no shortcut (R9 in `REPONSES.md`).
+ * typed there presses no shortcut.
  */
 export const EDITABLE_SELECTOR =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
@@ -16,7 +16,7 @@ export const HISTORY_SHORTCUT_KEYS: readonly string[] = Object.freeze(['h', 'H']
 
 /**
  * Values of `KeyboardEvent.key` that copy the result with the command key of the platform: Ctrl C,
- * or ⌘C on a Mac (M10, journal J15), Caps Lock included.
+ * or ⌘C on a Mac, Caps Lock included.
  */
 export const COPY_SHORTCUT_KEYS: readonly string[] = Object.freeze(['c', 'C']);
 

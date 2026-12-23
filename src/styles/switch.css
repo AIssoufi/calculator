@@ -44,7 +44,7 @@
 }
 
 /* A lit switch already glows: its keyboard focus adds the ring of a lit button, neon-cyan, 2px
-   away, as Q46 decided for « Historique » (journal J122). */
+   away, as « Historique » in the header has it. */
 .e-switch[aria-checked='true']:focus-visible {
   outline-color: var(--neon-cyan);
 }
@@ -56,14 +56,14 @@
 }
 
 /* Forced colors drop the shadows: an outline in CanvasText draws the track, as the Switch guideline
-   and components.css write it (journal J136), and Highlight shows its state. */
+   and components.css write it, and Highlight shows its state. */
 @media (forced-colors: active) {
   .e-switch {
     outline: 1px solid CanvasText;
   }
 
   /* The thumb of a switch off keeps its place in CanvasText, rather than the Canvas that forced
-     colors give its background (journal J122). */
+     colors give its background. */
   .e-switch::after {
     background: CanvasText;
   }

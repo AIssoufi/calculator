@@ -53,7 +53,7 @@ describe('toHistoryEntry', () => {
     expect(toHistoryEntry({ ...createTestEntry(), expression })?.expression).toEqual(expression);
   });
 
-  it('reads the full value and mark of a number taken from a rounded result (Q59, #182)', () => {
+  it('reads the full value and mark of a number taken from a rounded result (#182)', () => {
     const expression = [
       {
         type: 'number',

@@ -69,7 +69,7 @@ describe('canCopyText', () => {
     expect(canCopyText({ writeText: () => Promise.resolve() })).toBe(true);
   });
 
-  it('is false without clipboard, as outside a secure context (R17)', () => {
+  it('is false without clipboard, as outside a secure context', () => {
     expect(canCopyText(undefined)).toBe(false);
     expect(canCopyText(null)).toBe(false);
     expect(canCopyText({})).toBe(false);

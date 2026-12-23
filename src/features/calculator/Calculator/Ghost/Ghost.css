@@ -8,8 +8,8 @@
   pointer-events: none;
 }
 
-/* The ghost digit of the design system, copied from
-   docs/design/refonte-neon/design-system/components.css with its names and values (journal J3). */
+/* The ghost digit of the design system, copied from the artifact `calculator/design-system` with
+   its names and values. */
 .e-ghost {
   position: absolute;
   z-index: var(--z-ambient);

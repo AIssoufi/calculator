@@ -6,7 +6,7 @@
 
 ## Context
 
-`public/manifest.json` makes the calculator installable (`"display": "standalone"`, #45 and #58), but the site had no service worker: without a network, the installed app showed the offline page of the browser, although a calculator needs no network (#68). The neon redesign left the question open: its gap M15 found that the README promised « works offline » with no service worker, and the answer Q10 of the designer kept the service worker out of the redesign until a decision ([`ECARTS.md`](../design/refonte-neon/ECARTS.md), [`REPONSES.md`](../design/refonte-neon/REPONSES.md)). This record is that decision.
+`public/manifest.json` makes the calculator installable (`"display": "standalone"`, #45 and #58), but the site had no service worker: without a network, the installed app showed the offline page of the browser, although a calculator needs no network (#68). The neon redesign left the question open: its gap report found that the README promised « works offline » with no service worker, and the designer kept the service worker out of the redesign until a decision. This record is that decision.
 
 Two constraints shape it:
 
@@ -31,7 +31,7 @@ The build writes a service worker of its own, without a dependency:
   - its registration script calls `register` with a string, which the policy refuses, so the app would register the worker itself anyway, with `injectRegister: false`;
   - its update model serves the cached `index.html` first, then reloads the page once the new worker takes over: a visitor would see the previous deployment, then a reload under their fingers.
 - A network-first worker for every file: always fresh, but the hashed files of `assets/` never change under the same name, so the network would only slow them down.
-- No service worker, as the redesign decided for itself (Q10): the installed app keeps failing without a network.
+- No service worker, as the redesign decided for itself: the installed app keeps failing without a network.
 
 ## Consequences
 

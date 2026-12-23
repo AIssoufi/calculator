@@ -3,14 +3,14 @@ import type { SocialProvider } from './types';
 /**
  * The key of the flag that a sign-in leaves in the local storage, and a sign-out takes away: only
  * with it does the app ask the Worker for the session, so that a visitor who never signed in sends
- * no request (R12 of `REPONSES.md`, decision 0015).
+ * no request (decision 0015).
  */
 export const SIGNED_IN_FLAG_KEY = 'calculator.signedIn';
 
 /** The value of {@link SIGNED_IN_FLAG_KEY} while it is set. */
 export const SIGNED_IN_FLAG_VALUE = '1';
 
-/** The path of « Mon compte », which the Worker answers with the page of the app (journal J12). */
+/** The path of « Mon compte », which the Worker answers with the page of the app. */
 export const ACCOUNT_PATH = '/compte';
 
 /** The path of the calculator, where a sign-out or a deletion leads. */
@@ -56,7 +56,7 @@ export const ACCOUNT_UNAVAILABLE_TOAST = 'Compte indisponible';
 
 /**
  * The windows where the header keeps « Raccourcis clavier » and « Réglages » only, a phone upright
- * or in landscape: the history sheet holds « Se connecter » and the avatar there (M12).
+ * or in landscape: the history sheet holds « Se connecter » and the avatar there.
  */
 export const COMPACT_LAYOUT_QUERY = '(max-width: 600px), (max-height: 500px)';
 

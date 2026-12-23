@@ -18,7 +18,7 @@ export const canSignIn = (scope?: Parameters<typeof getLocalStorage>[0]): boolea
 
 /**
  * Tells whether the flag of a sign-in is set on this device: only then does the app ask the Worker
- * for the session (R12 of `REPONSES.md`).
+ * for the session.
  *
  * @param storage - The local storage, or `null` when the browser refuses it.
  * @returns Whether the flag is set; `false` without a storage or when it cannot be read.

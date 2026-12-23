@@ -86,7 +86,7 @@ describe('isShortcutPress', () => {
     ['an editable element', '<div contenteditable="true"></div>', 'div'],
     ['an element inside an editable one', '<div contenteditable><b>1</b></div>', 'b'],
     ['an editable element without value', '<p contenteditable></p>', 'p']
-  ])('is false for every key typed in %s, whose typing belongs to it (R9)', (_name, html, tag) => {
+  ])('is false for every key typed in %s, whose typing belongs to it', (_name, html, tag) => {
     document.body.innerHTML = html;
     const target = document.querySelector(tag);
     assert(target, 'the field is rendered');

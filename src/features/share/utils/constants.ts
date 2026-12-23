@@ -66,7 +66,7 @@ const OPERATOR_SOURCE = '[-+x/]';
 
 /**
  * A whole code of a calculation: operands joined by operators, at least one operator, so that the
- * calculation has a result to record, as the history requires (M5).
+ * calculation has a result to record, as the history requires.
  */
 export const CALCULATION_CODE_PATTERN = new RegExp(
   `^${OPERAND_SOURCE}(?:${OPERATOR_SOURCE}${OPERAND_SOURCE})+$`
@@ -101,21 +101,21 @@ export const SPACE_RUN_PATTERN = /[\s\p{Cc}]+/gu;
 export const NOTE_ICON_PATH =
   'M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8ZM15 3v4a2 2 0 0 0 2 2h4';
 
-/** What separates the calculation from its note in the copied text, as in `= 150 · TVA` (M6). */
+/** What separates the calculation from its note in the copied text, as in `= 150 · TVA`. */
 export const SHARE_TEXT_NOTE_SEPARATOR = ' · ';
 
-/** Start of the name of the downloaded image, as in `calcul-150.png` (M6). */
+/** Start of the name of the downloaded image, as in `calcul-150.png`. */
 export const IMAGE_FILE_PREFIX = 'calcul';
 
 /** What joins the start of the name of the image to its result. */
 export const IMAGE_FILE_RESULT_SEPARATOR = '-';
 
-/** Extension of the downloaded image, a PNG (M6). */
+/** Extension of the downloaded image, a PNG. */
 export const IMAGE_FILE_EXTENSION = '.png';
 
 /**
- * Size of the downloaded image, in pixels, the size of a link preview (M6): the card of the dialog
- * keeps its layout, anchored to its corners, at this size.
+ * Size of the downloaded image, in pixels, the size of a link preview: the card of the dialog keeps
+ * its layout, anchored to its corners, at this size.
  */
 export const SHARE_IMAGE_SIZE = Object.freeze({ width: 1200, height: 630 });
 
@@ -132,9 +132,9 @@ export const SHARE_IMAGE_TYPE = 'image/png';
 export const SHARE_CARD_BRAND = 'Calculatrice';
 
 /**
- * Sizes of the card that no token gives, in CSS pixels, from the Share mockup (journal J112): the
- * amber glow of the result, 24px. The sign of the logo, the name and the result take
- * logo-mark-sm, fs-label and result-xl (Q61), which the card reads with the other tokens.
+ * Sizes of the card that no token gives, in CSS pixels, from the Share mockup: the amber glow of
+ * the result, 24px. The sign of the logo, the name and the result take logo-mark-sm, fs-label and
+ * result-xl, which the card reads with the other tokens.
  */
 export const SHARE_CARD_SIZES = Object.freeze({
   resultGlow: 24

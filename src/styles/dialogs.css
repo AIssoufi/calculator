@@ -1,7 +1,6 @@
-/* The modal and the sheet of the design system, copied from
-   docs/design/refonte-neon/design-system/components.css with their names and values (journal J3):
-   the Share dialog, the sheet of the history and the Settings panel share them, each on a native
-   dialog whose look of the browser it drops in its own stylesheet. */
+/* The modal and the sheet of the design system, copied from the artifact `calculator/design-system`
+   with their names and values: the Share dialog, the sheet of the history and the Settings panel
+   share them, each on a native dialog whose look of the browser it drops in its own stylesheet. */
 .e-modal {
   box-sizing: border-box;
   width: min(100%, var(--modal-width));

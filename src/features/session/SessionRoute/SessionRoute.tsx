@@ -13,7 +13,7 @@ import { SESSION_UNAVAILABLE_TOAST } from './constants';
  * Renders the page of a shared session at an invitation link, from its code loaded on demand. When
  * that code fails to load, offline or after a deploy, the calculator shows alone, and the toast
  * « Session indisponible · Recharger » says so: the browser keeps the failure of a module until the
- * page reloads (journal J83). Must be rendered inside a react-redux `<Provider>`.
+ * page reloads. Must be rendered inside a react-redux `<Provider>`.
  */
 export function SessionRoute() {
   const dispatch = useAppDispatch();

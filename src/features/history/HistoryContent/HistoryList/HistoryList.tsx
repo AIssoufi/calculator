@@ -43,7 +43,7 @@ interface HistoryListProps {
  * under its heading, or all in one list without a heading, or the text of an empty history or of a
  * search that finds nothing. A single row is selected at a time; a row pinned or unpinned moves to
  * its group, selected, and keeps the focus on « Épingler ». A press of the pointer keeps the row
- * open by a focus of the keyboard until it ends (J82). Must be rendered inside a react-redux
+ * open by a focus of the keyboard until it ends. Must be rendered inside a react-redux
  * `<Provider>`, in the history.
  */
 export function HistoryList({

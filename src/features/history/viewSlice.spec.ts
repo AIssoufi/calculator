@@ -35,7 +35,7 @@ const CALCULATION = Object.freeze({
 });
 
 describe('historyViewSlice', () => {
-  it('starts with the panel open and the sheet closed (J14)', () => {
+  it('starts with the panel open and the sheet closed', () => {
     expect(viewReducer(undefined, { type: '@@init' })).toEqual({
       isPanelOpen: true,
       isSheetOpen: false,

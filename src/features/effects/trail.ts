@@ -54,7 +54,7 @@ const isRowInView = (row: Element): boolean => {
  * from the screen to the new row of the history after `=`, or in cyan from a row back to the
  * result after « Réutiliser », as in the Main mockup. Nothing plays while the row is not on the
  * page, the panel closed or the sheet not open, nor while it is scrolled out of its list, nor from
- * a row of the sheet, which « Réutiliser » closes (journal J89).
+ * a row of the sheet, which « Réutiliser » closes.
  */
 export const playTrail = ({ entryId, direction, runtime, root = document }: PlayTrailParams) => {
   const isToHistory = direction === 'toHistory';

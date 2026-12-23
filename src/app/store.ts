@@ -51,7 +51,7 @@ import { getToastDuration } from '../features/toast/utils';
 const readDocumentProperty = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name);
 
-/** Reloads the page, which loads again a chunk that failed to load (journal J83). */
+/** Reloads the page, which loads again a chunk that failed to load. */
 const reloadDocument = () => {
   window.location.reload();
 };

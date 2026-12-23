@@ -18,7 +18,7 @@ describe('buildSignInAddresses', () => {
     });
   });
 
-  it('sends the user back to the invitation to a session (I30)', () => {
+  it('sends the user back to the invitation to a session', () => {
     expect(buildSignInAddresses({ provider: 'github', href: `${SITE}/s/7f3a9c` })).toEqual({
       callbackURL: '/s/7f3a9c',
       errorCallbackURL: '/s/7f3a9c?connexion=github'

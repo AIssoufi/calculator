@@ -34,7 +34,7 @@ export const getCenter = ({ x, y, width, height }: Rect): Point => ({
 /**
  * Gives the line that `=` clears: just under the screen, at the joint with the keys, and wider than
  * the screen on both sides. The mockup puts it 8px under the screen and 30px out on each side,
- * rounded to `space-2` and `space-8` (journal J51).
+ * rounded to `space-2` and `space-8`.
  *
  * @returns The line, a box without height.
  */
@@ -68,10 +68,10 @@ interface SweepLine {
 }
 
 /**
- * Gives the line that `=` clears along the joint between the screen and the keys (answer to Q41).
- * When the keys stand right of the screen, as in landscape, the joint is vertical: the line runs
- * down the middle of the gap between them, `space-8` beyond the keys at each end, as the
- * horizontal line passes the screen. Otherwise, the line lies under the screen.
+ * Gives the line that `=` clears along the joint between the screen and the keys. When the keys
+ * stand right of the screen, as in landscape, the joint is vertical: the line runs down the middle
+ * of the gap between them, `space-8` beyond the keys at each end, as the horizontal line passes the
+ * screen. Otherwise, the line lies under the screen.
  *
  * @returns The line and its direction.
  */
@@ -98,7 +98,7 @@ export const getSweepLine = ({ screen, keys, tokens }: GetSweepLineParams): Swee
 
 /**
  * Gives where the shards of an error leave the result: toward its right end, at mid-height. The
- * mockup puts them 60px from the right edge, rounded to `space-16` (journal J51).
+ * mockup puts them 60px from the right edge, rounded to `space-16`.
  *
  * @returns The point the shards leave from.
  */
@@ -144,7 +144,7 @@ export const getResultArea = ({ screen, result }: GetResultAreaParams): Rect => 
 
 /**
  * Gives where the Envol trail meets the screen or its result: toward the right end, at mid-height.
- * The mockup puts it 30px from the right edge, rounded to `space-8`, as the line of `=` (J51).
+ * The mockup puts it 30px from the right edge, rounded to `space-8`, as the line of `=`.
  *
  * @returns The point on the screen side of the trail.
  */
@@ -155,7 +155,7 @@ export const getTrailScreenPoint = ({ rect, tokens }: PlaceParams): Point => ({
 
 /**
  * Gives where the Envol trail meets a row of the history: near its top left corner, on its
- * expression. The mockup puts it 30px from both edges, rounded to `space-8` (J51).
+ * expression. The mockup puts it 30px from both edges, rounded to `space-8`.
  *
  * @returns The point on the history side of the trail.
  */

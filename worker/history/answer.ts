@@ -216,8 +216,8 @@ const answerExport = async ({ request, database, userId }: RouteParams) => {
  * Answers a request of the history of an account (decision 0018):
  * - `GET /api/history?since=` gives the changes since a stamp;
  * - `POST /api/history` receives the changes of a browser, which the server stamps;
- * - `GET /api/history/export` gives the history as a CSV file, the Content-Security-Policy
- *   refusing a `blob:` download (R10).
+ * - `GET /api/history/export` gives the history as a CSV file, the Content-Security-Policy refusing
+ *   a `blob:` download.
  *
  * A request without a session gets a 401 status, another method a 405 status with `Allow`.
  *

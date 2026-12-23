@@ -96,7 +96,7 @@ describe('replayCalculation', () => {
     expect(replayCalculation(terms)?.result).toBe('0.999999999999');
   });
 
-  it('computes with the full value of a number taken from a result, as the keys did (Q59)', () => {
+  it('computes with the full value of a number taken from a result, as the keys did', () => {
     const third: ReplayedTerm = {
       type: 'number',
       value: '0.333333333333',

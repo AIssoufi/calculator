@@ -1,7 +1,6 @@
-/* The remote cursor of the design system, copied from
-   docs/design/refonte-neon/design-system/components.css with its names and values (journal J3),
-   and the color of each participant as a class, as for the avatars. The layer covers the body of
-   the calculator, whose box the positions measure from. */
+/* The remote cursor of the design system, copied from the artifact `calculator/design-system` with
+   its names and values, and the color of each participant as a class, as for the avatars. The layer
+   covers the body of the calculator, whose box the positions measure from. */
 
 .e-calc:has(> .remote-cursors) {
   position: relative;

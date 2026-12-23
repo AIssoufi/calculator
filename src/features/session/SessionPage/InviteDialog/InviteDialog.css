@@ -118,7 +118,7 @@
 }
 
 /* The buttons of the mockup, 10px apart and 4px under the participants, which space-3 and space-1
-   round (journal J24). */
+   round. */
 .invite__actions {
   display: flex;
   flex-direction: column;

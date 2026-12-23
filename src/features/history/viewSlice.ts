@@ -19,7 +19,7 @@ import { isShownEntry } from './utils/entries';
 export interface HistoryViewSliceState {
   /**
    * Whether the panel beside the body is open, beyond `bp-wide`: open by default, and kept in the
-   * storage once the user closes or opens it (J14).
+   * storage once the user closes or opens it.
    */
   isPanelOpen: boolean;
   /** Whether the sheet is open, below `bp-wide`: always closed when the page opens. */
@@ -93,8 +93,8 @@ const closeNoteField = (state: Readonly<HistoryViewSliceState>): HistoryViewSlic
   mergeState({ state, changes: { editingNoteId: null } });
 
 /**
- * Redux slice of where the history shows (T4): the panel beside the body on desktop, the sheet on
- * a tablet or a phone, and the row whose note is typed. A listener of the store keeps the state of
+ * Redux slice of where the history shows: the panel beside the body on desktop, the sheet on a
+ * tablet or a phone, and the row whose note is typed. A listener of the store keeps the state of
  * the panel in the storage.
  */
 export const historyViewSlice = createPlainSlice({

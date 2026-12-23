@@ -62,7 +62,7 @@ describe('LastNote', () => {
     );
   });
 
-  it('shows the note once saved, in place of the chip, in e-screen__note (J92)', () => {
+  it('shows the note once saved, in place of the chip, in e-screen__note', () => {
     const { store, id } = renderAfterEquals();
 
     act(() => {

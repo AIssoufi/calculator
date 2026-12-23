@@ -68,7 +68,7 @@ describe('parseSharedLink', () => {
     expect(parseSharedLink('?c=1250x12%')?.recorded.result).toBe('150');
   });
 
-  it('shows a full value rounded, computes with it, and keeps it in the row to add (Q59)', () => {
+  it('shows a full value rounded, computes with it, and keeps it in the row to add', () => {
     const shared = parseSharedLink('?c=0.3333333333333333x3');
 
     expect(formatTerms(shared?.calculator.expression.terms)).toBe('0,333333333333 × 3 =');
@@ -198,7 +198,7 @@ describe('createSharedLink', () => {
     ).toBe(`${ORIGIN}/${VAT_SEARCH}`);
   });
 
-  it('writes the full value of a rounded result, which gives it back (Q59)', () => {
+  it('writes the full value of a rounded result, which gives it back', () => {
     const terms: ReplayedTerm[] = [
       { type: 'number', value: '0.333333333333', fullValue: '0.3333333333333333', isRounded: true },
       { type: 'operator', operator: '*' },
@@ -210,7 +210,7 @@ describe('createSharedLink', () => {
     expect(parseSharedLink(new URL(link).search)?.recorded.result).toBe('1');
   });
 
-  it('writes no link for a row kept before #149, which gives another result (J116)', () => {
+  it('writes no link for a row kept before #149, which gives another result', () => {
     const terms: ReplayedTerm[] = [
       { type: 'number', value: '0.333333333333' },
       { type: 'operator', operator: '*' },

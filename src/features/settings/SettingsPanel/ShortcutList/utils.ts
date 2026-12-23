@@ -3,7 +3,7 @@ import type { ShortcutRow } from './types';
 
 /**
  * Gives the rows of the list of the shortcuts for a platform: the copy reads Ctrl + C, or ⌘ + C on
- * a Mac (J15, `Kbd` guideline).
+ * a Mac (`Kbd` guideline).
  *
  * @param isApple - Whether the command key of the platform is ⌘. @default false
  * @returns The rows, in the order of the Settings mockup.

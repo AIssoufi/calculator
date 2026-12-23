@@ -15,12 +15,12 @@ import {
 } from './utils';
 
 /*
- * The full value of a number of the expression (Q59 of `docs/design/refonte-neon/REPONSES.md`).
- * The screen shows a result rounded to 12 significant digits, while the engine goes on computing
- * with its whole value: `1 ÷ 3 =` then `× 3 =` shows `0,333333333333 × 3 = 1`. The expression, and
- * the history after it, keep that whole value besides the rounded text, and the mark of a rounded
- * number, so that « Réutiliser » and a shared link carry them, and the engine that reads them
- * again gives the same result (#182). It lives next to the engine, never in it.
+ * The full value of a number of the expression. The screen shows a result rounded to 12 significant
+ * digits, while the engine goes on computing with its whole value: `1 ÷ 3 =` then `× 3 =` shows
+ * `0,333333333333 × 3 = 1`. The expression, and the history after it, keep that whole value besides
+ * the rounded text, and the mark of a rounded number, so that « Réutiliser » and a shared link
+ * carry them, and the engine that reads them again gives the same result (#182). It lives next to
+ * the engine, never in it.
  */
 
 /** Parameters of {@link toExpressionNumber}. */

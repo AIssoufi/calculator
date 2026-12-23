@@ -50,8 +50,8 @@ interface CalculatorPageProps {
   banner?: ReactNode;
   /**
    * Whether the result of the screen is a polite live region, which screen readers announce at
-   * each change. A shared session turns it off and announces its results and errors itself, so
-   * that the keys of the others are not read one by one (R16).
+   * each change. A shared session turns it off and announces its results and errors itself, so that
+   * the keys of the others are not read one by one.
    * @default true
    */
   isResultLive?: boolean;

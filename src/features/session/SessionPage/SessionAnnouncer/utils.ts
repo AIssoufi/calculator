@@ -5,7 +5,7 @@ import { formatFrenchNumber } from '../../../calculator/format';
 /**
  * Selects what a shared session announces to screen readers: the result of a calculation once `=`
  * gives it, or the error that the screen shows, as the screen writes them, and nothing while a
- * number is typed, here or by another participant (R16).
+ * number is typed, here or by another participant.
  *
  * @param state - Root state of the store.
  * @returns The text of the screen after `=` or during an error, an empty text otherwise.

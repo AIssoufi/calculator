@@ -1,8 +1,8 @@
 /**
  * Most bytes, gzipped, of the scripts that the first page loads before the calculator can be used:
- * the script budget of the redesign (decision 0019), which the method of J134 measures and the
- * decision of issue #263 keeps. Raise it only in the journal of `ECARTS.md`, with the new measure
- * and its reason.
+ * the script budget of the redesign (decision 0019), which counts the entry script and the chunks
+ * that the page preloads and which the decision of issue #263 keeps (decision 0027). Raise it only
+ * with a deviation issue, which gives the new measure and its reason.
  */
 export const FIRST_PAGE_SCRIPT_BUDGET_BYTES = 96_391;
 

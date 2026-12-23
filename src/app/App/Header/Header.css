@@ -1,5 +1,5 @@
-/* The header of the Main, Tablet, Mobile and Landscape mockups, on the tokens (journal J36): the
-   height of a row of 44px buttons, 56px on mobile, above the ghost digit. */
+/* The header of the Main, Tablet, Mobile and Landscape mockups, on the tokens: the height of a row
+   of 44px buttons, 56px on mobile, above the ghost digit. */
 .header {
   position: relative;
   display: flex;
@@ -11,9 +11,9 @@
 /* The parts of the header take the level of the content, above the ghost digit, and its tools
    z-header, above z-shared-card: where the card of a shared calculation rises over the header, it
    covers the logo, and the tools stay above it, visible and pressable, their focus in sight, wider
-   than bp-wide and higher than bp-short (answer to Q73). Elsewhere, they would hide a part of its
-   title, and give way until it closes (SharedCard.css, #447). The header makes no stacking context
-   of its own, which would keep its tools under the card. */
+   than bp-wide and higher than bp-short. Elsewhere, they would hide a part of its title, and give
+   way until it closes (SharedCard.css, #447). The header makes no stacking context of its own,
+   which would keep its tools under the card. */
 .header > * {
   position: relative;
   z-index: var(--z-content);
@@ -29,9 +29,9 @@
   margin-left: auto;
 }
 
-/* The sign of the logo and its name, side by side, copied from
-   docs/design/refonte-neon/design-system/components.css with its name and values (journal J3):
-   space-3 apart, space-2 on a phone and in landscape. The sign itself is the LogoMark component. */
+/* The sign of the logo and its name, side by side, copied from the artifact
+   `calculator/design-system` with its name and values: space-3 apart, space-2 on a phone and in
+   landscape. The sign itself is the LogoMark component. */
 .e-brand {
   display: flex;
   align-items: center;
@@ -44,9 +44,8 @@
   }
 }
 
-/* The logo, copied from docs/design/refonte-neon/design-system/components.css with its name and
-   values (journal J3), in the logo style of question Q28: Chakra Petch 600, 18px on phones and in
-   landscape. */
+/* The logo, copied from the artifact `calculator/design-system` with its name and values, in the
+   logo style: Chakra Petch 600, 18px on phones and in landscape. */
 .e-logo {
   margin: 0;
   font-family: var(--font-display);

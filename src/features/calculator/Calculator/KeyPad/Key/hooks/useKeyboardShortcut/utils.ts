@@ -23,8 +23,8 @@ const isActivatable = (target: EventTarget | null): boolean =>
  * Alt is a browser or system shortcut, such as Ctrl and `-` to zoom out, so it presses nothing;
  * Shift is allowed, since it types `%` or `+` on many layouts. The {@link ACTIVATION_KEY} pressed
  * on a focused button or link activates that element instead, and a key typed in a field, such as
- * the search of the history, belongs to the field (R9). While a dialog is open, such as the sheet
- * of the history, no key presses a shortcut: the calculator stays behind it.
+ * the search of the history, belongs to the field. While a dialog is open, such as the sheet of the
+ * history, no key presses a shortcut: the calculator stays behind it.
  *
  * @param options - The event and the keys of the shortcut.
  * @returns Whether the event presses the shortcut.

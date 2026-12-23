@@ -145,7 +145,7 @@ test('computes as usual when the browser refuses the storage', async ({ page }) 
 /** The phone of `VIEWPORTS`, where the history is a sheet. */
 const PHONE_VIEWPORT = VIEWPORTS[0];
 
-/** How far a drag moves the sheet down, more than a quarter of its height (journal J71). */
+/** How far a drag moves the sheet down, more than a quarter of its height. */
 const CLOSING_DRAG_PX = 300;
 
 /** Steps of the drag, so that the sheet follows the pointer as under a finger. */
@@ -157,13 +157,13 @@ const EQUALS_NAME = 'Égal';
 /** Token of the background of a row of the history at rest. */
 const ROW_BACKGROUND_TOKEN = '--bg-200';
 
-/** Token of the background of a row of the history under the pointer (answer to Q49). */
+/** Token of the background of a row of the history under the pointer. */
 const HOVERED_ROW_BACKGROUND_TOKEN = '--bg-300';
 
 /** Token of the color of the time of a row at rest. */
 const TIME_COLOR_TOKEN = '--ink-faint';
 
-/** Token of the color of the time of a row under the pointer or selected (J75, J97). */
+/** Token of the color of the time of a row under the pointer or selected. */
 const HOVERED_TIME_COLOR_TOKEN = '--ink-muted';
 
 /** A note of 60 characters, the longest the field takes, wider than the screen of a phone. */
@@ -172,7 +172,7 @@ const LONGEST_NOTE = 'Factures du plombier pour la salle de bains du premier ét
 /** Longest wait for a toast with an action to go: `dur-undo` (5 s), and a margin. */
 const TOAST_WITH_ACTION_TIMEOUT_MS = 8000;
 
-/** The sizes that the acceptance criteria of #140 name: the chip shows at the first only (Q51). */
+/** The sizes that the acceptance criteria of #140 name: the chip shows at the first only. */
 const CHIP_CRITERIA_VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 390, height: 640 }
@@ -310,7 +310,7 @@ test.describe('on a desktop', () => {
     await expect(panel.getByRole('listitem')).toContainText('= 15');
   });
 
-  test('lights a row on hover, and opens its actions on a press only (Q49)', async ({ page }) => {
+  test('lights a row on hover, and opens its actions on a press only', async ({ page }) => {
     await openCalculator(page);
     const row = page.getByRole('complementary', { name: 'Historique' }).getByRole('listitem');
     const copy = row.getByRole('button', { name: 'Copier le résultat' });
@@ -332,7 +332,7 @@ test.describe('on a desktop', () => {
       'background-color',
       await readTokenColor({ page, token: HOVERED_ROW_BACKGROUND_TOKEN })
     );
-    // ink-faint would read at 4.2:1 only on bg-300 (journal J97).
+    // ink-faint would read at 4.2:1 only on bg-300.
     await expect(time).toHaveCSS(
       'color',
       await readTokenColor({ page, token: HOVERED_TIME_COLOR_TOKEN })
@@ -344,7 +344,7 @@ test.describe('on a desktop', () => {
     await expect(row).toHaveClass(/is-selected/);
   });
 
-  test('says when the history fails to load, keeps the calculator working, and reloads (J83, Q48)', async ({
+  test('says when the history fails to load, keeps the calculator working, and reloads', async ({
     page
   }) => {
     await page.route(HISTORY_CHUNK_PATTERN, route => route.abort());
@@ -400,7 +400,7 @@ test.describe('on a desktop', () => {
     await expect(page.getByText('Calcul supprimé')).toHaveCount(0);
   });
 
-  test('copies the result of a calculation as a spreadsheet reads it back, and says so (Q45)', async ({
+  test('copies the result of a calculation as a spreadsheet reads it back, and says so', async ({
     page,
     context
   }) => {
@@ -418,7 +418,7 @@ test.describe('on a desktop', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('-2500,5');
   });
 
-  test('types nothing in the calculator from the search field (R9)', async ({ page }) => {
+  test('types nothing in the calculator from the search field', async ({ page }) => {
     const result = await openCalculator(page);
     const panel = page.getByRole('complementary', { name: 'Historique' });
 
@@ -455,7 +455,7 @@ test.describe('on a desktop', () => {
     await expect(panel.getByRole('button', { name: 'Désépingler' })).toBeFocused();
   });
 
-  test('reuses a result, which the next calculation continues (M4)', async ({ page }) => {
+  test('reuses a result, which the next calculation continues', async ({ page }) => {
     const result = await openCalculator(page);
     const panel = page.getByRole('complementary', { name: 'Historique' });
     const expression = page
@@ -473,7 +473,7 @@ test.describe('on a desktop', () => {
 
     await expect(result).toHaveText('15');
     await expect(expression).toHaveText('');
-    // `=` takes the focus, so that Enter computes rather than pressing « Réutiliser » again (J94).
+    // `=` takes the focus, so that Enter computes rather than pressing « Réutiliser » again.
     await expect(page.getByRole('button', { name: 'Égal' })).toBeFocused();
 
     await page.keyboard.type('*2');
@@ -530,7 +530,7 @@ test.describe('on a desktop', () => {
 
     await expect(page.getByText('Note enregistrée')).toBeVisible();
     await expect(calculator.getByText('TVA facture 1')).toBeVisible();
-    // The note takes the place of the chip, at its height, so that nothing moves (J92).
+    // The note takes the place of the chip, at its height, so that nothing moves.
     const noteBox = await calculator.locator('.e-screen__note').boundingBox();
     expect(noteBox?.y).toBe(chipBox?.y);
     expect(noteBox?.height).toBe(chipBox?.height);
@@ -553,7 +553,7 @@ test.describe('on a desktop', () => {
     await expect(panel.getByRole('textbox', { name: 'Note du calcul' })).toBeFocused();
   });
 
-  test('lets the pointer press a row lower down after a deletion (J82)', async ({ page }) => {
+  test('lets the pointer press a row lower down after a deletion', async ({ page }) => {
     await openCalculator(page);
     const panel = page.getByRole('complementary', { name: 'Historique' });
     const rows = panel.getByRole('listitem');
@@ -569,7 +569,7 @@ test.describe('on a desktop', () => {
     await expect(rows.last().getByRole('button', { expanded: true })).toContainText('= 2');
   });
 
-  test('lets the pointer press a row lower down after a deletion from the keyboard (J82)', async ({
+  test('lets the pointer press a row lower down after a deletion from the keyboard', async ({
     page
   }) => {
     await openCalculator(page);
@@ -590,7 +590,7 @@ test.describe('on a desktop', () => {
   });
 
   for (const viewport of LAPTOP_WINDOW_VIEWPORTS) {
-    test(`shows the toast clear of the keys at ${viewport.width} × ${viewport.height} (J84)`, async ({
+    test(`shows the toast clear of the keys at ${viewport.width} × ${viewport.height}`, async ({
       page
     }) => {
       await page.setViewportSize(viewport);
@@ -640,9 +640,7 @@ test.describe('on a phone', () => {
     await expect(historyButton).toBeFocused();
   });
 
-  test('says when the sheet fails to load, and keeps the calculator working (J83, Q48)', async ({
-    page
-  }) => {
+  test('says when the sheet fails to load, and keeps the calculator working', async ({ page }) => {
     await page.route(HISTORY_CHUNK_PATTERN, route => route.abort());
     const result = await openCalculator(page);
     const toast = page.locator('.e-toast');
@@ -658,7 +656,7 @@ test.describe('on a phone', () => {
     await expect(result).toHaveText('30');
   });
 
-  test('hides the toast of the sheet with it, clear of the keys (J87)', async ({ page }) => {
+  test('hides the toast of the sheet with it, clear of the keys', async ({ page }) => {
     await openCalculator(page);
     const sheet = page.getByRole('dialog', { name: 'Historique' });
 
@@ -694,7 +692,7 @@ test.describe('on a phone', () => {
 
     await expect(sheet).toHaveCount(0);
     await expect(result).toHaveText('15');
-    // `=` takes the focus, rather than « Historique », which Enter would open again (J94).
+    // `=` takes the focus, rather than « Historique », which Enter would open again.
     await expect(page.getByRole('button', { name: 'Égal' })).toBeFocused();
 
     await page.keyboard.type('*2');
@@ -729,9 +727,7 @@ test.describe('on a phone', () => {
     await expect(chip).toBeFocused();
   });
 
-  test('cuts a long note under the result with « … », inside the screen (J100)', async ({
-    page
-  }) => {
+  test('cuts a long note under the result with « … », inside the screen', async ({ page }) => {
     await openCalculator(page);
     const calculator = page.getByRole('region', { name: CALCULATOR_NAME });
     const note = calculator.locator('.e-screen__note');
@@ -780,8 +776,8 @@ test.describe('on a phone', () => {
 });
 
 // The six actions of a row, « Partager » included, keep hit-min at every size: in one line where
-// they fit, « Supprimer » apart on the right, and « Supprimer » on the next line, on the right,
-// on a phone narrower than the six (journal J119).
+// they fit, « Supprimer » apart on the right, and « Supprimer » on the next line, on the right, on
+// a phone narrower than the six.
 for (const viewport of [
   ...VIEWPORTS,
   ...NARROW_VIEWPORTS,

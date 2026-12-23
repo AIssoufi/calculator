@@ -1,6 +1,6 @@
-/* The footer of the Main, Tablet, Mobile and Landscape mockups, on the tokens (journal J36): the
-   links in muted ink, in the label style, above the ghost digit. The static pages load this
-   stylesheet too, and write the same elements. */
+/* The footer of the Main, Tablet, Mobile and Landscape mockups, on the tokens: the links in muted
+   ink, in the label style, above the ghost digit. The static pages load this stylesheet too, and
+   write the same elements. */
 .footer {
   position: relative;
   z-index: var(--z-content);
@@ -25,7 +25,7 @@
   font-weight: var(--fw-label);
   text-decoration: none;
   /* Room between the text and the focus ring, which the negative margin takes back, so that the
-     links keep the place of the mockups (journal J48). */
+     links keep the place of the mockups. */
   padding: 0 var(--space-2);
   margin: 0 calc(-1 * var(--space-2));
   border-radius: var(--radius-sm);

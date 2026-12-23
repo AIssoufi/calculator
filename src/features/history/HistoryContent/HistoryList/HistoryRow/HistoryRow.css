@@ -1,5 +1,5 @@
-/* A row of the history, copied from docs/design/refonte-neon/design-system/components.css with its
-   names and values (journal J3). */
+/* A row of the history, copied from the artifact `calculator/design-system` with its names and
+   values. */
 .e-hist-item {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -11,7 +11,7 @@
 }
 
 /* The hover lights the row without opening its actions: they open on a press, which selects the
-   row, and on a focus of the keyboard (answer to Q49). */
+   row, and on a focus of the keyboard. */
 .e-hist-item:hover:not(.is-selected) {
   background: var(--bg-300);
 }
@@ -22,8 +22,8 @@
 }
 
 /* ink-faint reads at 4.2:1 only on the bg-300 of a hovered row, and at 3.6:1 on the cyan of a
-   selected one, under the 4.5:1 of small text: the time takes ink-muted there, at 6.4:1 and 5.4:1
-   (journal J75, J97, answer to Q52). */
+   selected one, under the 4.5:1 of small text: the time takes ink-muted there, at 6.4:1 and
+   5.4:1. */
 .e-hist-item.is-selected .e-hist-item__time,
 .e-hist-item:hover .e-hist-item__time {
   color: var(--ink-muted);
@@ -67,10 +67,10 @@
   color: var(--neon-amber);
 }
 
-/* The actions of the row, as components.css writes them (answer to Q64): space-1 apart, so that
-   the six fit in the panel of a desktop and on a phone from 352px wide. The last one,
-   « Supprimer », stays apart on the right, and goes to the next line on a narrower phone rather
-   than a button shrinking under hit-min. */
+/* The actions of the row, as components.css writes them: space-1 apart, so that the six fit in the
+   panel of a desktop and on a phone from 352px wide. The last one, « Supprimer », stays apart on
+   the right, and goes to the next line on a narrower phone rather than a button shrinking under
+   hit-min. */
 .e-hist-item__actions {
   grid-column: 1 / -1;
   display: flex;
@@ -84,8 +84,8 @@
 }
 
 /* The row of the HistRow mockup: a block, whose button lays out the expression, the time and the
-   result in the grid of e-hist-item, and a note under it, space-2 apart (journal J72). Long numbers
-   and notes wrap. */
+   result in the grid of e-hist-item, and a note under it, space-2 apart. Long numbers and notes
+   wrap. */
 .history-row {
   display: block;
 }
@@ -137,13 +137,13 @@
 }
 
 /* The actions show while the row is selected, by a press of the mouse or the finger, and on a focus
-   of the keyboard; the hover opens nothing, so that no row grows under the pointer (answer to Q49).
-   A focus that follows a press, such as that of the next row after a deletion with the mouse, opens
-   nothing either. A press holds open, until it ends, the row that a focus of the keyboard opened,
-   so that the press never moves its target up (journal J82, J96). The second rule hides them for a
-   focus that is not visible rather than showing them for a visible one: moving from one button of
-   the row to the next, Chromium drops :focus-visible before the next button takes the focus, which
-   would hide that button and lose the focus, while :focus-within stays on the row. */
+   of the keyboard; the hover opens nothing, so that no row grows under the pointer. A focus that
+   follows a press, such as that of the next row after a deletion with the mouse, opens nothing
+   either. A press holds open, until it ends, the row that a focus of the keyboard opened, so that
+   the press never moves its target up. The second rule hides them for a focus that is not visible
+   rather than showing them for a visible one: moving from one button of the row to the next,
+   Chromium drops :focus-visible before the next button takes the focus, which would hide that
+   button and lose the focus, while :focus-within stays on the row. */
 .history-row:not(.is-selected, .is-held, :focus-within) .e-hist-item__actions,
 .history-row:not(.is-selected, .is-held):has(:focus:not(:focus-visible)) .e-hist-item__actions {
   display: none;

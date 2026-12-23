@@ -121,7 +121,7 @@ describe('HistorySheet', () => {
     expect(store.getState().historyView.isSheetOpen).toBe(false);
   });
 
-  it('follows a drag downwards, then closes from a quarter of its height (J71)', async () => {
+  it('follows a drag downwards, then closes from a quarter of its height', async () => {
     const { store, sheet } = await renderSheet();
     const handle = sheet.querySelector('.e-sheet__handle');
     if (!handle) throw new Error('the handle is rendered');

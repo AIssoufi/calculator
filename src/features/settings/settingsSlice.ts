@@ -20,7 +20,7 @@ interface SettingsRootState {
 const INITIAL_STATE: SettingsSliceState = { openSection: null };
 
 /**
- * Redux slice of the Settings panel (T6, Settings mockup): « Réglages » opens it at the top,
+ * Redux slice of the Settings panel (Settings mockup): « Réglages » opens it at the top,
  * « Raccourcis clavier » and `?` on the list of the shortcuts, and « Fermer », Escape, a press
  * beside it or a drag of its sheet downwards close it.
  */

@@ -83,7 +83,7 @@ export interface LightPeerKeyParams {
  * Lights a key that another participant pressed in their color (`is-peer`), with their initial on
  * its corner when it is given. The disc of the initial, as the CollabMobile mockup draws it, gives
  * way to the one of a later press. It is hidden from screen readers, which never hear the keys of
- * the others (R16), so the name of the key stays its label.
+ * the others, so the name of the key stays its label.
  *
  * @returns The way to put the key out, which does nothing for a key that the page does not hold.
  */

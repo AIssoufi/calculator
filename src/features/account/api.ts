@@ -100,8 +100,8 @@ export const requestSession = async ({
 
 /**
  * Starts a sign-in with Google or GitHub: the Worker gives the address of the service, which the
- * app then opens, and that sends the user back to the screen of origin (I30 of `REPONSES.md`), or
- * to « Mon compte » for a visitor who opened it (#260).
+ * app then opens, and that sends the user back to the screen of origin, or to « Mon compte » for a
+ * visitor who opened it (#260).
  *
  * @param params - The service, the address of the screen of origin, whether the sign-in leads to
  * « Mon compte », and the `fetch` to call.

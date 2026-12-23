@@ -12,10 +12,10 @@ import {
 } from './constants';
 import { seedHistoryEntries } from './utils';
 
-// The sync of the history of an account (T11b), between two browsers signed in to the same
-// account. A real account takes a sign-in with Google or GitHub, which a test cannot do: the tests
-// answer the routes of the Worker themselves, from one history kept here, which stamps each change
-// it receives, as the Worker does.
+// The sync of the history of an account, between two browsers signed in to the same account. A real
+// account takes a sign-in with Google or GitHub, which a test cannot do: the tests answer the
+// routes of the Worker themselves, from one history kept here, which stamps each change it
+// receives, as the Worker does.
 
 /** The chunk of the import dialog, apart from the code of the sync, in the build of the site. */
 const IMPORT_DIALOG_CHUNK = '**/assets/ImportDialog-*.js';

@@ -32,7 +32,7 @@ export interface AccountEntryProps {
  * the Worker said the user signed in, loaded on demand, and a skeleton of the avatar while the app
  * asks (Loading mockup). The header renders it twice, once per part, since the mockups place them
  * at both ends of the tools. A phone, upright or in landscape, shows neither in its header: the
- * history sheet holds them (M12). An avatar that fails to load says so with the toast « Compte
+ * history sheet holds them. An avatar that fails to load says so with the toast « Compte
  * indisponible · Recharger ». Must be rendered inside a react-redux `<Provider>`.
  */
 export function AccountEntry({ part }: AccountEntryProps) {

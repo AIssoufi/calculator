@@ -28,10 +28,10 @@ const PENDING_EXPRESSION = '5 +';
 const PENDING_OPERATOR = '+';
 const SECOND_OPERAND = '5';
 
-// The paths of the API, the sessions and the invitations, which `run_worker_first` of wrangler.jsonc
-// sends to the code of the Worker. The solo calculator requests none of them (decision 0015, R12):
-// besides its page, `/`, which the Worker serves for the preview of a shared link, it loads static
-// files only.
+// The paths of the API, the sessions and the invitations, which `run_worker_first` of
+// wrangler.jsonc sends to the code of the Worker. The solo calculator requests none of them
+// (decision 0015): besides its page, `/`, which the Worker serves for the preview of a shared link,
+// it loads static files only.
 const WORKER_PATH_PATTERN = /^\/(api|session|s)\//;
 
 // Opens the app and waits until React has rendered the screen, right after which the keys attach

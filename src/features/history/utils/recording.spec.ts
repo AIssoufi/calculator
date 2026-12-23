@@ -142,7 +142,7 @@ describe('getRecordedCalculation', () => {
     expect(recordAfter(actions)).toBeNull();
   });
 
-  describe('with a number taken from a result (Q59)', () => {
+  describe('with a number taken from a result', () => {
     /** The keys of `1 ÷ 3 =`, whose result the screen rounds to 12 digits. */
     const ONE_THIRD = [...type('1'), pressOperator(OPERATORS.DIVIDE), ...type('3'), pressEquals()];
 

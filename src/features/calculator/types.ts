@@ -90,9 +90,8 @@ export interface CalculatorState {
 }
 
 /**
- * A number of the expression: the text the screen shows and, for a number taken from a result
- * that the screen rounds, the value the engine computed with (Q59 of
- * `docs/design/refonte-neon/REPONSES.md`).
+ * A number of the expression: the text the screen shows and, for a number taken from a result that
+ * the screen rounds, the value the engine computed with.
  */
 export interface ExpressionNumber {
   /** Number as the engine writes it on the screen, such as `'1250'` or `'0.333333333333'`. */

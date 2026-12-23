@@ -12,7 +12,7 @@ import { ScreenReadout } from './ScreenReadout';
 interface ScreenProps {
   /**
    * Whether the result is a polite live region, which screen readers announce at each change. A
-   * shared session turns it off and announces its results and errors itself (R16). @default true
+   * shared session turns it off and announces its results and errors itself. @default true
    */
   isResultLive?: boolean;
   /**

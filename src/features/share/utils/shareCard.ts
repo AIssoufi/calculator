@@ -256,9 +256,9 @@ interface GetResultFontSizeParams {
 }
 
 /**
- * Gives the size of the result, `fs-result-xl` (Q61), smaller when a long result would go past the
- * card, down to the size of a result of the history, `fs-history-result`, which is also the size of
- * every result when `fs-result-xl` is missing from the styles.
+ * Gives the size of the result, `fs-result-xl`, smaller when a long result would go past the card,
+ * down to the size of a result of the history, `fs-history-result`, which is also the size of every
+ * result when `fs-result-xl` is missing from the styles.
  *
  * @returns The font size, in CSS pixels.
  */

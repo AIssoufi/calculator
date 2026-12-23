@@ -11,10 +11,10 @@ interface SyncPillProps {
 }
 
 /**
- * Renders the pill of the sync of the account history, in the header of the history (design
- * system, « Comptes et synchronisation », I12): « Synchronisé », « Synchronisation… » or « Hors
- * ligne · 3 en attente ». Renders nothing for a sync that failed, which a banner tells, or without
- * a state. Not announced: the lists of changes would talk at each calculation.
+ * Renders the pill of the sync of the account history, in the header of the history (design system,
+ * « Comptes et synchronisation »): « Synchronisé », « Synchronisation… » or « Hors ligne · 3 en
+ * attente ». Renders nothing for a sync that failed, which a banner tells, or without a state. Not
+ * announced: the lists of changes would talk at each calculation.
  */
 export function SyncPill({ status, pendingCount = 0 }: SyncPillProps) {
   const pill = describeSyncPill({ status, pendingCount });

@@ -10,10 +10,10 @@ import {
 } from './constants';
 import { openSettingsPanel } from './utils';
 
-// The sync of the settings of an account (T11b), « Synchroniser aussi les réglages » of « Mon
-// compte », between two browsers signed in to the same account. A real account takes a sign-in
-// with Google or GitHub, which a test cannot do: the tests answer the routes of the Worker
-// themselves, from the settings kept here, as Better Auth keeps them in the `settings` column.
+// The sync of the settings of an account, « Synchroniser aussi les réglages » of « Mon compte »,
+// between two browsers signed in to the same account. A real account takes a sign-in with Google or
+// GitHub, which a test cannot do: the tests answer the routes of the Worker themselves, from the
+// settings kept here, as Better Auth keeps them in the `settings` column.
 
 /** The settings of the account, which both browsers read and write. */
 interface SettingsServer {

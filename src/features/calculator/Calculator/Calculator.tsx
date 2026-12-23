@@ -10,8 +10,8 @@ import './Calculator.css';
 /** Props of {@link Calculator}. */
 interface CalculatorProps {
   /**
-   * Whether the result of the screen is a polite live region, which a shared session turns off
-   * (R16). @default true
+   * Whether the result of the screen is a polite live region, which a shared session turns off.
+   * @default true
    */
   isResultLive?: boolean;
   /**

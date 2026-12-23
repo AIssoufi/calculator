@@ -128,7 +128,7 @@ describe('playTrail', () => {
     page.remove();
   });
 
-  it('flies from no row of the sheet, which « Réutiliser » closes (J89)', () => {
+  it('flies from no row of the sheet, which « Réutiliser » closes', () => {
     const runtime = createFakeRuntime();
     const page = createPage();
     wrapRow({ page, wrapper: createWrapper({ className: 'history-sheet' }) });

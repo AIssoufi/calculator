@@ -1,6 +1,6 @@
 # Styles and fonts
 
-How the app applies the design system of [`refonte-neon/`](design/refonte-neon/): its tokens, the check of the values written by hand, and the fonts served by the site.
+How the app applies the design system of the artifact `calculator/design-system`: its tokens, the check of the values written by hand, and the fonts served by the site.
 
 ## Stylesheets
 
@@ -26,13 +26,13 @@ The static error pages, [`404.html`](../404.html) and [`503.html`](../503.html),
 
 It refuses each color, length or duration written by hand, with its file and line. It allows:
 
-| Value                                       | Why                                                                                                      |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `0`, `1px`, `2px`                           | The hairlines and focus rings of the design system (J28 of [`ECARTS.md`](design/refonte-neon/ECARTS.md)) |
-| `100vh`, `100dvh` and other whole viewports | A whole screen, like a percentage (J29)                                                                  |
-| `100cqi` and other whole query containers   | A whole container, like a percentage (J35)                                                               |
-| A unitless number                           | A `line-height`, a `z-index` or a factor                                                                 |
-| A breakpoint token's value in a media query | A query cannot read a variable (J1)                                                                      |
+| Value                                       | Why                                                |
+| ------------------------------------------- | -------------------------------------------------- |
+| `0`, `1px`, `2px`                           | The hairlines and focus rings of the design system |
+| `100vh`, `100dvh` and other whole viewports | A whole screen, like a percentage                  |
+| `100cqi` and other whole query containers   | A whole container, like a percentage               |
+| A unitless number                           | A `line-height`, a `z-index` or a factor           |
+| A breakpoint token's value in a media query | A query cannot read a variable                     |
 
 `LEGACY_FILES`, in [`constants.mjs`](../scripts/design-system/constants.mjs), listed the files of the former design, each with the ticket that rewrites it. The check left them aside, and failed once one of them was clean or gone, so that it left the list. The list is empty since CALC-113 rewrote the last of them, the former `public/404.html`: every file of the app takes its values from the tokens.
 
@@ -62,4 +62,4 @@ fontTools 4.60.2 and Brotli 1.2.1 give the same bytes again: [Development](devel
 
 To show a new character, such as an arrow, add it to `characters.mjs` and cut the fonts again.
 
-None of the three families has the narrow no-break space that separates thousands in French. The browser draws it in a fallback font (J26).
+None of the three families has the narrow no-break space that separates thousands in French. The browser draws it in a fallback font.

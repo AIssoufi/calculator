@@ -1,4 +1,4 @@
-/** Displayed characters, spaces included, up to which the result keeps `result-xl` (Q24). */
+/** Displayed characters, spaces included, up to which the result keeps `result-xl`. */
 export const LARGE_RESULT_MAX_LENGTH = 9;
 
 /** Class of the screen that shows an error. */
@@ -17,8 +17,8 @@ export const RESULT_WIDTH_PROPERTY = '--result-width';
  * Advance widths, in em, of the characters of a result in Chakra Petch 500, the weight of
  * `result-xl` and `result-md`, read from the `hmtx` table of
  * `public/fonts/chakra-petch/chakra-petch-500.woff2`. The narrow no-break space U+202F, which no
- * family of the site has (journal J26), comes from the fallback font: it takes a third of an em,
- * more than it does in common fallback fonts.
+ * family of the site has, comes from the fallback font: it takes a third of an em, more than it
+ * does in common fallback fonts.
  */
 export const RESULT_GLYPH_WIDTHS: Readonly<Record<string, number>> = Object.freeze({
   '0': 0.636,

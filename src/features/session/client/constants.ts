@@ -1,6 +1,6 @@
 /**
  * Delay before a new attempt to reach the session after a dropped connection, as the banner says:
- * « Nouvelle tentative dans 5 s. » (Q5); the same delay separates the attempts to enter it.
+ * « Nouvelle tentative dans 5 s. »; the same delay separates the attempts to enter it.
  */
 export const RETRY_DELAY_MS = 5_000;
 

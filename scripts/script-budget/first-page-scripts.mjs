@@ -105,10 +105,10 @@ const readScriptUrl = ({ name, attributes }) => {
 };
 
 /**
- * Lists the scripts that the first page loads before the calculator can be used, as the method of
- * J134 counts them: each `<script src>` and each `<link rel="modulepreload">` of the build. The
- * chunks that the app imports on demand are left out, as are the scripts of another origin and
- * the inline ones.
+ * Lists the scripts that the first page loads before the calculator can be used, as the budget
+ * counts them (decision 0027): each `<script src>` and each `<link rel="modulepreload">` of the
+ * build. The chunks that the app imports on demand are left out, as are the scripts of another
+ * origin and the inline ones.
  *
  * @param {string} html - The page, as the build writes it.
  * @returns {string[]} The path of each script from the root of the build, once, in page order.

@@ -1,6 +1,6 @@
-/* The icon buttons, the chips, the fields and the caption of the design system, copied from
-   docs/design/refonte-neon/design-system/components.css with their names and values (journal J3):
-   the header, the history, the toasts and the Settings panel share them. */
+/* The icon buttons, the chips, the fields and the caption of the design system, copied from the
+   artifact `calculator/design-system` with their names and values: the header, the history, the
+   toasts and the Settings panel share them. */
 
 .e-iconbtn {
   width: var(--hit-min);
@@ -34,8 +34,8 @@
   box-shadow: var(--glow-cyan);
 }
 
-/* A lit button shows glow-cyan already, so its focus from the keyboard adds a cyan ring around it
-   (journal J85, answer to Q46). */
+/* A lit button shows glow-cyan already, so its focus from the keyboard adds a cyan ring around
+   it. */
 .e-iconbtn.is-active:focus-visible {
   outline-color: var(--neon-cyan);
 }
