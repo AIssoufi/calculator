@@ -6,11 +6,11 @@ How the app applies the design system of [`refonte-neon/`](design/refonte-neon/)
 
 [`src/index.tsx`](../src/index.tsx) loads three global stylesheets of [`src/styles/`](../src/styles/), in this order:
 
-| File         | Holds                                                                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `tokens.css` | The tokens: a byte-identical copy of [those of the design system](design/refonte-neon/design-system/tokens.css), which a test checks. |
-| `fonts.css`  | The `@font-face` rules, with `font-display: swap`: the text shows at once in a fallback font.                                         |
-| `base.css`   | The page background `bg-000`, the text `ink` in `font-sans`, tabular figures, and the `glow-cyan` focus ring.                         |
+| File         | Holds                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------- |
+| `tokens.css` | The tokens of the design system, the only copy that the app, the scripts and the tests read.                  |
+| `fonts.css`  | The `@font-face` rules, with `font-display: swap`: the text shows at once in a fallback font.                 |
+| `base.css`   | The page background `bg-000`, the text `ink` in `font-sans`, tabular figures, and the `glow-cyan` focus ring. |
 
 Each component keeps its own stylesheet in its folder, under [`src/features/`](../src/features/) ([0019](decisions/0019-organize-the-app-by-feature-and-self-host-the-fonts.md)).
 

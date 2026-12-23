@@ -2,7 +2,7 @@
 
 The app follows the design system of [`docs/design/refonte-neon/`](../design/refonte-neon/). Every color, length, duration and breakpoint comes from one of its tokens.
 
-- `src/styles/tokens.css` copies its tokens byte for byte: copy a new delivery again, never edit it.
+- `src/styles/tokens.css` holds its tokens, the only copy that the app, the scripts and the tests read: a change comes from the design artifact `calculator/design-system`, never from an edit by hand.
 - `src/styles/fonts.css` declares the three families, which the site serves itself: no request goes to Google.
 - `src/styles/base.css` sets the page background, the text and the focus ring.
 - `src/styles/controls.css` copies the icon buttons, the chips, the fields and the caption of a group of its `components.css`, which the header, the history, the toasts and the Settings panel share.
