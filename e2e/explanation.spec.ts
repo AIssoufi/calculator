@@ -59,6 +59,18 @@ const SHEET_VIEWPORTS = [
   PHONE_VIEWPORT
 ];
 
+// The phones in portrait where the chip of the result shows its whole text, on a line of its own, and
+// those where it shares the line of the expression and shows « Pourquoi ? » alone. The second line of
+// the footer (#416) takes 44px from the screen of a phone 390px wide: the text is whole from 731px
+// high.
+const CHIP_TEXT_VIEWPORTS = [
+  { viewport: PHONE_VIEWPORT, isWhole: true },
+  { viewport: { width: 390, height: 731 }, isWhole: true },
+  { viewport: { width: 390, height: 730 }, isWhole: false },
+  { viewport: SMALL_PHONE_VIEWPORT, isWhole: false },
+  { viewport: SMALLEST_PHONE_VIEWPORT, isWhole: false }
+];
+
 // Calculations whose steps take the most room: three or four of them, with the longest numbers.
 const LONG_CALCULATIONS = [
   { keys: '2+3*4/7=', title: 'Pourquoi 2,85714285714 ?', stepCount: 3 },
@@ -224,6 +236,32 @@ for (const viewport of [
         [...keyBoxes, ...readBoxes].filter(box => overlap({ first: resultBox, second: box }))
       ).toEqual([]);
       expect(await overflowsWidth(page)).toBe(false);
+    });
+  });
+}
+
+for (const { viewport, isWhole } of CHIP_TEXT_VIEWPORTS) {
+  test.describe(`the chip of the result at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test(`shows its text ${isWhole ? 'whole' : 'shortened'}, and keeps its whole name`, async ({
+      page
+    }) => {
+      const { resultButton } = await openCalculator(page);
+
+      await page.keyboard.type(`${SURPRISING_KEYS}=`);
+      await expect(resultButton).toHaveAccessibleName(RESULT_NAME);
+      await waitForStableLayout(page);
+
+      const { shownWidth, textWidth } = await resultButton
+        .locator('.explanation-button__detail')
+        .evaluate(({ clientWidth, scrollWidth }) => ({
+          shownWidth: clientWidth,
+          textWidth: scrollWidth
+        }));
+
+      expect(textWidth, 'the width of « ce résultat »').toBeGreaterThan(0);
+      expect(shownWidth, 'the part of « ce résultat » that shows').toBe(isWhole ? textWidth : 0);
     });
   });
 }

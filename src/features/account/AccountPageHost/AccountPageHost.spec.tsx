@@ -20,6 +20,7 @@ describe('AccountPageHost', () => {
       screen.getByRole('link', { name: 'Présentation du projet (en anglais)' })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Code source' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Par Issoufi Adam' })).toBeInTheDocument();
     expect(screen.queryByRole('banner')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Copier le résultat/ })).toBeNull();
   });

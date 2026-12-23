@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 
 import {
+  AUTHOR_LABEL,
+  AUTHOR_URL,
   PRESENTATION_LABEL,
   PRESENTATION_LANGUAGE,
   PRESENTATION_URL,
@@ -23,9 +25,10 @@ interface FooterProps {
 /**
  * Renders the footer of the page: the link to the presentation of the project, the README of its
  * repository, then the link « Code source » to the repository, after its GitHub logo, which screen
- * readers skip. On a phone in portrait, the tools it is given come above the links. The logo is the
- * symbol `github-logo` of `index.html`, in the color of the link: its path stays out of the main
- * script (deviation #383). The static pages, which run no script, write the same links in HTML.
+ * readers skip, then the link « Par Issoufi Adam » to the site of the author, on the right of a
+ * tablet or a desktop. On a phone in portrait, the tools it is given come above the links. The logo
+ * is the symbol `github-logo` of `index.html`, in the color of the link: its path stays out of the
+ * main script (deviation #383). The static pages, which run no script, write the same links in HTML.
  */
 export function Footer({ tools }: FooterProps) {
   return (
@@ -40,6 +43,9 @@ export function Footer({ tools }: FooterProps) {
             <use href="#github-logo" />
           </svg>
           {SOURCE_CODE_LABEL}
+        </a>
+        <a className="footer__link" href={AUTHOR_URL}>
+          {AUTHOR_LABEL}
         </a>
       </div>
     </footer>

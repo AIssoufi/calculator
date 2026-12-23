@@ -196,7 +196,7 @@ export const readTokenTime = async ({ page, token }: ReadTokenTimeParams): Promi
 /**
  * Tells whether a window shows the chip « Ajouter une note » under the result, where the screen
  * holds it without pushing the keys (question Q51): a phone in portrait at least `bp-tall-phone`
- * high, and `hit-min` more where the footer takes a second line from its screen (#415), and a wider
+ * high, and `hit-min` more where the footer takes a second line from its screen (#416), and a wider
  * window at least `bp-tall` high. Landscape is lower than `bp-tall-phone`.
  *
  * @param viewport - Size of the window, in CSS pixels.
@@ -413,8 +413,8 @@ export const watchCanvas = ({
   );
 
 /**
- * Checks the footer of a page: its two links, in order, each one named by its text, and Tab going
- * from the first to the second.
+ * Checks the footer of a page: its links, in order, each one named by its text, and Tab going from
+ * one to the next, then out of the page, whose last stop is the author.
  *
  * @param page - The page of the test, open on the screen whose footer it checks.
  */
@@ -432,9 +432,13 @@ export const checkFooterLinks = async (page: Page) => {
   }
 
   await links.first().focus();
-  await page.keyboard.press('Tab');
 
-  await expect(links.last()).toBeFocused();
+  for (const link of await links.all()) {
+    await expect(link).toBeFocused();
+    await page.keyboard.press('Tab');
+  }
+
+  await expect(page.locator(':focus'), 'what Tab reaches after the last link').toHaveCount(0);
 };
 
 /** Parameters of {@link openErrorPageAtNestedPath}. */

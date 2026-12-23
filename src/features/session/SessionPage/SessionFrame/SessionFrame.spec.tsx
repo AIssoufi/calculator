@@ -24,6 +24,7 @@ describe('SessionFrame', () => {
       screen.getByRole('link', { name: 'Présentation du projet (en anglais)' })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Code source' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Par Issoufi Adam' })).toBeInTheDocument();
     expect(container.querySelectorAll('canvas')).toHaveLength(2);
   });
 

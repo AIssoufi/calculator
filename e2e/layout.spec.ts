@@ -9,9 +9,10 @@ import {
   NARROW_VIEWPORTS,
   SMALL_LANDSCAPE_VIEWPORT,
   SMALLEST_LANDSCAPE_VIEWPORT,
+  TWO_LINE_FOOTER_MAX_WIDTH,
   VIEWPORTS
 } from './constants';
-import { checkFooterLinks, getBox, overlap, readTokenColor, signInAsMockupUser } from './utils';
+import { checkFooterLinks, getBox, readTokenColor, signInAsMockupUser, type Box } from './utils';
 
 // Keys of the keypad: four rows of four and a last row of three.
 const KEY_COUNT = 19;
@@ -76,51 +77,87 @@ const SCROLLED_LANDSCAPE_VIEWPORTS = [
   { width: LANDSCAPE_VIEWPORT.width, height: 200 }
 ];
 
-// How the footer places its two links on each layout (#415): the lines they take, whether they stand
-// in the middle of the page or at the left edge of the screen, and whether « Code source » shows the
-// GitHub logo. The height of a key goes with it: the footer takes its second line from the screen,
-// or makes the page scroll, and never from the keys.
+// Distance in pixels kept from the width at which the author goes to the second line, which depends
+// on a tenth of a pixel of the font.
+const FOOTER_WRAP_MARGIN = 10;
+
+// How the footer places its three links on each layout (#415, #416): how many stand on each line,
+// where the lines stand (in the middle of the page, at the left edge of the screen, or with the
+// author apart, at the right edge of the page), and whether « Code source » shows the GitHub logo.
+// The height of a key goes with it: the footer takes its second line from the screen, or makes the
+// page scroll, and never from the keys.
 const FOOTER_LAYOUTS = [
   {
     viewport: { width: 320, height: 568 },
-    lineCount: 2,
-    isCentered: true,
+    lineSizes: [1, 2],
+    alignment: 'center',
     isLogoShown: true,
     keyHeight: KEY_SIZE_MOBILE
   },
   {
     viewport: { width: 390, height: 844 },
-    lineCount: 1,
-    isCentered: true,
+    lineSizes: [2, 1],
+    alignment: 'center',
+    isLogoShown: true,
+    keyHeight: KEY_SIZE_MOBILE
+  },
+  {
+    viewport: { width: TWO_LINE_FOOTER_MAX_WIDTH - FOOTER_WRAP_MARGIN, height: 844 },
+    lineSizes: [2, 1],
+    alignment: 'center',
+    isLogoShown: true,
+    keyHeight: KEY_SIZE_MOBILE
+  },
+  {
+    viewport: { width: TWO_LINE_FOOTER_MAX_WIDTH + FOOTER_WRAP_MARGIN, height: 844 },
+    lineSizes: [3],
+    alignment: 'center',
     isLogoShown: true,
     keyHeight: KEY_SIZE_MOBILE
   },
   {
     viewport: SMALLEST_LANDSCAPE_VIEWPORT,
-    lineCount: 2,
-    isCentered: false,
+    lineSizes: [1, 2],
+    alignment: 'left',
     isLogoShown: false,
     keyHeight: 51.2
   },
   {
+    viewport: SMALL_LANDSCAPE_VIEWPORT,
+    lineSizes: [1, 2],
+    alignment: 'left',
+    isLogoShown: true,
+    keyHeight: 62.2
+  },
+  {
     viewport: LANDSCAPE_VIEWPORT,
-    lineCount: 1,
-    isCentered: false,
+    lineSizes: [2, 1],
+    alignment: 'left',
     isLogoShown: true,
     keyHeight: KEY_SIZE_MOBILE
   },
   {
+    viewport: { width: 768, height: 1024 },
+    lineSizes: [3],
+    alignment: 'authorApart',
+    isLogoShown: true,
+    keyHeight: 72
+  },
+  {
     viewport: DESKTOP_VIEWPORT,
-    lineCount: 1,
-    isCentered: false,
+    lineSizes: [3],
+    alignment: 'authorApart',
     isLogoShown: true,
     keyHeight: 72
   }
 ];
 
 // Room between the text of a link of the footer and its focus ring, `space-2`, in pixels: the box of
-// the link passes the left edge of the footer by it, and its text stands on that edge.
+// a link passes the edges of the footer by it, and its text stands on them.
 const FOOTER_LINK_PADDING = 8;
+
+// The least room between the texts of two links on the same line, `space-4`, in pixels.
+const FOOTER_LINK_MIN_GAP = 16;
 
 // Digits after the decimal point to which a key height is compared, the layout rounding to 1/64
 // of a pixel.
@@ -492,13 +529,19 @@ for (const { viewport, isNameShown } of PHONE_HEADERS) {
   }
 }
 
-test('links to the presentation of the project, then to its source code', async ({ page }) => {
+// Sorts the boxes of the links of the footer by line, from the top one down, each line in order.
+const groupByLine = (boxes: readonly Box[]): Box[][] =>
+  [...new Set(boxes.map(({ y }) => y))].map(top => boxes.filter(({ y }) => y === top));
+
+test('links to the project, its source code, then its author, the last stop of Tab', async ({
+  page
+}) => {
   await openCalculator(page);
 
   await checkFooterLinks(page);
 });
 
-for (const { viewport, lineCount, isCentered, isLogoShown, keyHeight } of FOOTER_LAYOUTS) {
+for (const { viewport, lineSizes, alignment, isLogoShown, keyHeight } of FOOTER_LAYOUTS) {
   test.describe(`the footer at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
 
@@ -507,33 +550,51 @@ for (const { viewport, lineCount, isCentered, isLogoShown, keyHeight } of FOOTER
     }) => {
       const body = await openCalculator(page);
       const links = page.getByRole('contentinfo').getByRole('link');
-      const [presentation, source] = await Promise.all([
-        getBox(links.first()),
-        getBox(links.last())
-      ]);
+      const boxes = await Promise.all((await links.all()).map(getBox));
       const footer = await getBox(page.getByRole('contentinfo'));
       const key = await getBox(body.locator(KEY_SELECTOR).first());
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      const lines = groupByLine(boxes);
 
-      expect(footer.height, 'the height of the footer').toBe(lineCount * HIT_MIN);
-      expect(presentation.height, 'the height of the first link').toBe(HIT_MIN);
-      expect(source.height, 'the height of the second link').toBe(HIT_MIN);
-      expect(source.y - presentation.y, 'the line of the second link').toBe(
-        (lineCount - 1) * HIT_MIN
-      );
-      expect(overlap({ first: presentation, second: source }), 'the links overlap').toBe(false);
+      expect(scrollWidth, 'the page width').toBeLessThanOrEqual(viewport.width);
+      expect(footer.height, 'the height of the footer').toBe(lineSizes.length * HIT_MIN);
+      expect(
+        lines.map(line => line.length),
+        'the links on each line'
+      ).toEqual(lineSizes);
       await expect(links.locator('svg:visible')).toHaveCount(isLogoShown ? 1 : 0);
       expect(key.height, 'the height of a key').toBeCloseTo(keyHeight, KEY_HEIGHT_DIGITS);
 
-      const lines = lineCount === 1 ? [[presentation, source]] : [[presentation], [source]];
-
-      for (const line of lines) {
+      for (const [lineIndex, line] of lines.entries()) {
         const left = line[0].x;
         const right = line[line.length - 1].x + line[line.length - 1].width;
 
-        if (isCentered) {
+        for (const [index, link] of line.entries()) {
+          expect(link.height, 'the height of a link').toBe(HIT_MIN);
+          expect(link.y - footer.y, 'the top of a link').toBe(lineIndex * HIT_MIN);
+
+          if (index > 0) {
+            const previous = line[index - 1];
+            const boxGap = link.x - (previous.x + previous.width);
+
+            expect(
+              boxGap + 2 * FOOTER_LINK_PADDING,
+              'the room between two texts'
+            ).toBeGreaterThanOrEqual(FOOTER_LINK_MIN_GAP - LAYOUT_TOLERANCE);
+          }
+        }
+
+        if (alignment === 'center') {
           expect((left + right) / 2, 'the middle of the line').toBeCloseTo(viewport.width / 2, 0);
         } else {
           expect(left, 'the left edge of the line').toBe(footer.x - FOOTER_LINK_PADDING);
+        }
+
+        if (alignment === 'authorApart') {
+          expect(right, 'the right edge of the author').toBeCloseTo(
+            footer.x + footer.width + FOOTER_LINK_PADDING,
+            0
+          );
         }
 
         expect(left, 'the left edge of the line').toBeGreaterThanOrEqual(0);

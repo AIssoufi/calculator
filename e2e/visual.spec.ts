@@ -8,6 +8,7 @@ import {
   CALCULATOR_NAME,
   EMPTY_SESSION_CALCULATOR,
   HISTORY_API_PATH,
+  HIT_MIN,
   IMPORT_DEVICE_ENTRIES,
   IMPORT_DIALOG_NAME,
   LOGO_MARK,
@@ -21,7 +22,8 @@ import {
   SHARE_CAPTURE_VIEWPORT,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS,
-  SIGN_IN_NAME
+  SIGN_IN_NAME,
+  TWO_LINE_FOOTER_MAX_WIDTH
 } from './constants';
 import {
   answerAsHostedSession,
@@ -95,7 +97,7 @@ type Edge = 'x' | 'y' | 'right' | 'bottom';
 interface Capture {
   /** Name of the file of the capture, without its `.png` extension. */
   name: string;
-  /** Size of the capture, at which the page opens. */
+  /** Size of the capture, which gives the window of the page (`getWindowSize`). */
   viewport: { width: number; height: number };
   /** Address the page opens at, which may carry a shared calculation; `/` by default. */
   address?: string;
@@ -170,7 +172,9 @@ const CAPTURES: readonly Capture[] = [
     comparedBox: { x: 444, y: 11, width: 376, height: 368 },
     checkedEdges: ['x', 'y', 'right', 'bottom'],
     logoMarkCenter: { x: 36, y: 30 },
-    githubLogoCenterY: 359.5
+    // 359.5 on the capture, whose footer has one line: the author takes a second one under « Code
+    // source » (#416).
+    githubLogoCenterY: 359.5 - HIT_MIN
   },
   {
     // The card of a calculation received by link, above the body (T5): the main landmark, from
@@ -192,6 +196,20 @@ const CAPTURES: readonly Capture[] = [
     maxDifferingRatio: 0.025
   }
 ];
+
+/**
+ * The window that shows the page as a capture does. The captures draw the footer on one line; on a
+ * phone in portrait the link to the author takes a second one (#416), and the rest of the page gives
+ * up its height. A window higher by that line gives it back: each part then stands at its place on
+ * the capture, the first line of the footer included. `layout.spec.ts` checks the footer in the
+ * window of a real phone.
+ */
+const getWindowSize = ({ width, height }: { width: number; height: number }) => {
+  const isPortrait = height > BP_SHORT;
+  const hasSecondFooterLine = isPortrait && width <= TWO_LINE_FOOTER_MAX_WIDTH;
+
+  return { width, height: hasSecondFooterLine ? height + HIT_MIN : height };
+};
 
 // Opens the app at the address and the state of the capture, the mouse away from the keys.
 const openAtState = async ({ page, capture }: { page: Page; capture: Capture }) => {
@@ -479,7 +497,7 @@ test.use({ reducedMotion: 'reduce' });
 
 for (const capture of CAPTURES) {
   test.describe(`against the ${capture.name} capture, at ${capture.viewport.width}x${capture.viewport.height}`, () => {
-    test.use({ viewport: capture.viewport });
+    test.use({ viewport: getWindowSize(capture.viewport) });
 
     test(`draws the ${capture.comparedPart} at the size of the capture, at its place`, async ({
       page
@@ -1274,7 +1292,7 @@ interface ErrorPageCapture {
    * such as a screen of a shared session. @default going to the address
    */
   open?: (page: Page) => Promise<void>;
-  /** Size of the capture, at which the page opens. */
+  /** Size of the capture, which gives the window of the page (`getWindowSize`). */
   viewport: { width: number; height: number };
   /** Center of the sign of the logo, on the capture. */
   logoMarkCenter: Point;
@@ -1905,7 +1923,7 @@ const SESSION_CAPTURES: readonly ErrorPageCapture[] = [
 
 for (const capture of [...ERROR_PAGE_CAPTURES, ...SESSION_CAPTURES]) {
   test.describe(`against the ${capture.name} capture, at ${capture.viewport.width}x${capture.viewport.height}`, () => {
-    test.use({ viewport: capture.viewport });
+    test.use({ viewport: getWindowSize(capture.viewport) });
 
     // Opens the page as on the capture, its fonts loaded and the mouse away from its buttons.
     const openAsCaptured = async (page: Page) => {
