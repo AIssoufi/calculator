@@ -46,8 +46,9 @@ const HIT_MIN = 44;
 // Calculations that the priority of the operations would not change, and what ends in an error.
 const PLAIN_KEYS = ['2+3=', '2*3+4=', '2/0='];
 
-// The smallest phone, in portrait and in landscape, where the sheet has the least room, then the
-// lowest phone where four steps keep the spacing of the design, and the phone of the visual tests.
+// The smallest phone, in portrait and in landscape, where the sheet has the least room, then a phone
+// just lower than `bp-tall-phone`, where four steps still stand closer, and the phone of the visual
+// tests, where they keep the spacing of the design.
 const [SMALLEST_PHONE_VIEWPORT] = NARROW_VIEWPORTS;
 const [PHONE_VIEWPORT] = VIEWPORTS;
 const SHORT_PHONE_VIEWPORT = { width: 360, height: 640 };
@@ -286,24 +287,40 @@ test('the sheet scrolls to its last line where a calculation is too high', async
   expect(await getBrokenResults(sheet)).toEqual([]);
 });
 
-test('four steps keep the height of a finger on a phone 640px high', async ({ page }) => {
-  await page.setViewportSize(SHORT_PHONE_VIEWPORT);
-  const { resultButton } = await openCalculator(page);
-
-  await page.keyboard.type('2+3*4/7*9=');
-  await resultButton.click();
-
-  const steps = page
-    .getByRole('dialog', { name: 'Pourquoi 25,7142857143 ?' })
-    .getByRole('listitem');
-
-  await expect(steps).toHaveCount(4);
-  await waitForStableLayout(page);
-
-  for (const step of await steps.all()) {
-    expect((await getBox(step)).height).toBeGreaterThanOrEqual(HIT_MIN);
+// Only four steps stand closer under `bp-tall-phone`: three keep their height there.
+for (const { viewport, keys, title, stepCount } of [
+  {
+    viewport: SHORT_PHONE_VIEWPORT,
+    keys: '2+3*4/7=',
+    title: 'Pourquoi 2,85714285714 ?',
+    stepCount: 3
+  },
+  {
+    viewport: PHONE_VIEWPORT,
+    keys: '2+3*4/7*9=',
+    title: 'Pourquoi 25,7142857143 ?',
+    stepCount: 4
   }
-});
+]) {
+  test(`${stepCount} steps keep the height of a finger at ${viewport.width}x${viewport.height}`, async ({
+    page
+  }) => {
+    await page.setViewportSize(viewport);
+    const { resultButton } = await openCalculator(page);
+
+    await page.keyboard.type(keys);
+    await resultButton.click();
+
+    const steps = page.getByRole('dialog', { name: title }).getByRole('listitem');
+
+    await expect(steps).toHaveCount(stepCount);
+    await waitForStableLayout(page);
+
+    for (const step of await steps.all()) {
+      expect((await getBox(step)).height).toBeGreaterThanOrEqual(HIT_MIN);
+    }
+  });
+}
 
 test.describe('with the keyboard alone', () => {
   test('opens, reads and leaves the sheet of a phone, effects reduced', async ({ page }) => {
