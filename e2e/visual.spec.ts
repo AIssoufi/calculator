@@ -49,7 +49,7 @@ import {
 // in, and checks the place of the logo, the keys and the footer.
 
 // Folder of the captures, from the root of the repository, where Playwright runs.
-const CAPTURES_FOLDER = 'docs/design/refonte-neon/ecrans';
+const CAPTURES_FOLDER = 'design/captures';
 
 // Addresses that the test serves itself: a blank page to compare the images on, outside the policy
 // of the site, and the captures.

@@ -1,8 +1,5 @@
-/** The design tokens of the app, a byte-identical copy of those of the design handoff. */
+/** The design tokens of the app, the only copy that the scripts and the tests read. */
 export const TOKENS_STYLESHEET = 'src/styles/tokens.css';
-
-/** The tokens of the design handoff, which `TOKENS_STYLESHEET` copies. */
-export const HANDOFF_TOKENS_STYLESHEET = 'docs/design/refonte-neon/design-system/tokens.css';
 
 /** Folder of the app, whose stylesheets and inline styles the check reads. */
 export const SOURCE_DIRECTORY = 'src';

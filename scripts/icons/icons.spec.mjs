@@ -1,7 +1,7 @@
 // Checks the icons that render-icons.mjs writes, as they are committed: each one is the same file
-// in public/ and next to its source in the design handoff, at the size of its list, compressed
-// again at the best level of zlib, the PNG icons within their budget, and the favicons the copy of
-// their source and an ICO file of one 32 × 32 PNG image.
+// in public/ and next to its source in design/icons/, at the size of its list, compressed again at
+// the best level of zlib, the PNG icons within their budget, and the favicons the copy of their
+// source and an ICO file of one 32 × 32 PNG image.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

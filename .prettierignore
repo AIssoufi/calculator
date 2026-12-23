@@ -12,7 +12,7 @@ playwright-report/
 # The design handoff of the neon redesign: copies of the files of the design tool, kept as they are.
 docs/design/
 
-# A byte-identical copy of the tokens of the handoff, as scripts/design-system/tokens.spec.mjs checks.
+# The tokens of the design system, kept as the designer delivers them.
 src/styles/tokens.css
 
 # A byte-identical copy of the designer's guide of the ticket-deviations skill, with only its
