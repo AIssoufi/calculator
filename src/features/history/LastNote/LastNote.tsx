@@ -1,6 +1,6 @@
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
-import { NOTE_ICON_PATH, PANEL_LAYOUT_QUERY } from '../constants';
+import { NOTE_ICON_SYMBOL, PANEL_LAYOUT_QUERY } from '../constants';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { addLastEntryNote, selectLastEntry } from '../viewSlice';
 import { ADD_NOTE_TEXT } from './constants';
@@ -33,7 +33,7 @@ export function LastNote() {
           className="e-chip e-chip--amber"
           onClick={() => dispatch(addLastEntryNote({ inPanel: showsPanel }))}
         >
-          <Icon path={NOTE_ICON_PATH} />
+          <Icon symbol={NOTE_ICON_SYMBOL} />
           {ADD_NOTE_TEXT}
         </button>
       )}

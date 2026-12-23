@@ -94,6 +94,13 @@ export const BIDI_CONTROL_PATTERN = /\p{Bidi_Control}/gu;
 /** A run of spaces, line breaks or control characters, which a note keeps as one space. */
 export const SPACE_RUN_PATTERN = /[\s\p{Cc}]+/gu;
 
+/**
+ * Outline of `sticky-note`, the icon before the note on the image of a calculation: a canvas draws a
+ * path, never the symbol `note-icon` of `index.html`, which holds the same outline for the page.
+ */
+export const NOTE_ICON_PATH =
+  'M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8ZM15 3v4a2 2 0 0 0 2 2h4';
+
 /** What separates the calculation from its note in the copied text, as in `= 150 · TVA` (M6). */
 export const SHARE_TEXT_NOTE_SEPARATOR = ' · ';
 
