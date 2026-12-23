@@ -17,12 +17,12 @@ import { watchCanvas, type Box, type WatchedAreas } from './utils';
 const AMBIENT_CANVAS = '.e-particles--ambient';
 
 // Selectors of the screen, of its result, of the keypad, right of the screen in landscape, and of
-// the link of the footer, which bound the areas that the tests watch.
+// the links of the footer, which bound the areas that the tests watch.
 const SELECTORS = {
   screen: '.e-screen',
   result: '.e-screen__result',
   keys: '.e-keys',
-  link: '.footer a'
+  links: '.footer__link'
 };
 
 /** Opens the calculator once its fonts are loaded. */
@@ -46,6 +46,26 @@ const readAreas = (page: Page) =>
 
       return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
     };
+    // From the first link to the last: the column of the footer goes on to the keypad after them.
+    const getLinksBox = (): Box | null => {
+      const rects = [...document.querySelectorAll(selectors.links)].map(link =>
+        link.getBoundingClientRect()
+      );
+
+      if (rects.length === 0) {
+        return null;
+      }
+
+      const x = Math.min(...rects.map(({ left }) => left));
+      const y = Math.min(...rects.map(({ top }) => top));
+
+      return {
+        x,
+        y,
+        width: Math.max(...rects.map(({ right }) => right)) - x,
+        height: Math.max(...rects.map(({ bottom }) => bottom)) - y
+      };
+    };
     const screen = getBox(selectors.screen);
     const result = getBox(selectors.result);
     const keys = getBox(selectors.keys);
@@ -63,7 +83,7 @@ const readAreas = (page: Page) =>
 
     return {
       result: resultArea,
-      link: getBox(selectors.link),
+      links: getLinksBox(),
       joint:
         jointWidth > 0 ? { x: screenRight, y: 0, width: jointWidth, height: innerHeight } : null
     };
@@ -114,7 +134,7 @@ test.describe('with the effects on', () => {
 test.describe('in landscape, with the effects on', () => {
   test.use({ viewport: LANDSCAPE_VIEWPORT, reducedMotion: 'no-preference' });
 
-  test('clears the line down the joint, never over the result nor the footer link', async ({
+  test('clears the line down the joint, never over the result nor the footer links', async ({
     page
   }) => {
     await openCalculator(page);
@@ -131,7 +151,7 @@ test.describe('in landscape, with the effects on', () => {
 
     expect(sweep.joint, 'the line down the joint').toBeGreaterThan(0);
     expect(sweep.result, 'the area of the result').toBe(0);
-    expect(sweep.link, 'the link of the footer').toBe(0);
+    expect(sweep.links, 'the links of the footer').toBe(0);
   });
 });
 

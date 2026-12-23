@@ -20,7 +20,10 @@ describe('SessionFrame', () => {
     expect(screen.getByText('Calculatrice')).toHaveClass('e-logo');
     expect(screen.getAllByRole('heading')).toHaveLength(1);
     expect(screen.getByRole('main')).toHaveTextContent('Écran');
-    expect(screen.getByRole('link', { name: 'Code source sur GitHub' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Présentation du projet (en anglais)' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Code source' })).toBeInTheDocument();
     expect(container.querySelectorAll('canvas')).toHaveLength(2);
   });
 

@@ -6,6 +6,13 @@ import { Footer } from './Footer';
 /** The page of the app, as the browser reads it, where the symbols that the footer uses sit. */
 const page = new DOMParser().parseFromString(indexHtml, 'text/html');
 
+/** Gives the link to the presentation of the project. */
+const getPresentationLink = () =>
+  screen.getByRole('link', { name: 'Présentation du projet (en anglais)' });
+
+/** Gives the link to the source code. */
+const getSourceLink = () => screen.getByRole('link', { name: 'Code source' });
+
 describe('Footer', () => {
   it('is the content information of the page', () => {
     render(<Footer />);
@@ -13,36 +20,58 @@ describe('Footer', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 
-  it('links to the repository of the app, and only to it', () => {
+  it('links to the presentation of the project, then to its source code, and only to them', () => {
     render(<Footer />);
-    const links = screen.getAllByRole('link');
 
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveAccessibleName('Code source sur GitHub');
-    expect(links[0]).toHaveAttribute('href', 'https://github.com/AIssoufi/calculator');
+    expect(screen.getAllByRole('link')).toEqual([getPresentationLink(), getSourceLink()]);
+    expect(getPresentationLink()).toHaveAttribute(
+      'href',
+      'https://github.com/AIssoufi/calculator#readme'
+    );
+    expect(getSourceLink()).toHaveAttribute('href', 'https://github.com/AIssoufi/calculator');
   });
 
-  it('shows the tools it is given before the link, and no box for them without any', () => {
+  it('says that the presentation is in English, and nothing of the kind about the source code', () => {
+    render(<Footer />);
+
+    expect(getPresentationLink()).toHaveAttribute('hreflang', 'en');
+    expect(getSourceLink()).not.toHaveAttribute('hreflang');
+  });
+
+  it('opens each link in the same tab, named by its own text', () => {
+    render(<Footer />);
+
+    for (const link of screen.getAllByRole('link')) {
+      expect(link).not.toHaveAttribute('target');
+      expect(link).not.toHaveAttribute('aria-label');
+    }
+  });
+
+  it('shows the tools it is given before the links, and no box for them without any', () => {
     const { container, rerender } = render(<Footer />);
 
     expect(container.querySelector('.footer__tools')).toBeNull();
 
     rerender(<Footer tools={<button type="button">Quitter</button>} />);
 
-    expect(container.querySelector('.footer__tools + a')).toBe(screen.getByRole('link'));
-    expect(screen.getByRole('button', { name: 'Quitter' })).toBeInTheDocument();
+    expect(container.querySelector('.footer__tools + .footer__links')).toContainElement(
+      getPresentationLink()
+    );
+    expect(container.querySelector('.footer__tools')).toContainElement(
+      screen.getByRole('button', { name: 'Quitter' })
+    );
   });
 
-  it('hides the GitHub logo from screen readers', () => {
+  it('draws the GitHub logo on the link to the source code alone, hidden from screen readers', () => {
     render(<Footer />);
-    const logo = screen.getByRole('link').querySelector('svg');
 
-    expect(logo).toHaveAttribute('aria-hidden', 'true');
+    expect(getSourceLink().querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(getPresentationLink().querySelector('svg')).toBeNull();
   });
 
   it('draws the GitHub logo from the symbol of the page, in the color of the link', () => {
     render(<Footer />);
-    const use = screen.getByRole('link').querySelector('svg > use');
+    const use = getSourceLink().querySelector('svg > use');
     const symbol = page.querySelector('div[hidden] > svg > symbol#github-logo');
 
     const paths = Array.from(symbol?.querySelectorAll('path') ?? []);

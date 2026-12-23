@@ -8,7 +8,7 @@ import { AccountPageHost } from './AccountPageHost';
 prepareLazyChunk(() => import('../AccountPage/AccountPage'));
 
 describe('AccountPageHost', () => {
-  it('loads « Mon compte » with the link to the source code, without the calculator', async () => {
+  it('loads « Mon compte » with the links of the footer, without the calculator', async () => {
     const { store } = renderWithStore({ ui: <AccountPageHost /> });
 
     act(() => {
@@ -16,7 +16,10 @@ describe('AccountPageHost', () => {
     });
 
     expect(await screen.findByRole('main', { name: 'Adam Issoufi' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Code source sur GitHub' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Présentation du projet (en anglais)' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Code source' })).toBeInTheDocument();
     expect(screen.queryByRole('banner')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Copier le résultat/ })).toBeNull();
   });

@@ -7,7 +7,7 @@ import {
   SOURCE_CODE_URL,
   VIEWPORTS
 } from './constants';
-import { findMisplacedUrls, openErrorPageAtNestedPath } from './utils';
+import { checkFooterLinks, findMisplacedUrls, openErrorPageAtNestedPath } from './utils';
 
 // The page of a service unavailable (ErrorServer mockup, design system README « Erreurs »), which
 // the Worker serves with a 503 status, at the address asked, when the API or the database fail on
@@ -101,9 +101,12 @@ test('gives its error code, with the link to report the problem', async ({ page 
     'href',
     ISSUES_URL
   );
-  await expect(
-    page.getByRole('contentinfo').getByRole('link', { name: 'Code source sur GitHub' })
-  ).toHaveAttribute('href', SOURCE_CODE_URL);
+});
+
+test('links to the presentation of the project, then to its source code', async ({ page }) => {
+  await page.goto(SERVICE_UNAVAILABLE_PATH);
+
+  await checkFooterLinks(page);
 });
 
 test('runs no script and loads its files from the root of the site at any address', async ({

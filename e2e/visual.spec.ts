@@ -1289,7 +1289,7 @@ interface ErrorPageCapture {
 
 /**
  * The captures of the static error pages. The pages round the gaps of the mockups to the spacing
- * tokens, and draw the GitHub link of the footer in the label style with a 20px logo (journal J36).
+ * tokens, and draw the links of the footer in the label style, with a 20px GitHub logo (journal J36).
  *
  * On Error404, the screen of the calculator, on the left of the text, keeps the width, the height
  * and the result of the screen of the calculator, as the capture does since the answer to

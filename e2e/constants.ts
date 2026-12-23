@@ -93,8 +93,21 @@ export const SERVICE_UNAVAILABLE_PATH = '/503';
 export const NESTED_UNKNOWN_PATH = '/a/b/c';
 export const UNKNOWN_ROOT_FOLDER = '/a/';
 
-/** The repository of the app, which the link « Code source sur GitHub » of each page opens. */
+/** The repository of the app, which the link « Code source » of each page opens. */
 export const SOURCE_CODE_URL = 'https://github.com/AIssoufi/calculator';
+
+/**
+ * The links of the footer of each page, in order: the presentation of the project, which is the
+ * README of the repository and is in English, then the repository (#415).
+ */
+export const FOOTER_LINKS = [
+  {
+    name: 'Présentation du projet (en anglais)',
+    href: `${SOURCE_CODE_URL}#readme`,
+    language: 'en'
+  },
+  { name: 'Code source', href: SOURCE_CODE_URL, language: null }
+] as const;
 
 /** `bp-compact` of the tokens: from this width down, the page takes the layout of a phone. */
 export const BP_COMPACT = 600;

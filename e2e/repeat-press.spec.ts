@@ -43,8 +43,7 @@ const getKey = (page: Page, name: string): Locator =>
   page.getByRole('button', { name, exact: true });
 
 /** Gives the link to the repository, at the foot of the page. */
-const getSourceLink = (page: Page): Locator =>
-  page.getByRole('link', { name: 'Code source sur GitHub' });
+const getSourceLink = (page: Page): Locator => page.getByRole('link', { name: 'Code source' });
 
 /** Opens the calculator, and leaves a calculation unfinished. */
 const startUnfinishedCalculation = async (page: Page) => {

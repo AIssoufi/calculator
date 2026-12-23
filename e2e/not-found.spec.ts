@@ -1,12 +1,6 @@
 import { expect, test } from '@playwright/test';
-import {
-  LANDSCAPE_VIEWPORT,
-  NARROW_VIEWPORTS,
-  NOT_FOUND_PATH,
-  SOURCE_CODE_URL,
-  VIEWPORTS
-} from './constants';
-import { findMisplacedUrls, openErrorPageAtNestedPath } from './utils';
+import { LANDSCAPE_VIEWPORT, NARROW_VIEWPORTS, NOT_FOUND_PATH, VIEWPORTS } from './constants';
+import { checkFooterLinks, findMisplacedUrls, openErrorPageAtNestedPath } from './utils';
 
 // The page that the Worker serves, with a 404 status, for every path that matches no file of the
 // build (Error404 mockup, design system README « Erreurs »): the screen of the calculator in
@@ -78,12 +72,10 @@ test('leads back to the calculator', async ({ page }) => {
   await expect(page.getByRole('status')).toBeVisible();
 });
 
-test('links to its source code on GitHub', async ({ page }) => {
+test('links to the presentation of the project, then to its source code', async ({ page }) => {
   await page.goto(NOT_FOUND_PATH);
 
-  await expect(
-    page.getByRole('contentinfo').getByRole('link', { name: 'Code source sur GitHub' })
-  ).toHaveAttribute('href', SOURCE_CODE_URL);
+  await checkFooterLinks(page);
 });
 
 test('runs no script and loads its files from the root of the site at a nested unknown path', async ({

@@ -1,4 +1,4 @@
-/* The page of « Mon compte »: the card, then the link to the source code under it, with the margins
+/* The page of « Mon compte »: the card, then the links of the footer under it, with the margins
    of the Account mockup, space-8 and space-2 around the card, and of the calculator on a phone.
    100vh is the fallback of browsers without the dynamic viewport unit. */
 .account-app {

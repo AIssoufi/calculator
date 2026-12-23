@@ -9,6 +9,7 @@ import {
   MOCKUP_SESSION,
   NESTED_UNKNOWN_PATH,
   EMPTY_SESSION_CALCULATOR,
+  FOOTER_LINKS,
   SESSION_GUEST,
   SESSION_HOST,
   SESSION_SOCKET_PATTERN,
@@ -319,8 +320,8 @@ const ALPHA_CHANNEL = 3;
 export interface WatchedAreas {
   /** The area of the result: the width of the screen, from the top of the result to its bottom. */
   result: Box | null;
-  /** The link of the footer. */
-  link: Box | null;
+  /** The links of the footer, over the width that they share. */
+  links: Box | null;
   /**
    * The gap between the screen and the keys, over the height of the page, when the keys stand
    * right of the screen; `null` when they stand under it.
@@ -339,7 +340,7 @@ export const watchCanvas = ({
   page,
   selector,
   durationMs,
-  areas = { result: null, link: null, joint: null }
+  areas = { result: null, links: null, joint: null }
 }: {
   page: Page;
   selector: string;
@@ -406,6 +407,31 @@ export const watchCanvas = ({
       channels: { count: RGBA_CHANNEL_COUNT, alpha: ALPHA_CHANNEL }
     }
   );
+
+/**
+ * Checks the footer of a page: its two links, in order, each one named by its text, and Tab going
+ * from the first to the second.
+ *
+ * @param page - The page of the test, open on the screen whose footer it checks.
+ */
+export const checkFooterLinks = async (page: Page) => {
+  const links = page.getByRole('contentinfo').getByRole('link');
+
+  await expect(links).toHaveCount(FOOTER_LINKS.length);
+
+  for (const [index, { name, href, language }] of FOOTER_LINKS.entries()) {
+    const link = links.nth(index);
+
+    await expect(link).toHaveAccessibleName(name);
+    await expect(link).toHaveAttribute('href', href);
+    expect(await link.getAttribute('hreflang'), `the language of « ${name} »`).toBe(language);
+  }
+
+  await links.first().focus();
+  await page.keyboard.press('Tab');
+
+  await expect(links.last()).toBeFocused();
+};
 
 /** Parameters of {@link openErrorPageAtNestedPath}. */
 interface OpenErrorPageAtNestedPathParams {
