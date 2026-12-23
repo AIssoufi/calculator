@@ -1,7 +1,7 @@
 /** Most entries the local history keeps; past it, the oldest unpinned ones go first (0018). */
 export const MAX_HISTORY_ENTRIES = 500;
 
-/** Most characters of a note (M5 in `REPONSES.md`, `maxlength="60"` of the HistRow mockup). */
+/** Most characters of a note (`maxlength="60"` of the HistRow mockup). */
 export const MAX_NOTE_LENGTH = 60;
 
 /** Key of the local storage under which the history is kept. */
@@ -31,7 +31,10 @@ export const DELETION_MARK_LIFETIME_MS = DELETION_MARK_LIFETIME_DAYS * DAY_MS;
  */
 export const HISTORY_API_PATH = '/api/history';
 
-/** Route that serves the history of the account as a CSV file (0018, R10). */
+/**
+ * Route that serves the history of the account as a CSV file, since the CSP refuses a `blob:`
+ * download (0018).
+ */
 export const HISTORY_EXPORT_PATH = '/api/history/export';
 
 /** Query parameter of `GET /api/history`: the last stamp the browser received. */
@@ -131,7 +134,7 @@ export const DAY_KEY_SEPARATOR = '-';
 /** Digits of the year of a day key. */
 export const DAY_KEY_YEAR_LENGTH = 4;
 
-/** Key of the local storage that keeps whether the panel of the history is open (J14). */
+/** Key of the local storage that keeps whether the panel of the history is open. */
 export const HISTORY_PANEL_STORAGE_KEY = 'calculator.historyPanel';
 
 /** Value of {@link HISTORY_PANEL_STORAGE_KEY} once the user closed the panel. */
@@ -141,16 +144,16 @@ export const CLOSED_PANEL_VALUE = 'closed';
 export const OPEN_PANEL_VALUE = 'open';
 
 /**
- * Media query of the layouts where the history is a panel beside the body: wider than `bp-wide`
- * and higher than `bp-short`, since the landscape layout leaves no room for it (journal J70).
- * Elsewhere it is a sheet (design system README, « Largeurs d'écran »).
+ * Media query of the layouts where the history is a panel beside the body: wider than `bp-wide` and
+ * higher than `bp-short`, since the landscape layout leaves no room for it. Elsewhere it is a sheet
+ * (design system README, « Largeurs d'écran »).
  */
 export const PANEL_LAYOUT_QUERY = '(width > 960px) and (height > 500px)';
 
 /** Name of the history: heading of the panel and of the sheet, and name of their button. */
 export const HISTORY_LABEL = 'Historique';
 
-/** Toast once a row is deleted, with « Annuler » (J8). */
+/** Toast once a row is deleted, with « Annuler ». */
 export const DELETED_TOAST = 'Calcul supprimé';
 
 /** Toast once the whole history is deleted, with « Annuler ». */
@@ -163,8 +166,8 @@ export const UNDO_LABEL = 'Annuler';
 export const NOTE_SAVED_TOAST = 'Note enregistrée';
 
 /**
- * Toast once the content of the history or the sheet fails to load, offline or after a deploy,
- * with « Recharger » (answer to Q48).
+ * Toast once the content of the history or the sheet fails to load, offline or after a deploy, with
+ * « Recharger ».
  */
 export const UNAVAILABLE_TOAST = 'Historique indisponible';
 
@@ -221,6 +224,6 @@ export const NOTE_ICON_SYMBOL = '#note-icon';
 
 /**
  * Wait before `=` takes the focus after « Réutiliser »: the next task, once the page shows the
- * reused number and the sheet, closed, has given its focus back (journal J94).
+ * reused number and the sheet, closed, has given its focus back.
  */
 export const REUSE_FOCUS_DELAY_MS = 0;

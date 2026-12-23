@@ -55,7 +55,7 @@ describe('getSearchableFields', () => {
 });
 
 describe('filterEntries', () => {
-  it('finds a number without its spaces: 1250 finds 1 250 (M5)', () => {
+  it('finds a number without its spaces: 1250 finds 1 250', () => {
     expect(filterEntries({ entries, query: '1250' })).toEqual([percentEntry]);
   });
 

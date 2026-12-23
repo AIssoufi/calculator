@@ -29,10 +29,10 @@ interface HistoryProps {
  * d'écran »): the panel beside the body while it is open, wider than `bp-wide` and higher than
  * `bp-short`; elsewhere the sheet, while it is open. A sheet left open when the window grows to
  * the panel closes, and so does a sheet that fails to load, which stays unavailable until the page
- * reloads (journal J83): the toast « Historique indisponible · Recharger » says so (Q48). A shared
- * session puts its own panel in place of the history panel, and the explanation of the order of the
- * operations takes the place of the history, panel or sheet, while it is open (#413). Must be
- * rendered inside a react-redux `<Provider>`, in the grid of the page.
+ * reloads: the toast « Historique indisponible · Recharger » says so. A shared session puts its own
+ * panel in place of the history panel, and the explanation of the order of the operations takes the
+ * place of the history, panel or sheet, while it is open (#413). Must be rendered inside a
+ * react-redux `<Provider>`, in the grid of the page.
  */
 export function History({ panel }: HistoryProps) {
   const showsPanel = useMediaQuery(PANEL_LAYOUT_QUERY);
@@ -61,7 +61,7 @@ export function History({ panel }: HistoryProps) {
   }
 
   const reportFailure = () => {
-    // The sheet closes first: closing it hides the toast it showed (J87), which would be this one.
+    // The sheet closes first: closing it hides the toast it showed, which would be this one.
     dispatch(closeHistorySheet());
     dispatch(reportHistoryUnavailable());
   };

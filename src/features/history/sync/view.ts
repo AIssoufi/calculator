@@ -1,8 +1,8 @@
 /**
- * What the history panel shows of the sync of the account history (I12, Loading mockup): a small
- * store outside Redux, as the shared session keeps its own, so that the main script carries none
- * of it. The engine of the sync, loaded once the user signed in, writes it; the panel reads it
- * with `useSyncView`. A visitor never has one.
+ * What the history panel shows of the sync of the account history (Loading mockup): a small store
+ * outside Redux, as the shared session keeps its own, so that the main script carries none of it.
+ * The engine of the sync, loaded once the user signed in, writes it; the panel reads it with
+ * `useSyncView`. A visitor never has one.
  */
 
 /** Where the sync stands, which the pill of the panel says. */

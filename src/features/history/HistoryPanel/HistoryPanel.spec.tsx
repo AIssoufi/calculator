@@ -55,7 +55,7 @@ describe('HistoryPanel', () => {
     expect(within(panel).queryByRole('button', { name: 'Fermer' })).toBeNull();
   });
 
-  it('says « Historique indisponible · Recharger » when its content fails to load (Q48)', async () => {
+  it('says « Historique indisponible · Recharger » when its content fails to load', async () => {
     // React reports each error it catches on the console.
     vi.spyOn(console, 'error').mockImplementation(() => {});
     chunk.fails = true;

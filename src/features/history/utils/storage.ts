@@ -157,8 +157,8 @@ export const getLocalStorage = (
 };
 
 /**
- * Reads whether the panel of the desktop is open: open unless the user closed it (J14). A storage
- * that is missing or refused gives an open panel.
+ * Reads whether the panel of the desktop is open: open unless the user closed it. A storage that is
+ * missing or refused gives an open panel.
  *
  * @param storage - Storage to read, or `null` when the browser gives none.
  * @returns Whether the panel opens with the page.
@@ -180,8 +180,8 @@ interface WritePanelOpenParams {
 }
 
 /**
- * Keeps whether the panel of the desktop is open, for the next visit (J14). A storage that is
- * missing, full or refused keeps the choice for the visit only.
+ * Keeps whether the panel of the desktop is open, for the next visit. A storage that is missing,
+ * full or refused keeps the choice for the visit only.
  *
  * @returns Whether the choice was written.
  */

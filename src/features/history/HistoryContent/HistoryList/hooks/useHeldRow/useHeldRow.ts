@@ -8,8 +8,8 @@ const RELEASE_EVENTS = Object.freeze(['click', 'pointercancel'] as const);
 /**
  * Keeps a row of the history open during a press of the pointer in the list, when its actions show
  * for a focus of the keyboard: the press moves the focus, which would close the row before the
- * press ends and move its target up, so that the press does nothing (journal J82). The row closes
- * once the press ends, in a click or a cancelled press such as a scroll.
+ * press ends and move its target up, so that the press does nothing. The row closes once the press
+ * ends, in a click or a cancelled press such as a scroll.
  *
  * @returns The identifier of the calculation of the row held open, or `null`, and the handler of
  * `pointerdown` of the list.

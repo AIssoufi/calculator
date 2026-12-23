@@ -66,7 +66,7 @@ const shiftDays = ({ timestamp, days }: ShiftDaysParams): number => {
 };
 
 /**
- * Gives the day of a date in the time zone of the browser, which groups the entries (M5).
+ * Gives the day of a date in the time zone of the browser, which groups the entries.
  *
  * @param timestamp - Date in milliseconds since the epoch.
  * @returns The day, as in `2026-12-07`; `''` for a date that is not a finite number.

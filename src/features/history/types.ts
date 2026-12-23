@@ -8,9 +8,9 @@ import type { ParticipantColor } from '../session/types';
 export type HistoryTerm = Exclude<ExpressionTerm, { type: 'equals' }>;
 
 /**
- * Who pressed `=` for a calculation of a shared session (T10b), whose initial the row of the
- * calculation shows, in their color (mockup Collab). The history keeps the initial, never the first
- * name of another participant (écart #269).
+ * Who pressed `=` for a calculation of a shared session, whose initial the row of the calculation
+ * shows, in their color (mockup Collab). The history keeps the initial, never the first name of
+ * another participant (écart #269).
  */
 export interface HistoryAuthor {
   /** Initial of the first name of the participant, one character in capitals. */
@@ -35,15 +35,15 @@ export interface SessionRecording {
 
 /**
  * A calculation of the history, with the fields of decision 0018, which the sync of the history
- * (T11b) sends as they are. The numbers are kept as the engine writes them and the dates in
- * milliseconds since the epoch: the screen formats them in French when it shows them.
+ * sends as they are. The numbers are kept as the engine writes them and the dates in milliseconds
+ * since the epoch: the screen formats them in French when it shows them.
  */
 export interface HistoryEntry {
   /** Identifier made by the browser with `crypto.randomUUID()`, kept once the entry is synced. */
   id: string;
   /**
    * Terms of the calculation, without its `=`, as in `1250 × 12 %`, a number taken from a rounded
-   * result with its full value (Q59) and its rounded mark (#182); none in a deletion mark.
+   * result with its full value and its rounded mark (#182); none in a deletion mark.
    */
   expression: HistoryTerm[];
   /** Result, as the engine writes it, such as `'150'` or `'-0.5'`; `''` in a deletion mark. */

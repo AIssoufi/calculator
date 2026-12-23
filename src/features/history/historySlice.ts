@@ -144,9 +144,9 @@ const replaceEntry = ({ state, entry, replacement }: ReplaceEntryParams): Histor
   state.entries.map(stored => (stored === entry ? replacement : stored));
 
 /**
- * Redux slice of the local history (T4): one entry per calculation, with the fields and the
- * deletion marks of decision 0018, at most 500 shown entries. A listener of the store adds the
- * calculations and writes the history to the local storage (decision 0019).
+ * Redux slice of the local history: one entry per calculation, with the fields and the deletion
+ * marks of decision 0018, at most 500 shown entries. A listener of the store adds the calculations
+ * and writes the history to the local storage (decision 0019).
  */
 export const historySlice = createPlainSlice({
   name: 'history',

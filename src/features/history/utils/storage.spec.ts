@@ -245,7 +245,7 @@ describe('getLocalStorage', () => {
 });
 
 describe('readPanelOpen', () => {
-  it('opens the panel unless the user closed it (J14)', () => {
+  it('opens the panel unless the user closed it', () => {
     expect(readPanelOpen(createMemoryStorage())).toBe(true);
     expect(readPanelOpen(createMemoryStorage({ [HISTORY_PANEL_STORAGE_KEY]: 'open' }))).toBe(true);
     expect(readPanelOpen(createMemoryStorage({ [HISTORY_PANEL_STORAGE_KEY]: 'closed' }))).toBe(

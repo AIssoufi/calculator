@@ -46,7 +46,7 @@ interface HistoryRowProps {
   /** Whether the row is selected, which shows its actions. @default false */
   isSelected?: boolean;
   /**
-   * Whether a press of the pointer elsewhere in the list keeps the actions shown (J82).
+   * Whether a press of the pointer elsewhere in the list keeps the actions shown.
    * @default false
    */
   isHeld?: boolean;
@@ -71,11 +71,11 @@ interface HistoryRowProps {
 /**
  * Renders a row of the history (`HistoryItem` guideline, mockup `HistRow`): the expression, the
  * time and the result, in a button that selects the row, then its note, then its actions, which
- * show while the row is selected and on a focus of the keyboard, not on hover (Q49):
- * « Réutiliser », « Copier », « Note », « Partager », which opens the Share dialog, « Épingler »
- * and, apart on the right, « Supprimer ». « Note » opens the field of the note in place of the note
- * and the actions, then takes the focus back once the field closes. Must be rendered inside a
- * react-redux `<Provider>`, in a list.
+ * show while the row is selected and on a focus of the keyboard, not on hover: « Réutiliser »,
+ * « Copier », « Note », « Partager », which opens the Share dialog, « Épingler » and, apart on the
+ * right, « Supprimer ». « Note » opens the field of the note in place of the note and the actions,
+ * then takes the focus back once the field closes. Must be rendered inside a react-redux
+ * `<Provider>`, in a list.
  */
 export function HistoryRow({
   entry,
@@ -114,7 +114,7 @@ export function HistoryRow({
     dispatch(reuseHistoryEntry({ id, result: entry.result, resultFullValue, isResultRounded }));
   };
 
-  // The row shows the result in French, and copies it as a spreadsheet reads it back (Q45).
+  // The row shows the result in French, and copies it as a spreadsheet reads it back.
   const copy = () => {
     dispatch(copyText({ text: formatCopiedNumber(entry.result), message: COPIED_TOAST }));
   };

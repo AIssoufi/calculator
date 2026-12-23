@@ -56,7 +56,7 @@
   display: block;
 }
 
-/* The reminder, in the size of mono-sm, in the font of the page, as in the mockups (J72). */
+/* The reminder, in the size of mono-sm, in the font of the page, as in the mockups. */
 .history__footer {
   margin: 0;
   font-size: var(--fs-mono-sm);

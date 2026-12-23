@@ -1,7 +1,6 @@
 /* The panel of the Main mockup, on the tokens: panel-width wide, as high as panel-height or as the
-   row of the page when the window is lower (journal J73), beside the body, space-8 apart, above
-   the ghost digit. Its size never stretches the row of the page, which the body and the window
-   set. */
+   row of the page when the window is lower, beside the body, space-8 apart, above the ghost digit.
+   Its size never stretches the row of the page, which the body and the window set. */
 .history-panel {
   position: relative;
   z-index: var(--z-content);

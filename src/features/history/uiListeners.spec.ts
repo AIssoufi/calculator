@@ -66,7 +66,7 @@ describe('addHistoryUiListeners', () => {
     vi.useRealTimers();
   });
 
-  it('shows « Calcul supprimé » with « Annuler » once a row is deleted (J8)', () => {
+  it('shows « Calcul supprimé » with « Annuler » once a row is deleted', () => {
     const { store, entries } = setup();
 
     store.dispatch(deleteHistoryEntry(entries[0].id));
@@ -96,7 +96,7 @@ describe('addHistoryUiListeners', () => {
     expect(store.getState().toast.shown).toBeNull();
   });
 
-  it('keeps the state of the panel in the storage once the user closes or opens it (J14)', () => {
+  it('keeps the state of the panel in the storage once the user closes or opens it', () => {
     const storage = createMemoryStorage();
     const { store } = setup({ storage });
 
@@ -117,7 +117,7 @@ describe('addHistoryUiListeners', () => {
     expect(store.getState().historyView.isPanelOpen).toBe(false);
   });
 
-  it('hides the toast of the sheet once the sheet closes (J87)', () => {
+  it('hides the toast of the sheet once the sheet closes', () => {
     const { store, entries } = setup();
 
     store.dispatch(openHistorySheet());
@@ -140,7 +140,7 @@ describe('addHistoryUiListeners', () => {
     expect(store.getState().toast.shown).toBeNull();
   });
 
-  it('puts a reused result back on the screen, with an empty expression (M4)', () => {
+  it('puts a reused result back on the screen, with an empty expression', () => {
     const { store, entries } = setup();
 
     store.dispatch(pressDigit('5'));
@@ -179,7 +179,7 @@ describe('addHistoryUiListeners', () => {
     expect(store.getState().historyView.isPanelOpen).toBe(true);
   });
 
-  it('gives the focus to = once the reused number shows, for Enter (J94)', async () => {
+  it('gives the focus to = once the reused number shows, for Enter', async () => {
     vi.useFakeTimers();
     const { store, entries } = setup();
     document.body.innerHTML = `
@@ -237,7 +237,7 @@ describe('addHistoryUiListeners', () => {
     });
   });
 
-  it('keeps the panel open once the chip « Ajouter une note » opens it (J14)', () => {
+  it('keeps the panel open once the chip « Ajouter une note » opens it', () => {
     const storage = createMemoryStorage();
     const { store } = setup({ storage });
 
@@ -249,7 +249,7 @@ describe('addHistoryUiListeners', () => {
     expect(storage.items.get(HISTORY_PANEL_STORAGE_KEY)).toBe('open');
   });
 
-  it('shows « Historique indisponible » with « Recharger » when the history fails to load (Q48)', () => {
+  it('shows « Historique indisponible » with « Recharger » when the history fails to load', () => {
     const { store, reload } = setup();
 
     store.dispatch(reportHistoryUnavailable());
@@ -262,7 +262,7 @@ describe('addHistoryUiListeners', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it('shows the toast again at each failure, the browser keeping the failure of a module (J83)', () => {
+  it('shows the toast again at each failure, the browser keeping the failure of a module', () => {
     const { store } = setup();
 
     store.dispatch(reportHistoryUnavailable());

@@ -1,6 +1,6 @@
 /* The list of the history, which scrolls inside the panel or the sheet (Main and MobileHistory
    mockups): its groups and rows space-3 apart, the gap of 10px of the mockups rounded to the
-   nearest step, upwards (journal J24, J72). */
+   nearest step, upwards. */
 .history__list {
   flex: 1;
   min-height: 0;
@@ -25,7 +25,7 @@
 }
 
 /* The heading of a group is the caption of src/styles/controls.css; the groups after the first
-   stand space-2 lower, the 6px of the mockups rounded upwards (journal J72). */
+   stand space-2 lower, the 6px of the mockups rounded upwards. */
 .history__group + .history__group {
   margin-top: var(--space-2);
 }

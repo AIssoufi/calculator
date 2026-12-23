@@ -20,7 +20,7 @@ interface FilterEntriesParams {
 /**
  * Brings a text to the form the search compares: lower case, without accents nor spaces, with
  * `.` for a decimal comma and `-` for a minus sign, so that `1250` finds `1 250`, `12.5` finds
- * `12,5` and `tva` finds `TVA` (M5 in `REPONSES.md`).
+ * `12,5` and `tva` finds `TVA`.
  *
  * @param text - Text to compare; any other value gives `''`.
  * @returns The text in its compared form.

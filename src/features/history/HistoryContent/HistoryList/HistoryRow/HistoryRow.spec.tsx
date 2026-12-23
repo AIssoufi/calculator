@@ -193,7 +193,7 @@ describe('HistoryRow', () => {
     ).toEqual(['Réutiliser', 'Copier', 'Note', 'Partager', 'Épingler', 'Supprimer']);
   });
 
-  it('puts the result back on the screen, with an empty expression (M4)', async () => {
+  it('puts the result back on the screen, with an empty expression', async () => {
     const { user, store } = renderRow({ entry: createTestEntry({ result: '-7.25' }) });
 
     await user.click(screen.getByRole('button', { name: 'Réutiliser le résultat' }));
@@ -238,7 +238,7 @@ describe('HistoryRow', () => {
     ['1250.75', `= 1${NNBSP}250,75`, '1250,75'],
     ['1.23456789013e+11', '= 1,23456789013e+11', '1,23456789013e+11']
   ])(
-    'shows %j as %j, and copies it as a spreadsheet reads it back, %j (Q45)',
+    'shows %j as %j, and copies it as a spreadsheet reads it back, %j',
     async (result, shown, copied) => {
       const { user, writeText, container } = renderRow({
         canCopy: true,

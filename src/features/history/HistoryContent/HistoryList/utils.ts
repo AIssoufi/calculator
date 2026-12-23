@@ -38,7 +38,7 @@ export const getFocusAfterRemoval = (pressed: Element | null): HTMLElement | nul
 
 /**
  * Tells whether the browser can copy a text: only with the clipboard of a secure context, so that
- * « Copier » shows only where it works (R17).
+ * « Copier » shows only where it works.
  *
  * @param clipboard - Clipboard of the browser, as `navigator.clipboard` gives it.
  * @returns Whether the clipboard can write a text.
@@ -57,7 +57,7 @@ interface GetHeldRowIdParams {
 /**
  * Gives the row to keep open during a press of the pointer in the list: the row that holds the
  * focus, while its actions show, as after a focus of the keyboard. The press moves the focus, which
- * would close that row and move the rows below it up, the target of the press with them (J82).
+ * would close that row and move the rows below it up, the target of the press with them.
  *
  * @returns The identifier of the calculation of that row, or `null` for none.
  */
