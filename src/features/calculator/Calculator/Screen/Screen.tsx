@@ -1,15 +1,12 @@
-import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../../app/hooks';
 import { LastNote } from '../../../history/LastNote';
 import { copyResult } from '../../actions';
 import { selectDisplayValue, selectExpression, selectHasError } from '../../calculatorSlice';
 import { EQUALS_KEY_SELECTOR, KEYBOARD_CLICK_DETAIL } from '../../constants';
-import { getExpressionText } from '../../expression';
-import { formatFrenchNumber } from '../../format';
-import { COPY_RESULT_LABEL, RESULT_WIDTH_PROPERTY } from './constants';
-import { estimateResultWidth, getResultClassName, getScreenClassName } from './utils';
-import './Screen.css';
+import { COPY_RESULT_LABEL } from './constants';
+import { ScreenReadout } from './ScreenReadout';
 
 /** Props of {@link Screen}. */
 interface ScreenProps {
@@ -57,11 +54,6 @@ export function Screen({ isResultLive = true, corner }: ScreenProps) {
   const displayValue = useAppSelector(selectDisplayValue);
   const expression = useAppSelector(selectExpression);
   const hasError = useAppSelector(selectHasError);
-  const { settled, pendingOperator } = getExpressionText(expression);
-  const hasPendingOperator = pendingOperator !== '';
-  const hasExpression = settled !== '' || hasPendingOperator;
-  const result = formatFrenchNumber(displayValue);
-  const resultStyle = { [RESULT_WIDTH_PROPERTY]: estimateResultWidth(result) } as CSSProperties;
 
   const copy = (event: MouseEvent<HTMLButtonElement>) => {
     const isPointerClick = event.detail !== KEYBOARD_CLICK_DETAIL;
@@ -74,30 +66,14 @@ export function Screen({ isResultLive = true, corner }: ScreenProps) {
   };
 
   return (
-    <div className={getScreenClassName(hasError)}>
-      {corner}
-      <div className="e-screen__expr">
-        {hasExpression && (
-          <bdi>
-            {settled}
-            {hasPendingOperator && (
-              <>
-                {' '}
-                <span className="op">{pendingOperator}</span>
-              </>
-            )}
-          </bdi>
-        )}
-      </div>
-      <div className="e-screen__result-line">
-        <div
-          className={getResultClassName(result)}
-          role={isResultLive ? 'status' : undefined}
-          style={resultStyle}
-        >
-          {result}
-        </div>
-        {!hasError && (
+    <ScreenReadout
+      displayValue={displayValue}
+      expression={expression}
+      hasError={hasError}
+      isResultLive={isResultLive}
+      corner={corner}
+      resultTool={
+        !hasError && (
           <button
             type="button"
             className="e-screen__copy"
@@ -106,9 +82,10 @@ export function Screen({ isResultLive = true, corner }: ScreenProps) {
             title={COPY_RESULT_LABEL}
             onClick={copy}
           />
-        )}
-      </div>
+        )
+      }
+    >
       <LastNote />
-    </div>
+    </ScreenReadout>
   );
 }
