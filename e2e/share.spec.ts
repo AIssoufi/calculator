@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   BP_COMPACT,
   BP_SHARED_CARD,
+  BP_SHORT,
   BP_TALL,
   BP_WIDE,
   CALCULATOR_NAME,
@@ -15,6 +16,7 @@ import {
   SHARE_CHUNK_PATTERN,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS,
+  SMALLEST_LANDSCAPE_VIEWPORT,
   SMALL_LANDSCAPE_VIEWPORT,
   SMALL_PHONE_VIEWPORT,
   SWEEP_WATCH_MS,
@@ -215,6 +217,22 @@ const TRIAL_CLICK_TIMEOUT_MS = 2000;
 const TRANSPARENT_BACKGROUND = 'rgba(0, 0, 0, 0)';
 
 /**
+ * The windows that the decision of #447 names, where the card rises over the header and would run
+ * under its buttons: phones in portrait and in landscape, and a tablet lower than its card needs.
+ */
+const HIDDEN_TOOLS_VIEWPORTS: readonly Viewport[] = [
+  SMALL_PHONE_VIEWPORT,
+  { width: 640, height: 360 },
+  SMALLEST_LANDSCAPE_VIEWPORT,
+  { width: 360, height: 640 },
+  { width: 320, height: 568 },
+  { width: 768, height: 633 }
+];
+
+/** Gives the height of the whole page, which scrolls when it passes the window, in pixels. */
+const getPageHeight = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight);
+
+/**
  * Tells whether the card sits above the body in a window, where both fit without scrolling (answer
  * to Q56): on a phone in portrait at least bp-tall high (answer to Q71), and on a tablet or a
  * desktop at least bp-shared-card high (answer to Q74). Elsewhere, landscape included, it lies
@@ -249,7 +267,11 @@ const CARD_VIEWPORTS: readonly Viewport[] = [
   ...NARROW_VIEWPORTS,
   LANDSCAPE_VIEWPORT,
   SMALL_LANDSCAPE_VIEWPORT,
-  { width: 568, height: 320 },
+  SMALLEST_LANDSCAPE_VIEWPORT,
+  { width: BP_WIDE, height: 633 },
+  { width: BP_WIDE + 1, height: 633 },
+  { width: 1280, height: BP_SHORT },
+  { width: 1280, height: BP_SHORT + 1 },
   ...LAPTOP_WINDOW_VIEWPORTS
 ];
 
@@ -295,8 +317,9 @@ for (const viewport of CARD_VIEWPORTS.filter(isCardAbove)) {
 // Elsewhere, the card lies over the top of the screen until it closes, and the keys stay whole
 // and still: the card covers no key wherever the keys sit beside the screen, as in landscape, or
 // the room from the top of the header to the keys holds it (answer to Q56). Where it rises over
-// the header, it starts at its top, and the tools of the header stay above it, pressable, on the
-// background of the page (J139).
+// the header, it starts at its top. The tools of the header stay above it, pressable, on the
+// background of the page, wider than bp-wide and higher than bp-short (J139); elsewhere, they would
+// hide a part of its title, and give way (#447).
 for (const viewport of CARD_VIEWPORTS.filter(size => !isCardAbove(size))) {
   test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
     test.use({ viewport });
@@ -319,6 +342,7 @@ for (const viewport of CARD_VIEWPORTS.filter(size => !isCardAbove(size))) {
       const isKeypadBeside = keypad.x >= card.x + card.width;
       const isRoomForCard = isKeypadBeside || card.height <= keypad.y - header.y;
       const isOverHeader = card.y < header.y + header.height;
+      const isTitleReached = viewport.width <= BP_WIDE || viewport.height <= BP_SHORT;
 
       expect([await getBox(keys.first()), await getBox(keys.last())], 'the keys').toEqual(
         withoutCard
@@ -334,21 +358,25 @@ for (const viewport of CARD_VIEWPORTS.filter(size => !isCardAbove(size))) {
         ).toBeLessThanOrEqual(ALIGNMENT_TOLERANCE);
       }
 
-      for (const tool of await banner.getByRole('button').all()) {
-        if (await tool.isVisible()) {
-          const background = await tool.evaluate(
-            element => getComputedStyle(element).backgroundColor
+      const tools = await banner.getByRole('button').all();
+
+      expect(tools.length === 0, 'no tool of the header over the title').toBe(
+        isOverHeader && isTitleReached
+      );
+
+      for (const tool of tools) {
+        const background = await tool.evaluate(
+          element => getComputedStyle(element).backgroundColor
+        );
+
+        if (isOverHeader) {
+          expect(background, 'the background of a tool over the card').not.toBe(
+            TRANSPARENT_BACKGROUND
           );
-
-          if (isOverHeader) {
-            expect(background, 'the background of a tool over the card').not.toBe(
-              TRANSPARENT_BACKGROUND
-            );
-          }
-
-          // A trial click fails when another element, such as the card, would take the press.
-          await tool.click({ trial: true, timeout: TRIAL_CLICK_TIMEOUT_MS });
         }
+
+        // A trial click fails when another element, such as the card, would take the press.
+        await tool.click({ trial: true, timeout: TRIAL_CLICK_TIMEOUT_MS });
       }
 
       if (isRoomForCard) {
@@ -356,6 +384,52 @@ for (const viewport of CARD_VIEWPORTS.filter(size => !isCardAbove(size))) {
       } else {
         expect(isOverHeader, 'the card risen over the header').toBe(true);
       }
+    });
+  });
+}
+
+// The card of a calculation with a note is higher than the room down to the keys of these windows,
+// and rises over the header, whose buttons would hide the end of its title: they give way until it
+// closes (#447).
+for (const viewport of HIDDEN_TOOLS_VIEWPORTS) {
+  test.describe(`at ${viewport.width} × ${viewport.height}, the card over the header`, () => {
+    test.use({ viewport });
+
+    test('hides the buttons of the header until the card closes, the keys still (#447)', async ({
+      page
+    }) => {
+      const banner = page.getByRole('banner');
+      const buttons = banner.getByRole('button');
+      const keys = page.locator('.e-keys');
+
+      await page.goto('/');
+      await waitForStableLayout(page);
+      const buttonCount = await buttons.count();
+      const withoutCard = { keys: await getBox(keys), pageHeight: await getPageHeight(page) };
+
+      expect(buttonCount, 'the buttons of the header without the card').toBeGreaterThan(0);
+
+      const card = await openSharedLink({ page });
+      await waitForStableLayout(page);
+
+      expect(
+        Math.abs((await getBox(card)).y - (await getBox(banner)).y),
+        'the card from the top of the header'
+      ).toBeLessThanOrEqual(ALIGNMENT_TOLERANCE);
+      await expect(buttons).toHaveCount(0);
+      expect({ keys: await getBox(keys), pageHeight: await getPageHeight(page) }).toEqual(
+        withoutCard
+      );
+
+      await page.keyboard.press('Tab');
+      await expect(card.getByRole('button', { name: 'Garder dans mon historique' })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(card.getByRole('button', { name: 'Fermer' })).toBeFocused();
+      await page.keyboard.press('Enter');
+
+      await expect(card).toBeHidden();
+      await expect(buttons).toHaveCount(buttonCount);
+      expect(await getBox(keys), 'the keys once the card closes').toEqual(withoutCard.keys);
     });
   });
 }

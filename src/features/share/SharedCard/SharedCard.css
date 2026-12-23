@@ -155,9 +155,9 @@
 /* Elsewhere, the card lies over the top of the screen of the calculator, which shows the same
    calculation, until it closes: the keys stay whole and still (answer to Q56). The hook
    useOverlayPlacement gives its top, from the top of the landmark: at the top of the screen, or
-   from the top of the header when the card is higher than the room down to the keys, the tools of
-   the header staying above it, at z-header (answer to Q73). Over the screen, at z-shared-card, it
-   stays under the remote cursors, the bursts of the effects and the toast. */
+   from the top of the header when the card is higher than the room down to the keys (answer to
+   Q73). Over the screen, at z-shared-card, it stays under the remote cursors, the bursts of the
+   effects and the toast. */
 @media (height < 836px), (width > 600px) and (height < 870px) {
   .calculator > .e-shared-card {
     position: absolute;
@@ -169,18 +169,20 @@
   }
 }
 
-/* While the card rises over the header, from its top, the tools of the header, above it, take the
-   background of the page, so that neither the edge nor the glow of the card runs through them
-   (answer to Q73). A tool under the pointer keeps the background of its hover. */
-.app:has(> .calculator > .e-shared-card[data-over-header]) > .header .e-iconbtn:not(:hover) {
-  background: var(--bg-000);
+/* While the card rises over the header, up to bp-wide and in landscape, the tools of the header
+   would hide a part of its title: they give way until it closes, out of sight, of the Tab order and
+   of a screen reader (#447). */
+@media (max-width: 960px), (max-height: 500px) {
+  .app:has(> .calculator > .e-shared-card[data-over-header]) > .header > .header__tools {
+    visibility: hidden;
+  }
 }
 
-/* « Calculer à plusieurs » is such an icon button on a phone and in landscape (InviteButton.css). */
-@media (max-width: 600px), (max-height: 500px) {
-  .app:has(> .calculator > .e-shared-card[data-over-header]) > .header .invite-button:not(:hover) {
-    background: var(--bg-000);
-  }
+/* Wider than bp-wide, the tools stay beside the card, at z-header, and take the background of the
+   page, so that neither the edge nor the glow of the card runs through them (answer to Q73). A tool
+   under the pointer keeps the background of its hover. */
+.app:has(> .calculator > .e-shared-card[data-over-header]) > .header .e-iconbtn:not(:hover) {
+  background: var(--bg-000);
 }
 
 /* Phone in portrait: across the page. */

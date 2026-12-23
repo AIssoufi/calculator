@@ -9,10 +9,11 @@
 }
 
 /* The parts of the header take the level of the content, above the ghost digit, and its tools
-   z-header, above z-shared-card: where the card of a shared calculation rises over the header,
-   the tools stay above it, visible and pressable, their focus in sight, while the card covers the
-   logo (answer to Q73). The header makes no stacking context of its own, which would keep its
-   tools under the card. */
+   z-header, above z-shared-card: where the card of a shared calculation rises over the header, it
+   covers the logo, and the tools stay above it, visible and pressable, their focus in sight, wider
+   than bp-wide and higher than bp-short (answer to Q73). Elsewhere, they would hide a part of its
+   title, and give way until it closes (SharedCard.css, #447). The header makes no stacking context
+   of its own, which would keep its tools under the card. */
 .header > * {
   position: relative;
   z-index: var(--z-content);
