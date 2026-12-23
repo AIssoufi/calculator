@@ -165,3 +165,14 @@ Check locally what a change touches; the CI runs everything. See [Development](d
 ## Author
 
 A project by **ADAM Issoufi**, senior React developer. More of my work on [issoufi.fr](https://issoufi.fr) and [GitHub](https://github.com/AIssoufi).
+
+## License
+
+The code is under the [PolyForm Strict License 1.0.0](LICENSE.md). You may read it, download it and run it for a noncommercial purpose. You may not change it, publish it again or sell it. [Decision 0030](docs/decisions/0030-polyform-strict-license.md) says why.
+
+What belongs to others keeps its own license:
+
+- **Fonts**: [Chakra Petch](public/fonts/chakra-petch/OFL.txt), [JetBrains Mono](public/fonts/jetbrains-mono/OFL.txt) and [Sora](public/fonts/sora/OFL.txt), under the SIL Open Font License 1.1.
+- **Icons**: outlines of [Lucide](https://lucide.dev/), under [its ISC and MIT licenses](src/components/Icon/LICENSE-lucide.txt).
+- **Logos of Google and GitHub**: trademarks of their owners.
+- **Dependencies**: each under the license of its package.
