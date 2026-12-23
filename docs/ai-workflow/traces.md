@@ -29,11 +29,11 @@ gh issue list --label deviation --label needs-designer   # those waiting for the
 gh issue list --label deviation --label needs-owner      # those waiting for the owner
 ```
 
-Since 2026-12-08, on the owner's decision, this holds for the neon redesign too: a new gap between its design package and the code, the README included, is a deviation issue, never an entry of `ECARTS.md`.
+Since 2026-12-08, on the owner's decision, this holds for the neon redesign too: a new gap between its design package and the code, the README included, is a deviation issue, never an entry of the journal of the redesign.
 
 Earlier on 2026-12-08, before the issues, the deviations were entries of files in `docs/deviations/`, one file per ticket, answered on a « Réponse » line. [#404](https://github.com/AIssoufi/calculator/issues/404) removed these files, which Git keeps: the entries nobody had answered became issues, and each decision that still holds is on an issue, which quotes the identifier of its entry (`CALC-81-E2`), or in [`docs/decisions/`](../decisions/). The pull request of #404 says where each entry went. The designer's guide to the issues, in French, is [`docs/deviations/README.md`](../deviations/README.md).
 
-The gaps found before them are in the journal of [`ECARTS.md`](../design/refonte-neon/ECARTS.md#journal-de-limplémentation), answered in [`REPONSES.md`](../design/refonte-neon/REPONSES.md). Both stay as the history of the redesign, which the code and the docs still cite by entry (J11, J28…). Their last open entries, J135 and J137 to J141 with the questions Q70 to Q75, were all decided on 2026-12-08.
+The gaps found before them, while the redesign was built, were entries of a journal in its design package, which the designer answered there, the last ones on 2026-12-08. The code and the docs no longer cite an entry by its number: a comment says its rule in a few words, or links to the decision of [`docs/decisions/`](../decisions/) that holds it.
 
 ## On the owner's machine
 

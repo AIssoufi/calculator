@@ -1,8 +1,8 @@
 # 0017. Accounts with Better Auth and D1, social sign-in first
 
 - Date: 2026-12-06
-- Status: Accepted; implemented by the pull request of #116 (T11a): the Worker, the D1 schema, sign-in, « Mon compte » and the privacy page; the `settings` column and its sync by the last pull request of T11b (#117), the switch off until the user turns it on, as the privacy page says
-- Revised: 2026-12-06, after the gap report of the redesign (Q2, Q11, Q18, R13); 2026-12-08, at the implementation: no Drizzle (CALC-241); 2026-12-09: Facebook dropped for good (#258)
+- Status: Accepted; implemented by the pull request of #116: the Worker, the D1 schema, sign-in, « Mon compte » and the privacy page; the `settings` column and its sync by the last pull request of #117, the switch off until the user turns it on, as the privacy page says
+- Revised: 2026-12-06, after the gap report of the redesign: the texts of the privacy page and nothing kept beyond them, no Facebook button before its review, and the `settings` column; 2026-12-08, at the implementation: no Drizzle (CALC-241); 2026-12-09: Facebook dropped for good (#258)
 
 ## Context
 
@@ -15,7 +15,7 @@ An account keeps the history, the notes and the pinned calculations across devic
 - The session cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, on the same origin as the app.
 - Better Auth is configured to keep only what the privacy page promises: the name and the e-mail address, the first name shown in the sessions (`displayName`), and for each session the service it was opened with (`provider`, for « connecté avec Google »). The profile image is not stored (the app shows the initial, which keeps `img-src 'self'` in the Content-Security-Policy), and neither are the IP address, the user agent nor the tokens of Google and GitHub: hooks drop them before each write, and a `CHECK` of the schema refuses any value in their columns, which `worker/auth/schema.spec.ts` checks. The cookies are the ones Better Auth needs for the session and the OAuth exchange, set only at sign-in; the privacy page says so.
 - The app asks the Worker for the session only when the browser signed in before (the flag of [0015](0015-host-the-app-and-its-server-on-one-cloudflare-worker.md#signed-in-state-without-a-request)): a visitor sends no request to `/api`. The sign-in dialog, the account menu, « Mon compte » (`/compte`) and the client of the Worker load with `import()`, out of the main script. The privacy policy is a static page without script, `confidentialite.html`, served at `/confidentialite`.
-- With T11b, the user table gets a `settings` JSON column (the effects setting), synced last write wins when « Synchroniser aussi les réglages » is on.
+- With the sync of the settings (#117), the user table gets a `settings` JSON column (the effects setting), synced last write wins when « Synchroniser aussi les réglages » is on.
 - Deleting an account deletes its rows at once, its sessions and its link to Google or GitHub with it; the privacy page promises erasure within 30 days, which covers the D1 backups. « Mon compte » asks to type SUPPRIMER first (CALC-242).
 - OAuth sign-in is tested on the production domain and on one fixed preview alias registered with each provider; other previews test the rest of the app signed out.
 

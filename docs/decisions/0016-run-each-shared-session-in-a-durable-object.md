@@ -2,7 +2,7 @@
 
 - Date: 2026-12-06
 - Status: Accepted; the Durable Object of a session, its rules and the protocol it shares with the browser are implemented by the pull request of #115, « Rejoindre » and the shared calculator by the pull request of #235, Inviter, the opening of a session from « Calculer à plusieurs » and the message `rename` by the pull request of #236; the cursors, the author of the last key, the initial on a key pressed by another and « Historique de la session » by the pull requests of #237
-- Revised: 2026-12-06, after the gap report of the redesign (Q5, Q6, Q17, M11, R16); 2026-12-08, with the peek of a session before its entry (écart #248), then with the message `rename` (#236); 2026-12-09, with the cursors and the panel of the session (#237)
+- Revised: 2026-12-06, after the gap report of the redesign: the calculator goes on alone while the connection is lost, each participant keeps the results in their history, the colors are global to the session, the host gives a first name in Inviter, and screen readers hear only the results and the errors; 2026-12-08, with the peek of a session before its entry (écart #248), then with the message `rename` (#236); 2026-12-09, with the cursors and the panel of the session (#237)
 
 ## Context
 

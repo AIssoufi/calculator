@@ -20,18 +20,18 @@ The pull request of #107 laid out the folders and served the fonts:
 
 - The components of the calculator moved from `src/app/Calculator/` to `src/features/calculator/Calculator/`, next to its slice and its engine, which were already there. `src/app/` keeps the store, its hooks and the `App` component. The other features get their folder with the ticket that builds them.
 - `public/fonts/` serves Chakra Petch 400 and 500, Sora 400 to 600 in one variable file and JetBrains Mono 400: four `woff2` files, 48,276 bytes in all, each family with its SIL Open Font License. `src/styles/fonts.css` declares them with `font-display: swap`.
-- The pull request of #108 (T2) adds Chakra Petch 600 for the logo, as the designer answered to Q28 of [`REPONSES.md`](../design/refonte-neon/REPONSES.md): five `woff2` files, 55,260 bytes in all.
-- `scripts/fonts/subset-fonts.mjs` cuts them again with fontTools, from the files of the `google/fonts` repository at a pinned commit, checked by their SHA-256, to the characters that `scripts/fonts/characters.mjs` lists: Basic Latin, the French letters, the minus sign and the signs of the copy. `scripts/fonts/fonts.spec.mjs` checks the files against that list, the budget of 100,000 bytes and the `@font-face` rules. None of the three families has the narrow no-break space that separates thousands in French: the browser draws it with a fallback font (J26 of [`ECARTS.md`](../design/refonte-neon/ECARTS.md)).
+- The pull request of #108 adds Chakra Petch 600 for the logo, which the designer chose: five `woff2` files, 55,260 bytes in all.
+- `scripts/fonts/subset-fonts.mjs` cuts them again with fontTools, from the files of the `google/fonts` repository at a pinned commit, checked by their SHA-256, to the characters that `scripts/fonts/characters.mjs` lists: Basic Latin, the French letters, the minus sign and the signs of the copy. `scripts/fonts/fonts.spec.mjs` checks the files against that list, the budget of 100,000 bytes and the `@font-face` rules. None of the three families has the narrow no-break space that separates thousands in French: the browser draws it with a fallback font.
 
-The pull request of #109 (T3) runs the particles:
+The pull request of #109 runs the particles:
 
-- `src/features/effects/engine/` ports `sparks.js` as `createSparks`, with its API and a `destroy()` that removes every listener and frame. `utils/tokens.ts` reads the colors, lives, counts, durations and sizes from the tokens once at start, and `createEffectsRuntime` hands them to the two engines; speeds, sizes and frictions stay named constants of the module, as the designer answered to J4 of [`ECARTS.md`](../design/refonte-neon/ECARTS.md).
+- `src/features/effects/engine/` ports `sparks.js` as `createSparks`, with its API and a `destroy()` that removes every listener and frame. `utils/tokens.ts` reads the colors, lives, counts, durations and sizes from the tokens once at start, and `createEffectsRuntime` hands them to the two engines; speeds, sizes and frictions stay named constants of the module: the designer keeps them as rendering settings rather than choices of design.
 - The `Effects` component draws two `<canvas>` elements, fixed over the whole viewport: the dust under the calculator (`z-ambient`) and the bursts above it (`z-fx`), hidden from assistive technologies and in forced colors. The engines run outside React rendering, in a registry that the listeners read.
 - A listener of the listener middleware plans the effects of each key press from the states before and after it, then plays them from the key, which carries a `data-key-id`. A key typed on the keyboard therefore plays from its button, and a key pressed by another participant will play the same way.
-- The `effects` slice holds the setting of the effects, which T6 lets the user choose. Without one, the engines follow `prefers-reduced-motion`, live.
+- The `effects` slice holds the setting of the effects, which the Settings panel (#112) lets the user choose. Without one, the engines follow `prefers-reduced-motion`, live.
 - No runtime dependency is added: the main script grows by 8,521 bytes gzipped.
 
-A pull request of #112 (T6) loads the particle engine on demand, to keep the main script within the budget of the redesign (96,391 bytes gzipped) as the next tickets add to it:
+A pull request of #112 loads the particle engine on demand, to keep the main script within the budget of the redesign (96,391 bytes gzipped) as the next tickets add to it:
 
 - `useEffectsRuntime` loads `createEffectsRuntime` with `import()` once the canvases are mounted, then creates the engines and applies the intensity chosen meanwhile. The registry stays empty until then, and the listeners play no effect, as they already did without a canvas. A chunk that does not load, offline after a deployment, leaves the page without effects.
 - The main script shrinks from 96,105 to 92,383 bytes gzipped; the engine forms a chunk of 4,403 bytes. The reading of the tokens stays in the main script, which the toast also uses.
@@ -45,5 +45,5 @@ A pull request of #263 takes Immer out of the main script, with slices written w
 
 ## Consequences
 
-- The Content-Security-Policy stays as strict as today; `connect-src`, which `default-src 'self'` covers, allows the WebSocket of a session on the same origin. WebKit, the engine of Safari, accepts it too (Q19): the session specs passed in Playwright WebKit against the https preview of #255, its `wss:` WebSocket included, so the policy names no `wss:` source.
+- The Content-Security-Policy stays as strict as today; `connect-src`, which `default-src 'self'` covers, allows the WebSocket of a session on the same origin. WebKit, the engine of Safari, accepts it too: the session specs passed in Playwright WebKit against the https preview of #255, its `wss:` WebSocket included, so the policy names no `wss:` source.
 - The bundle size and Lighthouse figures of [`docs/evolution.md`](../evolution.md) are measured again after the redesign.
