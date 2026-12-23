@@ -130,8 +130,13 @@
     min-width: 0;
     min-height: 0;
   }
+}
 
+/* On a phone in landscape, and on the lowest ones in portrait, four steps have no margin above and
+   below: there, a long negative number takes a line of its own, and a step takes three. */
+@media (height <= 500px), (orientation: portrait) and (height < 640px) {
   .explanation__steps:has(> :nth-child(4)) > .explanation__step {
+    min-height: 0;
     padding-block: 0;
   }
 

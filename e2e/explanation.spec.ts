@@ -35,6 +35,10 @@ const SCIENTIFIC_ANSWER = 'elle afficherait 14.';
 const CLOSE_NAME = 'Fermer';
 const COPY_NAME = 'Copier le résultat';
 const HISTORY_NAME = 'Historique';
+const SIGN_NAME = 'Changer de signe';
+
+// The sign key in the calculations below: no key of the keyboard changes the sign.
+const SIGN = '±';
 
 // The least height of what a finger presses, `hit-min`, in pixels.
 const HIT_MIN = 44;
@@ -42,9 +46,17 @@ const HIT_MIN = 44;
 // Calculations that the priority of the operations would not change, and what ends in an error.
 const PLAIN_KEYS = ['2+3=', '2*3+4=', '2/0='];
 
-// The smallest phone, in portrait and in landscape, where the sheet has the least room.
+// The smallest phone, in portrait and in landscape, where the sheet has the least room, then the
+// lowest phone where four steps keep the spacing of the design, and the phone of the visual tests.
 const [SMALLEST_PHONE_VIEWPORT] = NARROW_VIEWPORTS;
-const SMALLEST_VIEWPORTS = [SMALLEST_PHONE_VIEWPORT, SMALLEST_LANDSCAPE_VIEWPORT];
+const [PHONE_VIEWPORT] = VIEWPORTS;
+const SHORT_PHONE_VIEWPORT = { width: 360, height: 640 };
+const SHEET_VIEWPORTS = [
+  SMALLEST_PHONE_VIEWPORT,
+  SMALLEST_LANDSCAPE_VIEWPORT,
+  SHORT_PHONE_VIEWPORT,
+  PHONE_VIEWPORT
+];
 
 // Calculations whose steps take the most room: three or four of them, with the longest numbers.
 const LONG_CALCULATIONS = [
@@ -56,8 +68,33 @@ const LONG_CALCULATIONS = [
     keys: '123456789+987654321*987654321/123456789*987654321=',
     title: 'Pourquoi 8,77914959122e+18 ?',
     stepCount: 4
+  },
+  // Long negative numbers, which take a line of their own.
+  {
+    keys: '176161,161+972791781±*217452,564±*174825,298+2753,9517=',
+    title: 'Pourquoi 3,69751589744e+19 ?',
+    stepCount: 4
+  },
+  {
+    keys: '9195648±-0,21275*998785,858±*57825865,7*21672541±=',
+    title: 'Pourquoi −1,15103017617e+28 ?',
+    stepCount: 4
+  },
+  // The highest explanation at 320 × 568: three lines for each text, and for each step but the
+  // first, whose two numbers always hold on one line.
+  {
+    keys: '12,0017641±/1957841,90±+2013510,49±/37489904,2±/5766,92118±=',
+    title: 'Pourquoi −0,00000931312753357 ?',
+    stepCount: 4
   }
 ];
+
+// Integers of 16 digits, which show whole: in landscape, their steps pass the height of the smallest
+// phone, and the sheet scrolls.
+const SCROLLING_CALCULATION = {
+  keys: '40997410,4±*41734492,5±+1000000,00±*1,00000000±+10000000,0±=',
+  title: 'Pourquoi −1 711 006 125 858 222 ?'
+};
 
 // Opens the app and waits until the button, which loads on demand, shows on the screen.
 const openCalculator = async (page: Page) => {
@@ -76,11 +113,35 @@ const openCalculator = async (page: Page) => {
   };
 };
 
+// Types a calculation with the keyboard, and presses the sign key of the page for each `±`.
+const typeCalculation = async ({ page, keys }: { page: Page; keys: string }) => {
+  const [firstKeys, ...nextKeys] = keys.split(SIGN);
+
+  await page.keyboard.type(firstKeys);
+
+  for (const followingKeys of nextKeys) {
+    await page.getByRole('button', { name: SIGN_NAME }).click();
+    await page.keyboard.type(followingKeys);
+  }
+};
+
 // Gives the boxes of the keys, once the layout of the page stays put.
 const getKeyBoxes = async (page: Page) => {
   await waitForStableLayout(page);
 
   return Promise.all((await page.locator(KEY_SELECTOR).all()).map(getBox));
+};
+
+// Checks that no text of a sheet passes its width, nor the page the width of the window.
+const expectNothingCutSideways = async ({ page, sheet }: { page: Page; sheet: Locator }) => {
+  const cutElements = await sheet.evaluate(element =>
+    [element, ...element.querySelectorAll('*')]
+      .filter(({ scrollWidth, clientWidth }) => clientWidth > 0 && scrollWidth > clientWidth)
+      .map(({ className }) => className)
+  );
+
+  expect(cutElements, 'the elements whose text passes their width').toEqual([]);
+  expect(await overflowsWidth(page)).toBe(false);
 };
 
 // Checks that every part of a sheet shows whole, without scrolling, and that no text passes its width.
@@ -98,14 +159,7 @@ const expectWholeSheet = async ({ page, sheet }: { page: Page; sheet: Locator })
     await expect(part).toBeInViewport({ ratio: 1 });
   }
 
-  const cutElements = await sheet.evaluate(element =>
-    [element, ...element.querySelectorAll('*')]
-      .filter(({ scrollWidth, clientWidth }) => clientWidth > 0 && scrollWidth > clientWidth)
-      .map(({ className }) => className)
-  );
-
-  expect(cutElements, 'the elements whose text passes their width').toEqual([]);
-  expect(await overflowsWidth(page)).toBe(false);
+  await expectNothingCutSideways({ page, sheet });
 };
 
 // Gives the results of the steps that break in the middle, on two lines.
@@ -173,8 +227,8 @@ for (const viewport of [
   });
 }
 
-for (const viewport of SMALLEST_VIEWPORTS) {
-  test.describe(`on the smallest phone at ${viewport.width}x${viewport.height}`, () => {
+for (const viewport of SHEET_VIEWPORTS) {
+  test.describe(`in the sheet at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
 
     test('the sheet shows the whole explanation, without scrolling', async ({ page }) => {
@@ -196,7 +250,7 @@ for (const viewport of SMALLEST_VIEWPORTS) {
       test(`the sheet shows ${keys} whole, without breaking a result`, async ({ page }) => {
         const { resultButton } = await openCalculator(page);
 
-        await page.keyboard.type(keys);
+        await typeCalculation({ page, keys });
         await resultButton.click();
 
         const sheet = page.getByRole('dialog', { name: title });
@@ -208,6 +262,48 @@ for (const viewport of SMALLEST_VIEWPORTS) {
     }
   });
 }
+
+test('the sheet scrolls to its last line where a calculation is too high', async ({ page }) => {
+  const { keys, title } = SCROLLING_CALCULATION;
+
+  await page.setViewportSize(SMALLEST_LANDSCAPE_VIEWPORT);
+  const { resultButton } = await openCalculator(page);
+
+  await typeCalculation({ page, keys });
+  await resultButton.click();
+
+  const sheet = page.getByRole('dialog', { name: title });
+  const lastText = sheet.getByRole('paragraph').last();
+
+  await expect(sheet.getByRole('listitem')).toHaveCount(4);
+  await expect(lastText).not.toBeInViewport({ ratio: 1 });
+
+  // « Fermer » holds the focus: the keys scroll the explanation around it.
+  await page.keyboard.press('End');
+
+  await expect(lastText).toBeInViewport({ ratio: 1 });
+  await expectNothingCutSideways({ page, sheet });
+  expect(await getBrokenResults(sheet)).toEqual([]);
+});
+
+test('four steps keep the height of a finger on a phone 640px high', async ({ page }) => {
+  await page.setViewportSize(SHORT_PHONE_VIEWPORT);
+  const { resultButton } = await openCalculator(page);
+
+  await page.keyboard.type('2+3*4/7*9=');
+  await resultButton.click();
+
+  const steps = page
+    .getByRole('dialog', { name: 'Pourquoi 25,7142857143 ?' })
+    .getByRole('listitem');
+
+  await expect(steps).toHaveCount(4);
+  await waitForStableLayout(page);
+
+  for (const step of await steps.all()) {
+    expect((await getBox(step)).height).toBeGreaterThanOrEqual(HIT_MIN);
+  }
+});
 
 test.describe('with the keyboard alone', () => {
   test('opens, reads and leaves the sheet of a phone, effects reduced', async ({ page }) => {
