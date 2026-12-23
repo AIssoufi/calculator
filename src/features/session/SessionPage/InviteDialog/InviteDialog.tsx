@@ -12,7 +12,7 @@ import { useAppDispatch } from '../../../../app/hooks';
 import { Icon } from '../../../../components/Icon';
 import { useBackdropClose } from '../../../../hooks/useBackdropClose';
 import { copyText } from '../../../clipboard/actions';
-import { SHARE_ICON_PATH } from '../../../share/constants';
+import { SHARE_ICON_SYMBOL } from '../../../share/constants';
 import { LINK_ICON_PATH } from '../../../share/utils/constants';
 import { Toast } from '../../../toast/Toast';
 import { showToast } from '../../../toast/toastSlice';
@@ -364,7 +364,7 @@ export function InviteDialog({
             aria-disabled={isLinkLocked || undefined}
             onClick={() => void shareLink()}
           >
-            <Icon path={SHARE_ICON_PATH} />
+            <Icon symbol={SHARE_ICON_SYMBOL} />
             {SHARE_LINK_LABEL}
           </button>
         )}

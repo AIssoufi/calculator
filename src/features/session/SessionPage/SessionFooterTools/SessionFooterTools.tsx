@@ -1,5 +1,5 @@
 import { Icon } from '../../../../components/Icon';
-import { USER_PLUS_ICON_PATH } from '../../InviteButton/constants';
+import { USER_PLUS_ICON_SYMBOL } from '../../InviteButton/constants';
 import { LEAVE_SESSION_LABEL, LOG_OUT_ICON_PATH } from '../constants';
 import { INVITE_ANOTHER_LABEL, SHORT_LEAVE_LABEL } from './constants';
 import './SessionFooterTools.css';
@@ -35,7 +35,7 @@ export function SessionFooterTools({ onInvite, onLeave }: SessionFooterToolsProp
         aria-haspopup="dialog"
         onClick={() => onInvite?.()}
       >
-        <Icon path={USER_PLUS_ICON_PATH} />
+        <Icon symbol={USER_PLUS_ICON_SYMBOL} />
         {INVITE_ANOTHER_LABEL}
       </button>
     </>

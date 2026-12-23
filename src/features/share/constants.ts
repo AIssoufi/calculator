@@ -18,9 +18,11 @@ export const LINK_PARAMS = Object.freeze({
  */
 export const SHARE_UNAVAILABLE_TOAST = 'Partage indisponible';
 
-/** `share-2`: « Partager le calcul » of a row of the history, and « Partager… » of the dialog. */
-export const SHARE_ICON_PATH =
-  'M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98';
+/**
+ * `share-2`: « Partager le calcul » of a row of the history, and « Partager… » of the dialog. The
+ * symbol of `index.html` that draws it, since the first page shows it (deviation #383).
+ */
+export const SHARE_ICON_SYMBOL = '#share-icon';
 
 /**
  * Class of « Partager le calcul » of a row of the history: the Share dialog gives it the focus

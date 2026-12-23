@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
 
 import { Icon } from '../../../components/Icon';
-import { START_SESSION_LABEL, USER_PLUS_ICON_PATH } from './constants';
+import { START_SESSION_LABEL, USER_PLUS_ICON_SYMBOL } from './constants';
 import './InviteButton.css';
 
 /** Props of {@link InviteButton}. */
@@ -43,7 +43,7 @@ export function InviteButton({
       aria-haspopup="dialog"
       onClick={() => onClick?.()}
     >
-      <Icon path={USER_PLUS_ICON_PATH} />
+      <Icon symbol={USER_PLUS_ICON_SYMBOL} />
       <span className="invite-button__label">{label}</span>
     </button>
   );
