@@ -93,11 +93,10 @@ export const readAuthSecrets = (env: Env): AuthSecrets | null => {
 };
 
 /**
- * The hooks that keep only what the privacy page promises (decision 0017, R13): the name, the
- * e-mail address, the first name shown in the sessions, the settings while their sync is on, and
- * for each session the service it was opened with. They drop the fields of
- * {@link DISCARDED_FIELDS} before each write, which the database refuses anyway, and keep the
- * known settings alone.
+ * The hooks that keep only what the privacy page promises (decision 0017): the name, the e-mail
+ * address, the first name shown in the sessions, the settings while their sync is on, and for each
+ * session the service it was opened with. They drop the fields of {@link DISCARDED_FIELDS} before
+ * each write, which the database refuses anyway, and keep the known settings alone.
  */
 const PRIVACY_HOOKS: BetterAuthOptions['databaseHooks'] = {
   user: {

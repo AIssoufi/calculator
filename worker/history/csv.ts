@@ -130,10 +130,10 @@ const toCsvLine = ({ entry, timeZone }: ToCsvLineParams) =>
 /**
  * Writes the history of an account as the CSV file of « Exporter mon historique (CSV) » (0018):
  * one line per calculation, with its date in the time zone of the browser, the calculation as the
- * screen writes it, the result as « Copier » writes it, so that a spreadsheet reads it as a
- * number (Q45), the note and whether it is pinned. The calculation and the note are guarded
- * against formulas, the result never (#300). The fields are separated by semicolons, for a
- * spreadsheet set in French, and the file starts with the byte order mark of UTF-8.
+ * screen writes it, the result as « Copier » writes it, so that a spreadsheet reads it as a number,
+ * the note and whether it is pinned. The calculation and the note are guarded against formulas, the
+ * result never (#300). The fields are separated by semicolons, for a spreadsheet set in French, and
+ * the file starts with the byte order mark of UTF-8.
  *
  * @returns The text of the file, its first line naming the columns.
  */

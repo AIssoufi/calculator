@@ -6,10 +6,10 @@ import { defineConfig } from 'vitest/config';
 import { serviceWorkerPlugin } from './scripts/service-worker/vite-plugin.mjs';
 
 /**
- * The static pages, built with the app from the tokens of the design system (journals J7 and J12
- * of `docs/design/refonte-neon/ECARTS.md`): the not found page, which the Worker serves for every
- * path that matches no file, the page of a service unavailable, and the privacy policy, served at
- * `/confidentialite`. Each holds no script and loads one stylesheet.
+ * The static pages, built with the app from the tokens of the design system: the not found page,
+ * which the Worker serves for every path that matches no file, the page of a service unavailable,
+ * and the privacy policy, served at `/confidentialite`. Each holds no script and loads one
+ * stylesheet.
  */
 const STATIC_PAGES = ['404.html', '503.html', 'confidentialite.html'];
 

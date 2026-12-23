@@ -4,7 +4,7 @@ export const FONTS_DIRECTORY = 'public/fonts';
 /** Stylesheet that declares the `@font-face` rules of the font files. */
 export const FONT_FACES_STYLESHEET = 'src/styles/fonts.css';
 
-/** Most bytes that the font files may weigh in all: the font budget of the redesign (R4). */
+/** Most bytes that the font files may weigh in all: the font budget of the redesign. */
 export const FONTS_BUDGET_BYTES = 100_000;
 
 /**

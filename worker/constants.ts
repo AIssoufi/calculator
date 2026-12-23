@@ -48,9 +48,8 @@ export const NO_STORE_CACHE_CONTROL = 'no-store';
 
 /**
  * The routes of the app that have no file, which the Worker answers with the page of the app and
- * a 200 status: `/s/<id>`, the invitation to a shared session (decision 0016), and `/compte`,
- * « Mon compte » (journal J12). `run_worker_first` of `wrangler.jsonc` sends their paths to the
- * Worker.
+ * a 200 status: `/s/<id>`, the invitation to a shared session (decision 0016), and `/compte`, « Mon
+ * compte ». `run_worker_first` of `wrangler.jsonc` sends their paths to the Worker.
  */
 export const APP_ROUTE_PATTERNS = [/^\/s\/[^/]+$/, /^\/compte$/];
 

@@ -5,9 +5,9 @@ import { DISCARDED_FIELDS } from './constants';
 import { createAuth } from './createAuth';
 import { createTestDatabase, readColumns } from './testUtils';
 
-// The schema of migrations/0001_accounts.sql, checked against the privacy page (decision 0017,
-// R13): « nous ne récupérons que votre nom et votre adresse e-mail. Nous ne gardons ni votre photo
-// de profil, ni votre adresse IP. »
+// The schema of migrations/0001_accounts.sql, checked against the privacy page (decision 0017):
+// « nous ne récupérons que votre nom et votre adresse e-mail. Nous ne gardons ni votre photo de
+// profil, ni votre adresse IP. »
 
 /** What each table may keep, besides its ids, its dates and the fields refused below. */
 const KEPT_COLUMNS = {

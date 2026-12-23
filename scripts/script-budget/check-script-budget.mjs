@@ -1,7 +1,6 @@
 // Measures the scripts that the first page of the build loads before the calculator can be used,
-// gzipped, and fails above the budget of the redesign (method of J134, decision of issue #263).
-// The CI runs it after the build; run it after `pnpm build` to see the measure of a change.
-// Usage: pnpm check:budget
+// gzipped, and fails above the budget of the redesign (decision 0027). The CI runs it after the
+// build; run it after `pnpm build` to see the measure of a change. Usage: pnpm check:budget
 import { appendFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
