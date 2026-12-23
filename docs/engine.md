@@ -37,3 +37,9 @@ The page has shortcuts of its own, listened to by [`PageShortcuts`](../src/featu
 | `?`                       | opens the Settings panel on the list of the shortcuts, unless a dialog is open            |
 
 The result is also a button, « Copier le résultat », right after « Historique » in the order of Tab: a click or Enter on it copies the result. The copied text is the number as a spreadsheet reads it back, `2501,5` for « 2 501,5 », and the toast « Copié » confirms it, with a small cyan burst when the effects play. One listener writes every copy of the app, from the screen, the history or the Share dialog, to the clipboard.
+
+## A double press on a button that closes a screen
+
+A second press never reaches what the screen that has just closed was covering, a key or the link to the repository (#442). [`useRepeatPressGuard`](../src/app/App/hooks/useRepeatPressGuard/useRepeatPressGuard.ts), called once by `App` for every page, ignores a press of the finger, the mouse or the pen when three things are true together: it comes less than 500 ms after the press before it, it falls 24 px from it at most, and the button, the link or the dialog that the press before touched is off the page or hidden.
+
+Nothing shows that a press was ignored, and it does not restart the delay. A key farther away answers at once, several quick presses on the same key all count, and the keyboard is never concerned. A new screen that closes has nothing to do: the rule lives in one place.
