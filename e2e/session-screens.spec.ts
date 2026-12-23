@@ -2,7 +2,11 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import {
   AUTH_PATHS,
+  BP_COMPACT,
+  BP_SHORT,
   CALCULATOR_NAME,
+  HIT_MIN,
+  KEY_SELECTOR,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
   MOCKUP_SESSION,
@@ -15,13 +19,15 @@ import {
   SESSION_HOST,
   SESSION_SELF,
   SESSION_WELCOME,
-  SIGN_IN_NAME
+  SIGN_IN_NAME,
+  SMALLEST_LANDSCAPE_VIEWPORT
 } from './constants';
 import {
   answerAsRunningSession,
   buildSessionCalculator,
   buildSessionResult,
   getBox,
+  overlap,
   readTokenTime,
   recordFlagEdges,
   routeSession,
@@ -171,6 +177,86 @@ const enterAndDropConnection = async (page: Page) => {
   await expect(page.getByRole('alert')).toBeVisible();
   await waitForStableLayout(page);
 };
+
+/** Everyone in a full session of four, this browser last, as the header shows them. */
+const FOUR_PARTICIPANTS = [SESSION_HOST, SESSION_GUEST, LONG_NAMED_GUEST, SESSION_SELF];
+
+/** How many people a session holds when its header shows participants. */
+const PARTICIPANT_COUNTS = [2, 3, 4];
+
+/** What the pill of the header says of the connection in the tests of its layout. */
+const PILL_LABELS = ['En direct', 'Reconnexion…'];
+
+/** `avatar-sm` of the tokens: the side of a participant in the header of two lines (#437). */
+const SMALL_AVATAR_SIZE = 20;
+
+/** `space-2` of the tokens: the gap between the parts of the header of two lines (#437). */
+const HEADER_GAP = 8;
+
+/**
+ * Bottom of the last row of keys in a window of 568 × 320, in pixels: `space-2` above its edge
+ * (decisions of #437 and #447).
+ */
+const LAST_ROW_BOTTOM = 312;
+
+/**
+ * Windows on each side of the sizes where the header of a session takes two lines (#437): at most
+ * `bp-compact` (600px) wide and `bp-short` (500px) high.
+ */
+const TWO_LINE_HEADER_EDGES = [
+  { viewport: { width: BP_COMPACT, height: BP_SHORT }, hasSmallAvatars: true },
+  { viewport: { width: BP_COMPACT + 1, height: BP_SHORT }, hasSmallAvatars: false },
+  { viewport: { width: BP_COMPACT, height: BP_SHORT + 1 }, hasSmallAvatars: false }
+];
+
+/** Parameters of {@link enterSessionOf}. */
+interface EnterSessionOfParams {
+  /** The page, before it opens the invitation link. */
+  page: Page;
+  /** How many people the session holds, this browser included. */
+  participantCount: number;
+  /** What the pill of the header ends on: any label but « En direct » drops the connection. */
+  pillLabel?: string;
+}
+
+/**
+ * Enters a session of a number of people as Karim. For « Reconnexion… », drops the connection and
+ * presses « Réessayer » while the session no longer answers, so that the attempt lasts.
+ */
+const enterSessionOf = async ({
+  page,
+  participantCount,
+  pillLabel = PILL_LABELS[0]
+}: EnterSessionOfParams) => {
+  const participants = [...FOUR_PARTICIPANTS.slice(0, participantCount - 1), SESSION_SELF];
+  let isAnswering = true;
+  const session = await routeSession({
+    page,
+    answer: request => {
+      if (!isAnswering) {
+        return [];
+      }
+
+      return request.type === 'hello'
+        ? [{ ...SESSION_WELCOME, participants }]
+        : answerAsRunningSession(request);
+    }
+  });
+
+  await enterAsKarim(page);
+
+  if (pillLabel !== PILL_LABELS[0]) {
+    isAnswering = false;
+    await session.drop();
+    await page.getByRole('button', { name: 'Réessayer' }).click();
+  }
+
+  await expect(page.getByRole('banner').locator('.e-pill')).toHaveText(pillLabel);
+  await waitForStableLayout(page);
+};
+
+/** Gives the boxes of every element of a locator, in the order of the page. */
+const getBoxes = async (locator: Locator) => Promise.all((await locator.all()).map(getBox));
 
 /**
  * Measures the banner of a lost connection: its box, the box of its text, the box of « Réessayer »
@@ -835,6 +921,86 @@ test.describe('the page of a shared session', () => {
       ).toBeLessThanOrEqual(LAYOUT_TOLERANCE);
     });
   });
+
+  test.describe('on the smallest phone in landscape', () => {
+    test.use({ viewport: SMALLEST_LANDSCAPE_VIEWPORT });
+
+    for (const participantCount of PARTICIPANT_COUNTS) {
+      for (const pillLabel of PILL_LABELS) {
+        test(`holds the header of ${participantCount} participants, « ${pillLabel} », on two lines beside the keys (#437, #447)`, async ({
+          page
+        }) => {
+          await enterSessionOf({ page, participantCount, pillLabel });
+
+          const banner = page.getByRole('banner');
+          const header = await getBox(banner);
+          const sign = await getBox(banner.locator('.e-brand'));
+          const pill = await getBox(banner.locator('.e-pill'));
+          const avatars = await getBoxes(banner.locator('.e-avatar'));
+          const buttons = await getBoxes(banner.getByRole('button'));
+          const keys = await getBoxes(page.locator(KEY_SELECTOR));
+          const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+
+          // The page never scrolls, and its last row of keys stays whole.
+          expect(pageHeight, 'the height of the page').toBe(SMALLEST_LANDSCAPE_VIEWPORT.height);
+          expect(
+            Math.max(...keys.map(key => key.y + key.height)),
+            'the bottom of the last row of keys'
+          ).toBeLessThanOrEqual(LAST_ROW_BOTTOM);
+
+          // The first line, from the left: the sign of the logo, then the whole pill.
+          expect(sign.x, 'the left of the sign').toBeCloseTo(header.x);
+          expect(pill.x, 'the left of the pill').toBeCloseTo(getRight(sign) + HEADER_GAP);
+
+          // The second line, up to the right: everyone side by side, then the three buttons.
+          const line = [...avatars, ...buttons];
+
+          expect(avatars.map(({ width, height }) => ({ width, height }))).toEqual(
+            Array(participantCount).fill({ width: SMALL_AVATAR_SIZE, height: SMALL_AVATAR_SIZE })
+          );
+          expect(buttons.map(({ width, height }) => ({ width, height }))).toEqual(
+            Array(3).fill({ width: HIT_MIN, height: HIT_MIN })
+          );
+          expect(getRight(line[line.length - 1]), 'the right of the line').toBeCloseTo(
+            getRight(header)
+          );
+          for (const [index, part] of line.slice(1).entries()) {
+            expect(part.x, `the part ${index + 2} of the line`).toBeGreaterThanOrEqual(
+              getRight(line[index])
+            );
+          }
+          for (const part of [sign, pill, ...line]) {
+            const isOverKey = keys.some(key => overlap({ first: part, second: key }));
+
+            expect(part.x, 'the left of a part of the header').toBeGreaterThanOrEqual(header.x);
+            expect(isOverKey, 'a part of the header over a key').toBe(false);
+          }
+
+          // The name leaves the sight, not the tree that a screen reader reads.
+          await expect(
+            banner.getByRole('heading', { level: 1, name: CALCULATOR_NAME })
+          ).toHaveCount(1);
+        });
+      }
+    }
+  });
+
+  for (const { viewport, hasSmallAvatars } of TWO_LINE_HEADER_EDGES) {
+    test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
+      test.use({ viewport });
+
+      test(`${hasSmallAvatars ? 'takes' : 'does not take'} the header of the smallest phones in landscape (#437)`, async ({
+        page
+      }) => {
+        await enterSessionOf({ page, participantCount: 4 });
+
+        const avatars = await getBoxes(page.getByRole('banner').locator('.e-avatar'));
+
+        expect(avatars).toHaveLength(4);
+        expect(avatars.every(({ width }) => width === SMALL_AVATAR_SIZE)).toBe(hasSmallAvatars);
+      });
+    });
+  }
 
   test('says when the connection is slow, and lets the calculator work alone meanwhile', async ({
     page
