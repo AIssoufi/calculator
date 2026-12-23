@@ -1,0 +1,64 @@
+/* The history of the demonstration (Demo, DemoMobile and DemoLandscape mockups of #414): the panel
+   of a real session beside the calculator, as high as it, or a block in place of its keys. */
+.demo-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.demo-history.history-panel {
+  align-self: stretch;
+  height: auto;
+}
+
+.demo-history__title,
+.demo-history__empty {
+  margin: 0;
+}
+
+.demo-history__title {
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-title);
+  color: var(--ink);
+}
+
+.demo-history__empty {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink-muted);
+}
+
+.demo-history__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-history__expr {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.demo-history.is-highlighted .e-hist-item {
+  box-shadow: inset 0 0 0 1px var(--cyan-line);
+}
+
+/* As high as the keys whose place it takes, so that the screen above does not move. */
+.demo-history--inline {
+  gap: var(--space-2);
+  min-height: var(--demo-keys-height);
+}
+
+.demo-history--inline .demo-history__title {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+}
+
+.demo-history--inline .demo-history__list {
+  gap: var(--space-2);
+}

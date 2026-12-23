@@ -90,6 +90,26 @@ describe('InviteDialog', () => {
   });
 
   describe('before the session exists', () => {
+    it('offers the demonstration under its text until the session exists, the focus on the name', () => {
+      const onOpenDemo = vi.fn();
+
+      renderDialog({ props: draftProps({ onOpenDemo }) });
+
+      const link = screen.getByRole('button', { name: 'Voir une démonstration' });
+
+      expect(link.parentElement).toHaveTextContent(/^Personne à inviter pour l’instant \?/);
+      expect(screen.getByRole('textbox', { name: NAME_LABEL })).toHaveFocus();
+
+      fireEvent.click(link);
+      expect(onOpenDemo).toHaveBeenCalledOnce();
+    });
+
+    it('offers no demonstration once the session exists, to the host or to a guest', () => {
+      renderDialog({ props: { isHost: true, participants: [HOST, OWN], you: HOST.id } });
+
+      expect(screen.queryByRole('button', { name: 'Voir une démonstration' })).toBeNull();
+    });
+
     it('opens as a modal dialog, the focus on the first name, with the texts of the mockup', () => {
       const { dialog } = renderDialog({ props: draftProps() });
 

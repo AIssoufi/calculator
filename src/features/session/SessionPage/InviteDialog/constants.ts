@@ -52,3 +52,6 @@ export const GUEST_ROLE_CHOICES: readonly { role: GuestRole; label: string }[] =
 
 /** Identifier of the host in the list, while the session does not exist yet. */
 export const DRAFT_HOST_ID = 'draft-host';
+
+/** Question before the way to the demonstration, for a visitor alone (InviteDemo mockup of #414). */
+export const DEMO_QUESTION = 'Personne à inviter pour l’instant ?';

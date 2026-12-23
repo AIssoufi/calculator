@@ -1,0 +1,57 @@
+/* The header of the demonstration (Demo, DemoMobile and DemoLandscape mockups of #414): the logo,
+   the pill and the avatars on the right. */
+.demo-header {
+  position: relative;
+  z-index: var(--z-content);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--hit-min);
+}
+
+.demo-header__title {
+  flex: none;
+  margin: 0;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.demo-header__short {
+  display: none;
+}
+
+.demo-header__people {
+  margin-left: auto;
+}
+
+/* On a phone, upright or in landscape, the short pill takes the place of the logo; the full text
+   leaves the eye alone, so that a screen reader still reads it. */
+@media (max-width: 600px), (max-height: 500px) {
+  .demo-header {
+    gap: var(--space-2);
+  }
+
+  .demo-header__brand {
+    display: none;
+  }
+
+  .demo-header__full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .demo-header__short {
+    display: inline;
+  }
+}
+
+/* In landscape the header is as wide as the screen, which the pill fills. */
+@media (width > 500px) and (max-height: 500px) {
+  .demo-header__people {
+    display: none;
+  }
+}

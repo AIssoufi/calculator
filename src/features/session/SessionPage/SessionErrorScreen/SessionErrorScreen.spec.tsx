@@ -75,6 +75,24 @@ describe('SessionErrorScreen', () => {
     expect(screen.getByRole('link', { name: 'Calculer seul' })).toHaveClass('e-btn--primary');
   });
 
+  it('offers the demonstration while the sessions are unavailable', async () => {
+    const onOpenDemo = vi.fn();
+    const { user } = renderScreen({ reason: 'unavailable', onOpenDemo });
+
+    await user.click(screen.getByRole('button', { name: 'Voir une démonstration' }));
+
+    expect(onOpenDemo).toHaveBeenCalledOnce();
+  });
+
+  it.each(['unknown', 'ended', 'full', 'inactive', 'disconnected'] as const)(
+    'does not offer the demonstration for the reason %s',
+    reason => {
+      renderScreen({ reason });
+
+      expect(screen.queryByRole('button', { name: 'Voir une démonstration' })).toBeNull();
+    }
+  );
+
   it('hides its icon from assistive technologies', () => {
     const { container } = render(<SessionErrorScreen />);
 
