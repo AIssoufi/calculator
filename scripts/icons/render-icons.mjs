@@ -5,7 +5,7 @@
 // compressed again without loss at the best level of zlib, the same pixels about a fifth lighter
 // than Chromium writes them. The favicon goes into an ICO file of one PNG image, and its SVG
 // source is copied as it is. Each file is written into public/, which the site serves, and next to
-// its source in docs/design/refonte-neon/icones/, so that both stay identical;
+// its source in design/icons/, so that both stay identical;
 // `scripts/icons/icons.spec.mjs` checks them and their budget. Run it from the root of the
 // repository after a change of a source: its output is the same, byte for byte, at each run.
 // Usage: node scripts/icons/render-icons.mjs

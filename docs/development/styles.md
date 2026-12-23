@@ -7,6 +7,7 @@ The app follows the design system of [`docs/design/refonte-neon/`](../design/ref
 - `src/styles/base.css` sets the page background, the text and the focus ring.
 - `src/styles/controls.css` copies the icon buttons, the chips, the fields and the caption of a group of its `components.css`, which the header, the history, the toasts and the Settings panel share.
 - `src/styles/dialogs.css` copies its modal and its sheet, which the Share dialog, the sheet of the history and the Settings panel draw on a native `<dialog>`.
+- [`design/captures/`](../../design/captures/) holds the designer's captures of the screens, which [`e2e/visual.spec.ts`](../../e2e/visual.spec.ts) compares the app with.
 - `pnpm test` refuses a value written by hand outside the tokens, but in the legacy files that later tickets rewrite. `node scripts/design-system/check-hard-coded-values.mjs` runs that check alone.
 
 To cut the fonts again, with fontTools in a virtual environment outside the repository:

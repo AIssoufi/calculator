@@ -4,9 +4,9 @@
 
 /**
  * Folder of the designer's SVG sources of the icons, where the rendered files are kept next to
- * them, as the design handoff delivers them.
+ * them.
  */
-export const SOURCES_FOLDER = 'docs/design/refonte-neon/icones';
+export const SOURCES_FOLDER = 'design/icons';
 
 /** Folder that the site serves from its root, where the manifest and the pages find the icons. */
 export const PUBLIC_FOLDER = 'public';

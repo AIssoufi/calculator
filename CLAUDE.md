@@ -14,8 +14,8 @@ and Durable Objects (`worker/`).
   users, and the owner decides to change it.
 - **Write a secret, or the link or identifier of a private document**, in a file, a commit, an issue
   or a pull request: the repository is public.
-- **Edit `docs/design/`, `src/styles/tokens.css` or `docs/deviations/README.md`**: they are exact
-  copies, which the next delivery overwrites.
+- **Edit `design/`, `docs/design/`, `src/styles/tokens.css` or `docs/deviations/README.md`**: they
+  are exact copies, which the next delivery overwrites.
 
 ## Rules of this repository
 
