@@ -237,7 +237,9 @@ test('opens from the page of the sessions that the daily limit closed', async ({
 
   const link = page.getByRole('button', { name: 'Voir une démonstration' });
 
-  await expect(link).toBeVisible();
+  // The size of the text of the page, 15/22 (decision of #414).
+  await expect(link).toHaveCSS('font-size', '15px');
+  await expect(link).toHaveCSS('line-height', '22px');
 
   const workerCalls = watchWorkerCalls(page);
 
@@ -285,6 +287,8 @@ for (const viewport of [
 
       const guide = getDemoGuide(page);
       const leaveButton = guide.getByRole('button', { name: 'Quitter la démonstration' });
+
+      await expect(leaveButton.locator('svg'), 'the exit icon').toBeVisible();
 
       for (const [index, { sentence }] of MOMENTS.entries()) {
         const isLast = index === MOMENTS.length - 1;

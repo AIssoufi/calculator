@@ -91,10 +91,6 @@
     font-size: var(--fs-label);
     line-height: var(--lh-label);
   }
-
-  .demo-guide__leave svg {
-    display: none;
-  }
 }
 
 @media (forced-colors: active) {
