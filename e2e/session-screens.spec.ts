@@ -23,6 +23,7 @@ import {
   buildSessionResult,
   getBox,
   readTokenTime,
+  recordFlagEdges,
   routeSession,
   signInAsMockupUser,
   waitForStableLayout,
@@ -92,6 +93,15 @@ const LONG_NAMED_GUEST = {
  * with « … » (Presence guideline, decisions of #231, #304, #352 and #353).
  */
 const CURSOR_FLAG_MAX_WIDTH_PX = 128;
+
+/**
+ * Room that the label needs on the right of its cursor, `space-4` and its widest size: with less
+ * before the right edge of the window, it goes on the left of the arrow (decision of #440).
+ */
+const CURSOR_FLAG_ROOM_PX = 144;
+
+/** Where the decision of #440 puts a cursor on the key « = » of a window of 320px. */
+const EQUALS_CURSOR_LEFT_PX = 274;
 
 /** The label of the cursor of a participant. */
 const getCursorFlag = ({ page, participantColor }: { page: Page; participantColor: string }) =>
@@ -412,6 +422,113 @@ test.describe('the page of a shared session', () => {
     // The short first name, still too, shows whole with its mention.
     await expect(shortFlag).toHaveText(`${SESSION_GUEST.name} · inactif`);
     expect(await isTextCut(shortFlag.locator('.e-cursor__name'))).toBe(false);
+  });
+
+  test.describe('in a window of 320px with a mouse', () => {
+    test.use({ viewport: NARROW_VIEWPORTS[0] });
+
+    test('keeps the label of a cursor in the window, on the left of the arrow near its right edge', async ({
+      page
+    }) => {
+      await page.clock.install();
+      const session = await routeSession({
+        page,
+        answer: request =>
+          request.type === 'hello'
+            ? [
+                {
+                  ...SESSION_WELCOME,
+                  participants: [SESSION_HOST, SESSION_GUEST, LONG_NAMED_GUEST, SESSION_SELF]
+                }
+              ]
+            : answerAsRunningSession(request)
+      });
+
+      await enterAsKarim(page);
+
+      const windowWidth = NARROW_VIEWPORTS[0].width;
+      const body = await getBox(page.locator(BODY_SELECTOR));
+      const longFlag = getCursorFlag({ page, participantColor: LONG_NAMED_GUEST.color });
+      const longCursor = page.locator(`.e-cursor.is-${LONG_NAMED_GUEST.color}`);
+
+      /** Sends the cursor to a place of the window, in pixels from its left. */
+      const moveTo = async (left: number) => {
+        session.send({
+          type: 'cursor',
+          participantId: LONG_NAMED_GUEST.id,
+          position: { x: (left - body.x) / body.width, y: 0.5 }
+        });
+        await expect.poll(async () => Math.round((await getBox(longCursor)).x)).toBe(left);
+      };
+
+      // One pixel less than the place and the widest size of the label is left: it changes side.
+      await moveTo(windowWidth - CURSOR_FLAG_ROOM_PX);
+      await expect(longCursor).not.toHaveClass(/is-flag-left/);
+      expect((await getBox(longFlag)).x).toBeCloseTo(windowWidth - CURSOR_FLAG_MAX_WIDTH_PX, 0);
+
+      await moveTo(windowWidth - CURSOR_FLAG_ROOM_PX + 1);
+      await expect(longCursor).toHaveClass(/is-flag-left/);
+
+      // On the key « = », as the decision of #440 measures it, « · inactif » included.
+      await moveTo(EQUALS_CURSOR_LEFT_PX);
+      await page.clock.runFor(await readTokenTime({ page, token: CURSOR_AWAY_TOKEN }));
+      await expect(longFlag).toHaveText(`${LONGEST_NAME} · inactif`);
+
+      const flagBox = await getBox(longFlag);
+
+      expect(flagBox.x).toBeCloseTo(EQUALS_CURSOR_LEFT_PX - CURSOR_FLAG_MAX_WIDTH_PX, 0);
+      expect(flagBox.width).toBe(CURSOR_FLAG_MAX_WIDTH_PX);
+      expect(await isTextCut(longFlag.locator('.e-cursor__away'))).toBe(false);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        'the width of the page'
+      ).toBe(windowWidth);
+
+      // Back to the left, the label takes its usual place again.
+      await moveTo(100);
+      await expect(longCursor).not.toHaveClass(/is-flag-left/);
+    });
+
+    test('keeps the label of a cursor in the window at each frame of its glide', async ({
+      page
+    }) => {
+      const session = await routeSession({
+        page,
+        answer: request =>
+          request.type === 'hello'
+            ? [
+                {
+                  ...SESSION_WELCOME,
+                  participants: [SESSION_HOST, SESSION_GUEST, LONG_NAMED_GUEST, SESSION_SELF]
+                }
+              ]
+            : answerAsRunningSession(request)
+      });
+
+      await enterAsKarim(page);
+
+      const windowWidth = NARROW_VIEWPORTS[0].width;
+      const longCursor = page.locator(`.e-cursor.is-${LONG_NAMED_GUEST.color}`);
+      const readFlagEdges = await recordFlagEdges(page);
+
+      // From one edge of the calculator to the other, there and back.
+      for (const x of [0.05, 0.95, 0.05, 0.95, 0.05]) {
+        session.send({
+          type: 'cursor',
+          participantId: LONG_NAMED_GUEST.id,
+          position: { x, y: 0.5 }
+        });
+        await expect(longCursor).toHaveAttribute('style', new RegExp(`left: ${x * 100}%`));
+        await waitForStableLayout(page);
+      }
+
+      const { sideCount, left, right, pageWidth } = await readFlagEdges();
+
+      expect(sideCount, 'the sides that the label took').toBe(2);
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(windowWidth);
+      expect(pageWidth, 'the widest that the page got').toBe(windowWidth);
+    });
   });
 
   test('sends the cursor of the mouse over the calculator, and its departure', async ({ page }) => {

@@ -753,3 +753,61 @@ export const signInAsMockupUser = async (page: Page): Promise<AccountRequests> =
 
   return requests;
 };
+
+/** The farthest that the names of the cursors went, over all the frames recorded. */
+export interface FlagEdges {
+  /** Number of frames that showed a name. */
+  frameCount: number;
+  /** Number of sides of the arrow that the names took: 2 once one went on the left. */
+  sideCount: number;
+  /** The leftmost edge of a name, in pixels from the left of the window. */
+  left: number;
+  /** The rightmost edge of a name, in pixels from the left of the window. */
+  right: number;
+  /** The widest that the page got, in pixels: wider than the window, it would scroll sideways. */
+  pageWidth: number;
+}
+
+/**
+ * Records where the names of the cursors are at each frame, as the browser painted it, from now on.
+ *
+ * @param page - The page of the test.
+ * @returns A function that reads the record.
+ */
+export const recordFlagEdges = async (page: Page): Promise<() => Promise<FlagEdges>> => {
+  const record = await page.evaluateHandle(() => {
+    const edges = { frames: 0, sides: new Set<boolean>(), left: Infinity, right: 0, pageWidth: 0 };
+
+    const readFrame = () => {
+      const flags = [...document.querySelectorAll('.e-cursor__flag')];
+
+      flags.forEach(flag => {
+        const { left, right } = flag.getBoundingClientRect();
+
+        edges.left = Math.min(edges.left, left);
+        edges.right = Math.max(edges.right, right);
+        edges.sides.add(flag.closest('.is-flag-left') !== null);
+      });
+      edges.frames += flags.length > 0 ? 1 : 0;
+      edges.pageWidth = Math.max(edges.pageWidth, document.documentElement.scrollWidth);
+    };
+    // A task that a frame starts runs after its paint: it reads what the visitor sees.
+    const followFrames = () => {
+      setTimeout(readFrame);
+      requestAnimationFrame(followFrames);
+    };
+
+    requestAnimationFrame(followFrames);
+
+    return edges;
+  });
+
+  return () =>
+    record.evaluate(({ frames, sides, left, right, pageWidth }) => ({
+      frameCount: frames,
+      sideCount: sides.size,
+      left,
+      right,
+      pageWidth
+    }));
+};

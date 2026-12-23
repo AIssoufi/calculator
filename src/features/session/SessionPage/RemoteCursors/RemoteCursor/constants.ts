@@ -12,3 +12,10 @@ export const CURSOR_ARROW_OUTLINE = 1.2;
 
 /** A whole calculator, in percent: a fraction of it times this gives its CSS position. */
 export const FULL_PERCENT = 100;
+
+/**
+ * Room that the label of a cursor needs on the right of it, in pixels: its place, `space-4`, and
+ * its widest size, 128. Always the widest, so that the label keeps its side when « · inactif »
+ * joins the first name (decision of #440).
+ */
+export const FLAG_ROOM_PX = 144;

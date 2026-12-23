@@ -17,6 +17,7 @@ import {
   getBox,
   getDemoGuide,
   openDemoFromInviter,
+  recordFlagEdges,
   routeSession,
   seedHistory,
   waitForStableLayout
@@ -252,6 +253,32 @@ test('opens from the page of the sessions that the daily limit closed', async ({
   await expect(page).toHaveURL('/');
   await expect(getInviteButton(page)).toBeFocused();
   expect(workerCalls, 'the calls to the Worker').toEqual([]);
+});
+
+test.describe('in a window of 320px with a mouse', () => {
+  test.use({ viewport: NARROW_VIEWPORTS[0] });
+
+  test('keeps the names of the cursors in the window, at rest and on their way', async ({
+    page
+  }) => {
+    await page.goto('/');
+    await openDemoFromInviter(page);
+
+    const readFlagEdges = await recordFlagEdges(page);
+
+    for (const { result } of MOMENTS.slice(1)) {
+      await getDemoGuide(page).getByRole('button', { name: 'Suivant' }).click();
+      await expect(getResult(page)).toHaveText(result, { timeout: MOMENT_TIMEOUT_MS });
+    }
+
+    const { frameCount, sideCount, left, right, pageWidth } = await readFlagEdges();
+
+    expect(frameCount, 'the frames with a name').toBeGreaterThan(0);
+    expect(sideCount, 'the sides that the names took').toBe(2);
+    expect(left).toBeGreaterThanOrEqual(-LAYOUT_TOLERANCE);
+    expect(right).toBeLessThanOrEqual(NARROW_VIEWPORTS[0].width + LAYOUT_TOLERANCE);
+    expect(pageWidth, 'the widest that the page got').toBe(NARROW_VIEWPORTS[0].width);
+  });
 });
 
 test.describe('with less motion', () => {

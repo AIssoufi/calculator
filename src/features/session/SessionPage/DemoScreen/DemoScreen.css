@@ -32,8 +32,6 @@
   min-height: 100vh;
   min-height: 100dvh;
   padding: var(--space-6) var(--space-12);
-  /* The name of a cursor on a key of the right edge may go past a narrow window. */
-  overflow-x: clip;
 }
 
 @supports (height: 100dvh) {
