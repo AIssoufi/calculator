@@ -10,7 +10,7 @@ import { copyText } from '../../clipboard/actions';
 import { selectShownEntries } from '../../history/historySlice';
 import { Toast } from '../../toast/Toast';
 import { showToast } from '../../toast/toastSlice';
-import { SHARE_ICON_PATH } from '../constants';
+import { SHARE_ICON_SYMBOL } from '../constants';
 import { closeShareDialog, selectSharedEntryId } from '../shareSlice';
 import { LINK_ICON_PATH } from '../utils/constants';
 import { cleanSharedNote, createSharedLink } from '../utils/link';
@@ -230,7 +230,7 @@ export function ShareDialog() {
             className="e-chip e-chip--primary e-share__system"
             onClick={() => void share()}
           >
-            <Icon path={SHARE_ICON_PATH} />
+            <Icon symbol={SHARE_ICON_SYMBOL} />
             {SHARE_ACTIONS.share.label}
           </button>
         )}

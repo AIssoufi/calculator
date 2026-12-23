@@ -9,7 +9,7 @@ import './AccountPageHost.css';
 
 /**
  * Renders the page of `/compte` in place of the calculator: the dust of the particles, « Mon
- * compte » loaded on demand, the link to the source code and the toast of the page (Account
+ * compte » loaded on demand, the links of the footer and the toast of the page (Account
  * mockup). A page that fails to load says so with the toast « Compte indisponible · Recharger ».
  * Must be rendered inside a react-redux `<Provider>`.
  */

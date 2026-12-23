@@ -1,6 +1,6 @@
 /* The static error pages, 404.html and 503.html, from the Error404 and ErrorServer mockups and
    the « Erreurs » section of the design system README: the logo, the error in a few calm words, a
-   way back to the calculator, and the link to the source code. They run no script and draw no
+   way back to the calculator, and the links of the footer. They run no script and draw no
    particles (journal J7), and load this one stylesheet from the root of the site, with the fonts
    of the app: no inline style, so the Content-Security-Policy allows none. The logo, the footer
    and the screen in error are those of the calculator. */

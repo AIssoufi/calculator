@@ -3,7 +3,7 @@ import { useId, useLayoutEffect, useRef } from 'react';
 import { Avatar } from '../../../../../components/Avatar';
 import { Icon } from '../../../../../components/Icon';
 import { MAX_PARTICIPANTS } from '../../../constants';
-import { USER_PLUS_ICON_PATH } from '../../../InviteButton/constants';
+import { USER_PLUS_ICON_SYMBOL } from '../../../InviteButton/constants';
 import type { GuestRole, Participant } from '../../../types';
 import { REMOVE_LABEL, YOU_LABEL } from './constants';
 import { REMOVE_BUTTON_SELECTOR } from './constants';
@@ -134,7 +134,7 @@ export function ParticipantList({
       {freeSeats && (
         <p className="participant-list__free">
           <span className="participant-list__seat">
-            <Icon path={USER_PLUS_ICON_PATH} />
+            <Icon symbol={USER_PLUS_ICON_SYMBOL} />
           </span>
           {freeSeats}
         </p>

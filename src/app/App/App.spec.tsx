@@ -113,7 +113,7 @@ describe('App', () => {
     expect(getKey(label).textContent).toBe(label);
   });
 
-  it('reaches the tools of the header, the copy of the result, each key in order, then the footer link', async () => {
+  it('reaches the tools of the header, the copy of the result, each key in order, then the links of the footer', async () => {
     layOutAsPhone();
     const { user } = renderApp();
 
@@ -139,9 +139,11 @@ describe('App', () => {
       expect(getKey(label)).toHaveFocus();
     }
 
-    await user.tab();
+    for (const name of ['Présentation du projet (en anglais)', 'Code source']) {
+      await user.tab();
 
-    expect(screen.getByRole('link', { name: 'Code source sur GitHub' })).toHaveFocus();
+      expect(screen.getByRole('link', { name })).toHaveFocus();
+    }
   });
 
   it('shows the pressed digits on the screen', async () => {

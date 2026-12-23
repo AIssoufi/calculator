@@ -46,3 +46,19 @@
     margin-right: 0;
   }
 }
+
+/* On the smallest phones in landscape, four participants and the three buttons fit in the column of
+   the header, 236px at 568px wide (#437): the avatars take avatar-sm, side by side, so that each
+   initial stays whole, space-2 before « Inviter », the gap of the tools. */
+@media (max-width: 600px) and (max-height: 500px) {
+  .session-tools__presence {
+    margin-right: 0;
+  }
+
+  .session-tools__presence > .e-avatar {
+    width: var(--avatar-sm);
+    height: var(--avatar-sm);
+    margin-left: 0;
+    font-size: var(--fs-caption);
+  }
+}

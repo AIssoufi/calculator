@@ -15,7 +15,10 @@ describe('CalculatorPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Calculatrice' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Calculatrice' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Code source sur GitHub' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Présentation du projet (en anglais)' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Code source' })).toBeInTheDocument();
   });
 
   it('shows the state of the connection in the header, and the banner under it', () => {

@@ -3,14 +3,31 @@
    Copied from docs/design/refonte-neon/design-system/components.css with its names and values
    (journal J3). */
 .e-screen .e-chip {
-  margin-top: var(--space-1);
+  margin-top: calc(2 * var(--space-1));
+}
+
+/* Holds the chip or the note, and tells them whether the screen has the room for one line of
+   control-sm under a line of expression and a result in result-xl: across the screen where it has,
+   with no width at all where it lacks a pixel. Its negative margin takes back the gap of the screen,
+   so that it takes no room while it hides them: the lines under it bring that space-1 with theirs.
+   A screen without a height of its own, wider than a phone, always has the room here. */
+.last-note {
+  --last-note-room: calc(
+    var(--lh-expr) + var(--lh-result-xl) + var(--control-sm) + 3 * var(--space-1) - 1px
+  );
+
+  container-type: inline-size;
+  display: flex;
+  justify-content: flex-end;
+  width: clamp(0px, calc((100cqh - var(--last-note-room)) * 10000), 100%);
+  margin-top: calc(-1 * var(--space-1));
 }
 
 /* The screen aligns its lines to the right: without its maximal width, a note of one line wider than
    the screen would lose its start at the left edge, with no « … » (journal J100, answer to Q54). */
 .e-screen__note {
   display: block;
-  margin-top: var(--space-1);
+  margin-top: calc(2 * var(--space-1));
   line-height: var(--control-sm);
   font-family: var(--font-sans);
   font-size: var(--fs-label);
@@ -26,6 +43,16 @@
    lower than bp-tall-phone (650px), in landscape, and on the tightened desktop, lower than bp-tall
    (answer to Q51). « Note » in the row of the history stays the way there. */
 @media (height < 650px), (width > 600px) and (height < 836px) {
+  .e-screen .e-chip,
+  .e-screen__note {
+    display: none;
+  }
+}
+
+/* On a phone in portrait, the links of the footer take one line or two with the width of the
+   window, and the screen gives way to them (#415): the height of the window alone no longer tells
+   its room, which the screen measures itself (Calculator.css). */
+@container (width <= 0) {
   .e-screen .e-chip,
   .e-screen__note {
     display: none;

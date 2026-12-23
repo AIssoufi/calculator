@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  BP_COMPACT,
   CALCULATOR_NAME,
   CHIP_EDGE_VIEWPORTS,
   DESKTOP_VIEWPORT,
@@ -188,6 +189,32 @@ const CHIP_VIEWPORTS = [
   ...CHIP_CRITERIA_VIEWPORTS
 ];
 
+/** Tells whether a phone in portrait is just high enough for the chip, which a pixel less hides. */
+const isLowestPhoneHoldingChip = ({ width, height }: { width: number; height: number }) => {
+  const hidesAPixelLower = !holdsChip({ width, height: height - 1 });
+
+  return width <= BP_COMPACT && holdsChip({ width, height }) && hidesAPixelLower;
+};
+
+/** Parameters of {@link addNote}. */
+interface AddNoteParams {
+  /** The page of a phone, after `=`, whose screen shows the chip. */
+  page: Page;
+  /** The note to save. */
+  note: string;
+}
+
+/** Saves a note from the chip « Ajouter une note » of a phone, then closes the sheet. */
+const addNote = async ({ page, note }: AddNoteParams) => {
+  const sheet = page.getByRole('dialog', { name: 'Historique' });
+
+  await page.getByRole('button', { name: 'Ajouter une note' }).click();
+  await sheet.getByRole('textbox', { name: 'Note du calcul' }).fill(note);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+};
+
 /** Presses of Tab from the search field to « Épingler » of the first row. */
 const TAB_STOPS_TO_PIN = 6;
 
@@ -220,6 +247,37 @@ for (const viewport of CHIP_VIEWPORTS) {
     const chipBox = await chip.boundingBox();
     if (!screenBox || !chipBox) throw new Error('the screen and the chip are shown');
     expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(screenBox.y + screenBox.height);
+  });
+}
+
+// The screen of a phone measures its own room (#415): the saved note leaves the keys as still as
+// the chip did, and hides in its turn when the window loses the last pixel it needs.
+for (const { width, height } of CHIP_EDGE_VIEWPORTS.filter(isLowestPhoneHoldingChip)) {
+  test(`shows the note under the result, keys still, down to ${width} × ${height}`, async ({
+    page
+  }) => {
+    const calculator = page.getByRole('region', { name: CALCULATOR_NAME });
+    const keys = calculator.locator('.e-keys');
+    const note = calculator.getByText(LONGEST_NOTE);
+    const lowerViewport = { width, height: height - 1 };
+
+    await page.setViewportSize(lowerViewport);
+    await openCalculator(page);
+    const lowerKeys = await getBox(keys);
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => (await getBox(keys)).y).toBe(lowerKeys.y + 1);
+    const keysBox = await getBox(keys);
+
+    await page.keyboard.type('12+3=');
+    await addNote({ page, note: LONGEST_NOTE });
+
+    await expect(note).toBeVisible();
+    expect(await getBox(keys), 'the keys under the note').toEqual(keysBox);
+
+    await page.setViewportSize(lowerViewport);
+
+    await expect(note).toBeHidden();
+    expect(await getBox(keys), 'the keys once the note hides').toEqual(lowerKeys);
   });
 }
 
@@ -676,16 +734,11 @@ test.describe('on a phone', () => {
   }) => {
     await openCalculator(page);
     const calculator = page.getByRole('region', { name: CALCULATOR_NAME });
-    const sheet = page.getByRole('dialog', { name: 'Historique' });
     const note = calculator.locator('.e-screen__note');
 
     await page.keyboard.type('12+3=');
-    await calculator.getByRole('button', { name: 'Ajouter une note' }).click();
-    await sheet.getByRole('textbox', { name: 'Note du calcul' }).fill(LONGEST_NOTE);
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Escape');
+    await addNote({ page, note: LONGEST_NOTE });
 
-    await expect(sheet).toHaveCount(0);
     await expect(note).toHaveText(LONGEST_NOTE);
     const screenBox = await calculator.locator('.e-screen').boundingBox();
     const noteBox = await note.boundingBox();

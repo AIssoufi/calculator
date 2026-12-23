@@ -46,9 +46,10 @@ describe('InviteButton', () => {
     );
   });
 
-  it('hides its icon from assistive technologies', () => {
+  it('draws its icon from the symbol of the page, hidden from assistive technologies', () => {
     const { container } = render(<InviteButton />);
 
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('svg > use')).toHaveAttribute('href', '#user-plus-icon');
   });
 });

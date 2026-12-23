@@ -1,11 +1,17 @@
 /* The footer of the Main, Tablet, Mobile and Landscape mockups, on the tokens (journal J36): the
-   link in muted ink, in the label style, above the ghost digit. */
+   links in muted ink, in the label style, above the ghost digit. The static pages load this
+   stylesheet too, and write the same elements. */
 .footer {
   position: relative;
   z-index: var(--z-content);
+}
+
+/* The links share a line, and go to the next one where it has no room left: the footer grows, and
+   neither the links nor the keys get smaller (#415). */
+.footer__links {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: var(--space-6);
 }
 
 .footer__link {
@@ -19,7 +25,7 @@
   font-weight: var(--fw-label);
   text-decoration: none;
   /* Room between the text and the focus ring, which the negative margin takes back, so that the
-     logo keeps the place of the mockups (journal J48). */
+     links keep the place of the mockups (journal J48). */
   padding: 0 var(--space-2);
   margin: 0 calc(-1 * var(--space-2));
   border-radius: var(--radius-sm);
@@ -35,9 +41,9 @@
   height: var(--icon-md);
 }
 
-@media (max-width: 600px) {
-  .footer {
-    justify-content: center;
+@media (max-width: 600px), (max-height: 500px) {
+  .footer__links {
+    column-gap: var(--space-4);
   }
 
   .footer__link {
@@ -45,27 +51,28 @@
   }
 }
 
-@media (max-height: 500px) {
-  .footer {
-    justify-content: flex-start;
+/* Phone in portrait: the links in the middle, under the tools of a shared session. */
+@media (max-width: 600px) and (height > 500px) {
+  .footer__links {
+    justify-content: center;
   }
+}
 
-  .footer__link {
-    gap: var(--space-2);
+/* Phone in landscape narrower than bp-compact: the links have the width of the screen alone, half
+   the page, and « Code source » leaves its logo (OrderLandscape mockup). */
+@media (max-width: 600px) and (max-height: 500px) {
+  .footer__link svg {
+    display: none;
   }
 }
 
 /* The tools of a shared session show on a phone in portrait only, where the header has no room
-   for them: a row of 44px buttons, space-6 apart, above the link (CollabMobile mockup). */
+   for them: a row of 44px buttons, space-6 apart, above the links (CollabMobile mockup). */
 .footer__tools {
   display: none;
 }
 
 @media (max-width: 600px) and (height > 500px) {
-  .footer:has(> .footer__tools) {
-    flex-direction: column;
-  }
-
   .footer__tools {
     display: flex;
     flex-wrap: wrap;

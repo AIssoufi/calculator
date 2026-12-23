@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CALCULATOR_NAME,
+  DESKTOP_VIEWPORT,
   KEY_SELECTOR,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
@@ -10,7 +11,7 @@ import {
   SMALLEST_LANDSCAPE_VIEWPORT,
   VIEWPORTS
 } from './constants';
-import { getBox, readTokenColor, signInAsMockupUser } from './utils';
+import { checkFooterLinks, getBox, overlap, readTokenColor, signInAsMockupUser } from './utils';
 
 // Keys of the keypad: four rows of four and a last row of three.
 const KEY_COUNT = 19;
@@ -74,6 +75,52 @@ const SCROLLED_LANDSCAPE_VIEWPORTS = [
   { width: LANDSCAPE_VIEWPORT.width, height: 283 },
   { width: LANDSCAPE_VIEWPORT.width, height: 200 }
 ];
+
+// How the footer places its two links on each layout (#415): the lines they take, whether they stand
+// in the middle of the page or at the left edge of the screen, and whether « Code source » shows the
+// GitHub logo. The height of a key goes with it: the footer takes its second line from the screen,
+// or makes the page scroll, and never from the keys.
+const FOOTER_LAYOUTS = [
+  {
+    viewport: { width: 320, height: 568 },
+    lineCount: 2,
+    isCentered: true,
+    isLogoShown: true,
+    keyHeight: KEY_SIZE_MOBILE
+  },
+  {
+    viewport: { width: 390, height: 844 },
+    lineCount: 1,
+    isCentered: true,
+    isLogoShown: true,
+    keyHeight: KEY_SIZE_MOBILE
+  },
+  {
+    viewport: SMALLEST_LANDSCAPE_VIEWPORT,
+    lineCount: 2,
+    isCentered: false,
+    isLogoShown: false,
+    keyHeight: 51.2
+  },
+  {
+    viewport: LANDSCAPE_VIEWPORT,
+    lineCount: 1,
+    isCentered: false,
+    isLogoShown: true,
+    keyHeight: KEY_SIZE_MOBILE
+  },
+  {
+    viewport: DESKTOP_VIEWPORT,
+    lineCount: 1,
+    isCentered: false,
+    isLogoShown: true,
+    keyHeight: 72
+  }
+];
+
+// Room between the text of a link of the footer and its focus ring, `space-2`, in pixels: the box of
+// the link passes the left edge of the footer by it, and its text stands on that edge.
+const FOOTER_LINK_PADDING = 8;
 
 // Digits after the decimal point to which a key height is compared, the layout rounding to 1/64
 // of a pixel.
@@ -325,18 +372,22 @@ for (const viewport of LAYOUT_VIEWPORTS) {
       }
     });
 
-    test('shows the result and the link of the footer on top of the page', async ({ page }) => {
+    test('shows the result and the links of the footer on top of the page', async ({ page }) => {
       const body = await openCalculator(page);
-      const link = page.getByRole('contentinfo').getByRole('link');
 
       await expect(body.getByRole('status')).toBeInViewport({ ratio: 1 });
       // The transparent button « Copier le résultat » lies over the result, inside its line.
       expect(await isOnTop(body.locator('.e-screen__result-line')), 'the result is on top').toBe(
         true
       );
-      await link.scrollIntoViewIfNeeded();
-      await expect(link).toBeInViewport({ ratio: 1 });
-      expect(await isOnTop(link), 'the link is on top').toBe(true);
+
+      for (const link of await page.getByRole('contentinfo').getByRole('link').all()) {
+        const label = await link.textContent();
+
+        await link.scrollIntoViewIfNeeded();
+        await expect(link, `the link ${label}`).toBeInViewport({ ratio: 1 });
+        expect(await isOnTop(link), `the link ${label} is on top`).toBe(true);
+      }
     });
 
     test('keeps the widest result inside the screen', async ({ page }) => {
@@ -439,6 +490,57 @@ for (const { viewport, isNameShown } of PHONE_HEADERS) {
       });
     });
   }
+}
+
+test('links to the presentation of the project, then to its source code', async ({ page }) => {
+  await openCalculator(page);
+
+  await checkFooterLinks(page);
+});
+
+for (const { viewport, lineCount, isCentered, isLogoShown, keyHeight } of FOOTER_LAYOUTS) {
+  test.describe(`the footer at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('places its links as its layout does, pressable, and leaves the keys their height', async ({
+      page
+    }) => {
+      const body = await openCalculator(page);
+      const links = page.getByRole('contentinfo').getByRole('link');
+      const [presentation, source] = await Promise.all([
+        getBox(links.first()),
+        getBox(links.last())
+      ]);
+      const footer = await getBox(page.getByRole('contentinfo'));
+      const key = await getBox(body.locator(KEY_SELECTOR).first());
+
+      expect(footer.height, 'the height of the footer').toBe(lineCount * HIT_MIN);
+      expect(presentation.height, 'the height of the first link').toBe(HIT_MIN);
+      expect(source.height, 'the height of the second link').toBe(HIT_MIN);
+      expect(source.y - presentation.y, 'the line of the second link').toBe(
+        (lineCount - 1) * HIT_MIN
+      );
+      expect(overlap({ first: presentation, second: source }), 'the links overlap').toBe(false);
+      await expect(links.locator('svg:visible')).toHaveCount(isLogoShown ? 1 : 0);
+      expect(key.height, 'the height of a key').toBeCloseTo(keyHeight, KEY_HEIGHT_DIGITS);
+
+      const lines = lineCount === 1 ? [[presentation, source]] : [[presentation], [source]];
+
+      for (const line of lines) {
+        const left = line[0].x;
+        const right = line[line.length - 1].x + line[line.length - 1].width;
+
+        if (isCentered) {
+          expect((left + right) / 2, 'the middle of the line').toBeCloseTo(viewport.width / 2, 0);
+        } else {
+          expect(left, 'the left edge of the line').toBe(footer.x - FOOTER_LINK_PADDING);
+        }
+
+        expect(left, 'the left edge of the line').toBeGreaterThanOrEqual(0);
+        expect(right, 'the right edge of the line').toBeLessThanOrEqual(viewport.width);
+      }
+    });
+  });
 }
 
 test.describe('with the keyboard focus on an armed operator', () => {

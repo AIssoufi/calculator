@@ -105,7 +105,7 @@ test.describe('copies the result', () => {
 
     await page.keyboard.type(TYPED_KEYS);
     await writeClipboard(page, EARLIER_CLIPBOARD);
-    await page.getByRole('link', { name: /Code source sur GitHub/ }).selectText();
+    await page.getByRole('link', { name: 'Code source' }).selectText();
     await page.keyboard.press(COPY_CHORD);
 
     expect(await readClipboard(page)).not.toBe(COPIED_RESULT);

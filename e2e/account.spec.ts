@@ -14,7 +14,7 @@ import {
   SMALL_PHONE_VIEWPORT,
   VIEWPORTS
 } from './constants';
-import { getBox, signInAsMockupUser } from './utils';
+import { checkFooterLinks, getBox, signInAsMockupUser } from './utils';
 
 // The accounts (T11a): « Se connecter », the sign-in dialog, the avatar and its menu, « Mon compte »
 // and the privacy policy. A real sign-in goes through Google or GitHub, which a test cannot do: the
@@ -728,6 +728,26 @@ test.describe('the privacy policy', () => {
         "les calculs faits ensemble restent dans l'historique de chaque personne, sur son appareil ou dans son compte."
     );
   });
+
+  test('links to the presentation of the project, then to its source code', async ({ page }) => {
+    await page.goto(PRIVACY_PATH);
+
+    await checkFooterLinks(page);
+  });
+
+  for (const viewport of NARROW_VIEWPORTS) {
+    test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+      test.use({ viewport });
+
+      test('fits the width of the window', async ({ page }) => {
+        await page.goto(PRIVACY_PATH);
+
+        const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+
+        expect(scrollWidth, 'the page width').toBeLessThanOrEqual(viewport.width);
+      });
+    });
+  }
 
   test('loads its stylesheet, with the fonts of the app', async ({ page }) => {
     await page.goto(PRIVACY_PATH);

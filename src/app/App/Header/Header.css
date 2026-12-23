@@ -9,10 +9,11 @@
 }
 
 /* The parts of the header take the level of the content, above the ghost digit, and its tools
-   z-header, above z-shared-card: where the card of a shared calculation rises over the header,
-   the tools stay above it, visible and pressable, their focus in sight, while the card covers the
-   logo (answer to Q73). The header makes no stacking context of its own, which would keep its
-   tools under the card. */
+   z-header, above z-shared-card: where the card of a shared calculation rises over the header, it
+   covers the logo, and the tools stay above it, visible and pressable, their focus in sight, wider
+   than bp-wide and higher than bp-short (answer to Q73). Elsewhere, they would hide a part of its
+   title, and give way until it closes (SharedCard.css, #447). The header makes no stacking context
+   of its own, which would keep its tools under the card. */
 .header > * {
   position: relative;
   z-index: var(--z-content);
@@ -146,5 +147,29 @@
 
   .header--crowded > .e-pill ~ .header__tools {
     margin-left: 0;
+  }
+}
+
+/* The smallest phones in landscape: the header of a session takes two lines of its column, so that
+   the page never scrolls and the tools never reach the keys. The sign of the logo and the pill
+   come first, on the left, the name out of sight as in the solo header above; the participants
+   and the tools take the second line, on the right (SessionTools.css, #437). */
+@media (max-width: 600px) and (max-height: 500px) {
+  .header--crowded > .e-brand {
+    flex: none;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    width: var(--logo-mark-compact);
+    height: var(--logo-mark-compact);
+    overflow: hidden;
+  }
+
+  .header--crowded > .e-pill {
+    margin-left: 0;
+  }
+
+  .header--crowded > .header__tools {
+    flex: 0 0 100%;
+    justify-content: flex-end;
   }
 }

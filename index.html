@@ -62,8 +62,9 @@
       whose budget they would weigh on (deviation #383): the browser reads them without parsing nor
       running them. The GitHub logo of the footer, in the color of its link, and the sign of the
       logo of the header, as the « Logo » section of the design system README writes it, in its own
-      colors: bg-000, line, neon-amber, neon-cyan and neon-magenta. The div hides them: the hidden
-      attribute of HTML does not hide an svg element.
+      colors: bg-000, line, neon-amber, neon-cyan and neon-magenta. Then the Lucide icons share-2
+      and user-plus, whose outlines take the stroke of the Icon component. The div hides them: the
+      hidden attribute of HTML does not hide an svg element.
     -->
     <div hidden>
       <svg>
@@ -89,6 +90,16 @@
           <rect x="15" y="35" width="34" height="7" rx="3.5" fill="#ffc83d" />
           <circle cx="49" cy="17.5" r="2.4" fill="#2ef2ff" />
           <circle cx="54.5" cy="12" r="1.5" fill="#ff5ad4" />
+        </symbol>
+        <symbol id="share-icon" viewBox="0 0 24 24">
+          <path
+            d="M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"
+          />
+        </symbol>
+        <symbol id="user-plus-icon" viewBox="0 0 24 24">
+          <path
+            d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M19 8v6M22 11h-6"
+          />
         </symbol>
       </svg>
     </div>

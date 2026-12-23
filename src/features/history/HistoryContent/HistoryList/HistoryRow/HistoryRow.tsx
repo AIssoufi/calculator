@@ -17,7 +17,7 @@ import {
 import type { HistoryEntry } from '../../../types';
 import { formatTime } from '../../../utils/days';
 import { closeNoteEditor, editHistoryNote } from '../../../viewSlice';
-import { SHARE_ICON_PATH, SHARE_OPENER_CLASS } from '../../../../share/constants';
+import { SHARE_ICON_SYMBOL, SHARE_OPENER_CLASS } from '../../../../share/constants';
 import { openShareDialog } from '../../../../share/shareSlice';
 import { ROW_SUMMARY_CLASS } from '../constants';
 import { getFocusAfterRemoval } from '../utils';
@@ -219,7 +219,7 @@ export function HistoryRow({
             title={ROW_ACTION_LABELS.share.title}
             onClick={share}
           >
-            <Icon path={SHARE_ICON_PATH} />
+            <Icon symbol={SHARE_ICON_SYMBOL} />
           </button>
           <button
             type="button"
