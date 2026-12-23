@@ -1,0 +1,264 @@
+import { expect, test, type Page } from '@playwright/test';
+import {
+  CALCULATOR_NAME,
+  DESKTOP_VIEWPORT,
+  KEY_SELECTOR,
+  LANDSCAPE_VIEWPORT,
+  NARROW_VIEWPORTS,
+  SMALLEST_LANDSCAPE_VIEWPORT,
+  SMALL_PHONE_VIEWPORT,
+  VIEWPORTS
+} from './constants';
+import { getBox, overlap, waitForStableLayout } from './utils';
+
+// The explanation of the order of the operations (#413): a button in the top left corner of the
+// screen says that the calculator computes from left to right, then offers to tell why a result is
+// not the one that the priority of the operations would give.
+
+// The calculation of the ticket, which the priority of the operations would make 14.
+const SURPRISING_KEYS = '2+3*4';
+const SURPRISING_RESULT = '20';
+
+// What the button says before a calculation, and after a surprising result.
+const REST_NAME = 'Calcul de gauche à droite';
+const RESULT_NAME = 'Pourquoi ce résultat ?';
+
+// The titles of the explanation, which name it.
+const REST_TITLE = 'De gauche à droite';
+const RESULT_TITLE = 'Pourquoi 20 ?';
+
+// What the explanation of the calculation of the ticket says, after its rule.
+const VISITOR_CAPTION = 'Votre calcul : 2 + 3 × 4';
+const VISITOR_STEPS = ['2 + 3 = 5', '5 × 4 = 20'];
+const SCIENTIFIC_ANSWER = 'elle afficherait 14.';
+
+const CLOSE_NAME = 'Fermer';
+const COPY_NAME = 'Copier le résultat';
+const HISTORY_NAME = 'Historique';
+
+// The least height of what a finger presses, `hit-min`, in pixels.
+const HIT_MIN = 44;
+
+// Calculations that the priority of the operations would not change, and what ends in an error.
+const PLAIN_KEYS = ['2+3=', '2*3+4=', '2/0='];
+
+// The smallest phone, in portrait and in landscape, where the sheet has the least room.
+const [SMALLEST_PHONE_VIEWPORT] = NARROW_VIEWPORTS;
+const SMALLEST_VIEWPORTS = [SMALLEST_PHONE_VIEWPORT, SMALLEST_LANDSCAPE_VIEWPORT];
+
+// Opens the app and waits until the button, which loads on demand, shows on the screen.
+const openCalculator = async (page: Page) => {
+  await page.goto('/');
+
+  const body = page.getByRole('region', { name: CALCULATOR_NAME });
+  const button = body.getByRole('button', { name: REST_NAME });
+
+  await expect(button).toBeVisible();
+
+  return {
+    body,
+    result: body.getByRole('status'),
+    restButton: button,
+    resultButton: body.getByRole('button', { name: RESULT_NAME })
+  };
+};
+
+// Gives the boxes of the keys, once the layout of the page stays put.
+const getKeyBoxes = async (page: Page) => {
+  await waitForStableLayout(page);
+
+  return Promise.all((await page.locator(KEY_SELECTOR).all()).map(getBox));
+};
+
+// Tells whether the page passes the width of the window.
+const overflowsWidth = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+
+for (const viewport of [
+  ...VIEWPORTS,
+  ...NARROW_VIEWPORTS,
+  SMALL_PHONE_VIEWPORT,
+  LANDSCAPE_VIEWPORT,
+  SMALLEST_LANDSCAPE_VIEWPORT
+]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the button covers no key nor the result, and moves neither', async ({ page }) => {
+      const { body, result, restButton, resultButton } = await openCalculator(page);
+      const keyBoxes = await getKeyBoxes(page);
+      const restBox = await getBox(restButton);
+
+      expect(restBox.height).toBeGreaterThanOrEqual(HIT_MIN);
+      expect(keyBoxes.filter(key => overlap({ first: restBox, second: key }))).toEqual([]);
+
+      await page.keyboard.type(SURPRISING_KEYS);
+
+      await expect(restButton).toBeHidden();
+      await expect(resultButton).toBeHidden();
+      expect(await getKeyBoxes(page), 'the keys while typing').toEqual(keyBoxes);
+
+      await page.keyboard.press('Enter');
+
+      await expect(result).toHaveText(SURPRISING_RESULT);
+      await expect(resultButton).toBeVisible();
+      expect(await getKeyBoxes(page), 'the keys after =').toEqual(keyBoxes);
+
+      const resultBox = await getBox(resultButton);
+      const readBoxes = await Promise.all([
+        getBox(result),
+        getBox(body.locator('.e-screen__expr'))
+      ]);
+
+      expect(resultBox.height).toBeGreaterThanOrEqual(HIT_MIN);
+      expect(
+        [...keyBoxes, ...readBoxes].filter(box => overlap({ first: resultBox, second: box }))
+      ).toEqual([]);
+      expect(await overflowsWidth(page)).toBe(false);
+    });
+  });
+}
+
+for (const viewport of SMALLEST_VIEWPORTS) {
+  test.describe(`on the smallest phone at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('the sheet shows the whole explanation, without scrolling', async ({ page }) => {
+      const { resultButton } = await openCalculator(page);
+
+      await page.keyboard.type(`${SURPRISING_KEYS}=`);
+      await resultButton.click();
+
+      const sheet = page.getByRole('dialog', { name: RESULT_TITLE });
+
+      await expect(sheet.getByRole('heading', { level: 2 })).toHaveText(RESULT_TITLE);
+      await expect(sheet).toContainText(VISITOR_CAPTION);
+      await expect(sheet.getByRole('listitem')).toHaveText(VISITOR_STEPS);
+      await expect(sheet).toContainText(SCIENTIFIC_ANSWER);
+      await waitForStableLayout(page);
+
+      const parts = [
+        sheet.getByRole('heading', { level: 2 }),
+        sheet.getByRole('button', { name: CLOSE_NAME }),
+        ...(await sheet.getByRole('paragraph').all()),
+        ...(await sheet.getByRole('listitem').all())
+      ];
+
+      for (const part of parts) {
+        await expect(part).toBeInViewport({ ratio: 1 });
+      }
+
+      const cutElements = await sheet.evaluate(element =>
+        [element, ...element.querySelectorAll('*')]
+          .filter(({ scrollWidth, clientWidth }) => clientWidth > 0 && scrollWidth > clientWidth)
+          .map(({ className }) => className)
+      );
+
+      expect(cutElements, 'the elements whose text passes their width').toEqual([]);
+      expect(await overflowsWidth(page)).toBe(false);
+    });
+  });
+}
+
+test.describe('with the keyboard alone', () => {
+  test('opens, reads and leaves the sheet of a phone, effects reduced', async ({ page }) => {
+    await page.setViewportSize(SMALL_PHONE_VIEWPORT);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const { body, result, resultButton } = await openCalculator(page);
+
+    await page.keyboard.type(`${SURPRISING_KEYS}=`);
+    await body.getByRole('button', { name: COPY_NAME }).focus();
+    await page.keyboard.press('Shift+Tab');
+
+    await expect(resultButton).toBeFocused();
+
+    await page.keyboard.press('Enter');
+
+    const sheet = page.getByRole('dialog', { name: RESULT_TITLE });
+
+    await expect(sheet.getByRole('button', { name: CLOSE_NAME })).toBeFocused();
+
+    // The keys of the calculator wait while the sheet is open.
+    await page.keyboard.type('7');
+    await page.keyboard.press('Escape');
+
+    await expect(sheet).toBeHidden();
+    await expect(resultButton).toBeFocused();
+    await expect(result).toHaveText(SURPRISING_RESULT);
+  });
+
+  test('opens and leaves the panel of the desktop, where Escape stays C', async ({ page }) => {
+    await page.setViewportSize(DESKTOP_VIEWPORT);
+    const { result, resultButton, restButton } = await openCalculator(page);
+
+    await page.keyboard.type(`${SURPRISING_KEYS}=`);
+    await resultButton.focus();
+    await page.keyboard.press('Enter');
+
+    const panel = page.getByRole('complementary', { name: RESULT_TITLE });
+    const closeButton = panel.getByRole('button', { name: CLOSE_NAME });
+
+    await expect(closeButton).toBeFocused();
+
+    await page.keyboard.press('Escape');
+
+    await expect(result).toHaveText('0');
+    await expect(panel).toBeVisible();
+
+    await closeButton.press('Enter');
+
+    await expect(panel).toBeHidden();
+    await expect(restButton).toBeFocused();
+    await expect(page.getByRole('complementary', { name: HISTORY_NAME })).toBeVisible();
+  });
+});
+
+test.describe('beside the calculator of the desktop', () => {
+  test.use({ viewport: DESKTOP_VIEWPORT });
+
+  test('takes the place of the history, and the calculation goes on', async ({ page }) => {
+    const { result, resultButton } = await openCalculator(page);
+    const history = page.getByRole('complementary', { name: HISTORY_NAME });
+    const panel = page.getByRole('complementary', { name: RESULT_TITLE });
+
+    await page.keyboard.type(`${SURPRISING_KEYS}=`);
+    await resultButton.click();
+
+    await expect(panel.getByRole('listitem')).toHaveText(VISITOR_STEPS);
+    await expect(history).toBeHidden();
+
+    await page.keyboard.type('7+1');
+    await page.keyboard.press('Enter');
+
+    await expect(result).toHaveText('8');
+    await expect(panel).toBeVisible();
+
+    await page.keyboard.press('h');
+
+    await expect(panel).toBeHidden();
+    await expect(history).toBeVisible();
+  });
+
+  test('tells the rule with an example before any calculation', async ({ page }) => {
+    const { restButton } = await openCalculator(page);
+
+    await restButton.click();
+
+    const panel = page.getByRole('complementary', { name: REST_TITLE });
+
+    await expect(panel).toContainText('Exemple : 2 + 3 × 4');
+    await expect(panel.getByRole('listitem')).toHaveText(VISITOR_STEPS);
+  });
+
+  test('leaves a result that the priority would not change alone', async ({ page }) => {
+    const { body, restButton, resultButton } = await openCalculator(page);
+
+    for (const keys of PLAIN_KEYS) {
+      await page.keyboard.type(keys);
+
+      await expect(body.locator('.e-screen__expr')).toContainText('=');
+      await expect(resultButton, `the button after ${keys}`).toBeHidden();
+      await expect(restButton, `the button after ${keys}`).toBeHidden();
+    }
+  });
+});

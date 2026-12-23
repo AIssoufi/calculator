@@ -1,0 +1,161 @@
+/* The button in the top left corner of the screen (Order, OrderMobile and OrderLandscape mockups):
+   hit-min high whatever it shows, over the screen, so that it moves neither the result nor a key.
+   Its own classes, not e-chip, which LastNote.css hides on a low screen. */
+.explanation-button {
+  position: absolute;
+  z-index: var(--z-content);
+  top: var(--space-2);
+  left: var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  height: var(--hit-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: var(--fs-mono-sm);
+  line-height: var(--lh-mono-sm);
+  font-weight: var(--fw-title);
+  white-space: nowrap;
+}
+
+.explanation-button__rule {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-1) + 2px);
+  min-height: var(--control-sm);
+  border-radius: var(--radius-xs);
+  color: var(--ink-muted);
+}
+
+.explanation-button__rule svg {
+  width: calc(var(--space-3) + 2px);
+  height: calc(var(--space-3) + 2px);
+  stroke-width: var(--icon-stroke);
+}
+
+.explanation-button__chip {
+  display: inline-flex;
+  align-items: center;
+  height: calc(var(--space-6) + var(--space-1));
+  padding: 0 calc(var(--space-2) + 2px);
+  border-radius: var(--radius-pill);
+  background: var(--bg-200);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+}
+
+.explanation-button:hover .explanation-button__rule {
+  color: var(--ink);
+}
+
+.explanation-button:hover .explanation-button__chip {
+  background: var(--bg-300);
+}
+
+/* The glow surrounds what the button shows, not its hit area, which the frame of the screen cuts. */
+.explanation-button:focus-visible {
+  box-shadow: none;
+  outline: none;
+}
+
+.explanation-button:focus-visible > span {
+  box-shadow: var(--glow-cyan);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+@media (width <= 600px) {
+  .explanation-button {
+    top: 0;
+    left: var(--space-2);
+  }
+}
+
+@media (height <= 500px) {
+  .explanation-button {
+    top: 0;
+    left: 0;
+  }
+}
+
+/* On the line of the chip, the expression keeps the width that the chip leaves, and loses its start
+   as it does today. The button shows nothing while a calculation is typed: the expression then has
+   the whole line. */
+.e-screen:has(.explanation-button__chip) {
+  --explanation-chip-room: calc(2 * var(--space-16) + var(--space-12));
+}
+
+.e-screen:has(.explanation-button__chip) .e-screen__expr {
+  max-width: calc(100% - var(--explanation-chip-room));
+}
+
+/* On a phone, the expression passes under the chip, and keeps the whole line, where the screen has
+   the height for the chip, the expression and a result in result-xl one under the other: it compares
+   its own, 100cqh, with theirs, as LastNote.css does. */
+@media (width <= 600px), (height <= 500px) {
+  .e-screen:has(.explanation-button__chip) {
+    --explanation-lines: calc(
+      var(--space-8) + var(--space-1) + var(--lh-expr) + var(--space-1) + var(--lh-result-xl)
+    );
+  }
+
+  .e-screen:has(.explanation-button__chip) .e-screen__expr {
+    max-width: clamp(
+      100% - var(--explanation-chip-room),
+      (100cqh - var(--explanation-lines)) * 10000,
+      100%
+    );
+  }
+}
+
+/* « Ajouter une note », under the result from bp-tall-phone (650px), takes its line too. */
+@media (width <= 600px) and (height >= 650px) {
+  .e-screen:has(.explanation-button__chip) {
+    --explanation-lines: calc(
+      var(--space-8) + var(--space-1) + var(--lh-expr) + var(--space-1) + var(--lh-result-xl) + 2 *
+        var(--space-1) + var(--control-sm)
+    );
+  }
+}
+
+/* In landscape, a screen wider than a phone does not measure its height: 100cqh is then that of the
+   window, which also holds the header and the padding of the page. */
+@media (width > 600px) and (height <= 500px) {
+  .e-screen:has(.explanation-button__chip) {
+    --explanation-lines: calc(
+      var(--space-8) + var(--space-1) + var(--lh-expr) + var(--space-1) + var(--lh-result-xl) + 2 *
+        var(--space-12) + var(--space-4)
+    );
+  }
+}
+
+/* « Pourquoi ? » where the expression shares the line of the chip on a phone in portrait, so that
+   both can be read; the button keeps its whole name. */
+@media (orientation: portrait) and (width <= 600px) {
+  .e-screen:has(.explanation-button__chip) {
+    --explanation-chip-room: calc(var(--space-16) + var(--space-8));
+  }
+
+  .explanation-button__chip > span {
+    display: flex;
+  }
+
+  .explanation-button__detail {
+    max-width: clamp(0px, (100cqh - var(--explanation-lines)) * 10000, 100cqw);
+    overflow: hidden;
+    white-space: pre;
+  }
+}
+
+@media (forced-colors: active) {
+  .explanation-button__chip {
+    outline: 1px solid CanvasText;
+  }
+
+  .explanation-button:focus-visible > span {
+    outline: 2px solid Highlight;
+  }
+}

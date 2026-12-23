@@ -5,6 +5,7 @@ What the app does and where its code is, one file per feature: read the one you 
 | File                                                            | Read it when                                                                                      |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | [Particles](features/particles.md)                              | You change the effect of a key, the dust, or when the effects are drawn                           |
+| [Order of the operations](features/explanation.md)              | You change the button that explains why `2 + 3 × 4` gives 20, or its explanation                  |
 | [Local history](features/local-history.md)                      | You change what the history of the browser keeps, or how its panel shows, searches and deletes it |
 | [Shared calculations](features/shared-calculations.md)          | You change the link, the text or the image of a calculation, or how a link opens                  |
 | [Shared sessions](features/shared-sessions.md)                  | You change what the participants of a live session see: joining, cursors, lost connection, end    |

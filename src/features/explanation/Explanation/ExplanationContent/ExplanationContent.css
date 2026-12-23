@@ -1,0 +1,114 @@
+/* The explanation, in the panel or in the sheet (Order, OrderMobileOpen and OrderLandscapeOpen
+   mockups). Its frame gives it its room, --explanation-gap and --explanation-padding: it scrolls
+   whole, « Fermer » included, where long numbers or a low window leave it too little height, so that
+   the arrow keys scroll it from the button that holds the focus. */
+.explanation {
+  flex: 1;
+  min-height: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--explanation-gap);
+  padding: var(--explanation-padding);
+  overflow-y: auto;
+}
+
+.explanation__header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.explanation__header .e-iconbtn {
+  flex: none;
+}
+
+.explanation__title {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-title);
+  line-height: var(--lh-title);
+  font-weight: var(--fw-title);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.explanation__body {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--explanation-gap);
+}
+
+.explanation__text {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--fw-body);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.explanation__caption {
+  overflow-wrap: anywhere;
+}
+
+.explanation__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The caption belongs to the steps: space-2 apart, whatever the gap of the frame. */
+.explanation__caption + .explanation__steps {
+  margin-top: calc(var(--space-2) - var(--explanation-gap));
+}
+
+.explanation__step {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-200);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--fs-expr);
+  line-height: var(--lh-expr);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.explanation__result {
+  font-weight: inherit;
+  color: var(--ink);
+}
+
+/* On a phone in landscape, the steps stand side by side. */
+@media (height <= 500px) {
+  .explanation__steps {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .explanation__step {
+    flex: 1;
+    min-width: min-content;
+  }
+}
+
+@media (forced-colors: active) {
+  .explanation__step {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}

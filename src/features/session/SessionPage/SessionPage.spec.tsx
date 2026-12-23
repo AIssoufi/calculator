@@ -8,6 +8,7 @@ import type { AccountUser } from '../../account/types';
 import { pressDigit, pressEquals, pressOperator } from '../../calculator/calculatorSlice';
 import { chooseEffectsSetting } from '../../effects/effectsSlice';
 import { stubMatchMedia } from '../../effects/testUtils';
+import { prepareExplanationButton } from '../../explanation/testUtils';
 import { createSessionController } from '../client/controller';
 import {
   EMPTY_CALCULATOR,
@@ -22,6 +23,8 @@ import {
 } from '../client/testUtils';
 import type { SessionView } from '../client/types';
 import { SessionPage } from './SessionPage';
+
+prepareExplanationButton();
 
 /** The view of the shared calculator, online, this browser a guest of Adam. */
 const LIVE_VIEW = {
@@ -218,6 +221,13 @@ describe('SessionPage', () => {
     act(() => show({ ...LIVE_VIEW, lastKeyBy: HOST.id }));
 
     expect(container.querySelector('.e-screen > .key-author')).toHaveTextContent('Adam');
+  });
+
+  it('leaves the explanation of the order of the operations to the solo calculator (#413)', () => {
+    renderPage(LIVE_VIEW);
+
+    expect(screen.getByRole('region', { name: 'Calculatrice' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Calcul de gauche à droite' })).toBeNull();
   });
 
   it('sends the moves of the mouse over the calculator, and its departure from the window', () => {

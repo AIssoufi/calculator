@@ -4,10 +4,12 @@ import { Provider } from 'react-redux';
 
 import App from './App';
 import { stubMatchMedia } from '../../features/effects/testUtils';
+import { prepareExplanationButton } from '../../features/explanation/testUtils';
 import { setupStore } from '../store';
 import { prepareLazyChunk, renderWithStore } from '../testUtils';
 
 prepareLazyChunk(() => import('../../features/session/sessionCode'));
+prepareExplanationButton();
 
 const NNBSP = '\u202F';
 const MINUS = '\u2212';
@@ -113,7 +115,7 @@ describe('App', () => {
     expect(getKey(label).textContent).toBe(label);
   });
 
-  it('reaches the tools of the header, the copy of the result, each key in order, then the links of the footer', async () => {
+  it('reaches the tools of the header, the explanation, the copy of the result, each key in order, then the links of the footer', async () => {
     layOutAsPhone();
     const { user } = renderApp();
 
@@ -122,16 +124,14 @@ describe('App', () => {
       'Calculer à plusieurs',
       'Raccourcis clavier',
       'Réglages',
-      'Historique'
+      'Historique',
+      'Calcul de gauche à droite',
+      'Copier le résultat'
     ]) {
       await user.tab();
 
       expect(screen.getByRole('button', { name })).toHaveFocus();
     }
-
-    await user.tab();
-
-    expect(screen.getByRole('button', { name: 'Copier le résultat' })).toHaveFocus();
 
     for (const label of KEY_LABELS) {
       await user.tab();
