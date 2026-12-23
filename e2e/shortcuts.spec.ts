@@ -11,16 +11,19 @@ import {
 } from './constants';
 import { getBox, overlap } from './utils';
 
-/** Name of the button laid over the result (journal J124 of `ECARTS.md`). */
+/** Name of the button laid over the result. */
 const COPY_RESULT_NAME = 'Copier le résultat';
 
 /** 1 250,75 × 2, typed on the keyboard. */
 const TYPED_KEYS = '1250.75*2=';
 
-/** The result of {@link TYPED_KEYS}, as the screen writes it, with the narrow space of Q27. */
+/**
+ * The result of {@link TYPED_KEYS}, as the screen writes it, with the narrow no-break space
+ * (U+202F) that separates the thousands.
+ */
 const SHOWN_RESULT = '2 501,5';
 
-/** The result of {@link TYPED_KEYS}, as the clipboard gets it, the way a spreadsheet reads it (Q45). */
+/** The result of {@link TYPED_KEYS}, as the clipboard gets it, the way a spreadsheet reads it. */
 const COPIED_RESULT = '2501,5';
 
 /** What the clipboard holds before a press that must copy nothing. */
@@ -61,7 +64,7 @@ test.describe('copies the result', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   });
 
-  test('with a click on it, says so, and leaves Enter to = (J124)', async ({ page }) => {
+  test('with a click on it, says so, and leaves Enter to =', async ({ page }) => {
     const { result, copy } = await openCalculator(page);
 
     await page.keyboard.type(TYPED_KEYS);
@@ -170,7 +173,7 @@ test.describe('H', () => {
     await expect(result).toHaveText('78');
   });
 
-  test('types h in the search of the sheet rather than closing it (R9)', async ({ page }) => {
+  test('types h in the search of the sheet rather than closing it', async ({ page }) => {
     await page.setViewportSize(PHONE_VIEWPORT);
     await openCalculator(page);
     const sheet = page.getByRole('dialog', { name: 'Historique' });

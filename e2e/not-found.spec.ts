@@ -10,7 +10,7 @@ import { checkFooterLinks, findMisplacedUrls, openErrorPageAtNestedPath } from '
 // The status of an unknown path.
 const NOT_FOUND_STATUS = 404;
 
-// The texts of the mockup, with the sentence of the answer to I21.
+// The texts of the mockup, with the sentence that the designer corrected.
 const TITLE = "Cette page n'existe pas";
 const SENTENCE = "L'adresse est peut-être mal recopiée. Votre historique, lui, est intact.";
 const HOME_LINK_NAME = 'Ouvrir la calculatrice';
@@ -21,7 +21,7 @@ const SCREEN_RESULT = '404';
 const STYLESHEET_PATTERN = /^\/assets\/error-pages-[^/]+\.css$/;
 const FONTS_FOLDER = '/fonts/';
 
-// The background photo of the former page, which left the site with it (E16).
+// The background photo of the former page, which left the site with it.
 const BACKGROUND_IMAGE_PATH = '/images/bg.jpg';
 
 // The color of glow-cyan, the focus of the design system, as the computed box-shadow writes it,

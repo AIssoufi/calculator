@@ -205,7 +205,7 @@ for (const viewport of VIEWPORTS) {
     });
 
     // The chip under the result, the field of the note, then the note under the result: where the
-    // screen holds the chip (question Q51).
+    // screen holds the chip.
     test('the note of a calculation has no axe violation', async ({ page }) => {
       test.skip(!holdsChip(viewport), 'the screen holds no chip at this size');
       await page.goto('/');
@@ -466,7 +466,7 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
 }
 
 // The account menu of a signed-in user: under the avatar of the header, or above the avatar of the
-// history sheet on a phone, where the header leaves the account to the sheet (M12).
+// history sheet on a phone, where the header leaves the account to the sheet.
 for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
   test.describe(`at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
@@ -495,8 +495,8 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
   });
 }
 
-// The import of the history of the device at the first sign-in (T11b): the question, then the
-// banner of the calculations imported.
+// The import of the history of the device at the first sign-in: the question, then the banner of
+// the calculations imported.
 for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
   test.describe(`at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });

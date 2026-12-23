@@ -234,10 +234,9 @@ const HIDDEN_TOOLS_VIEWPORTS: readonly Viewport[] = [
 const getPageHeight = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight);
 
 /**
- * Tells whether the card sits above the body in a window, where both fit without scrolling (answer
- * to Q56): on a phone in portrait at least bp-tall high (answer to Q71), and on a tablet or a
- * desktop at least bp-shared-card high (answer to Q74). Elsewhere, landscape included, it lies
- * over the top of the screen.
+ * Tells whether the card sits above the body in a window, where both fit without scrolling: on a
+ * phone in portrait at least bp-tall high, and on a tablet or a desktop at least bp-shared-card
+ * high. Elsewhere, landscape included, it lies over the top of the screen.
  */
 const isCardAbove = ({ width, height }: Viewport) => {
   const isPhone = width <= BP_COMPACT;
@@ -246,9 +245,8 @@ const isCardAbove = ({ width, height }: Viewport) => {
 };
 
 /**
- * Every window of the layout tests, those around the thresholds of the answers to Q56, Q71 and
- * Q74, phones over whose header the card rises (journal J139), and the lowest landscape (journal
- * J138).
+ * Every window of the layout tests, those around the heights from which the card sits above the
+ * body, phones over whose header the card rises, and the lowest landscape.
  */
 const CARD_VIEWPORTS: readonly Viewport[] = [
   ...VIEWPORTS,
@@ -278,16 +276,14 @@ const CARD_VIEWPORTS: readonly Viewport[] = [
 ];
 
 // Where the card and the body fit in the window together, the card sits above the body, clear of
-// the screen and the keys, and the keys stay whole in the window, the bottom margin of the body
-// and the footer scrolling on a tablet or a desktop up to 893px high (answer to Q74); on a
-// desktop, the top of the history panel stays aligned on the top of the body (answer to Q56).
+// the screen and the keys, and the keys stay whole in the window, the bottom margin of the body and
+// the footer scrolling on a tablet or a desktop up to 893px high; on a desktop, the top of the
+// history panel stays aligned on the top of the body.
 for (const viewport of CARD_VIEWPORTS.filter(isCardAbove)) {
   test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
     test.use({ viewport });
 
-    test('shows the card above the body, its keys whole in the window (Q56, Q74)', async ({
-      page
-    }) => {
+    test('shows the card above the body, its keys whole in the window', async ({ page }) => {
       const cardLocator = await openSharedLink({ page });
 
       // Measured in the layout that stays, with no tolerance: in a fallback font, before
@@ -318,15 +314,15 @@ for (const viewport of CARD_VIEWPORTS.filter(isCardAbove)) {
 
 // Elsewhere, the card lies over the top of the screen until it closes, and the keys stay whole
 // and still: the card covers no key wherever the keys sit beside the screen, as in landscape, or
-// the room from the top of the header to the keys holds it (answer to Q56). Where it rises over
-// the header, it starts at its top. The tools of the header stay above it, pressable, on the
-// background of the page, wider than bp-wide and higher than bp-short (J139); elsewhere, they would
-// hide a part of its title, and give way (#447).
+// the room from the top of the header to the keys holds it. Where it rises over the header, it
+// starts at its top. The tools of the header stay above it, pressable, on the background of the
+// page, wider than bp-wide and higher than bp-short; elsewhere, they would hide a part of its
+// title, and give way (#447).
 for (const viewport of CARD_VIEWPORTS.filter(size => !isCardAbove(size))) {
   test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
     test.use({ viewport });
 
-    test('lays the card over the top of the screen, the keys still (Q56)', async ({ page }) => {
+    test('lays the card over the top of the screen, the keys still', async ({ page }) => {
       const keys = page.locator(KEY_SELECTOR);
 
       await page.goto('/');
@@ -437,10 +433,10 @@ for (const viewport of HIDDEN_TOOLS_VIEWPORTS) {
 }
 
 // In landscape on a wide phone, whose footer holds on one line, the card covers only the empty top
-// of the screen, which shows its calculation at its bottom: the card looks as above the body
-// (answer to Q56). On a narrower one, such as 844 × 390, the link to the author takes a second line
-// of the footer, the screen gives it 44px, and the card covers the calculation until it closes, as
-// on the lower phones (answer to Q72, #416).
+// of the screen, which shows its calculation at its bottom: the card looks as above the body. On a
+// narrower one, such as 844 × 390, the link to the author takes a second line of the footer, the
+// screen gives it 44px, and the card covers the calculation until it closes, as on the lower phones
+// (#416).
 test.describe(`in landscape at ${WIDE_LANDSCAPE_VIEWPORT.width} × ${WIDE_LANDSCAPE_VIEWPORT.height}`, () => {
   test.use({ viewport: WIDE_LANDSCAPE_VIEWPORT });
 
@@ -461,11 +457,11 @@ test.describe(`in landscape at ${WIDE_LANDSCAPE_VIEWPORT.width} × ${WIDE_LANDSC
 
 // Opening a shared calculation plays the effects of `=`, the amber wave from `=` and the line
 // cleared under the screen, which draws on the canvas of the bursts; nothing when the system asks
-// for less motion (answer to Q58).
+// for less motion.
 test.describe('opening a link, with the effects on', () => {
   test.use({ viewport: VIEWPORTS[0], reducedMotion: 'no-preference' });
 
-  test('plays the effects of = on opening a shared calculation (Q58)', async ({ page }) => {
+  test('plays the effects of = on opening a shared calculation', async ({ page }) => {
     await openSharedLink({ page });
     await page.locator(FX_CANVAS_SELECTOR).waitFor({ state: 'attached' });
 
@@ -495,7 +491,7 @@ test.describe('opening a link, with the effects on', () => {
 test.describe('opening a link, when the system asks for less motion', () => {
   test.use({ viewport: VIEWPORTS[0], reducedMotion: 'reduce' });
 
-  test('plays no effect on opening a shared calculation (Q58)', async ({ page }) => {
+  test('plays no effect on opening a shared calculation', async ({ page }) => {
     await openSharedLink({ page });
     await page.locator(FX_CANVAS_SELECTOR).waitFor({ state: 'attached' });
 

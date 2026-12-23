@@ -16,8 +16,8 @@ import {
 } from './constants';
 import { checkFooterLinks, getBox, signInAsMockupUser } from './utils';
 
-// The accounts (T11a): « Se connecter », the sign-in dialog, the avatar and its menu, « Mon compte »
-// and the privacy policy. A real sign-in goes through Google or GitHub, which a test cannot do: the
+// The accounts: « Se connecter », the sign-in dialog, the avatar and its menu, « Mon compte » and
+// the privacy policy. A real sign-in goes through Google or GitHub, which a test cannot do: the
 // tests of a signed-in user answer the routes of the Worker themselves (`signInAsMockupUser`), and
 // the Worker itself is tested in `worker/`. « Me connecter d'abord » of « Rejoindre » is tested
 // with the screens of a shared session (`session-screens.spec.ts`).

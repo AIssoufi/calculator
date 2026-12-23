@@ -14,9 +14,9 @@ import {
 } from './constants';
 import { getBox, openRowActions, openShareDialog, readTokenColor, stubSystemShare } from './utils';
 
-// This spec shares a calculation of the history (Share mockup, M6): the dialog opened from the
-// row action « Partager le calcul », its link, its copies, its image and the share menu of the
-// system. The dialog loads on demand, with the rest of the share code.
+// This spec shares a calculation of the history (Share mockup): the dialog opened from the row
+// action « Partager le calcul », its link, its copies, its image and the share menu of the system.
+// The dialog loads on demand, with the rest of the share code.
 
 /** The calculation as « Copier en texte » writes it, the thousands apart with a narrow space. */
 const VAT_TEXT = `1${String.fromCodePoint(0x202f)}250 × 12 % = 150 · TVA facture Dupont`;
@@ -38,10 +38,10 @@ const PNG_HEIGHT_OFFSET = 20;
 /** Height of the card of the dialog, as in the Share mockup. */
 const SHARE_CARD_HEIGHT = 200;
 
-/** Narrowest the field of the link gets before « Copier le lien » goes under it (journal J112). */
+/** Narrowest the field of the link gets before « Copier le lien » goes under it. */
 const LINK_FIELD_MIN_WIDTH = 160;
 
-/** Size of the downloaded image (M6). */
+/** Size of the downloaded image. */
 const SHARE_IMAGE_SIZE = { width: 1200, height: 630 };
 
 /**
@@ -112,11 +112,7 @@ test.describe('on the desktop of the captures', () => {
     await expect(card).toContainText('TVA facture Dupont');
   });
 
-  test('shares 1 ÷ 3 = then × 3 = with a link that gives 1 (Q59)', async ({
-    page,
-    context,
-    baseURL
-  }) => {
+  test('shares 1 ÷ 3 = then × 3 = with a link that gives 1', async ({ page, context, baseURL }) => {
     await page.goto('/');
 
     const result = page.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status');
@@ -354,7 +350,7 @@ for (const viewport of [LANDSCAPE_VIEWPORT, ...NARROW_VIEWPORTS]) {
 }
 
 // On a phone, the field of the link keeps room for its start: « Copier le lien » goes under it
-// where both do not fit on one line (journal J112).
+// where both do not fit on one line.
 for (const viewport of [...VIEWPORTS, SMALL_PHONE_VIEWPORT, ...NARROW_VIEWPORTS]) {
   test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
     test.use({ viewport });
@@ -379,7 +375,7 @@ for (const viewport of [...VIEWPORTS, SMALL_PHONE_VIEWPORT, ...NARROW_VIEWPORTS]
 test.describe('the switch « Inclure la note »', () => {
   test.use({ viewport: DESKTOP_VIEWPORT });
 
-  test('adds a neon-cyan ring to its glow on keyboard focus, while on (Q46)', async ({ page }) => {
+  test('adds a neon-cyan ring to its glow on keyboard focus, while on', async ({ page }) => {
     const { dialog } = await openShareDialog(page);
     const noteSwitch = dialog.getByRole('switch', { name: 'Inclure la note' });
     const cyan = await readTokenColor({ page, token: '--neon-cyan' });
@@ -415,7 +411,7 @@ test.describe('the switch « Inclure la note »', () => {
 });
 
 // « Inclure la note » changes the line under the actions, never the box of the dialog, which would
-// move the switch under the pointer (journal J121).
+// move the switch under the pointer.
 for (const viewport of [...VIEWPORTS, SHARE_CAPTURE_VIEWPORT]) {
   test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
     test.use({ viewport });

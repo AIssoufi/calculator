@@ -10,9 +10,9 @@ import {
 import { checkFooterLinks, findMisplacedUrls, openErrorPageAtNestedPath } from './utils';
 
 // The page of a service unavailable (ErrorServer mockup, design system README « Erreurs »), which
-// the Worker serves with a 503 status, at the address asked, when the API or the database fail on
-// a navigation (answer to M16). It runs no script (journal J7): « Réessayer » is a link to that
-// same address. The tests open the file itself, or serve it at a nested path as the Worker would.
+// the Worker serves with a 503 status, at the address asked, when the API or the database fail on a
+// navigation. It runs no script: « Réessayer » is a link to that same address. The tests open the
+// file itself, or serve it at a nested path as the Worker would.
 
 // The built page, and the status it answers with.
 const BUILT_PAGE_FILE = 'build/503.html';

@@ -37,11 +37,11 @@ import {
   type FakeSession
 } from './utils';
 
-// This spec opens the screens of a shared session (T10b) at an invitation link, with a fake
-// session that the test drives: Connecting, slow or cancelled, « Rejoindre », with « Me connecter
-// d'abord » and the first name of an account, the shared calculator with the keys of the others
-// and the refused keys, a dropped connection and its reconnection, and the pages of the errors.
-// `session.spec.ts` runs the real Durable Object.
+// This spec opens the screens of a shared session at an invitation link, with a fake session that
+// the test drives: Connecting, slow or cancelled, « Rejoindre », with « Me connecter d'abord » and
+// the first name of an account, the shared calculator with the keys of the others and the refused
+// keys, a dropped connection and its reconnection, and the pages of the errors. `session.spec.ts`
+// runs the real Durable Object.
 
 /** The participants of the session that the page enters. */
 const PARTICIPANTS = [SESSION_HOST, SESSION_GUEST];
@@ -55,7 +55,7 @@ const getCalculator = (page: Page) => page.getByRole('region', { name: CALCULATO
 
 /**
  * The result of the screen, which a shared session keeps out of the live regions: its own region
- * announces only the results and the errors (R16).
+ * announces only the results and the errors.
  */
 const getResult = (page: Page) => getCalculator(page).locator(RESULT_SELECTOR);
 

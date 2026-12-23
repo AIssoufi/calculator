@@ -195,9 +195,9 @@ export const readTokenTime = async ({ page, token }: ReadTokenTimeParams): Promi
 
 /**
  * Tells whether a window shows the chip « Ajouter une note » under the result, where the screen
- * holds it without pushing the keys (question Q51): a phone in portrait at least `bp-tall-phone`
- * high, and `hit-min` more where the footer takes a second line from its screen (#416), and a wider
- * window at least `bp-tall` high. Landscape is lower than `bp-tall-phone`.
+ * holds it without pushing the keys: a phone in portrait at least `bp-tall-phone` high, and
+ * `hit-min` more where the footer takes a second line from its screen (#416), and a wider window at
+ * least `bp-tall` high. Landscape is lower than `bp-tall-phone`.
  *
  * @param viewport - Size of the window, in CSS pixels.
  * @returns Whether the screen shows the chip after `=`.

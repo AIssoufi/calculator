@@ -18,9 +18,8 @@ import {
 import { getBox, overlap } from './utils';
 
 // This spec checks where the toast of the page shows, for each window of the table of the Toast
-// guideline (answers to Q53 and Q55 of `docs/design/refonte-neon/REPONSES.md`): never over a key,
-// never past the window. The toast « Historique indisponible · Recharger », the widest the page
-// shows, comes when the chunk of the history fails to load.
+// guideline: never over a key, never past the window. The toast « Historique indisponible ·
+// Recharger », the widest the page shows, comes when the chunk of the history fails to load.
 
 /** `space-4` of the tokens: the least room the toast leaves on each side of the window. */
 const SPACE_4 = 16;
@@ -104,9 +103,7 @@ for (const viewport of TOAST_VIEWPORTS) {
   test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
     test.use({ viewport });
 
-    test(`shows the toast of the page at the ${place}, clear of the keys (Q53)`, async ({
-      page
-    }) => {
+    test(`shows the toast of the page at the ${place}, clear of the keys`, async ({ page }) => {
       const toast = await getBox(await showUnavailableToast({ page, viewport }));
       const keys = await page
         .getByRole('region', { name: CALCULATOR_NAME })
