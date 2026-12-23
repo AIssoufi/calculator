@@ -622,6 +622,30 @@ export const createSessionAsAdam = async (page: Page): Promise<Locator> => {
 };
 
 /**
+ * Opens the demonstration of a shared session (#414) from Inviter, on the calculator of a visitor
+ * alone.
+ *
+ * @param page - The page, on the calculator alone.
+ */
+export const openDemoFromInviter = async (page: Page) => {
+  await page.getByRole('button', { name: INVITE_DIALOG_NAME }).click();
+  await page
+    .getByRole('dialog', { name: INVITE_DIALOG_NAME })
+    .getByRole('button', { name: 'Voir une démonstration' })
+    .click();
+  await expect(getDemoGuide(page)).toBeVisible();
+};
+
+/**
+ * Gives the card that guides a visitor through the demonstration of a shared session.
+ *
+ * @param page - The page of the test.
+ * @returns The locator of the card.
+ */
+export const getDemoGuide = (page: Page): Locator =>
+  page.getByRole('region', { name: 'Commandes de la démonstration' });
+
+/**
  * Builds the calculator of a session whose entry holds a number, nothing pending, as the session
  * sends it.
  *

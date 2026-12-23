@@ -3,8 +3,13 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { preview } from 'vite';
-import { CALCULATOR_NAME, SHARED_CARD_NAME, SHARED_VAT_ADDRESS } from './constants';
-import { openSettingsPanel } from './utils';
+import {
+  CALCULATOR_NAME,
+  RESULT_SELECTOR,
+  SHARED_CARD_NAME,
+  SHARED_VAT_ADDRESS
+} from './constants';
+import { getDemoGuide, openDemoFromInviter, openSettingsPanel } from './utils';
 
 // This spec checks the service worker of the build (scripts/service-worker/): once a page has
 // loaded, the installed app opens and works without a network, and a new deployment replaces the
@@ -17,6 +22,9 @@ const EXPECTED_RESULT = '20';
 
 // The result of the calculation of the shared link of the Share mockup, 1250 × 12 %.
 const SHARED_RESULT = '150';
+
+// The first result of the demonstration of a session, 48 + 36.
+const DEMO_RESULT = '84';
 
 // Start of the names of the caches of the service worker, then the version of a deployment.
 const CACHE_NAME_PATTERN = /^calculator-precache-[\da-f]{16}$/;
@@ -153,6 +161,19 @@ test('opens and computes without a network after a first visit', async ({ page, 
   await openSettingsPanel(page);
   await expect(page).toHaveTitle(PAGE_TITLE);
   expect(failedRequests, 'the requests that the cache could not answer').toEqual([]);
+});
+
+test('shows the demonstration of a session without a network', async ({ page, context }) => {
+  // With less motion, each moment shows its end at once.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openControlledApp({ page });
+  await cutNetwork(context);
+  await page.reload();
+  await waitForCalculator(page);
+  await openDemoFromInviter(page);
+  await getDemoGuide(page).getByRole('button', { name: 'Suivant' }).click();
+
+  await expect(page.locator(RESULT_SELECTOR)).toHaveText(DEMO_RESULT);
 });
 
 test('opens a shared calculation without a network', async ({ page, context }) => {
