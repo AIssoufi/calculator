@@ -63,6 +63,12 @@ export const NARROW_VIEWPORTS = [
 /** A small phone in landscape, lower than 390px, as the iPhone SE (answers to Q55 and Q56). */
 export const SMALL_LANDSCAPE_VIEWPORT = { width: 667, height: 375 };
 
+/**
+ * The smallest phone in landscape, the first iPhone SE, where the column of the header is the
+ * narrowest (CALC-432).
+ */
+export const SMALLEST_LANDSCAPE_VIEWPORT = { width: 568, height: 320 };
+
 /** Accessible name of the region of the calculator, its body. */
 export const CALCULATOR_NAME = 'Calculatrice';
 

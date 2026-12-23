@@ -33,6 +33,8 @@ interface HeaderProps {
  * it is given, such as « Calculer à plusieurs », « Raccourcis clavier », hidden on a phone,
  * « Réglages », which a shared session hides there too, « Historique », then the avatar and its
  * menu once signed in. A phone leaves « Se connecter » and the avatar to the history sheet (M12).
+ * Where a phone has no room for the title beside the sign, as in a short landscape window, the sign
+ * shows alone and the title stays the heading for a screen reader.
  * Must be rendered inside a react-redux `<Provider>`.
  */
 export function Header({ status, tools, hidesSettingsOnPhone = false }: HeaderProps) {
