@@ -2,7 +2,7 @@
 export const README_IMAGES_FOLDER = 'docs/readme';
 
 /** Folder of the HTML sources of the designer, from which the drawn images of the README come. */
-export const DESIGNER_SOURCES_FOLDER = 'docs/design/refonte-neon/readme/sources';
+export const DESIGNER_SOURCES_FOLDER = 'design/readme';
 
 /** Folder of the images of the target README of the designer, a copy of those of the README. */
 export const DESIGNER_IMAGES_FOLDER = 'docs/design/refonte-neon/readme/images';
@@ -23,11 +23,11 @@ export const README_FILES = Object.freeze([
 export const README_LOGOS = Object.freeze([
   {
     copy: 'docs/readme/logo-dark.svg',
-    source: 'docs/design/refonte-neon/logo/calculatrice-logo.svg'
+    source: 'design/logo/calculatrice-logo.svg'
   },
   {
     copy: 'docs/readme/logo-light.svg',
-    source: 'docs/design/refonte-neon/logo/calculatrice-logo-fond-clair.svg'
+    source: 'design/logo/calculatrice-logo-fond-clair.svg'
   }
 ]);
 

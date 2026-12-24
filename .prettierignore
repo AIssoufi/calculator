@@ -9,6 +9,10 @@ pnpm-lock.yaml
 # The HTML report of Playwright, if a run writes one.
 playwright-report/
 
+# The files of the designer that the build, the scripts and the tests read, kept as delivered: the
+# captures, the icons, the logo and the sources of the README images.
+/design/
+
 # The design handoff of the neon redesign: copies of the files of the design tool, kept as they are.
 docs/design/
 

@@ -3,8 +3,7 @@
 // target README of the designer.
 //
 // Usage: node scripts/readme/render-designer-images.mjs <name>...
-// where each name is a source of docs/design/refonte-neon/readme/sources/ without `.html`, such as
-// `numbers evolution`.
+// where each name is a source of design/readme/ without `.html`, such as `numbers evolution`.
 
 import { chromium } from '@playwright/test';
 import { copyFile, stat } from 'node:fs/promises';
