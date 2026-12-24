@@ -7,7 +7,9 @@ import {
   LAPTOP_VIEWPORT,
   LAPTOP_WINDOW_VIEWPORTS,
   NARROW_VIEWPORTS,
+  RESULT_SELECTOR,
   SMALL_LANDSCAPE_VIEWPORT,
+  SMALL_PHONE_VIEWPORT,
   SMALLEST_LANDSCAPE_VIEWPORT,
   TWO_LINE_FOOTER_MAX_WIDTH,
   VIEWPORTS
@@ -21,6 +23,23 @@ const KEY_COUNT = 19;
 // and must step down rather than leave the screen.
 const WIDEST_RESULT_KEYS = '999999999*999999999=';
 const WIDEST_RESULT = '9,99999998e+17';
+
+// Results wider than that one: a negative integer of 16 digits, an integer of 15 digits and a number
+// of 12 digits with an exponent. A small screen shrinks them under 28px rather than cut them (#451).
+const LONG_RESULTS = [
+  { keys: '0-80000000*100000000=', result: '−8 000 000 000 000 000' },
+  { keys: '999999999*999999=', result: '999 998 999 000 001' },
+  { keys: '581450612*233*100000000*10000000=', result: '1,35477992596e+26' }
+];
+
+// Small phones, in landscape and in portrait.
+const LONG_RESULT_VIEWPORTS = [
+  SMALLEST_LANDSCAPE_VIEWPORT,
+  { width: 640, height: 360 },
+  SMALL_LANDSCAPE_VIEWPORT,
+  { width: 320, height: 568 },
+  SMALL_PHONE_VIEWPORT
+];
 
 // Keys typed in turn while the test follows the place of the keys: an operator, which shows the
 // expression, then a number of 9 digits, which takes result-md.
@@ -249,6 +268,20 @@ const getScreenMinHeight = ({ width, height }: { width: number; height: number }
 // Returns the distance from the top of the viewport to the top of the locator.
 const getTop = (locator: Locator) => locator.evaluate(element => element.getBoundingClientRect().y);
 
+// Gives the place of each element in the window, in pixels.
+const getPlaces = (locator: Locator) =>
+  locator.evaluateAll(elements =>
+    elements.map(element => {
+      const { x, y } = element.getBoundingClientRect();
+
+      return { x, y };
+    })
+  );
+
+// Gives the width of the content that an element cuts, in pixels: 0 when it shows the whole of it.
+const getCutWidth = (locator: Locator) =>
+  locator.evaluate(element => element.scrollWidth - element.clientWidth);
+
 // Tells whether the inner box of the locator holds the box of the other one, to the half pixel of
 // the layout.
 const holds = async ({ outer, inner }: { outer: Locator; inner: Locator }) => {
@@ -457,6 +490,33 @@ for (const viewport of LAYOUT_VIEWPORTS) {
       await expect(expression).toHaveText(LONG_EXPRESSION_END);
       await expect(expression).toHaveCSS('text-overflow', EXPRESSION_OVERFLOW);
       expect(await holds({ outer: body.locator('.e-screen'), inner: expression })).toBe(true);
+    });
+  });
+}
+
+for (const viewport of LONG_RESULT_VIEWPORTS) {
+  test.describe(`a long result at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('is never cut, and leaves the keys in place', async ({ page }) => {
+      const body = await openCalculator(page);
+      const resultLine = body.locator(RESULT_SELECTOR);
+      const keys = body.locator(KEY_SELECTOR);
+
+      await expect(resultLine).toHaveText('0');
+      const restingPlaces = await getPlaces(keys);
+
+      for (const { keys: typedKeys, result } of LONG_RESULTS) {
+        await page.keyboard.press('Escape');
+        await page.keyboard.type(typedKeys);
+
+        await expect(resultLine).toHaveText(result);
+        expect(await getCutWidth(resultLine), `the part of ${result} cut`).toBe(0);
+        // Polled, since a key that was just pressed moves until its effect ends.
+        await expect
+          .poll(() => getPlaces(keys), { message: `the keys under ${result}` })
+          .toEqual(restingPlaces);
+      }
     });
   });
 }

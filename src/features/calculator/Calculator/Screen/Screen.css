@@ -95,29 +95,37 @@
   unicode-bidi: isolate;
 }
 
-/* A result too wide for the screen steps down by space-1 (4px), down to four steps below
-   result-md, 28px, rather than being cut (design system README). The screen is the query
-   container whose width, 100cqi, the result is compared with: Screen.tsx gives the width of the
-   result in em through --result-width, and a result of 9 characters or fewer starts from result-xl.
-   A browser without round() keeps the sizes above. */
+/* A result is never cut: too wide for the screen, it takes the largest size at which it fits whole,
+   by steps of space-1 (4px) down to space-4 (16px), then of 1px, in a window of about 320 x 256
+   (design system, Display). Its writing never changes, and its line keeps its height, so that no
+   key moves. The screen is the query container whose width, 100cqi, the result is compared with:
+   Screen.tsx gives the width of the result in em through --result-width, and a result of 9
+   characters or fewer starts from result-xl. */
 .e-screen {
   container-type: inline-size;
 }
 
 .e-screen__result {
   --result-size: var(--fs-result-xl);
-  --result-size-min: calc(var(--fs-result-md) - 4 * var(--space-1));
 }
 
 .e-screen__result--md {
   --result-size: var(--fs-result-md);
 }
 
+/* A browser without round(): the same fit, without the steps. */
+@supports (width: 100cqi) {
+  .e-screen__result {
+    font-size: min(var(--result-size), calc(100cqi / var(--result-width, 1)));
+  }
+}
+
 @supports (font-size: round(down, 100cqi, 1px)) {
   .e-screen__result {
+    /* Steps of space-1 down to space-4 (16px), then of 1px: a result is never cut. */
     font-size: max(
-      var(--result-size-min),
-      min(var(--result-size), round(down, calc(100cqi / var(--result-width, 1)), var(--space-1)))
+      min(var(--result-size), round(down, calc(100cqi / var(--result-width, 1)), var(--space-1))),
+      min(var(--space-4), round(down, calc(100cqi / var(--result-width, 1)), 1px))
     );
   }
 }

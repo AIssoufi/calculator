@@ -106,11 +106,29 @@ describe('getResultFontSize', () => {
     ).toBe(32);
   });
 
-  it('never goes under fs-history-result, the size of a result of the history', () => {
-    const { context } = createFakeContext();
-    const tokens = { ...TEST_TOKENS, historyResultSize: 20 };
+  it.each([
+    { maxWidth: 138, fontSize: 22 },
+    { maxWidth: 137, fontSize: 21 },
+    { maxWidth: 100, fontSize: 16 },
+    { maxWidth: 10, fontSize: 1 }
+  ])(
+    'shrinks a result until it fits $maxWidth px, under fs-history-result too',
+    ({ maxWidth, fontSize }) => {
+      const { context } = createFakeContext();
+      const result = '1'.repeat(40);
+      const widthInEm = (result.length * CHARACTER_WIDTH) / TEST_TOKENS.resultSize;
 
-    expect(getResultFontSize({ context, result: '1'.repeat(40), maxWidth: 10, tokens })).toBe(20);
+      expect(getResultFontSize({ context, result, maxWidth, tokens: TEST_TOKENS })).toBe(fontSize);
+      expect(fontSize * widthInEm).toBeLessThanOrEqual(maxWidth);
+    }
+  );
+
+  it.each([1, 0, -1])('stays at 1px, a size that a canvas accepts, in %d px', maxWidth => {
+    const { context } = createFakeContext();
+
+    expect(
+      getResultFontSize({ context, result: '1'.repeat(40), maxWidth, tokens: TEST_TOKENS })
+    ).toBe(1);
   });
 
   it.each([0, -1])(
