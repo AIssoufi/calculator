@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { VIEWPORTS } from './constants';
+import { readViolations } from './screen-reader';
 import { readTokenColor } from './utils';
 
 // The message of the `<noscript>` element of index.html, the only text of the page when the
@@ -15,10 +15,6 @@ const NO_SCRIPT_HEADING_SELECTOR = 'noscript h1';
 
 // The heading of the page, the name of the app, as the header of the app writes it.
 const PAGE_HEADING = 'Calculatrice';
-
-// The rules of WCAG 2.0, 2.1 and 2.2 at levels A and AA, with the best practices of axe, as in
-// `accessibility.spec.ts`.
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
 // The scripts of the built page, and the module preloads Vite adds for them.
 const SCRIPT_PATTERN = /<script\b[^>]*>[\s\S]*?<\/script>/g;
@@ -83,9 +79,7 @@ test.describe('as a browser without JavaScript shows it', () => {
       await page.goto('/');
       await expect(page.getByText(NO_SCRIPT_MESSAGE)).toBeVisible();
 
-      const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-
-      expect(violations.map(({ id, nodes }) => `${id}: ${nodes.length}`)).toEqual([]);
+      expect(await readViolations(page), 'the axe violations of the message').toEqual([]);
     });
   }
 });

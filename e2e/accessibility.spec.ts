@@ -1,5 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   ACCOUNT_PATH,
   AUTH_PATHS,
@@ -23,6 +22,7 @@ import {
   SHARED_VAT_ADDRESS,
   VIEWPORTS
 } from './constants';
+import { readViolations } from './screen-reader';
 import {
   HOST_NAME_LABEL,
   INVITE_DIALOG_NAME,
@@ -42,25 +42,6 @@ import {
   stubSystemShare,
   waitForStableLayout
 } from './utils';
-
-// The rules of WCAG 2.0, 2.1 and 2.2 at levels A and AA, with the best practices of axe. axe 4.14
-// has no `wcag22a` tag, and `wcag21a` holds the 2.1 level A rule `label-content-name-mismatch`.
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-
-/**
- * Runs axe on the page.
- *
- * @param page - Page of the test, as it shows now.
- * @returns Each rule broken, with its impact and the selectors of its elements.
- */
-const readViolations = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-
-  return violations.map(
-    ({ id, impact, nodes }) =>
-      `${id} (${impact ?? 'unknown impact'}): ${nodes.map(node => node.target.join(' ')).join(', ')}`
-  );
-};
 
 // The calculator, the error pages as `vite preview` serves them (see `not-found.spec.ts`) and the
 // privacy policy. Each has a layout of its own for a phone in landscape.
