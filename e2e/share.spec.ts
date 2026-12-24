@@ -246,7 +246,8 @@ const isCardAbove = ({ width, height }: Viewport) => {
 
 /**
  * Every window of the layout tests, those around the heights from which the card sits above the
- * body, phones over whose header the card rises, and the lowest landscape.
+ * body, phones over whose header the card rises, the lowest landscape, and low windows on each side
+ * of the width from which the page takes two columns (#454).
  */
 const CARD_VIEWPORTS: readonly Viewport[] = [
   ...VIEWPORTS,
@@ -268,6 +269,9 @@ const CARD_VIEWPORTS: readonly Viewport[] = [
   WIDE_LANDSCAPE_VIEWPORT,
   SMALL_LANDSCAPE_VIEWPORT,
   SMALLEST_LANDSCAPE_VIEWPORT,
+  { width: 320, height: 480 },
+  { width: BP_SHORT, height: BP_SHORT },
+  { width: BP_SHORT + 1, height: BP_SHORT },
   { width: BP_WIDE, height: 633 },
   { width: BP_WIDE + 1, height: 633 },
   { width: 1280, height: BP_SHORT },

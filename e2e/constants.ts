@@ -144,8 +144,8 @@ export const BP_TALL_PHONE = 650;
 export const TWO_LINE_FOOTER_MAX_WIDTH = 514;
 
 /**
- * `bp-short` of the tokens: from this height down, the page takes the layout of a phone in
- * landscape.
+ * `bp-short` of the tokens: from this height down, a page wider than it takes the layout of a phone
+ * in landscape, in two columns; a narrower one keeps the column of a phone in portrait (#454).
  */
 export const BP_SHORT = 500;
 

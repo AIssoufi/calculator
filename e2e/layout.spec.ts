@@ -14,7 +14,14 @@ import {
   TWO_LINE_FOOTER_MAX_WIDTH,
   VIEWPORTS
 } from './constants';
-import { checkFooterLinks, getBox, readTokenColor, signInAsMockupUser, type Box } from './utils';
+import {
+  checkFooterLinks,
+  getBox,
+  overlap,
+  readTokenColor,
+  signInAsMockupUser,
+  type Box
+} from './utils';
 
 // Keys of the keypad: four rows of four and a last row of three.
 const KEY_COUNT = 19;
@@ -60,9 +67,11 @@ const LAYOUT_TOLERANCE = 0.5;
 const TIGHTENED_PAGE_HEIGHT = 642;
 
 // The breakpoints of the layouts, in pixels, as the media queries write them: `bp-compact` of
-// width, `bp-short` and `bp-tall` of height.
+// width, `bp-short` and `bp-tall` of height. A low window takes two columns when it is wider than
+// `bp-short` too (#454).
 const COMPACT_WIDTH = 600;
 const SHORT_HEIGHT = 500;
+const TWO_COLUMN_MIN_WIDTH = SHORT_HEIGHT + 1;
 const TALL_HEIGHT = 836;
 
 // Minimum height of the screen on each layout, its padding included: `display-min` on desktop and
@@ -94,6 +103,25 @@ const FITTING_LANDSCAPE_VIEWPORTS = [
 const SCROLLED_LANDSCAPE_VIEWPORTS = [
   { width: LANDSCAPE_VIEWPORT.width, height: 283 },
   { width: LANDSCAPE_VIEWPORT.width, height: 200 }
+];
+
+// The narrowest windows of two columns, the highest one and one as low as a small phone (#454).
+const NARROWEST_LANDSCAPE_VIEWPORTS = [
+  { width: TWO_COLUMN_MIN_WIDTH, height: SHORT_HEIGHT },
+  { width: TWO_COLUMN_MIN_WIDTH, height: 320 }
+];
+
+// Low windows at most `bp-short` wide: a phone zoomed or beside another app. They keep the column of
+// a phone in portrait, and scroll down (#454). The screen is as wide as the page less its margins,
+// `space-4` on each side, and four keys share that width less three gaps of `space-3`.
+const ONE_COLUMN_WINDOWS = [
+  { viewport: { width: 320, height: 256 }, screenWidth: 288, keyWidth: 63 },
+  { viewport: { width: 320, height: 480 }, screenWidth: 288, keyWidth: 63 },
+  { viewport: { width: 360, height: 480 }, screenWidth: 328, keyWidth: 73 },
+  { viewport: { width: 375, height: SHORT_HEIGHT }, screenWidth: 343, keyWidth: 76.75 },
+  { viewport: { width: 400, height: 400 }, screenWidth: 368, keyWidth: 83 },
+  { viewport: { width: 480, height: 320 }, screenWidth: 448, keyWidth: 103 },
+  { viewport: { width: SHORT_HEIGHT, height: SHORT_HEIGHT }, screenWidth: 468, keyWidth: 108 }
 ];
 
 // Distance in pixels kept from the width at which the author goes to the second line, which depends
@@ -178,9 +206,9 @@ const FOOTER_LINK_PADDING = 8;
 // The least room between the texts of two links on the same line, `space-4`, in pixels.
 const FOOTER_LINK_MIN_GAP = 16;
 
-// Digits after the decimal point to which a key height is compared, the layout rounding to 1/64
+// Digits after the decimal point to which the size of a key is compared, the layout rounding to 1/64
 // of a pixel.
-const KEY_HEIGHT_DIGITS = 1;
+const KEY_SIZE_DIGITS = 1;
 
 // The token of the background of a key under the pointer, and the one that = keeps there.
 const HOVER_BACKGROUND_TOKEN = '--bg-300';
@@ -298,16 +326,32 @@ const holds = async ({ outer, inner }: { outer: Locator; inner: Locator }) => {
   );
 };
 
+// Tells whether a window has the layout of a phone in landscape, the screen on the left of the keys:
+// at most `bp-short` high, and wider than it (#454).
+const hasTwoColumns = ({ width, height }: { width: number; height: number }) =>
+  width >= TWO_COLUMN_MIN_WIDTH && height <= SHORT_HEIGHT;
+
+// Tells whether a window is too low for the only column of its page, which then scrolls down.
+const scrollsOneColumn = ({ width, height }: { width: number; height: number }) =>
+  width < TWO_COLUMN_MIN_WIDTH && height <= SHORT_HEIGHT;
+
+// Gives the boxes of the keys, in the order of the page.
+const getKeyBoxes = async (body: Locator) =>
+  Promise.all((await body.locator(KEY_SELECTOR).all()).map(getBox));
+
+// Tells whether two of the boxes share a part of the page.
+const hasOverlap = (boxes: Box[]) =>
+  boxes.some((first, index) => boxes.slice(index + 1).some(second => overlap({ first, second })));
+
 // Gives the right edge that the header of a phone may not pass: the keys in landscape, and in
 // portrait the margin of the page, as wide as the one on its left.
 const getHeaderLimit = async (page: Page) => {
-  const { width, height } = page.viewportSize() ?? LANDSCAPE_VIEWPORT;
-  const isLandscape = width > height;
-  if (isLandscape) {
+  const viewport = page.viewportSize() ?? LANDSCAPE_VIEWPORT;
+  if (hasTwoColumns(viewport)) {
     return (await getBox(page.locator(KEY_SELECTOR).first())).x;
   }
 
-  return width - (await getBox(page.getByRole('banner'))).x;
+  return viewport.width - (await getBox(page.getByRole('banner'))).x;
 };
 
 // Every screen size the layout is checked at.
@@ -317,7 +361,9 @@ const LAYOUT_VIEWPORTS = [
   LANDSCAPE_VIEWPORT,
   SMALL_LANDSCAPE_VIEWPORT,
   SMALLEST_LANDSCAPE_VIEWPORT,
-  ...NARROW_VIEWPORTS
+  ...NARROWEST_LANDSCAPE_VIEWPORTS,
+  ...NARROW_VIEWPORTS,
+  ...ONE_COLUMN_WINDOWS.map(({ viewport }) => viewport)
 ];
 
 // Sizes on each side of the breakpoints of the layouts, where the minimum height of the screen
@@ -380,7 +426,7 @@ for (const { viewport, keyHeight } of FITTING_LANDSCAPE_VIEWPORTS) {
         await expect(key, `the key ${label}`).toBeInViewport({ ratio: 1 });
         expect(box?.height, `the height of the key ${label}`).toBeCloseTo(
           keyHeight,
-          KEY_HEIGHT_DIGITS
+          KEY_SIZE_DIGITS
         );
       }
 
@@ -415,6 +461,49 @@ for (const viewport of SCROLLED_LANDSCAPE_VIEWPORTS) {
   });
 }
 
+for (const { viewport, screenWidth, keyWidth } of ONE_COLUMN_WINDOWS) {
+  test.describe(`in a low window of ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('keeps the column of a phone in portrait, the keys under the screen (#454)', async ({
+      page
+    }) => {
+      const body = await openCalculator(page);
+      const screen = await getBox(body.locator('.e-screen'));
+      const keys = await getKeyBoxes(body);
+
+      expect(keys).toHaveLength(KEY_COUNT);
+      expect(screen.width, 'the width of the screen').toBeCloseTo(screenWidth, KEY_SIZE_DIGITS);
+      expect(keys[0].width, 'the width of a key').toBeCloseTo(keyWidth, KEY_SIZE_DIGITS);
+      for (const key of keys) {
+        expect(key.height, 'the height of a key').toBeCloseTo(KEY_SIZE_MOBILE, KEY_SIZE_DIGITS);
+        expect(key.y, 'the top of a key').toBeGreaterThanOrEqual(screen.y + screen.height);
+      }
+      expect(hasOverlap(keys), 'a key over another').toBe(false);
+    });
+  });
+}
+
+for (const viewport of [...NARROWEST_LANDSCAPE_VIEWPORTS, SMALLEST_LANDSCAPE_VIEWPORT]) {
+  test.describe(`in a narrow window in landscape of ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('has two columns, the keys on the right of the screen (#454)', async ({ page }) => {
+      const body = await openCalculator(page);
+      const screen = await getBox(body.locator('.e-screen'));
+      const keys = await getKeyBoxes(body);
+
+      expect(keys).toHaveLength(KEY_COUNT);
+      for (const key of keys) {
+        expect(key.x, 'the left of a key').toBeGreaterThanOrEqual(screen.x + screen.width);
+        expect(key.width, 'the width of a key').toBeGreaterThanOrEqual(HIT_MIN);
+        expect(key.height, 'the height of a key').toBeGreaterThanOrEqual(HIT_MIN);
+      }
+      expect(hasOverlap(keys), 'a key over another').toBe(false);
+    });
+  });
+}
+
 for (const viewport of LAYOUT_VIEWPORTS) {
   test.describe(`at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
@@ -435,6 +524,10 @@ for (const viewport of LAYOUT_VIEWPORTS) {
 
       for (const key of await keys.all()) {
         const label = await key.textContent();
+
+        if (scrollsOneColumn(viewport)) {
+          await key.scrollIntoViewIfNeeded();
+        }
 
         await expect(key, `the key ${label}`).toBeInViewport({ ratio: 1 });
         expect(await isOnTop(key), `the key ${label} is on top`).toBe(true);
@@ -622,7 +715,7 @@ for (const { viewport, lineSizes, alignment, isLogoShown, keyHeight } of FOOTER_
         'the links on each line'
       ).toEqual(lineSizes);
       await expect(links.locator('svg:visible')).toHaveCount(isLogoShown ? 1 : 0);
-      expect(key.height, 'the height of a key').toBeCloseTo(keyHeight, KEY_HEIGHT_DIGITS);
+      expect(key.height, 'the height of a key').toBeCloseTo(keyHeight, KEY_SIZE_DIGITS);
 
       for (const [lineIndex, line] of lines.entries()) {
         const left = line[0].x;

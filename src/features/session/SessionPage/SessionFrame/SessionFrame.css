@@ -44,8 +44,8 @@
   }
 }
 
-/* Phone in landscape, below bp-short of height: the margins of the calculator. */
-@media (max-height: 500px) {
+/* Phone in landscape, below bp-short of height and wider than it: the margins of the calculator. */
+@media (width > 500px) and (max-height: 500px) {
   .session-frame {
     padding: var(--space-2) var(--space-6);
   }

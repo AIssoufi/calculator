@@ -33,10 +33,12 @@
   }
 }
 
-/* Phone in landscape, below bp-short of height, whatever its width: the header, the screen and the
+/* Phone in landscape, below bp-short of height and wider than it: the header, the screen and the
    footer in the left column, the keys in the right one, as wide as the keys of the body, or half
-   the page when it is narrower. Calculator.css places the screen and the keys. */
-@media (max-height: 500px) {
+   the page when it is narrower. Calculator.css places the screen and the keys. A low window up to
+   bp-short wide keeps the column of a phone in portrait, whose keys two columns would make too
+   narrow, and scrolls (#454). */
+@media (width > 500px) and (max-height: 500px) {
   .app {
     grid-template-columns: minmax(0, 1fr) min(calc(var(--calc-width) - 2 * var(--space-6)), 50%);
     column-gap: var(--space-6);
