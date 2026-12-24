@@ -1,40 +1,36 @@
 import { useEffect } from 'react';
 
-import { KEYBOARD_CLICK_DETAIL } from '../../../../features/calculator/constants';
-import { isRepeatPress, readPress, type Press } from './utils';
+import { loadRepeatPressGuard } from './loadRepeatPressGuard';
+
+/** The function that starts the guard, once its chunk is loaded. */
+type GuardRepeatPresses = Awaited<ReturnType<typeof loadRepeatPressGuard>>;
 
 /**
- * Ignores, on the whole page, the second press of a double press that has just closed a screen, so
- * that it never reaches the key or the link that this screen covered (decision of #442). Neither
- * the keyboard nor several presses on a button that stays are concerned. An ignored press does
- * nothing, does not restart the delay, and leaves no focus on what it touched, so that Enter still
- * means `=`. Call it once, above all pages.
+ * Loads the guard that ignores, on the whole page, the second press of a double press that has just
+ * closed a screen (`guardRepeatPresses`), starts it once it is loaded, and stops it at unmount. Call
+ * it once, above all pages.
  *
  * @example useRepeatPressGuard();
  */
 export const useRepeatPressGuard = () => {
   useEffect(() => {
-    let previousPress: Press | null = null;
+    let stopGuarding: (() => void) | null = null;
+    let isUnmounted = false;
 
-    const guard = (event: MouseEvent) => {
-      if (event.detail === KEYBOARD_CLICK_DETAIL) {
-        return;
+    const start = (guardRepeatPresses: GuardRepeatPresses) => {
+      if (!isUnmounted) {
+        stopGuarding = guardRepeatPresses();
       }
-
-      const press = readPress(event);
-
-      if (isRepeatPress({ press, previousPress })) {
-        event.preventDefault();
-        event.stopPropagation();
-        press.element?.blur();
-        return;
-      }
-
-      previousPress = press;
     };
 
-    document.addEventListener('click', guard, true);
+    // A chunk that does not load leaves the app working, every press then having its effect.
+    const giveUp = () => {};
 
-    return () => document.removeEventListener('click', guard, true);
+    loadRepeatPressGuard().then(start, giveUp);
+
+    return () => {
+      isUnmounted = true;
+      stopGuarding?.();
+    };
   }, []);
 };

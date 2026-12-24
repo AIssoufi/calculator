@@ -6,6 +6,7 @@ import {
   CALCULATOR_NAME,
   NARROW_VIEWPORTS,
   RESULT_SELECTOR,
+  SETTINGS_NAME,
   SMALLEST_LANDSCAPE_VIEWPORT,
   SOURCE_CODE_URL
 } from './constants';
@@ -13,6 +14,7 @@ import {
   createSessionAsAdam,
   getBox,
   getDemoGuide,
+  INVITE_DIALOG_NAME,
   openDemoFromInviter,
   openSettingsPanel,
   overlap,
@@ -22,7 +24,8 @@ import {
 } from './utils';
 
 // The second press of a double press on a button that closes a screen never reaches what this
-// screen covered (decision of #442): the calculation keeps its digits, and no link opens.
+// screen covered (decisions of #442 and #446): the calculation keeps its digits, no link opens, and
+// the focus stays where the closing put it.
 
 /** Delay between the two presses, those of a quick double press, in milliseconds. */
 const DOUBLE_PRESS_MS = 170;
@@ -30,9 +33,21 @@ const DOUBLE_PRESS_MS = 170;
 /** A short phone, on which « Quitter » covers the link to the repository. */
 const SHORT_PHONE_VIEWPORT = { width: 360, height: 640 };
 
+/** Windows in which « Fermer » covers the search of the history, with a mouse or a finger. */
+const HISTORY_SEARCH_CASES = [
+  { viewport: { width: 1024, height: 768 }, hasTouch: false },
+  { viewport: { width: 1024, height: 768 }, hasTouch: true },
+  { viewport: { width: 1366, height: 768 }, hasTouch: false },
+  { viewport: { width: 1440, height: 900 }, hasTouch: false }
+];
+
 /** The keys of a calculation left unfinished, and what the screen shows of it. */
 const UNFINISHED_KEYS = '12+5';
 const UNFINISHED_SCREEN = /^\s*12\s*\+\s*5\s*$/;
+
+/** A digit typed next, and what the screen then shows. */
+const NEXT_DIGIT = '7';
+const CONTINUED_SCREEN = /^\s*12\s*\+\s*57\s*$/;
 
 /** Gives the screen of the calculator, its expression and its result. */
 const getScreen = (page: Page): Locator =>
@@ -44,6 +59,17 @@ const getKey = (page: Page, name: string): Locator =>
 
 /** Gives the link to the repository, at the foot of the page. */
 const getSourceLink = (page: Page): Locator => page.getByRole('link', { name: 'Code source' });
+
+/** Gives the body of the page, which holds the focus when nothing else does. */
+const getBody = (page: Page): Locator => page.locator('body');
+
+/** Gives the button that opens the Settings, which takes the focus back when they close. */
+const getSettingsButton = (page: Page): Locator =>
+  page.getByRole('button', { name: SETTINGS_NAME });
+
+/** Gives the button that led to the demonstration, which takes the focus back after it. */
+const getInviteButton = (page: Page): Locator =>
+  page.getByRole('button', { name: INVITE_DIALOG_NAME });
 
 /** Opens the calculator, and leaves a calculation unfinished. */
 const startUnfinishedCalculation = async (page: Page) => {
@@ -97,6 +123,14 @@ const getSharedPoint = ({ closing, covered }: GetSharedPointParams): Point => {
   return { x: (left + right) / 2, y: (top + bottom) / 2 };
 };
 
+/** Parameters of {@link pressAt}. */
+interface PressAtParams extends Point {
+  /** The page to press. */
+  page: Page;
+  /** Whether a finger presses, rather than the mouse. */
+  hasTouch: boolean;
+}
+
 /**
  * Presses twice in a row. The second press starts at a set delay after the start of the first, not
  * after its end, so that a slow page never makes the double press a slow one.
@@ -104,39 +138,50 @@ const getSharedPoint = ({ closing, covered }: GetSharedPointParams): Point => {
 const pressTwice = (press: () => Promise<void>) =>
   Promise.all([press(), wait(DOUBLE_PRESS_MS).then(press)]);
 
-/** Each button that closes a screen, over a key or a link of the calculator that it covers. */
+/** Presses a point of the page with a finger or the mouse. */
+const pressAt = ({ page, hasTouch, x, y }: PressAtParams) =>
+  hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+
+/**
+ * Each button that closes a screen, over a key or a link of the calculator that it covers, and what
+ * holds the focus once the screen is closed.
+ */
 const CLOSINGS = [
   {
     name: '« Calculer seul » of the unavailable sessions, over a digit',
     viewport: NARROW_VIEWPORTS[0],
     hasTouch: true,
     getCovered: (page: Page) => getKey(page, '6'),
-    open: openUnavailableSessions
+    open: openUnavailableSessions,
+    getFocused: getBody
   },
   {
     name: '« Fermer » of the Settings, over an operator',
     viewport: SMALLEST_LANDSCAPE_VIEWPORT,
     hasTouch: false,
     getCovered: (page: Page) => getKey(page, 'Multiplier'),
-    open: openSettings
+    open: openSettings,
+    getFocused: getSettingsButton
   },
   {
     name: '« Quitter » of the demonstration, over a digit',
     viewport: NARROW_VIEWPORTS[0],
     hasTouch: false,
     getCovered: (page: Page) => getKey(page, '0'),
-    open: openDemo
+    open: openDemo,
+    getFocused: getInviteButton
   },
   {
     name: '« Quitter » of the demonstration, over the link to the repository',
     viewport: SHORT_PHONE_VIEWPORT,
     hasTouch: true,
     getCovered: getSourceLink,
-    open: openDemo
+    open: openDemo,
+    getFocused: getInviteButton
   }
 ];
 
-for (const { name, viewport, hasTouch, getCovered, open } of CLOSINGS) {
+for (const { name, viewport, hasTouch, getCovered, open, getFocused } of CLOSINGS) {
   test.describe(name, () => {
     test.use({ viewport, hasTouch });
 
@@ -151,23 +196,103 @@ for (const { name, viewport, hasTouch, getCovered, open } of CLOSINGS) {
       const closeButton = await open(page);
       const { x, y } = getSharedPoint({ closing: await getBox(closeButton), covered });
 
-      await pressTwice(() => (hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)));
+      await pressTwice(() => pressAt({ page, hasTouch, x, y }));
 
       await expect(closeButton).toBeHidden();
       await expect(getScreen(page)).toHaveText(UNFINISHED_SCREEN);
 
-      // Enter still means `=`: the ignored press left no focus on the key. The page of the link,
-      // which would open meanwhile, shows by then.
-      await page.keyboard.press('Enter');
+      // The ignored press takes no focus, and a digit still goes to the calculation. The page of the
+      // link, which would open meanwhile, shows by then.
+      await expect(getFocused(page)).toBeFocused();
+      await page.keyboard.press(NEXT_DIGIT);
 
-      await expect(page.locator(RESULT_SELECTOR)).toHaveText('17');
+      await expect(getScreen(page)).toHaveText(CONTINUED_SCREEN);
       expect(context.pages(), 'the pages of the browser').toEqual([page]);
     });
   });
 }
 
+for (const { viewport, hasTouch } of HISTORY_SEARCH_CASES) {
+  const pointer = hasTouch ? 'a finger' : 'the mouse';
+
+  test.describe(`« Fermer » over the search of the history, with ${pointer}`, () => {
+    test.use({ viewport, hasTouch });
+
+    test(`a double press keeps the focus on « Réglages », at ${viewport.width}x${viewport.height}`, async ({
+      page
+    }) => {
+      await startUnfinishedCalculation(page);
+
+      const search = page.getByRole('searchbox');
+      const covered = await getBox(search);
+      const { dialog, settingsButton } = await openSettingsPanel(page);
+      const closing = await getBox(dialog.getByRole('button', { name: 'Fermer' }));
+      const point = getSharedPoint({ closing, covered });
+
+      await pressTwice(() => pressAt({ page, hasTouch, ...point }));
+
+      await expect(dialog).toBeHidden();
+      await expect(settingsButton).toBeFocused();
+
+      await page.keyboard.press(NEXT_DIGIT);
+
+      await expect(getScreen(page)).toHaveText(CONTINUED_SCREEN);
+      await expect(search).toHaveValue('');
+    });
+  });
+}
+
+test.describe('in a small window on its side, with a finger', () => {
+  test.use({ viewport: SMALLEST_LANDSCAPE_VIEWPORT, hasTouch: true });
+
+  test('an ignored press does not light the key up', async ({ page }) => {
+    await startUnfinishedCalculation(page);
+
+    const key = getKey(page, 'Multiplier');
+    const covered = await getBox(key);
+    const { dialog, settingsButton } = await openSettingsPanel(page);
+    const closing = await getBox(dialog.getByRole('button', { name: 'Fermer' }));
+    const point = getSharedPoint({ closing, covered });
+
+    await pressTwice(() => pressAt({ page, hasTouch: true, ...point }));
+
+    await expect(dialog).toBeHidden();
+    await expect(settingsButton).toBeFocused();
+    expect(await key.evaluate(element => element.matches(':hover')), 'the key is lit').toBe(false);
+  });
+});
+
 test.describe('in a small window on its side', () => {
   test.use({ viewport: SMALLEST_LANDSCAPE_VIEWPORT });
+
+  test('a key held down by an ignored press does not look pressed', async ({ page }) => {
+    await startUnfinishedCalculation(page);
+
+    const key = getKey(page, 'Multiplier');
+    const covered = await getBox(key);
+    const { dialog, settingsButton } = await openSettingsPanel(page);
+    const closing = await getBox(dialog.getByRole('button', { name: 'Fermer' }));
+    const { x, y } = getSharedPoint({ closing, covered });
+
+    await Promise.all([
+      page.mouse.click(x, y),
+      wait(DOUBLE_PRESS_MS).then(() => page.mouse.down())
+    ]);
+
+    // The browser holds the key down all the same, and its look has the time to change.
+    const isHeld = await key.evaluate(async element => {
+      await Promise.all(element.getAnimations().map(({ finished }) => finished));
+
+      return element.matches(':active');
+    });
+    expect(isHeld, 'the mouse holds the key down').toBe(true);
+    await expect(key).toHaveCSS('transform', 'none');
+
+    await page.mouse.up();
+
+    await expect(settingsButton).toBeFocused();
+    await expect(getScreen(page)).toHaveText(UNFINISHED_SCREEN);
+  });
 
   test('a key away from the closed panel answers at once', async ({ page }) => {
     await startUnfinishedCalculation(page);
