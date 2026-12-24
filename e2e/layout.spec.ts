@@ -85,6 +85,17 @@ const SCREEN_MIN_HEIGHT = { desktop: '164px', tightened: '122px', phone: '102px'
 const KEY_SIZE_MOBILE = 64;
 const HIT_MIN = 44;
 
+// Windows in landscape narrower than the smallest phone, from the first width of two columns, and the
+// height of a key there. The author passes the screen, before the keys, so that the links of the
+// footer take two lines from 501px wide, and the whole page fits the window (#482).
+const NARROW_LANDSCAPE_WINDOWS = [
+  { viewport: { width: TWO_COLUMN_MIN_WIDTH, height: 320 }, keyHeight: 51.2 },
+  { viewport: { width: TWO_COLUMN_MIN_WIDTH, height: 384 }, keyHeight: KEY_SIZE_MOBILE },
+  { viewport: { width: 512, height: 384 }, keyHeight: KEY_SIZE_MOBILE },
+  { viewport: { width: 517, height: 384 }, keyHeight: KEY_SIZE_MOBILE },
+  { viewport: { width: 540, height: 384 }, keyHeight: KEY_SIZE_MOBILE }
+];
+
 // Phones in landscape whose five rows of keys fit the window (CALC-34), and the height of a key
 // there. The rows share the height of the window less 64px, four gaps of `space-3` and the
 // margins of the page, `space-2` above and below: from 384px high, the keys keep
@@ -95,7 +106,8 @@ const FITTING_LANDSCAPE_VIEWPORTS = [
   { viewport: { width: LANDSCAPE_VIEWPORT.width, height: 383 }, keyHeight: 63.8 },
   { viewport: SMALL_LANDSCAPE_VIEWPORT, keyHeight: 62.2 },
   { viewport: SMALLEST_LANDSCAPE_VIEWPORT, keyHeight: 51.2 },
-  { viewport: { width: LANDSCAPE_VIEWPORT.width, height: 284 }, keyHeight: HIT_MIN }
+  { viewport: { width: LANDSCAPE_VIEWPORT.width, height: 284 }, keyHeight: HIT_MIN },
+  ...NARROW_LANDSCAPE_WINDOWS
 ];
 
 // Windows in landscape too low for five rows of keys at `hit-min`: the keys keep it, and the page
@@ -162,6 +174,13 @@ const FOOTER_LAYOUTS = [
     isLogoShown: true,
     keyHeight: KEY_SIZE_MOBILE
   },
+  ...NARROW_LANDSCAPE_WINDOWS.map(({ viewport, keyHeight }) => ({
+    viewport,
+    lineSizes: [1, 2],
+    alignment: 'left',
+    isLogoShown: false,
+    keyHeight
+  })),
   {
     viewport: SMALLEST_LANDSCAPE_VIEWPORT,
     lineSizes: [1, 2],
@@ -504,6 +523,28 @@ for (const viewport of [...NARROWEST_LANDSCAPE_VIEWPORTS, SMALLEST_LANDSCAPE_VIE
   });
 }
 
+test.describe('in the narrowest and lowest window in landscape', () => {
+  test.use({ viewport: NARROW_LANDSCAPE_WINDOWS[0].viewport });
+
+  // With a third line of links, the screen lost the height that lays « Pourquoi ? » above the
+  // expression, and « 2 + 3 × 4 = » lost its start.
+  test('shows the whole expression of a short calculation (#482)', async ({ page }) => {
+    const body = await openCalculator(page);
+    const expression = body.locator('.e-screen__expr');
+
+    await page.keyboard.type('2+3*4=');
+    await expect(body.getByRole('status')).toHaveText('20');
+    await expect(body.getByRole('button', { name: 'Pourquoi' })).toBeVisible();
+
+    const { textWidth, lineWidth } = await expression.evaluate(element => ({
+      textWidth: element.scrollWidth,
+      lineWidth: element.clientWidth
+    }));
+
+    expect(textWidth, 'the width of the expression').toBeLessThanOrEqual(lineWidth);
+  });
+});
+
 for (const viewport of LAYOUT_VIEWPORTS) {
   test.describe(`at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
@@ -740,6 +781,10 @@ for (const { viewport, lineSizes, alignment, isLogoShown, keyHeight } of FOOTER_
           expect((left + right) / 2, 'the middle of the line').toBeCloseTo(viewport.width / 2, 0);
         } else {
           expect(left, 'the left edge of the line').toBe(footer.x - FOOTER_LINK_PADDING);
+        }
+
+        if (hasTwoColumns(viewport)) {
+          expect(right, 'the right edge of the line, before the keys').toBeLessThan(key.x);
         }
 
         if (alignment === 'authorApart') {

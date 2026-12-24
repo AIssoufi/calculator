@@ -68,10 +68,16 @@
 }
 
 /* Phone in landscape narrower than bp-compact: the links have the width of the screen alone, half
-   the page, and « Code source » leaves its logo (OrderLandscape mockup). */
+   the page, and « Code source » leaves its logo (OrderLandscape mockup). The author may pass the
+   screen by space-5 less space-2, in the empty room before the keys, so that the links take two
+   lines from 501px wide (#482). */
 @media (width > 500px) and (max-width: 600px) and (max-height: 500px) {
   .footer__link svg {
     display: none;
+  }
+
+  .footer__link:last-child {
+    margin-right: calc(-1 * var(--space-5));
   }
 }
 

@@ -215,10 +215,17 @@ const TWO_LINE_HEADER_EDGES = [
 const THREE_LINE_HEADER_VIEWPORT = { width: 512, height: 384 };
 
 /**
- * The same header in a window where the links of the footer take two lines. They take three up to
- * about 516px wide, and the page then scrolls by half a line of links.
+ * Landscape windows narrower than the smallest phone, and how far down their page scrolls, in
+ * pixels, with four participants, whose header takes a third line. The links of the footer keep two
+ * lines from the first width of the layout (#482), and two participants never make it scroll.
  */
-const WHOLE_THREE_LINE_HEADER_VIEWPORT = { width: 540, height: 384 };
+const NARROW_LANDSCAPE_SESSIONS = [
+  { viewport: { width: BP_SHORT + 1, height: 320 }, scrollOfFour: 42 },
+  { viewport: { width: BP_SHORT + 1, height: 384 }, scrollOfFour: 0 },
+  { viewport: THREE_LINE_HEADER_VIEWPORT, scrollOfFour: 0 },
+  { viewport: { width: 517, height: 384 }, scrollOfFour: 0 },
+  { viewport: { width: 540, height: 384 }, scrollOfFour: 0 }
+];
 
 /**
  * Low windows where the header of a session must stay clear of the keys (#454): a small phone
@@ -1056,16 +1063,38 @@ test.describe('the page of a shared session', () => {
       );
       expect(getRight(history), 'the right of « Historique »').toBeCloseTo(getRight(header));
     });
-
-    test('never scrolls once the links of the footer fit on two lines (#454)', async ({ page }) => {
-      await page.setViewportSize(WHOLE_THREE_LINE_HEADER_VIEWPORT);
-      await enterSessionOf({ page, participantCount: 4 });
-
-      const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-
-      expect(pageHeight, 'the height of the page').toBe(WHOLE_THREE_LINE_HEADER_VIEWPORT.height);
-    });
   });
+
+  for (const { viewport, scrollOfFour } of NARROW_LANDSCAPE_SESSIONS) {
+    test.describe(`in a landscape window of ${viewport.width} × ${viewport.height}`, () => {
+      test.use({ viewport });
+
+      for (const { participantCount, scroll } of [
+        { participantCount: 2, scroll: 0 },
+        { participantCount: 4, scroll: scrollOfFour }
+      ]) {
+        test(`keeps the links of the footer on two lines, clear of the keys, with ${participantCount} participants (#482)`, async ({
+          page
+        }) => {
+          await enterSessionOf({ page, participantCount });
+
+          const footer = page.getByRole('contentinfo');
+          const { height: footerHeight } = await getBox(footer);
+          const author = await getBox(footer.getByRole('link').last());
+          const firstKey = await getBox(page.locator(KEY_SELECTOR).first());
+          const { scrollWidth, scrollHeight } = await page.evaluate(() => ({
+            scrollWidth: document.documentElement.scrollWidth,
+            scrollHeight: document.documentElement.scrollHeight
+          }));
+
+          expect(footerHeight, 'the height of the footer').toBe(2 * HIT_MIN);
+          expect(getRight(author), 'the right of the author').toBeLessThan(firstKey.x);
+          expect(scrollWidth, 'the width of the page').toBeLessThanOrEqual(viewport.width);
+          expect(scrollHeight - viewport.height, 'the scroll of the page').toBe(scroll);
+        });
+      }
+    });
+  }
 
   for (const { viewport, hasSmallAvatars } of TWO_LINE_HEADER_EDGES) {
     test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
