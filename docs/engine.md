@@ -15,7 +15,7 @@ The logic lives in a pure, framework-free engine, [`src/features/calculator/engi
 
 ## Keyboard and screen readers
 
-Every key is a button: Tab reaches it and outlines it, and Enter or Space presses it. The keyboard also works from anywhere on the page, except in a field, which keeps the keys typed in it, and while the sheet of the history is open:
+Every key is a button: Tab reaches it and outlines it, and Enter or Space presses it. The keyboard also works from anywhere on the page, except in a field, which keeps the keys typed in it, and while a sheet, a window or a menu is open:
 
 | Keyboard            | Key                                                               |
 | ------------------- | ----------------------------------------------------------------- |
@@ -26,15 +26,17 @@ Every key is a button: Tab reaches it and outlines it, and Enter or Space presse
 | Escape or Backspace | `C`, then `AC`                                                    |
 | `%`                 | `%`                                                               |
 
-A key held down on the keyboard shows pressed. A key combined with Ctrl, Cmd or Alt is left to the browser, such as Ctrl and `-` to zoom out. Screen readers announce each change of the result, but not the expression above it, and read the symbol keys by their names, such as "Multiplier". The four operators are toggle buttons: the one that waits for its right operand, lit in magenta on the screen and on its key, reads as pressed (`aria-pressed`) until that operand is typed.
+A sheet, a window or the account menu above the calculator keeps every key from it, wherever the focus is (#458): Escape closes what is on top and nothing else, and the next Escape plays `C`; the digits, the operators, Backspace, `H` and `?` do nothing. A menu closes before the sheet that holds it. A panel beside the calculator covers nothing: Escape stays `C` there. A held Escape counts as one press: `usePageShortcuts` cancels its repeats for the page, and `isShortcutPress`, in [`utils.ts`](../src/features/calculator/Calculator/KeyPad/Key/hooks/useKeyboardShortcut/utils.ts), ignores them, as it ignores a press that something else handled. An open menu is known by its `role="menu"`, in the page only while it is open, so a new menu has nothing to declare; it only closes itself on Escape and cancels that press.
+
+A key held down on the keyboard shows pressed, and every key but Escape repeats. A key combined with Ctrl, Cmd or Alt is left to the browser, such as Ctrl and `-` to zoom out. Screen readers announce each change of the result, but not the expression above it, and read the symbol keys by their names, such as "Multiplier". The four operators are toggle buttons: the one that waits for its right operand, lit in magenta on the screen and on its key, reads as pressed (`aria-pressed`) until that operand is typed.
 
 The page has shortcuts of its own, listened to by [`PageShortcuts`](../src/features/shortcuts/PageShortcuts/PageShortcuts.tsx) and matched by `matchPageShortcut` in [`utils.ts`](../src/features/shortcuts/utils.ts), also ignored in a field and for a key held down:
 
-| Keyboard                  | Action                                                                                    |
-| ------------------------- | ----------------------------------------------------------------------------------------- |
-| `H`                       | opens or closes the history, in its panel or its sheet, as the button « Historique » does |
-| Ctrl C, or Cmd C on a Mac | copies the result, unless text is selected or a dialog is open: the browser copies then   |
-| `?`                       | opens the Settings panel on the list of the shortcuts, unless a dialog is open            |
+| Keyboard                  | Action                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `H`                       | opens or closes the history, in its panel or its sheet, as the button « Historique » does         |
+| Ctrl C, or Cmd C on a Mac | copies the result, unless text is selected or a dialog or a menu is open: the browser copies then |
+| `?`                       | opens the Settings panel on the list of the shortcuts, unless a dialog or a menu is open          |
 
 The result is also a button, « Copier le résultat », right after « Historique » in the order of Tab: a click or Enter on it copies the result. The copied text is the number as a spreadsheet reads it back, `2501,5` for « 2 501,5 », and the toast « Copié » confirms it, with a small cyan burst when the effects play. One listener writes every copy of the app, from the screen, the history or the Share dialog, to the clipboard.
 

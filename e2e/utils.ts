@@ -738,6 +738,27 @@ export interface AccountRequests {
   bodies: Record<string, unknown>;
 }
 
+/** How many times a held Escape repeats in {@link holdEscape}. */
+const ESCAPE_REPEATS = 3;
+
+/**
+ * Holds Escape down as a person does, then releases it: Playwright marks each press after the first
+ * one as a repeat. The page draws a frame between two presses, as it does on a real keyboard, so
+ * that what the first press closes is gone when the next one comes.
+ *
+ * @param page - The page that has the focus.
+ */
+export const holdEscape = async (page: Page): Promise<void> => {
+  await page.keyboard.down('Escape');
+
+  for (let repeat = 0; repeat < ESCAPE_REPEATS; repeat += 1) {
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+    await page.keyboard.down('Escape');
+  }
+
+  await page.keyboard.up('Escape');
+};
+
 /**
  * Signs the page in as the user of the Account and MainSignedIn mockups, before it loads: it sets
  * the flag of a signed-in browser once, and answers the routes of the Worker that the app calls

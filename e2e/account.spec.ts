@@ -4,7 +4,10 @@ import {
   ACCOUNT_PATH,
   AUTH_PATHS,
   AVATAR_NAME,
+  CALCULATOR_NAME,
   DESKTOP_VIEWPORT,
+  IMPORT_OFFERED_KEY,
+  LAPTOP_VIEWPORT,
   MOCKUP_SESSION,
   NARROW_VIEWPORTS,
   PRIVACY_PATH,
@@ -14,7 +17,7 @@ import {
   SMALL_PHONE_VIEWPORT,
   VIEWPORTS
 } from './constants';
-import { checkFooterLinks, getBox, signInAsMockupUser } from './utils';
+import { checkFooterLinks, getBox, holdEscape, signInAsMockupUser } from './utils';
 
 // The accounts: « Se connecter », the sign-in dialog, the avatar and its menu, « Mon compte » and
 // the privacy policy. A real sign-in goes through Google or GitHub, which a test cannot do: the
@@ -42,6 +45,16 @@ const CLOSED_SESSION_KEPT_HOURS = CLOSED_SESSION_KEPT_MS / (60 * 60_000);
 
 // The date of the last change of the privacy policy, as its header writes it.
 const PRIVACY_UPDATE = { datetime: '2026-12-22', label: '22 décembre 2026' };
+
+// What the tests of the open menu type, and the result it must leave alone (#458).
+const TYPED_KEYS = '2+3*4=';
+const TYPED_RESULT = '20';
+
+// The ways to open the account menu on its first item.
+const MENU_OPENINGS = [
+  { name: 'with the mouse', open: (avatar: Locator) => avatar.click() },
+  { name: 'with the keyboard', open: (avatar: Locator) => avatar.press('Enter') }
+];
 
 // A first name of 35 characters, which « Mon compte » kept before it took 30 at most (#310).
 const OLD_LONG_NAME = 'Marie-Bernadette Anne-Charlotte Lou';
@@ -376,6 +389,125 @@ test.describe('a visitor whose browser refuses the local storage (#323)', () => 
     // The dialog loads on demand: once nothing loads any more, it would have shown.
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+});
+
+/**
+ * Signs in, opens the calculator and types {@link TYPED_KEYS}, whose result shows. The browser has
+ * offered its import already: typed before the sync starts, the calculation would be offered too,
+ * in a dialog above the menu.
+ */
+const openWithResult = async (page: Page) => {
+  await page.addInitScript(key => window.localStorage.setItem(key, '1'), IMPORT_OFFERED_KEY);
+  await signInAsMockupUser(page);
+  await page.goto('/');
+
+  const result = page.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status');
+
+  await expect(result).toBeVisible();
+  await page.keyboard.type(TYPED_KEYS);
+  await expect(result).toHaveText(TYPED_RESULT);
+
+  return {
+    result,
+    avatar: page.getByRole('button', { name: AVATAR_NAME }),
+    menu: page.getByRole('menu', { name: AVATAR_NAME })
+  };
+};
+
+test.describe('the account menu above the calculator (#458)', () => {
+  test.use({ viewport: LAPTOP_VIEWPORT });
+
+  for (const opening of MENU_OPENINGS) {
+    test(`closes alone with Escape, opened ${opening.name}, then Escape clears`, async ({
+      page
+    }) => {
+      const { result, avatar, menu } = await openWithResult(page);
+
+      await opening.open(avatar);
+      await expect(menu.getByRole('menuitem', { name: 'Mon compte' })).toBeFocused();
+
+      await page.keyboard.press('Escape');
+
+      await expect(menu).toBeHidden();
+      await expect(avatar).toBeFocused();
+      await expect(result).toHaveText(TYPED_RESULT);
+
+      await page.keyboard.press('Escape');
+
+      await expect(result).toHaveText('0');
+    });
+  }
+
+  test('keeps every other key from the calculation and from the page', async ({ page }) => {
+    const { result, avatar, menu } = await openWithResult(page);
+    const historyPanel = page.getByRole('complementary', { name: 'Historique' });
+
+    await avatar.click();
+    await expect(menu).toBeVisible();
+
+    for (const key of ['Backspace', '7', '+', 'h', '?']) {
+      await page.keyboard.press(key);
+
+      await expect(result, `the result after ${key}`).toHaveText(TYPED_RESULT);
+      await expect(menu, `the menu after ${key}`).toBeVisible();
+    }
+
+    await expect(historyPanel).toBeVisible();
+    // Settings load on demand: once nothing loads any more, they would have shown.
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('closes with Escape after a press on the name at its top', async ({ page }) => {
+    const { result, avatar, menu } = await openWithResult(page);
+
+    await avatar.click();
+    await page.getByText(MOCKUP_SESSION.user.name, { exact: true }).click();
+    await expect(menu.getByRole('menuitem', { name: 'Mon compte' })).not.toBeFocused();
+
+    await page.keyboard.press('Escape');
+
+    await expect(menu).toBeHidden();
+    await expect(avatar).toBeFocused();
+    await expect(result).toHaveText(TYPED_RESULT);
+  });
+
+  test('takes a held Escape for one press', async ({ page }) => {
+    const { result, avatar, menu } = await openWithResult(page);
+
+    await avatar.click();
+    await expect(menu).toBeVisible();
+    await holdEscape(page);
+
+    await expect(menu).toBeHidden();
+    await expect(result).toHaveText(TYPED_RESULT);
+  });
+
+  test('closes in the sheet of a phone before the sheet, then Escape clears', async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS[0]);
+    const { result, avatar, menu } = await openWithResult(page);
+    const sheet = page.getByRole('dialog', { name: 'Historique' });
+
+    await page.getByRole('button', { name: 'Historique' }).click();
+    await avatar.click();
+    await expect(menu).toBeVisible();
+
+    await page.keyboard.press('h');
+    await expect(menu).toBeVisible();
+
+    // Held, Escape closes the menu alone.
+    await holdEscape(page);
+    await expect(menu).toBeHidden();
+    await expect(sheet).toBeVisible();
+    await expect(avatar).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(result).toHaveText(TYPED_RESULT);
+
+    await page.keyboard.press('Escape');
+    await expect(result).toHaveText('0');
   });
 });
 

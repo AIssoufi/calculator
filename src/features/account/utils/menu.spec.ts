@@ -1,4 +1,4 @@
-import { getMenuItemIndex, getMenuOpeningFocus } from './menu';
+import { getMenuItemIndex, getMenuOpeningFocus, isMenuCovered } from './menu';
 
 describe('getMenuItemIndex', () => {
   it.each([
@@ -46,5 +46,36 @@ describe('getMenuOpeningFocus', () => {
 
   it.each(['Enter', ' ', 'Escape', 'toString', '__proto__', ''])('ignores the key %j', key => {
     expect(getMenuOpeningFocus(key)).toBeNull();
+  });
+});
+
+describe('isMenuCovered', () => {
+  const MENU = '<div id="container"><div role="menu"></div></div>';
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it.each([
+    ['no dialog', MENU, false],
+    ['a closed menu and no dialog', '<div id="container"></div>', false],
+    ['a closed dialog', `${MENU}<dialog></dialog>`, false],
+    ['an open dialog beside the menu', `${MENU}<dialog open></dialog>`, true],
+    ['the open dialog that holds the menu', `<dialog open>${MENU}</dialog>`, false],
+    [
+      'an open dialog above the one that holds the menu',
+      `<dialog open>${MENU}</dialog><dialog open></dialog>`,
+      true
+    ]
+  ])('with %s', (_name, html, expected) => {
+    document.body.innerHTML = html;
+
+    expect(isMenuCovered(document.getElementById('container'))).toBe(expected);
+  });
+
+  it.each([null, undefined, 'dialog', 0])('covers nothing that is not an element: %j', value => {
+    document.body.innerHTML = '<dialog open></dialog>';
+
+    expect(isMenuCovered(value)).toBe(false);
   });
 });

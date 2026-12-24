@@ -1,4 +1,8 @@
-import { isDialogOpen, isEditableTarget } from '../../../../../../shortcuts/utils';
+import {
+  isDialogOpen,
+  isEditableTarget,
+  isRepeatedEscape
+} from '../../../../../../shortcuts/utils';
 import { ACTIVATABLE_SELECTOR, ACTIVATION_KEY } from './constants';
 
 /** Arguments of {@link isShortcutPress}. */
@@ -23,8 +27,10 @@ const isActivatable = (target: EventTarget | null): boolean =>
  * Alt is a browser or system shortcut, such as Ctrl and `-` to zoom out, so it presses nothing;
  * Shift is allowed, since it types `%` or `+` on many layouts. The {@link ACTIVATION_KEY} pressed
  * on a focused button or link activates that element instead, and a key typed in a field, such as
- * the search of the history, belongs to the field. While a dialog is open, such as the sheet of the
- * history, no key presses a shortcut: the calculator stays behind it.
+ * the search of the history, belongs to the field. While a dialog or a menu is open, such as the
+ * sheet of the history or the account menu, no key presses a shortcut: the calculator stays behind
+ * it. A press that another listener handled, such as the Escape that closed a menu, presses nothing
+ * more, and neither does the auto-repeat of a held Escape, which counts as one press.
  *
  * @param options - The event and the keys of the shortcut.
  * @returns Whether the event presses the shortcut.
@@ -36,9 +42,12 @@ export const isShortcutPress = ({ event, keys }: IsShortcutPressParams): boolean
   const activatesFocusedElement = event.key === ACTIVATION_KEY && isActivatable(event.target);
   const isTypedInField = isEditableTarget(event.target);
   const isBehindDialog = isDialogOpen();
+  const isAlreadyHandled = event.defaultPrevented;
 
   return (
     isShortcutKey &&
+    !isAlreadyHandled &&
+    !isRepeatedEscape(event) &&
     !hasCommandModifier &&
     !activatesFocusedElement &&
     !isTypedInField &&

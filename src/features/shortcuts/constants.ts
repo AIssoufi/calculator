@@ -6,10 +6,14 @@ export const EDITABLE_SELECTOR =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
 /**
- * An open dialog, such as the sheet of the history: the page behind it is inert, so no key presses
- * a key of the calculator while it is open, wherever the focus is (`Sheet` guideline).
+ * What is open above the page: a dialog, such as the sheet of the history, behind which the page is
+ * inert (`Sheet` guideline), or a menu, such as the account menu, which is in the page only while
+ * it is open (#458). No key presses a key of the calculator meanwhile, wherever the focus is.
  */
-export const OPEN_DIALOG_SELECTOR = 'dialog[open]';
+export const OPEN_LAYER_SELECTOR = 'dialog[open], [role="menu"]';
+
+/** Value of `KeyboardEvent.key` that closes what is open on top, or else plays `C`. */
+export const ESCAPE_KEY = 'Escape';
 
 /** Values of `KeyboardEvent.key` that open or close the history: H, with Caps Lock or Shift too. */
 export const HISTORY_SHORTCUT_KEYS: readonly string[] = Object.freeze(['h', 'H']);

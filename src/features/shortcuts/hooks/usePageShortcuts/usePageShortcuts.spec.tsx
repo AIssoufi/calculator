@@ -167,6 +167,31 @@ describe('usePageShortcuts', () => {
 
       expect(store.getState().historyView.isSheetOpen).toBe(false);
     });
+
+    it('does nothing while a menu is open', () => {
+      const { store } = renderProbe();
+      const menu = addElement({ tag: 'div' });
+
+      menu.setAttribute('role', 'menu');
+      pressKey({ key: 'h' });
+
+      expect(store.getState().historyView.isSheetOpen).toBe(false);
+    });
+  });
+
+  describe('Escape', () => {
+    it('leaves the first press to what is open, and cancels the repeats of a held key', () => {
+      renderProbe();
+
+      expect(pressKey({ key: 'Escape' }).defaultPrevented).toBe(false);
+      expect(pressKey({ key: 'Escape', repeat: true }).defaultPrevented).toBe(true);
+    });
+
+    it('leaves the repeats of another key, such as Backspace, to the page', () => {
+      renderProbe();
+
+      expect(pressKey({ key: 'Backspace', repeat: true }).defaultPrevented).toBe(false);
+    });
   });
 
   describe('Ctrl C and ⌘C', () => {

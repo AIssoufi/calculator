@@ -13,6 +13,7 @@ import {
   isApplePlatform,
   isEditableTarget,
   isInHistoryPanel,
+  isRepeatedEscape,
   matchPageShortcut
 } from '../../utils';
 
@@ -21,8 +22,10 @@ import {
  * the history, in its panel or its sheet, and Ctrl C, or ⌘C on a Mac, copies the result, with the
  * toast « Copié » and a small cyan burst, and `?` opens the Settings panel on the list of the
  * shortcuts. A key held down, typed in a field or combined with another modifier, selected text
- * and an open dialog leave the press to the browser (see `matchPageShortcut`). Must be called
- * inside a react-redux `<Provider>`, once for the page.
+ * and an open dialog or menu leave the press to the browser (see `matchPageShortcut`). A held
+ * Escape counts as one press for the whole page: its auto-repeats are cancelled, so that they do not
+ * close the sheet under the menu or the dialog that the press closed. Must be called inside a
+ * react-redux `<Provider>`, once for the page.
  */
 export function usePageShortcuts(): void {
   const dispatch = useAppDispatch();
@@ -32,6 +35,12 @@ export function usePageShortcuts(): void {
   // An effect event reads the latest layout and sheet, so the listener is added only once.
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented) {
+      return;
+    }
+
+    if (isRepeatedEscape(event)) {
+      event.preventDefault();
+
       return;
     }
 

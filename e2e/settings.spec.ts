@@ -14,7 +14,7 @@ import {
   SHORTCUTS_NAME,
   VIEWPORTS
 } from './constants';
-import { getBox, openSettingsPanel, waitForSettingsPanel, watchCanvas } from './utils';
+import { getBox, holdEscape, openSettingsPanel, waitForSettingsPanel, watchCanvas } from './utils';
 
 // This spec opens the Settings panel (Settings mockup): « Effets » and its preview burst, the list
 // of the keyboard shortcuts, the buttons of the header and `?`. The panel loads on demand.
@@ -382,6 +382,25 @@ test.describe('?', () => {
     await page.keyboard.type('8');
 
     await expect(result).toHaveText('78');
+  });
+
+  test('closes with a held Escape, which leaves the result alone (#458)', async ({ page }) => {
+    await page.setViewportSize(DESKTOP_VIEWPORT);
+    await openCalculator(page);
+    const result = page.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status');
+
+    await page.keyboard.type('2+3*4=');
+    await page.keyboard.press('?');
+    const dialog = await waitForSettingsPanel(page);
+
+    await holdEscape(page);
+
+    await expect(dialog).toHaveCount(0);
+    await expect(result).toHaveText('20');
+
+    await page.keyboard.press('Escape');
+
+    await expect(result).toHaveText('0');
   });
 
   // Too low for the whole panel, a phone in landscape scrolls its body alone, to the list: the

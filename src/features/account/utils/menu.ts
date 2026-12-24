@@ -1,3 +1,4 @@
+import { OPEN_LAYER_SELECTOR } from '../../shortcuts/constants';
 import type { MenuFocus } from '../types';
 
 /** Parameters of {@link getMenuItemIndex}. */
@@ -58,3 +59,25 @@ export const getMenuItemIndex = ({ key, current, count }: GetMenuItemIndexParams
  */
 export const getMenuOpeningFocus = (key: string): MenuFocus | null =>
   Object.hasOwn(OPENING_KEYS, key) ? OPENING_KEYS[key] : null;
+
+/**
+ * Tells whether a dialog that opened above a menu covers it, and then takes Escape in its place. The
+ * dialog that holds the menu, such as the sheet of the history, does not cover it.
+ *
+ * @param container - The element that holds the menu; anything other than an element is covered by
+ *   nothing.
+ * @returns Whether something is open in the document that neither holds the container nor is in it.
+ */
+export const isMenuCovered = (container: unknown): boolean => {
+  if (!(container instanceof Element)) {
+    return false;
+  }
+
+  const layers = [...container.ownerDocument.querySelectorAll(OPEN_LAYER_SELECTOR)];
+
+  return layers.some(layer => {
+    const isSameLayer = layer.contains(container) || container.contains(layer);
+
+    return !isSameLayer;
+  });
+};

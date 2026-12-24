@@ -14,7 +14,7 @@ import { describeAccount } from '../../utils/user';
 
 /** Parameters of the closing of the menu. */
 export interface MenuCloseParams {
-  /** Whether the focus goes back to the avatar, after Escape or a choice that stays on the page. */
+  /** Whether the focus goes back to the avatar, after a key or a choice that stays on the page. */
   returnFocus: boolean;
 }
 
@@ -47,9 +47,9 @@ const getMenuItems = (menu: HTMLElement | null) => [
  * Renders the account menu under the avatar (Menu guideline, MainSignedIn mockup): the name of the
  * user and « adam@issoufi.fr · connecté avec Google » on top, then « Mon compte », « Raccourcis
  * clavier » and « Se déconnecter ». It follows the WAI-ARIA menu pattern: the arrows, Home and End
- * move the focus between the items, Escape closes it and gives the focus back to the avatar, Tab
- * closes it and goes on from the avatar. Renders nothing without a user. Must be rendered inside a
- * react-redux `<Provider>`.
+ * move the focus between the items, Tab closes it and goes on from the avatar. Escape, which closes
+ * it wherever the focus is, belongs to `AccountMenuButton`. Renders nothing without a user. Must be
+ * rendered inside a react-redux `<Provider>`.
  */
 export function AccountMenu({
   user = null,
@@ -72,13 +72,6 @@ export function AccountMenu({
   }, [initialFocus]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      onClose({ returnFocus: true });
-
-      return;
-    }
-
     // The focus goes back to the avatar before the browser moves it: Tab then goes on from the
     // avatar to what follows it, Shift Tab to what precedes it, as from a closed menu.
     if (event.key === 'Tab') {
