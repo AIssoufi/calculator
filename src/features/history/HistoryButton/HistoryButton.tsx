@@ -21,7 +21,9 @@ export function HistoryButton() {
   const isOpen = showsPanel ? isPanelOpen : isSheetOpen;
 
   const toggle = () => {
-    dispatch(getHistoryToggleAction({ showsPanel, isSheetOpen }));
+    // The open sheet covers this button: a press that finds it open is the second one of a double
+    // press, while the sheet loads for the first time, and must not close it (#459).
+    dispatch(getHistoryToggleAction({ showsPanel }));
   };
 
   return (
