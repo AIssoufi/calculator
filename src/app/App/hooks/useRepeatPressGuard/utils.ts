@@ -17,9 +17,9 @@ export interface Press {
 }
 
 /**
- * Reads the press of a pointer from its click.
+ * Reads the press of a pointer from its start or from its click.
  *
- * @param event - `click` event.
+ * @param event - `pointerdown` or `click` event.
  * @returns The press, with the button, the link or the dialog that it touches.
  */
 export const readPress = ({ timeStamp, clientX, clientY, target }: MouseEvent): Press => ({

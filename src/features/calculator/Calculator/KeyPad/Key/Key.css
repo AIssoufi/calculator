@@ -78,8 +78,10 @@
   box-shadow: var(--glow-cyan);
 }
 
+/* A press that `useRepeatPressGuard` ignores never looks pressed: it marks the root. `:where()` adds
+   no specificity. */
 .e-key--digit.is-pressed,
-.e-key--digit:active {
+:where(:root:not([data-press-ignored])) .e-key--digit:active {
   transform: scale(var(--press-scale));
   background: var(--cyan-soft);
   box-shadow: var(--glow-cyan);
@@ -88,7 +90,7 @@
 }
 
 .e-key--fn.is-pressed,
-.e-key--fn:active {
+:where(:root:not([data-press-ignored])) .e-key--fn:active {
   transform: scale(var(--press-scale));
   background: var(--bg-300);
   color: var(--ink);
@@ -99,7 +101,7 @@
 }
 
 .e-key--op.is-pressed,
-.e-key--op:active {
+:where(:root:not([data-press-ignored])) .e-key--op:active {
   transform: scale(var(--press-scale));
   background: var(--magenta-soft);
   box-shadow: var(--glow-magenta);
@@ -118,7 +120,7 @@
 }
 
 .e-key--eq.is-pressed,
-.e-key--eq:active {
+:where(:root:not([data-press-ignored])) .e-key--eq:active {
   transform: scale(var(--press-scale));
   background: var(--neon-amber);
   color: var(--on-neon);
