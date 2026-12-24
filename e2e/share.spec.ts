@@ -330,6 +330,8 @@ for (const viewport of CARD_VIEWPORTS.filter(size => !isCardAbove(size))) {
       const keys = page.locator(KEY_SELECTOR);
 
       await page.goto('/');
+      // In the layout that stays: in a fallback font, the body is narrower and its keys elsewhere.
+      await waitForStableLayout(page);
       const withoutCard = [await getBox(keys.first()), await getBox(keys.last())];
       const cardLocator = await openSharedLink({ page });
 
