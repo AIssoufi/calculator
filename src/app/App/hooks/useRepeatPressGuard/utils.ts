@@ -37,21 +37,42 @@ interface IsRepeatPressParams {
   previousPress?: Press | null;
 }
 
+/** Parameters of {@link isInNewDialog}. */
+interface IsInNewDialogParams {
+  /** What the press touches, `null` for no button, link or dialog. */
+  element: HTMLElement | null;
+  /** What the press before it touched, `null` for no button, link or dialog. */
+  previousElement: HTMLElement | null;
+}
+
 /**
- * Tells whether a press only repeats the one before it, whose screen has closed since: soon after
- * it, at the same place, while what the first press touched is off the page or hidden.
+ * Tells whether a press falls in a dialog that has opened since the press before it. An open modal
+ * dialog makes the rest of the page inert: a press before it that is outside it came first.
+ */
+const isInNewDialog = ({ element, previousElement }: IsInNewDialogParams): boolean => {
+  const dialog = element?.closest('dialog') ?? null;
+
+  return dialog !== null && !dialog.contains(previousElement);
+};
+
+/**
+ * Tells whether a press only repeats the one before it, which has just closed or opened a screen:
+ * soon after it, at the same place, while what the first press touched is off the page or hidden,
+ * or while the press falls in a dialog, backdrop included, that does not contain it.
  *
- * @returns `true` for a press to ignore, since it would reach what the closed screen uncovered.
+ * @returns `true` for a press to ignore, since it would reach what was not there when it was meant:
+ * what the closed screen uncovered, or the dialog that has just opened.
  */
 export const isRepeatPress = ({ press, previousPress = null }: IsRepeatPressParams) => {
-  if (!previousPress?.element) {
+  if (!previousPress) {
     return false;
   }
 
-  const { time, x, y, element } = previousPress;
+  const { time, x, y, element: previousElement } = previousPress;
   const isSoon = press.time - time < REPEAT_PRESS_DELAY_MS;
   const isSamePlace = Math.hypot(press.x - x, press.y - y) <= REPEAT_PRESS_DISTANCE_PX;
-  const isOffScreen = element.getClientRects().length === 0;
+  const isAfterClosing = previousElement?.getClientRects().length === 0;
+  const isAfterOpening = isInNewDialog({ element: press.element, previousElement });
 
-  return isSoon && isSamePlace && isOffScreen;
+  return isSoon && isSamePlace && (isAfterClosing || isAfterOpening);
 };

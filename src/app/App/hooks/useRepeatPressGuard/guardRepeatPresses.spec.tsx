@@ -12,10 +12,11 @@ interface TestPageProps {
   onEvent?: () => void;
 }
 
-/** A page with a key and a link, under a screen that its button closes. */
+/** A page with a key and a link, under a screen that its button closes, and a sheet to open. */
 function TestPage({ onKey, onEvent }: TestPageProps) {
   const [isOpen, setIsOpen] = useState(true);
   const [isCopied, setIsCopied] = useState(false);
+  const [hasSheet, setHasSheet] = useState(false);
   useEffect(guardRepeatPresses, []);
 
   return (
@@ -42,6 +43,14 @@ function TestPage({ onKey, onEvent }: TestPageProps) {
         {isCopied ? <span key="done">Copié</span> : <span key="copy">Copier</span>}
       </button>
       <a href="#depot">Dépôt</a>
+      <button type="button" onClick={() => setHasSheet(true)}>
+        Réglages
+      </button>
+      {hasSheet && (
+        <dialog open onClick={() => setHasSheet(false)}>
+          Son
+        </dialog>
+      )}
     </>
   );
 }
@@ -189,6 +198,24 @@ describe('guardRepeatPresses', () => {
 
     expect(press(key, { x: 125 })).toBe(true);
     expect(onKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the second press from the sheet that the first one opened, until the delay ends', () => {
+    setup();
+    // jsdom does no layout: without this, the button would seem off the page.
+    const button = screen.getByRole('button', { name: 'Réglages' });
+    vi.spyOn(button, 'getClientRects').mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+    press(button);
+    const sheet = screen.getByRole('dialog');
+    now += 350;
+
+    expect(press(sheet)).toBe(false);
+    expect(sheet).toBeInTheDocument();
+
+    now += 150;
+    press(sheet);
+
+    expect(sheet).not.toBeInTheDocument();
   });
 
   it('does not restart the delay at an ignored press', () => {

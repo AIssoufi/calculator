@@ -7,8 +7,8 @@ type GuardRepeatPresses = Awaited<ReturnType<typeof loadRepeatPressGuard>>;
 
 /**
  * Loads the guard that ignores, on the whole page, the second press of a double press that has just
- * closed a screen (`guardRepeatPresses`), starts it once it is loaded, and stops it at unmount. Call
- * it once, above all pages.
+ * closed or opened a screen (`guardRepeatPresses`), starts it once it is loaded, and stops it at
+ * unmount. Call it once, above all pages.
  *
  * @example useRepeatPressGuard();
  */

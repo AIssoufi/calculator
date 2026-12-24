@@ -8,7 +8,8 @@ import {
   RESULT_SELECTOR,
   SETTINGS_NAME,
   SMALLEST_LANDSCAPE_VIEWPORT,
-  SOURCE_CODE_URL
+  SOURCE_CODE_URL,
+  VIEWPORTS
 } from './constants';
 import {
   createSessionAsAdam,
@@ -25,10 +26,17 @@ import {
 
 // The second press of a double press on a button that closes a screen never reaches what this
 // screen covered (decisions of #442 and #446): the calculation keeps its digits, no link opens, and
-// the focus stays where the closing put it.
+// the focus stays where the closing put it. Nor does the second press of a double press on a button
+// that opens a sheet reach this sheet or its backdrop, which would close it (decision of #459).
 
 /** Delay between the two presses, those of a quick double press, in milliseconds. */
 const DOUBLE_PRESS_MS = 170;
+
+/** Delay between the two presses of a slow double press, those of #459, in milliseconds. */
+const SLOW_DOUBLE_PRESS_MS = 350;
+
+/** Delay after which a press at the same place counts again, with a margin, in milliseconds. */
+const NEW_PRESS_MS = 600;
 
 /** A short phone, on which « Quitter » covers the link to the repository. */
 const SHORT_PHONE_VIEWPORT = { width: 360, height: 640 };
@@ -44,6 +52,10 @@ const HISTORY_SEARCH_CASES = [
 /** The keys of a calculation left unfinished, and what the screen shows of it. */
 const UNFINISHED_KEYS = '12+5';
 const UNFINISHED_SCREEN = /^\s*12\s*\+\s*5\s*$/;
+
+/** The keys of a calculation whose result has an explanation, and its result. */
+const EXPLAINED_KEYS = '2+3*4=';
+const EXPLAINED_RESULT = '20';
 
 /** A digit typed next, and what the screen then shows. */
 const NEXT_DIGIT = '7';
@@ -76,6 +88,12 @@ const startUnfinishedCalculation = async (page: Page) => {
   await page.goto('/');
   await page.keyboard.type(UNFINISHED_KEYS);
   await expect(getScreen(page)).toHaveText(UNFINISHED_SCREEN);
+};
+
+/** Opens the calculator, and waits for the guard of the presses, which loads after the page. */
+const openWithGuard = async (page: Page) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
 };
 
 /** Opens the demonstration, and gives the button that leaves it. */
@@ -131,12 +149,20 @@ interface PressAtParams extends Point {
   hasTouch: boolean;
 }
 
+/** Parameters of {@link pressTwice}. */
+interface PressTwiceParams {
+  /** Presses once. */
+  press: () => Promise<void>;
+  /** Delay between the two presses, in milliseconds. @default DOUBLE_PRESS_MS */
+  delayMs?: number;
+}
+
 /**
  * Presses twice in a row. The second press starts at a set delay after the start of the first, not
  * after its end, so that a slow page never makes the double press a slow one.
  */
-const pressTwice = (press: () => Promise<void>) =>
-  Promise.all([press(), wait(DOUBLE_PRESS_MS).then(press)]);
+const pressTwice = ({ press, delayMs = DOUBLE_PRESS_MS }: PressTwiceParams) =>
+  Promise.all([press(), wait(delayMs).then(press)]);
 
 /** Presses a point of the page with a finger or the mouse. */
 const pressAt = ({ page, hasTouch, x, y }: PressAtParams) =>
@@ -196,7 +222,7 @@ for (const { name, viewport, hasTouch, getCovered, open, getFocused } of CLOSING
       const closeButton = await open(page);
       const { x, y } = getSharedPoint({ closing: await getBox(closeButton), covered });
 
-      await pressTwice(() => pressAt({ page, hasTouch, x, y }));
+      await pressTwice({ press: () => pressAt({ page, hasTouch, x, y }) });
 
       await expect(closeButton).toBeHidden();
       await expect(getScreen(page)).toHaveText(UNFINISHED_SCREEN);
@@ -211,6 +237,69 @@ for (const { name, viewport, hasTouch, getCovered, open, getFocused } of CLOSING
     });
   });
 }
+
+/** Each button that opens a sheet on a phone, with the name of its sheet. */
+const OPENINGS = [
+  { button: SETTINGS_NAME, sheet: SETTINGS_NAME },
+  { button: 'Historique', sheet: 'Historique' },
+  { button: 'Pourquoi ce résultat ?', sheet: 'Pourquoi 20 ?' }
+];
+
+/** The phones of #459, one pressed with a finger, the other with the mouse. */
+const SHEET_PHONES = [
+  { viewport: VIEWPORTS[0], hasTouch: true },
+  { viewport: NARROW_VIEWPORTS[0], hasTouch: false }
+];
+
+for (const { viewport, hasTouch } of SHEET_PHONES) {
+  test.describe(`a button that opens a sheet, at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport, hasTouch });
+
+    for (const { button, sheet } of OPENINGS) {
+      test(`a double press on « ${button} » leaves the sheet open, and a later press beside it closes it`, async ({
+        page
+      }) => {
+        await openWithGuard(page);
+        await page.keyboard.type(EXPLAINED_KEYS);
+        await expect(page.locator(RESULT_SELECTOR)).toHaveText(EXPLAINED_RESULT);
+
+        const opener = await getBox(page.getByRole('button', { name: button, exact: true }));
+        const x = opener.x + opener.width / 2;
+        const y = opener.y + opener.height / 2;
+        const pressOpener = () => pressAt({ page, hasTouch, x, y });
+        const dialog = page.getByRole('dialog', { name: sheet });
+
+        await pressTwice({ press: pressOpener, delayMs: SLOW_DOUBLE_PRESS_MS });
+        await wait(NEW_PRESS_MS);
+
+        await expect(dialog).toBeVisible();
+
+        // The backdrop of the sheet covers its button.
+        await pressOpener();
+
+        await expect(dialog).toBeHidden();
+        await expect(page.locator(RESULT_SELECTOR)).toHaveText(EXPLAINED_RESULT);
+      });
+    }
+  });
+}
+
+test.describe('the sheet of the history, which loads the first time it opens', () => {
+  test.use({ viewport: VIEWPORTS[0], hasTouch: true });
+
+  test('a double press that ends before it shows leaves it open', async ({ page }) => {
+    await openWithGuard(page);
+
+    const { x, y, width, height } = await getBox(page.getByRole('button', { name: 'Historique' }));
+
+    await pressTwice({
+      press: () => pressAt({ page, hasTouch: true, x: x + width / 2, y: y + height / 2 })
+    });
+    await wait(NEW_PRESS_MS);
+
+    await expect(page.getByRole('dialog', { name: 'Historique' })).toBeVisible();
+  });
+});
 
 for (const { viewport, hasTouch } of HISTORY_SEARCH_CASES) {
   const pointer = hasTouch ? 'a finger' : 'the mouse';
@@ -229,7 +318,7 @@ for (const { viewport, hasTouch } of HISTORY_SEARCH_CASES) {
       const closing = await getBox(dialog.getByRole('button', { name: 'Fermer' }));
       const point = getSharedPoint({ closing, covered });
 
-      await pressTwice(() => pressAt({ page, hasTouch, ...point }));
+      await pressTwice({ press: () => pressAt({ page, hasTouch, ...point }) });
 
       await expect(dialog).toBeHidden();
       await expect(settingsButton).toBeFocused();
@@ -254,7 +343,7 @@ test.describe('in a small window on its side, with a finger', () => {
     const closing = await getBox(dialog.getByRole('button', { name: 'Fermer' }));
     const point = getSharedPoint({ closing, covered });
 
-    await pressTwice(() => pressAt({ page, hasTouch: true, ...point }));
+    await pressTwice({ press: () => pressAt({ page, hasTouch: true, ...point }) });
 
     await expect(dialog).toBeHidden();
     await expect(settingsButton).toBeFocused();
