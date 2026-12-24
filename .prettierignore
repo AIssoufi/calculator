@@ -13,9 +13,6 @@ playwright-report/
 # captures, the icons, the logo and the sources of the README images.
 /design/
 
-# The design handoff of the neon redesign: copies of the files of the design tool, kept as they are.
-docs/design/
-
 # The tokens of the design system, kept as the designer delivers them.
 src/styles/tokens.css
 

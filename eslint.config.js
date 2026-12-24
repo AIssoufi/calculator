@@ -90,9 +90,8 @@ const IMMER_IMPORTS = {
  * rules that only check the layout, which Prettier owns.
  */
 export default [
-  // The builds, and the design handoff, which holds a reference script for the browser, not code
-  // of the app.
-  { ignores: ['build/', 'build-worker/', '.wrangler/', 'docs/design/'] },
+  // The builds.
+  { ignores: ['build/', 'build-worker/', '.wrangler/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended.map(config => ({
     ...config,

@@ -14,8 +14,8 @@ and Durable Objects (`worker/`).
   users, and the owner decides to change it.
 - **Write a secret, or the link or identifier of a private document**, in a file, a commit, an issue
   or a pull request: the repository is public.
-- **Edit `design/`, `docs/design/`, `src/styles/tokens.css` or `docs/deviations/README.md`**: they
-  are exact copies, which the next delivery overwrites.
+- **Edit `design/`, `src/styles/tokens.css` or `docs/deviations/README.md`**: they are exact copies,
+  which the next delivery overwrites.
 
 ## Rules of this repository
 
@@ -33,8 +33,8 @@ and Durable Objects (`worker/`).
 - Running, testing or signing in to the app: skill `run-calculator`.
 - Changing what the product does: the cahier des charges artifact, then its file in the index
   `docs/features.md`.
-- A screen or a style: the design artifact, or its copy in `docs/design/refonte-neon/README.md`, then
-  `docs/styles-and-fonts.md`.
+- A screen or a style: the artifacts `calculator/maquettes` (every screen and its states) and
+  `calculator/design-system` (tokens, components), then `docs/styles-and-fonts.md`.
 - The calculation, the keyboard or screen readers: `docs/engine.md`.
 - The Worker, its database, its headers or the accounts: its file in the index `docs/deployment.md`.
 - Writing tests, a red CI, a commit or a dependency: its file in the index `docs/development.md`.

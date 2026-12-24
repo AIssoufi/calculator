@@ -115,7 +115,7 @@ Types, lint, formatting, unit tests, end-to-end tests against the mockup capture
   <img src="docs/readme/design-system.png" alt="The design system: neon colors, type specimen, keys and chips built from the tokens" width="100%">
 </p>
 
-Colors, type, spacing, glows, motion and the number of particles of each effect are tokens; every component has its guidelines. See [`docs/design/refonte-neon/design-system/`](docs/design/refonte-neon/design-system/README.md).
+Colors, type, spacing, glows, motion and the number of particles of each effect are tokens; every component has its guidelines. See [how the app applies them](docs/styles-and-fonts.md).
 
 ### Eight years of one codebase
 

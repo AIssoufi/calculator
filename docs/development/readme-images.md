@@ -17,12 +17,14 @@ pnpm build && pnpm preview  # then, in another terminal:
 node scripts/readme/capture-readme-images.mjs
 ```
 
-The other images of the README, the figures, the architecture, the design system, the evolution and the workflow, are drawn from the HTML sources of the designer in [`design/readme/`](../../design/readme/). After a change of a source, render its image again, into `docs/readme/` and into the images of the target README of the designer, by its name:
+The other images of the README, the figures, the architecture, the design system, the evolution and the workflow, are drawn from the HTML sources of the designer in [`design/readme/`](../../design/readme/). After a change of a source, render its image again, into `docs/readme/`, by its name:
 
 ```bash
 node scripts/readme/render-designer-images.mjs numbers evolution
 ```
 
+Never render `design-system`: its source also loads `tokens.css` and `etincelle.css`, which the designer did not deliver with it, so the image would lose its colors and its components.
+
 A figure that only grows, the tests and the decision records, is written as a floor (`6,200+`, `25+`), in the README and in its images: the next test or record leaves it true.
 
-The logo at the top of the README is the designer's, copied unchanged from [`design/logo/`](../../design/logo/): [`logo-dark.svg`](../readme/logo-dark.svg) is `calculatrice-logo.svg`, which GitHub shows on its dark theme, and [`logo-light.svg`](../readme/logo-light.svg) is `calculatrice-logo-fond-clair.svg`, on its light theme. Copy them again after a change of the designer. `pnpm test` checks that both copies are identical to their files, that the README and the target README of the designer open on the logo, and that every image they show from the repository exists.
+The logo at the top of the README is the designer's, copied unchanged from [`design/logo/`](../../design/logo/): [`logo-dark.svg`](../readme/logo-dark.svg) is `calculatrice-logo.svg`, which GitHub shows on its dark theme, and [`logo-light.svg`](../readme/logo-light.svg) is `calculatrice-logo-fond-clair.svg`, on its light theme. Copy them again after a change of the designer. `pnpm test` checks that both copies are identical to their files, that the README opens on the logo, and that every image it shows from the repository exists.

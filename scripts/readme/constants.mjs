@@ -4,17 +4,8 @@ export const README_IMAGES_FOLDER = 'docs/readme';
 /** Folder of the HTML sources of the designer, from which the drawn images of the README come. */
 export const DESIGNER_SOURCES_FOLDER = 'design/readme';
 
-/** Folder of the images of the target README of the designer, a copy of those of the README. */
-export const DESIGNER_IMAGES_FOLDER = 'docs/design/refonte-neon/readme/images';
-
-/**
- * The README of the repository and the target README of the designer, which names its images by
- * their path from the root, where it is to be published.
- */
-export const README_FILES = Object.freeze([
-  'README.md',
-  'docs/design/refonte-neon/readme/README.md'
-]);
+/** The README of the repository, which GitHub shows. */
+export const README_FILE = 'README.md';
 
 /**
  * The logo at the top of the README, one per color scheme of GitHub, each an unchanged copy of a

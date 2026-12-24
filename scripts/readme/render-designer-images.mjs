@@ -1,18 +1,16 @@
 // Renders drawn images of the README from the HTML sources of the designer, in Chromium: the frame
-// `#c` of each source at twice its density, written to `docs/readme/` and to the images of the
-// target README of the designer.
+// `#c` of each source at twice its density, written to `docs/readme/`.
 //
 // Usage: node scripts/readme/render-designer-images.mjs <name>...
 // where each name is a source of design/readme/ without `.html`, such as `numbers evolution`.
 
 import { chromium } from '@playwright/test';
-import { copyFile, stat } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import {
   DESIGNER_IMAGE_SCALE,
-  DESIGNER_IMAGES_FOLDER,
   DESIGNER_SOURCES_FOLDER,
   README_IMAGES_FOLDER
 } from './constants.mjs';
@@ -36,7 +34,6 @@ try {
     await page.goto(pathToFileURL(source).href);
     await page.evaluate('document.fonts.ready');
     await page.locator('#c').screenshot({ path: image });
-    await copyFile(image, path.join(DESIGNER_IMAGES_FOLDER, `${name}.png`));
     console.log(`${image}: ${(await stat(image)).size} bytes`);
   }
 } finally {
