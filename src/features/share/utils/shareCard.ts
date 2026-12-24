@@ -50,7 +50,10 @@ export interface ShareCardTokens {
   labelWeight: string;
   /** Line height of the note and of the name of the app, `lh-label`. */
   labelLineHeight: number;
-  /** Smallest size of a long result, the size of a result of the history, `fs-history-result`. */
+  /**
+   * Font size of a result of the history, `fs-history-result`, which the result of the card takes
+   * when `fs-result-xl` is missing from the styles.
+   */
   historyResultSize: number;
   /** Font size of the address, `fs-mono-sm`. */
   monoSmallSize: number;
@@ -256,11 +259,12 @@ interface GetResultFontSizeParams {
 }
 
 /**
- * Gives the size of the result, `fs-result-xl`, smaller when a long result would go past the card,
- * down to the size of a result of the history, `fs-history-result`, which is also the size of every
- * result when `fs-result-xl` is missing from the styles.
+ * Gives the size of the result, `fs-result-xl`, or the whole size in pixels at which a result too
+ * wide for the card fits it: a result is never cut, since a number without its first or last
+ * characters reads as another number. `fs-history-result` stands in for an `fs-result-xl` missing
+ * from the styles.
  *
- * @returns The font size, in CSS pixels.
+ * @returns The font size, in CSS pixels, at least 1.
  */
 export const getResultFontSize = ({
   context,
@@ -277,7 +281,7 @@ export const getResultFontSize = ({
     return resultFontSize;
   }
 
-  return Math.max(tokens.historyResultSize, Math.floor((resultFontSize * maxWidth) / width));
+  return Math.max(1, Math.floor((resultFontSize * maxWidth) / width));
 };
 
 /** Parameters of {@link getResultLineHeight}. */
