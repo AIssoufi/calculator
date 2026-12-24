@@ -4,7 +4,7 @@
 // the real Durable Object, with its dropped connection; then it frames them and composes the
 // banner. Serve the build first (`pnpm build && pnpm preview`), or give the address of a
 // deployment. The figures, the architecture, the design system, the evolution and the workflow are
-// drawn from the pages of `docs/design/refonte-neon/readme/sources/` instead.
+// drawn from the pages of `design/readme/` instead.
 // Usage: node scripts/readme/capture-readme-images.mjs [site URL]
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -72,7 +72,7 @@ const BANNER_FONTS = [
 const TOKENS_FILE = 'src/styles/tokens.css';
 
 /** The sign of the logo of the designer, with its halo, which the title of the banner shows. */
-const LOGO_SIGN_FILE = 'docs/design/refonte-neon/logo/calculatrice-signe.svg';
+const LOGO_SIGN_FILE = 'design/logo/calculatrice-signe.svg';
 
 /** How many dots of dust the banner scatters, and the seed that keeps them in place. */
 const BANNER_DUST = Object.freeze({ count: 120, seed: 2018 });

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
-import { README_FILES, README_LOGOS } from './constants.mjs';
+import { README_FILE, README_LOGOS } from './constants.mjs';
 import { listLocalImages } from './utils.mjs';
 
 const REPOSITORY_ROOT = join(import.meta.dirname, '..', '..');
@@ -21,23 +21,21 @@ const LOGO_BLOCK = `<p align="center">
 
 const readRepositoryFile = file => readFileSync(join(REPOSITORY_ROOT, file));
 
-for (const readme of README_FILES) {
-  describe(readme, () => {
-    const markdown = readRepositoryFile(readme).toString('utf8');
+describe(README_FILE, () => {
+  const markdown = readRepositoryFile(README_FILE).toString('utf8');
 
-    it('opens on the logo, centred, 320px wide, one image per color scheme, above the banner', () => {
-      assert.ok(markdown.startsWith(LOGO_BLOCK));
-    });
-
-    it('shows only images that exist in the repository', () => {
-      const images = listLocalImages(markdown);
-      const missing = images.filter(image => !existsSync(join(REPOSITORY_ROOT, image)));
-
-      assert.ok(images.length > 0);
-      assert.deepEqual(missing, []);
-    });
+  it('opens on the logo, centred, 320px wide, one image per color scheme, above the banner', () => {
+    assert.ok(markdown.startsWith(LOGO_BLOCK));
   });
-}
+
+  it('shows only images that exist in the repository', () => {
+    const images = listLocalImages(markdown);
+    const missing = images.filter(image => !existsSync(join(REPOSITORY_ROOT, image)));
+
+    assert.ok(images.length > 0);
+    assert.deepEqual(missing, []);
+  });
+});
 
 describe('the logo of the README', () => {
   for (const { copy, source } of README_LOGOS) {
