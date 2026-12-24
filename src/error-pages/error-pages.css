@@ -168,9 +168,9 @@
   }
 }
 
-/* Phone in landscape, below bp-short of height: the margins of the calculator, and the screen of
-   Error404 beside the text, each taking half the width, rather than above it. */
-@media (max-height: 500px) {
+/* Phone in landscape, below bp-short of height and wider than it: the margins of the calculator, and
+   the screen of Error404 beside the text, each taking half the width, rather than above it. */
+@media (width > 500px) and (max-height: 500px) {
   .error-page {
     padding: var(--space-2) var(--space-6);
   }

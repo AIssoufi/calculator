@@ -54,7 +54,8 @@ interface ShowUnavailableToastParams {
 
 /** Gives the place of the toast in a window, as the table of the Toast guideline does. */
 const getToastPlace = ({ width, height }: Viewport): ToastPlace => {
-  if (height <= BP_SHORT) {
+  const hasTwoColumns = width > BP_SHORT && height <= BP_SHORT;
+  if (hasTwoColumns) {
     return 'header of the screen column';
   }
 
@@ -86,7 +87,10 @@ const showUnavailableToast = async ({ page, viewport }: ShowUnavailableToastPara
   return toast;
 };
 
-/** Every window of the layout tests, and those around the breakpoints of the table. */
+/**
+ * Every window of the layout tests, those around the breakpoints of the table, and low windows on
+ * each side of the width from which the page takes two columns (#454).
+ */
 const TOAST_VIEWPORTS: readonly Viewport[] = [
   ...VIEWPORTS,
   { width: 1440, height: 900 },
@@ -94,6 +98,9 @@ const TOAST_VIEWPORTS: readonly Viewport[] = [
   ...NARROW_VIEWPORTS,
   LANDSCAPE_VIEWPORT,
   SMALL_LANDSCAPE_VIEWPORT,
+  { width: 320, height: 480 },
+  { width: BP_SHORT, height: BP_SHORT },
+  { width: BP_SHORT + 1, height: BP_SHORT },
   ...LAPTOP_WINDOW_VIEWPORTS
 ];
 

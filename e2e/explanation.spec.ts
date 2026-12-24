@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+  BP_COMPACT,
+  BP_SHORT,
   CALCULATOR_NAME,
   DESKTOP_VIEWPORT,
   KEY_SELECTOR,
@@ -62,13 +64,16 @@ const SHEET_VIEWPORTS = [
 // The phones in portrait where the chip of the result shows its whole text, on a line of its own, and
 // those where it shares the line of the expression and shows « Pourquoi ? » alone. The second line of
 // the footer (#416) takes 44px from the screen of a phone 390px wide: the text is whole from 731px
-// high.
+// high. The low windows follow the layout, not the way they are turned (#454).
 const CHIP_TEXT_VIEWPORTS = [
   { viewport: PHONE_VIEWPORT, isWhole: true },
   { viewport: { width: 390, height: 731 }, isWhole: true },
   { viewport: { width: 390, height: 730 }, isWhole: false },
   { viewport: SMALL_PHONE_VIEWPORT, isWhole: false },
-  { viewport: SMALLEST_PHONE_VIEWPORT, isWhole: false }
+  { viewport: SMALLEST_PHONE_VIEWPORT, isWhole: false },
+  { viewport: { width: 320, height: 480 }, isWhole: false },
+  { viewport: { width: 480, height: 320 }, isWhole: false },
+  { viewport: { width: BP_COMPACT, height: BP_SHORT + 1 }, isWhole: false }
 ];
 
 // Calculations whose steps take the most room: three or four of them, with the longest numbers.

@@ -200,13 +200,42 @@ const HEADER_GAP = 8;
 const LAST_ROW_BOTTOM = 312;
 
 /**
- * Windows on each side of the sizes where the header of a session takes two lines (#437): at most
- * `bp-compact` (600px) wide and `bp-short` (500px) high.
+ * Windows on each side of the sizes where the header of a session takes two lines (#437): wider
+ * than `bp-short` (500px, #454), at most `bp-compact` (600px) wide and `bp-short` high.
  */
 const TWO_LINE_HEADER_EDGES = [
+  { viewport: { width: BP_SHORT, height: BP_SHORT }, hasSmallAvatars: false },
+  { viewport: { width: BP_SHORT + 1, height: BP_SHORT }, hasSmallAvatars: true },
   { viewport: { width: BP_COMPACT, height: BP_SHORT }, hasSmallAvatars: true },
   { viewport: { width: BP_COMPACT + 1, height: BP_SHORT }, hasSmallAvatars: false },
   { viewport: { width: BP_COMPACT, height: BP_SHORT + 1 }, hasSmallAvatars: false }
+];
+
+/** A landscape window whose header has no room for every tool beside four participants (#454). */
+const THREE_LINE_HEADER_VIEWPORT = { width: 512, height: 384 };
+
+/**
+ * Landscape windows narrower than the smallest phone, and how far down their page scrolls, in
+ * pixels, with four participants, whose header takes a third line. The links of the footer keep two
+ * lines from the first width of the layout (#482), and two participants never make it scroll.
+ */
+const NARROW_LANDSCAPE_SESSIONS = [
+  { viewport: { width: BP_SHORT + 1, height: 320 }, scrollOfFour: 42 },
+  { viewport: { width: BP_SHORT + 1, height: 384 }, scrollOfFour: 0 },
+  { viewport: THREE_LINE_HEADER_VIEWPORT, scrollOfFour: 0 },
+  { viewport: { width: 517, height: 384 }, scrollOfFour: 0 },
+  { viewport: { width: 540, height: 384 }, scrollOfFour: 0 }
+];
+
+/**
+ * Low windows where the header of a session must stay clear of the keys (#454): a small phone
+ * zoomed, whose page has one column, a landscape window narrower than the smallest phone, and that
+ * phone.
+ */
+const LOW_SESSION_VIEWPORTS = [
+  { width: 320, height: 256 },
+  THREE_LINE_HEADER_VIEWPORT,
+  SMALLEST_LANDSCAPE_VIEWPORT
 ];
 
 /** Parameters of {@link enterSessionOf}. */
@@ -984,6 +1013,88 @@ test.describe('the page of a shared session', () => {
       }
     }
   });
+
+  for (const viewport of LOW_SESSION_VIEWPORTS) {
+    test.describe(`in a low window of ${viewport.width} × ${viewport.height}`, () => {
+      test.use({ viewport });
+
+      for (const participantCount of [2, 4]) {
+        test(`keeps the header of ${participantCount} participants inside the page, clear of the keys (#454)`, async ({
+          page
+        }) => {
+          await enterSessionOf({ page, participantCount });
+
+          const banner = page.getByRole('banner');
+          const buttons = await getBoxes(banner.getByRole('button'));
+          const avatars = await getBoxes(banner.locator('.e-avatar'));
+          const keys = await getBoxes(page.locator(KEY_SELECTOR));
+          const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+
+          expect(scrollWidth, 'the width of the page').toBeLessThanOrEqual(viewport.width);
+          expect(buttons.length, 'the buttons of the header').toBeGreaterThan(0);
+          expect(avatars).toHaveLength(participantCount);
+          for (const part of [...buttons, ...avatars]) {
+            const isOverKey = keys.some(key => overlap({ first: part, second: key }));
+
+            expect(isOverKey, 'a part of the header over a key').toBe(false);
+            expect(part.x, 'the left of a part of the header').toBeGreaterThanOrEqual(0);
+            expect(getRight(part), 'the right of a part of the header').toBeLessThanOrEqual(
+              viewport.width
+            );
+          }
+        });
+      }
+    });
+  }
+
+  test.describe('in a landscape window narrower than the smallest phone', () => {
+    test.use({ viewport: THREE_LINE_HEADER_VIEWPORT });
+
+    test('sends « Historique » to a third line, on the right (#454)', async ({ page }) => {
+      await enterSessionOf({ page, participantCount: 4 });
+
+      const banner = page.getByRole('banner');
+      const header = await getBox(banner);
+      const leave = await getBox(banner.getByRole('button', { name: 'Quitter la session' }));
+      const history = await getBox(banner.getByRole('button', { name: 'Historique' }));
+
+      expect(history.y, 'the top of « Historique »').toBeCloseTo(
+        leave.y + leave.height + HEADER_GAP
+      );
+      expect(getRight(history), 'the right of « Historique »').toBeCloseTo(getRight(header));
+    });
+  });
+
+  for (const { viewport, scrollOfFour } of NARROW_LANDSCAPE_SESSIONS) {
+    test.describe(`in a landscape window of ${viewport.width} × ${viewport.height}`, () => {
+      test.use({ viewport });
+
+      for (const { participantCount, scroll } of [
+        { participantCount: 2, scroll: 0 },
+        { participantCount: 4, scroll: scrollOfFour }
+      ]) {
+        test(`keeps the links of the footer on two lines, clear of the keys, with ${participantCount} participants (#482)`, async ({
+          page
+        }) => {
+          await enterSessionOf({ page, participantCount });
+
+          const footer = page.getByRole('contentinfo');
+          const { height: footerHeight } = await getBox(footer);
+          const author = await getBox(footer.getByRole('link').last());
+          const firstKey = await getBox(page.locator(KEY_SELECTOR).first());
+          const { scrollWidth, scrollHeight } = await page.evaluate(() => ({
+            scrollWidth: document.documentElement.scrollWidth,
+            scrollHeight: document.documentElement.scrollHeight
+          }));
+
+          expect(footerHeight, 'the height of the footer').toBe(2 * HIT_MIN);
+          expect(getRight(author), 'the right of the author').toBeLessThan(firstKey.x);
+          expect(scrollWidth, 'the width of the page').toBeLessThanOrEqual(viewport.width);
+          expect(scrollHeight - viewport.height, 'the scroll of the page').toBe(scroll);
+        });
+      }
+    });
+  }
 
   for (const { viewport, hasSmallAvatars } of TWO_LINE_HEADER_EDGES) {
     test.describe(`at ${viewport.width} × ${viewport.height}`, () => {
