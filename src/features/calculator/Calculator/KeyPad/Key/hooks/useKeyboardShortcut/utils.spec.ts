@@ -113,6 +113,42 @@ describe('isShortcutPress', () => {
     }
   });
 
+  it('is false for every key while a menu is open, wherever the focus is', () => {
+    document.body.innerHTML = `
+      <button>=</button>
+      <div role="menu"><a role="menuitem" href="/compte">Mon compte</a></div>
+    `;
+    const targets = [...document.querySelectorAll('button, a'), document.body];
+
+    for (const target of targets) {
+      expect(isShortcutPress({ event: pressOn(target, { key: '=' }), keys: KEYS })).toBe(false);
+    }
+  });
+
+  it('is false for a press that another listener handled, such as one that closed a menu', () => {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+
+    event.preventDefault();
+
+    expect(isShortcutPress({ event, keys: ['Escape'] })).toBe(false);
+  });
+
+  it.each([
+    ['Escape', false],
+    ['Backspace', true],
+    ['=', true]
+  ])('tells whether the auto-repeat of %s presses again: %s', (key, expected) => {
+    const event = pressOn(document.body, { key, repeat: true });
+
+    expect(isShortcutPress({ event, keys: [key] })).toBe(expected);
+  });
+
+  it('is true for the first press of Escape', () => {
+    const event = pressOn(document.body, { key: 'Escape', repeat: false });
+
+    expect(isShortcutPress({ event, keys: ['Escape', 'Backspace'] })).toBe(true);
+  });
+
   it('is true again once the dialog is closed', () => {
     document.body.innerHTML = '<dialog><button>Fermer</button></dialog>';
 

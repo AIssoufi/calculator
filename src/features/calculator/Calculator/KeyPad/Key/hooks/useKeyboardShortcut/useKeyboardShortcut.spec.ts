@@ -42,6 +42,17 @@ describe('useKeyboardShortcut', () => {
     expect(onPress).toHaveBeenCalledTimes(2);
   });
 
+  it('presses once for a held Escape', () => {
+    const onPress = vi.fn();
+    renderHook(() => useKeyboardShortcut({ keys: ['Escape', 'Backspace'], onPress }));
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.keyDown(document.body, { key: 'Escape', repeat: true });
+    fireEvent.keyDown(document.body, { key: 'Escape', repeat: true });
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('ignores the other keys', () => {
     const onPress = vi.fn();
     const { result } = renderHook(() => useKeyboardShortcut({ keys: KEYS, onPress }));

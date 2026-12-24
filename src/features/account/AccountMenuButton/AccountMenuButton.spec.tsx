@@ -140,6 +140,86 @@ describe('AccountMenuButton', () => {
     expect(avatar).toHaveFocus();
   });
 
+  it('cancels the Escape that closes it, and leaves the next one to the page', async () => {
+    const { avatar, user } = renderSignedIn();
+
+    await user.click(avatar);
+
+    // `fireEvent` gives false for a cancelled event.
+    expect(fireEvent.keyDown(getItems()[0], { key: 'Escape' })).toBe(false);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(fireEvent.keyDown(avatar, { key: 'Escape' })).toBe(true);
+  });
+
+  it('closes with Escape once a press on the name has taken the focus out of it', async () => {
+    const { avatar, user } = renderSignedIn();
+
+    await user.click(avatar);
+    await user.click(screen.getByText('Adam Issoufi'));
+    expect(document.body).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(avatar).toHaveFocus();
+  });
+
+  it('stays open for the other keys', async () => {
+    const { avatar, user } = renderSignedIn();
+
+    await user.click(avatar);
+    await user.keyboard('7+h?{Backspace}');
+
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(getItems()[0]).toHaveFocus();
+  });
+
+  it('leaves alone an Escape that something else handled', async () => {
+    const { avatar, user } = renderSignedIn();
+    const handler = (event: Event) => event.preventDefault();
+
+    await user.click(avatar);
+    document.body.addEventListener('keydown', handler);
+    await user.keyboard('{Escape}');
+    document.body.removeEventListener('keydown', handler);
+
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('leaves Escape to a dialog that opened above it', async () => {
+    const { avatar, user } = renderSignedIn();
+
+    await user.click(avatar);
+
+    const dialog = document.body.appendChild(document.createElement('dialog'));
+
+    dialog.setAttribute('open', '');
+
+    expect(fireEvent.keyDown(dialog, { key: 'Escape' })).toBe(true);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    dialog.remove();
+  });
+
+  it('closes with Escape inside the open dialog that holds it, which stays open', async () => {
+    const { store, user } = renderWithStore({
+      ui: (
+        <dialog open>
+          <AccountMenuButton placement="above" />
+        </dialog>
+      )
+    });
+
+    act(() => {
+      store.dispatch(sessionChecked(TEST_USER));
+    });
+    await user.click(screen.getByRole('button', { name: AVATAR_NAME }));
+
+    expect(fireEvent.keyDown(getItems()[0], { key: 'Escape' })).toBe(false);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('dialog')).toHaveAttribute('open');
+  });
+
   it('closes with Tab, which goes on to what follows', async () => {
     const { avatar, user } = renderSignedIn();
 

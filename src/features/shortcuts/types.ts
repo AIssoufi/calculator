@@ -5,8 +5,8 @@
 export type PageShortcut = 'toggleHistory' | 'copyResult' | 'showShortcuts';
 
 /**
- * The dialogs open above the page: none, the sheet of the history alone, which H closes, or
- * another one, such as the Share dialog, which keeps every key.
+ * What is open above the page: nothing, the sheet of the history alone, which H closes, or another
+ * dialog or a menu, such as the Share dialog or the account menu, which keeps every key.
  */
 export type OpenDialog = 'none' | 'historySheet' | 'other';
 

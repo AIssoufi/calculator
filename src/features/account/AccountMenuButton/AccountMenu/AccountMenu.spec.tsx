@@ -23,7 +23,7 @@ describe('AccountMenu', () => {
     const { user } = renderWithStore({ ui: <AccountMenu user={TEST_USER} initialFocus="last" /> });
 
     expect(screen.getByRole('menuitem', { name: 'Se déconnecter' })).toHaveFocus();
-    await user.keyboard('{Escape}');
+    await user.keyboard('{Tab}');
 
     expect(screen.getByRole('menu')).toBeInTheDocument();
   });

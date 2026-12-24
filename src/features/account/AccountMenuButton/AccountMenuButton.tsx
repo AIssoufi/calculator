@@ -1,10 +1,18 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent
+} from 'react';
 
 import { useAppSelector } from '../../../app/hooks';
 import { Avatar } from '../../../components/Avatar';
+import { ESCAPE_KEY } from '../../shortcuts/constants';
 import { selectAccountUser } from '../accountSlice';
 import type { MenuFocus } from '../types';
-import { getMenuOpeningFocus } from '../utils/menu';
+import { getMenuOpeningFocus, isMenuCovered } from '../utils/menu';
 import { getAccountButtonLabel } from '../utils/user';
 import { AccountMenu, type MenuCloseParams } from './AccountMenu';
 import './AccountMenuButton.css';
@@ -25,8 +33,9 @@ interface AccountMenuButtonProps {
  * Renders the avatar of the signed-in user, a menu button named « Compte d'Adam Issoufi »
  * (MainSignedIn mockup), and the account menu while it is open, aligned on its right edge. A press
  * or Enter opens the menu on its first item, ArrowDown on the first and ArrowUp on the last, a
- * second press or a press anywhere else closes it. Renders nothing while no user is signed in.
- * Must be rendered inside a react-redux `<Provider>`.
+ * second press or a press anywhere else closes it. Escape closes it too, wherever the focus is, and
+ * gives the focus back to the avatar; it closes nothing under the menu, such as the history sheet.
+ * Renders nothing while no user is signed in. Must be rendered inside a react-redux `<Provider>`.
  */
 export function AccountMenuButton({ placement = 'below' }: AccountMenuButtonProps) {
   const user = useAppSelector(selectAccountUser);
@@ -36,6 +45,28 @@ export function AccountMenuButton({ placement = 'below' }: AccountMenuButtonProp
   const buttonId = useId();
   const menuId = useId();
   const isOpen = openFocus !== null;
+
+  const close = ({ returnFocus }: MenuCloseParams) => {
+    setOpenFocus(null);
+
+    if (returnFocus) {
+      buttonRef.current?.focus();
+    }
+  };
+
+  const closeOnEscape = useEffectEvent((event: KeyboardEvent) => {
+    const isUnhandledEscape = event.key === ESCAPE_KEY && !event.defaultPrevented;
+    // A dialog that opened by itself above the menu is on top: Escape closes it, not the menu.
+    const closesMenu = isUnhandledEscape && !isMenuCovered(containerRef.current);
+
+    if (!closesMenu) {
+      return;
+    }
+
+    // Cancelled, the key neither closes the dialog that holds the menu nor plays C.
+    event.preventDefault();
+    close({ returnFocus: true });
+  });
 
   useEffect(() => {
     if (!isOpen) {
@@ -51,10 +82,16 @@ export function AccountMenuButton({ placement = 'below' }: AccountMenuButtonProp
       }
     };
 
+    const handleKeyDown = (event: KeyboardEvent) => {
+      closeOnEscape(event);
+    };
+
     document.addEventListener('pointerdown', closeOnPressOutside);
+    document.addEventListener('keydown', handleKeyDown);
 
     return () => {
       document.removeEventListener('pointerdown', closeOnPressOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
@@ -66,7 +103,7 @@ export function AccountMenuButton({ placement = 'below' }: AccountMenuButtonProp
     setOpenFocus(current => (current === null ? 'first' : null));
   };
 
-  const openWithArrow = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const openWithArrow = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     const focus = getMenuOpeningFocus(event.key);
 
     if (focus === null) {
@@ -75,14 +112,6 @@ export function AccountMenuButton({ placement = 'below' }: AccountMenuButtonProp
 
     event.preventDefault();
     setOpenFocus(focus);
-  };
-
-  const close = ({ returnFocus }: MenuCloseParams) => {
-    setOpenFocus(null);
-
-    if (returnFocus) {
-      buttonRef.current?.focus();
-    }
   };
 
   return (

@@ -30,6 +30,12 @@ const ROUNDED_REUSES = [
   { keys: '1/3=*300000000=', reused: '100 000 000', next: '*1000', expected: '1e+11' }
 ];
 
+/** The windows where a press on « Historique » leaves Enter to `=` (#456), and how it is pressed. */
+const POINTER_PRESSES = [
+  { pointer: 'the mouse', viewport: { width: 1440, height: 900 }, hasTouch: false },
+  { pointer: 'a finger', viewport: { width: 1180, height: 820 }, hasTouch: true }
+];
+
 /** Opens the app and waits until its keys listen to the keyboard (see `smoke.spec.ts`). */
 const openCalculator = async (page: Page) => {
   await page.goto('/');
@@ -308,6 +314,23 @@ test.describe('on a desktop', () => {
     await historyButton.click();
 
     await expect(panel.getByRole('listitem')).toContainText('= 15');
+  });
+
+  test('keeps the focus on « Historique » pressed with the keyboard', async ({ page }) => {
+    await openCalculator(page);
+    const panel = page.getByRole('complementary', { name: 'Historique' });
+    const historyButton = page.getByRole('button', { name: 'Historique' });
+
+    await historyButton.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(panel).toHaveCount(0);
+    await expect(historyButton).toBeFocused();
+
+    await page.keyboard.press('Enter');
+
+    await expect(panel).toBeVisible();
+    await expect(historyButton).toBeFocused();
   });
 
   test('lights a row on hover, and opens its actions on a press only', async ({ page }) => {
@@ -610,6 +633,37 @@ test.describe('on a desktop', () => {
     });
   }
 });
+
+for (const { pointer, viewport, hasTouch } of POINTER_PRESSES) {
+  test.describe(`« Historique » pressed with ${pointer}, at ${viewport.width} × ${viewport.height}`, () => {
+    test.use({ viewport, hasTouch });
+
+    test('closes and opens the panel, and leaves Enter to = (#456)', async ({ page }) => {
+      const result = await openCalculator(page);
+      const panel = page.getByRole('complementary', { name: 'Historique' });
+      const historyButton = page.getByRole('button', { name: 'Historique' });
+      const press = () => (hasTouch ? historyButton.tap() : historyButton.click());
+
+      await expect(panel).toBeVisible();
+
+      await press();
+      await expect(panel).toHaveCount(0);
+      await page.keyboard.type('6*7');
+      await page.keyboard.press('Enter');
+
+      await expect(result).toHaveText('42');
+      await expect(panel).toHaveCount(0);
+
+      await press();
+      await expect(panel).toBeVisible();
+      await page.keyboard.type('7+1');
+      await page.keyboard.press('Enter');
+
+      await expect(result).toHaveText('8');
+      await expect(panel).toBeVisible();
+    });
+  });
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: PHONE_VIEWPORT });

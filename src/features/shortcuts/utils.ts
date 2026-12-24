@@ -3,8 +3,9 @@ import {
   APPLE_PLATFORM_PATTERN,
   COPY_SHORTCUT_KEYS,
   EDITABLE_SELECTOR,
+  ESCAPE_KEY,
   HISTORY_SHORTCUT_KEYS,
-  OPEN_DIALOG_SELECTOR,
+  OPEN_LAYER_SELECTOR,
   SHORTCUTS_LIST_KEYS
 } from './constants';
 import type { OpenDialog, PageShortcut, ShortcutPress } from './types';
@@ -30,33 +31,43 @@ export const isInHistoryPanel = (element: unknown): boolean =>
   element instanceof Element && element.closest(HISTORY_PANEL_SELECTOR) !== null;
 
 /**
- * Tells which dialogs are open above the page.
+ * Tells what is open above the page. An open menu counts as another dialog, in the sheet of the
+ * history too.
  *
- * @param root - Where to look for them. @default document
+ * @param root - Where to look for dialogs and menus. @default document
  * @returns `none`, `historySheet` when the sheet of the history is the only one, or `other`.
  */
 export const getOpenDialog = (root: ParentNode = document): OpenDialog => {
-  const dialogs = [...root.querySelectorAll(OPEN_DIALOG_SELECTOR)];
+  const layers = [...root.querySelectorAll(OPEN_LAYER_SELECTOR)];
 
-  if (dialogs.length === 0) {
+  if (layers.length === 0) {
     return 'none';
   }
 
-  const isHistorySheetAlone = dialogs.every(dialog =>
-    dialog.classList.contains(HISTORY_SHEET_CLASS)
-  );
+  const isHistorySheetAlone = layers.every(layer => layer.classList.contains(HISTORY_SHEET_CLASS));
 
   return isHistorySheetAlone ? 'historySheet' : 'other';
 };
 
 /**
- * Tells whether a dialog is open above the page, such as the sheet of the history.
+ * Tells whether a dialog or a menu is open above the page, such as the sheet of the history or the
+ * account menu.
  *
  * @param root - Where to look for one. @default document
- * @returns Whether the page holds an element of {@link OPEN_DIALOG_SELECTOR}.
+ * @returns Whether the page holds an element of {@link OPEN_LAYER_SELECTOR}.
  */
 export const isDialogOpen = (root: ParentNode = document): boolean =>
   getOpenDialog(root) !== 'none';
+
+/**
+ * Tells whether a key press is an auto-repeat of Escape. A held Escape counts as one press: it
+ * closes what is on top, and its repeats neither close what is under it nor clear the calculation.
+ *
+ * @param press - The key press, such as a `keydown` event.
+ * @returns Whether it repeats {@link ESCAPE_KEY}.
+ */
+export const isRepeatedEscape = ({ key, repeat = false }: ShortcutPress): boolean =>
+  key === ESCAPE_KEY && repeat;
 
 /**
  * Tells whether the page holds selected text, which Ctrl C or ⌘C then copies as the browser does.
@@ -87,18 +98,18 @@ interface MatchPageShortcutParams {
   isInField?: boolean;
   /** Whether the page holds selected text, which the browser copies itself. @default false */
   hasSelection?: boolean;
-  /** The dialogs open above the page. @default 'none' */
+  /** What is open above the page, a dialog or a menu. @default 'none' */
   openDialog?: OpenDialog;
 }
 
 /**
  * Tells which shortcut of the page a key press asks for (Settings mockup):
  *
- * - H opens or closes the history, and also closes its sheet; any other dialog keeps it.
+ * - H opens or closes the history, and also closes its sheet; any other dialog or a menu keeps it.
  * - Ctrl C, or ⌘C on a Mac, copies the result, unless text is selected, which the browser copies,
- *   or a dialog is open; with Shift or Alt, it is a shortcut of the browser.
+ *   or a dialog or a menu is open; with Shift or Alt, it is a shortcut of the browser.
  * - `?`, typed with Shift or without, opens the Settings panel on the list of the shortcuts, unless
- *   a dialog is open, the sheet of the history included.
+ *   a dialog or a menu is open, the sheet of the history included.
  *
  * A key held down repeats nothing, a key typed in a field or composed by an input method belongs to
  * them, and any other combination with Ctrl, ⌘ or Alt is left to the browser.

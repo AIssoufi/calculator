@@ -394,6 +394,12 @@ export const PRIVACY_PATH = '/confidentialite';
  */
 export const SIGNED_IN_FLAG_KEY = 'calculator.signedIn';
 
+/**
+ * Key of the local storage where the app notes, with `1`, that it offered to import the history of
+ * the device: it offers it once.
+ */
+export const IMPORT_OFFERED_KEY = 'calculator.historyImportOffered';
+
 /** The routes of Better Auth in the Worker that the app calls. */
 export const AUTH_PATHS = {
   session: '/api/auth/get-session',

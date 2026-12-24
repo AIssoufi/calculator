@@ -6,6 +6,7 @@ import {
   isDialogOpen,
   isEditableTarget,
   isInHistoryPanel,
+  isRepeatedEscape,
   matchPageShortcut
 } from './utils';
 
@@ -113,10 +114,45 @@ describe('getOpenDialog', () => {
     expect(getOpenDialog()).toBe('other');
   });
 
+  it('counts an open menu as another dialog', () => {
+    document.body.innerHTML = '<div role="menu"></div>';
+
+    expect(getOpenDialog()).toBe('other');
+    expect(isDialogOpen()).toBe(true);
+  });
+
+  it('counts a menu open in the sheet of the history as another dialog', () => {
+    document.body.innerHTML = '<dialog class="history-sheet" open><div role="menu"></div></dialog>';
+
+    expect(getOpenDialog()).toBe('other');
+  });
+
+  it('ignores the button of a closed menu', () => {
+    document.body.innerHTML = '<button aria-haspopup="menu" aria-expanded="false">A</button>';
+
+    expect(getOpenDialog()).toBe('none');
+  });
+
   it('looks only inside the root given', () => {
-    document.body.innerHTML = '<dialog open></dialog><section id="root"></section>';
+    document.body.innerHTML = `
+      <dialog open></dialog>
+      <div role="menu"></div>
+      <section id="root"></section>
+    `;
 
     expect(getOpenDialog(document.getElementById('root')!)).toBe('none');
+  });
+});
+
+describe('isRepeatedEscape', () => {
+  it.each<[string, ShortcutPress, boolean]>([
+    ['the repeat of a held Escape', { key: 'Escape', repeat: true }, true],
+    ['the first press of Escape', { key: 'Escape', repeat: false }, false],
+    ['an Escape that says nothing of its repeat', { key: 'Escape' }, false],
+    ['the repeat of another key', { key: 'Backspace', repeat: true }, false],
+    ['the repeat of a key without a name', { key: '', repeat: true }, false]
+  ])('tells %s', (_name, press, expected) => {
+    expect(isRepeatedEscape(press)).toBe(expected);
   });
 });
 

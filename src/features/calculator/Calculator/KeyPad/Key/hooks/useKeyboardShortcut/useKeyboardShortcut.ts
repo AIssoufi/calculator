@@ -16,7 +16,7 @@ interface UseKeyboardShortcutParams {
  * unless it is combined with Ctrl, Meta or Alt, or is Enter on a focused button or link (see
  * `isShortcutPress`). The browser's own action of a shortcut key, such as the quick find of `/`
  * in Firefox, is prevented. A key held down presses again on each auto-repeat, like a physical
- * keyboard.
+ * keyboard, but for Escape, which presses once.
  *
  * @param options - The keys of the shortcut and what a press does.
  * @returns Whether the shortcut is held down, until a key is released or the window loses focus.
