@@ -2,9 +2,10 @@ import { IGNORED_PRESS_ATTRIBUTE, MAIN_BUTTON, NO_CLICK_COUNT, PRESS_EVENTS } fr
 import { isRepeatPress, readPress, type Press } from './utils';
 
 /**
- * Ignores, on the whole page, the second press of a double press that has just closed a screen, so
- * that it never reaches the key, the field or the link that this screen covered (decisions of #442
- * and #446). Neither the keyboard nor several presses on a button that stays are concerned.
+ * Ignores, on the whole page, the second press of a double press that has just closed or opened a
+ * screen, so that it never reaches the key, the field or the link that this screen covered, nor the
+ * backdrop or a button of the dialog that has just opened (decisions of #442, #446 and #459).
+ * Neither the keyboard nor several presses on a button that stays are concerned.
  *
  * A press is judged once, as it starts, since the browser moves the focus before the click; the
  * answer holds until its click, even when it lasts or slides away. An ignored press does nothing:

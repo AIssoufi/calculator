@@ -10,8 +10,8 @@ import { useRepeatPressGuard } from './hooks/useRepeatPressGuard';
  * Renders the app: the page of a shared session at an invitation link, `/s/<id>`, read once on
  * opening, whose code loads on demand; « Mon compte » at `/compte`, while the user is signed in;
  * the page of the calculator anywhere else, from which « Calculer à plusieurs » opens a new
- * session. On every page, the second press of a double press that closes a screen is ignored. Must
- * be rendered inside a react-redux `<Provider>`.
+ * session. On every page, the second press of a double press that closes or opens a screen is
+ * ignored. Must be rendered inside a react-redux `<Provider>`.
  */
 const App = () => {
   const [isSession] = useState(() => isSessionPath(window.location.pathname));

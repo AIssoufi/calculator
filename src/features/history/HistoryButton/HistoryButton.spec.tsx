@@ -41,6 +41,15 @@ describe('HistoryButton', () => {
     expect(button).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('leaves the sheet open at a second press, which comes while the sheet still loads', async () => {
+    stubMatchMedia(false);
+    const { store, user } = renderWithStore({ ui: <HistoryButton /> });
+
+    await user.dblClick(screen.getByRole('button', { name: 'Historique' }));
+
+    expect(store.getState().historyView.isSheetOpen).toBe(true);
+  });
+
   it('names its icon by its label, and its shortcut H in its tooltip, the icon hidden', () => {
     renderWithStore({ ui: <HistoryButton /> });
     const button = screen.getByRole('button', { name: 'Historique' });
