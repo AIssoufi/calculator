@@ -193,6 +193,34 @@ export const readTokenTime = async ({ page, token }: ReadTokenTimeParams): Promi
   return Math.round(seconds * MILLISECONDS_PER_SECOND);
 };
 
+/** Attributes whose text a user reads or hears. */
+const READ_ATTRIBUTES = ['aria-label', 'aria-description', 'title', 'alt', 'placeholder'];
+
+/**
+ * Lists the words of the page that a user reads or hears, in lower case, its title included.
+ *
+ * @param page - The page whose words are read.
+ * @returns Its words, each once, in alphabetic order.
+ */
+export const readWords = async (page: Page): Promise<string[]> => {
+  const texts = await page.evaluate(attributes => {
+    const elements = [...document.body.querySelectorAll('*:not(noscript, script, style)')];
+
+    return [
+      document.title,
+      ...elements.flatMap(element => [
+        ...[...element.childNodes]
+          .filter(node => node.nodeType === Node.TEXT_NODE)
+          .map(node => node.textContent ?? ''),
+        ...attributes.map(name => element.getAttribute(name) ?? '')
+      ])
+    ];
+  }, READ_ATTRIBUTES);
+  const words = texts.flatMap(text => text.toLowerCase().match(/\p{L}+/gu) ?? []);
+
+  return [...new Set(words)].sort();
+};
+
 /**
  * Tells whether a window shows the chip « Ajouter une note » under the result, where the screen
  * holds it without pushing the keys: a phone in portrait at least `bp-tall-phone` high, and

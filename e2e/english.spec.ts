@@ -7,11 +7,12 @@ import {
   RESULT_SELECTOR,
   VIEWPORTS
 } from './constants';
+import { readWords } from './utils';
 
 // This spec opens the page with a browser that is not in French: its first visit shows the page,
 // its messages and its numbers in English (decision 0031). The other specs read the page in French.
 
-/** A phone, where the history, whose texts are still in French, stays behind its button. */
+/** A phone, where the history stays behind its button. */
 const PHONE_VIEWPORT = VIEWPORTS[0];
 
 /** A browser in French, and browsers in other languages, which all open the page in English. */
@@ -28,9 +29,6 @@ const FRENCH_COPY_RESULT_NAME = 'Copier le résultat';
  */
 const COMMON_WORDS = ['ac', 'adam', 'c', 'code', 'h', 'issoufi', 'note', 'plus', 'source'];
 
-/** Attributes whose text a user reads or hears. */
-const READ_ATTRIBUTES = ['aria-label', 'aria-description', 'title', 'alt', 'placeholder'];
-
 /** Opens the calculator, waits until it shows and returns its result. */
 const openCalculator = async (page: Page) => {
   await page.goto('/');
@@ -40,26 +38,6 @@ const openCalculator = async (page: Page) => {
   await expect(result).toHaveText('0');
 
   return result;
-};
-
-/** Lists the words of the page that a user reads or hears, in lower case, its title included. */
-const readWords = async (page: Page): Promise<string[]> => {
-  const texts = await page.evaluate(attributes => {
-    const elements = [...document.body.querySelectorAll('*:not(noscript, script, style)')];
-
-    return [
-      document.title,
-      ...elements.flatMap(element => [
-        ...[...element.childNodes]
-          .filter(node => node.nodeType === Node.TEXT_NODE)
-          .map(node => node.textContent ?? ''),
-        ...attributes.map(name => element.getAttribute(name) ?? '')
-      ])
-    ];
-  }, READ_ATTRIBUTES);
-  const words = texts.flatMap(text => text.toLowerCase().match(/\p{L}+/gu) ?? []);
-
-  return [...new Set(words)].sort();
 };
 
 test.use({ viewport: PHONE_VIEWPORT, permissions: ['clipboard-read', 'clipboard-write'] });
