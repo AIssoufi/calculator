@@ -12,6 +12,7 @@
 | [Features in folders, side effects in Redux listeners, self-hosted fonts](decisions/0019-organize-the-app-by-feature-and-self-host-the-fonts.md) | A remote key plays the same effects as a local one, the solo calculator loads no session code, and no request leaves the site |
 | [A service worker written by the build](decisions/0026-open-the-app-offline-with-a-service-worker.md)                                            | Opens offline after one visit, shows each deployment on the next one, with no dependency and under the Trusted Types policy   |
 | [Slices without Immer, a script budget checked by the CI](decisions/0027-write-the-slices-without-immer.md)                                      | The first page stays under 96,391 bytes gzipped: Immer alone weighed 3.7 kB of it                                             |
+| [The language of the browser, with English loaded on demand](decisions/0031-open-the-page-in-the-language-of-the-browser.md)                     | A page in French downloads no English text, and no translation library weighs on the first script                             |
 
 ## A key pressed by another participant, from their finger to your screen
 

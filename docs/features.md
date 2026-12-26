@@ -14,4 +14,5 @@ What the app does and where its code is, one file per feature: read the one you 
 | [Accounts](features/accounts.md)                                | You change the sign-in, the page « Mon compte » or the privacy policy                             |
 | [Account history](features/account-history.md)                  | You change how the history syncs between devices, its queue or its import                         |
 | [Account settings](features/account-settings.md)                | You change how the settings follow the account                                                    |
+| [Language](features/language.md)                                | You add or change a text of the interface, or how the page chooses French or English              |
 | [Offline](features/offline.md)                                  | You change the service worker, or what the app does without a network                             |
