@@ -5,6 +5,8 @@ import path from 'node:path';
 import { preview } from 'vite';
 import {
   CALCULATOR_NAME,
+  ENGLISH_CALCULATOR_NAME,
+  ENGLISH_LOCALE,
   RESULT_SELECTOR,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS
@@ -19,6 +21,10 @@ test.use({ serviceWorkers: 'allow' });
 // The example of "How it computes" in docs/engine.md: evaluated from left to right, it gives 20.
 const TYPED_KEYS = '2+3*4=';
 const EXPECTED_RESULT = '20';
+
+// A calculation whose result shows both separators, as a page in English writes them.
+const ENGLISH_TYPED_KEYS = '1250.75*2=';
+const ENGLISH_EXPECTED_RESULT = '2,501.5';
 
 // The button that explains that result, and the title of its explanation.
 const EXPLANATION_BUTTON_NAME = 'Pourquoi ce résultat ?';
@@ -126,9 +132,21 @@ const openControlledApp = async ({ page, url = '/' }: OpenControlledAppParams) =
   return page.evaluate(() => caches.keys());
 };
 
+/** Parameters of {@link waitForCalculator}. */
+interface WaitForCalculatorParams {
+  /** The page of the test. */
+  page: Page;
+  /**
+   * Name of the region of the calculator, in the language of the page.
+   *
+   * @default the name in French
+   */
+  name?: string;
+}
+
 // Waits until the keys of the calculator listen to the keyboard (see #36), and returns its result.
-const waitForCalculator = async (page: Page) => {
-  const result = page.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status');
+const waitForCalculator = async ({ page, name = CALCULATOR_NAME }: WaitForCalculatorParams) => {
+  const result = page.getByRole('region', { name }).getByRole('status');
 
   await expect(result).toBeVisible();
 
@@ -157,7 +175,7 @@ test('opens and computes without a network after a first visit', async ({ page, 
   page.on('requestfailed', request => failedRequests.push(request.url()));
   await page.reload();
 
-  const result = await waitForCalculator(page);
+  const result = await waitForCalculator({ page });
 
   await page.keyboard.type(TYPED_KEYS);
   await expect(result).toHaveText(EXPECTED_RESULT);
@@ -170,13 +188,36 @@ test('opens and computes without a network after a first visit', async ({ page, 
   expect(failedRequests, 'the requests that the cache could not answer').toEqual([]);
 });
 
+test.describe('in English', () => {
+  test.use({ locale: ENGLISH_LOCALE });
+
+  test('opens and computes in English without a network after a first visit', async ({
+    page,
+    context
+  }) => {
+    const failedRequests: string[] = [];
+
+    await openControlledApp({ page });
+    await cutNetwork(context);
+    page.on('requestfailed', request => failedRequests.push(request.url()));
+    await page.reload();
+
+    const result = await waitForCalculator({ page, name: ENGLISH_CALCULATOR_NAME });
+
+    await page.keyboard.type(ENGLISH_TYPED_KEYS);
+    await expect(result).toHaveText(ENGLISH_EXPECTED_RESULT);
+    await expect(page).toHaveTitle(ENGLISH_CALCULATOR_NAME);
+    expect(failedRequests, 'the requests that the cache could not answer').toEqual([]);
+  });
+});
+
 test('shows the demonstration of a session without a network', async ({ page, context }) => {
   // With less motion, each moment shows its end at once.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openControlledApp({ page });
   await cutNetwork(context);
   await page.reload();
-  await waitForCalculator(page);
+  await waitForCalculator({ page });
   await openDemoFromInviter(page);
   await getDemoGuide(page).getByRole('button', { name: 'Suivant' }).click();
 
@@ -189,7 +230,7 @@ test('opens a shared calculation without a network', async ({ page, context }) =
   await page.goto(SHARED_VAT_ADDRESS);
 
   await expect(page.getByRole('region', { name: SHARED_CARD_NAME })).toBeVisible();
-  await expect(await waitForCalculator(page)).toHaveText(SHARED_RESULT);
+  await expect(await waitForCalculator({ page })).toHaveText(SHARED_RESULT);
 });
 
 test('shows a new deployment on the next visit, then keeps it for offline use', async ({
@@ -224,7 +265,7 @@ test('shows a new deployment on the next visit, then keeps it for offline use', 
     await cutNetwork(context);
     await page.reload();
 
-    const result = await waitForCalculator(page);
+    const result = await waitForCalculator({ page });
 
     await expect(page).toHaveTitle(NEXT_PAGE_TITLE);
     await page.keyboard.type(TYPED_KEYS);

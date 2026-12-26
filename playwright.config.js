@@ -24,6 +24,9 @@ const DEV_SERVER_SPEC = 'dev-server.spec.ts';
  */
 const DEPLOYMENT_URL = process.env.E2E_BASE_URL || undefined;
 
+/** Language of the browser that opens the pages, unless a spec asks for another one. */
+const BROWSER_LOCALE = 'fr-FR';
+
 /** Whether the tests run on the CI, which sets `CI`. */
 const IS_CI = Boolean(process.env.CI);
 
@@ -63,6 +66,10 @@ const LOCAL_WORKERS = 1;
  * the suite a third longer, passed tests included. A failed test is not retried: a retry that
  * passes would turn a flaky test green instead of showing it.
  *
+ * The browser is in French, the language that the specs read on the pages: Playwright opens it in
+ * American English by itself, and the app would answer in English (decision 0031). The specs of
+ * the page in English ask for that language with `test.use({ locale })`.
+ *
  * The pages register no service worker, but in the specs that test it (`offline.spec.ts`): a
  * worker answers from its cache the requests that a spec routes with `page.route`, which then
  * never sees them.
@@ -75,6 +82,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: DEPLOYMENT_URL ?? LOCAL_URL,
+    locale: BROWSER_LOCALE,
     trace: { mode: 'retain-on-failure', screenshots: false },
     screenshot: 'only-on-failure',
     serviceWorkers: 'block'

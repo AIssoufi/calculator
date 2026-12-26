@@ -85,6 +85,12 @@ export const SMALLEST_LANDSCAPE_VIEWPORT = { width: 568, height: 320 };
 /** Accessible name of the region of the calculator, its body. */
 export const CALCULATOR_NAME = 'Calculatrice';
 
+/** The same region on the page in English. */
+export const ENGLISH_CALCULATOR_NAME = 'Calculator';
+
+/** Language of a browser that opens the page in English. */
+export const ENGLISH_LOCALE = 'en-US';
+
 /**
  * The not found page, which the Worker serves with a 404 status for every path that matches no
  * file. The tests open the file itself, where the static assets serve it with a 200 status: they
