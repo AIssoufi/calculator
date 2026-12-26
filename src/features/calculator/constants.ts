@@ -195,6 +195,12 @@ export const EQUALS_KEY_SELECTOR = `[data-key-id="${KEY_IDS.equals}"]`;
 /** Class of the screen of the design system, where the effects of the screen start. */
 export const SCREEN_CLASS = 'e-screen';
 
+/**
+ * Class of the expression above the result of the screen, which the card of a shared calculation
+ * leaves clear in landscape. It stays in the page, without a height, while there is none.
+ */
+export const EXPRESSION_CLASS = 'e-screen__expr';
+
 /** Class of the result of the screen, which the bursts leave clear while `=` clears its line. */
 export const RESULT_CLASS = 'e-screen__result';
 

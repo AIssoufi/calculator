@@ -12,6 +12,7 @@ import {
   KEY_SELECTOR,
   LANDSCAPE_VIEWPORT,
   LAPTOP_WINDOW_VIEWPORTS,
+  LARGE_LANDSCAPE_VIEWPORT,
   NARROW_VIEWPORTS,
   SHARE_CHUNK_PATTERN,
   SHARED_CARD_NAME,
@@ -38,6 +39,9 @@ const VAT_EXPRESSION_TEXT = '1 250 × 12 % =';
 
 /** Note of the calculation of the Share mockup. */
 const VAT_NOTE = 'TVA facture Dupont';
+
+/** Result of 99 999 999 × 99 999, long enough for the screen to step its size down. */
+const LONG_RESULT_TEXT = '9 999 899 900 001';
 
 /** Toast of a link whose calculation cannot be read. */
 const INCOMPLETE_LINK_TOAST = 'Ce lien de calcul est incomplet';
@@ -218,13 +222,16 @@ const TRIAL_CLICK_TIMEOUT_MS = 2000;
 const TRANSPARENT_BACKGROUND = 'rgba(0, 0, 0, 0)';
 
 /**
- * The windows that the decision of #447 names, where the card rises over the header and would run
- * under its buttons: phones in portrait and in landscape, and a tablet lower than its card needs.
+ * The windows that the decisions of #447 and #462 name, where the card rises over the header and
+ * would run under its buttons: phones in portrait and in landscape, and a tablet lower than its
+ * card needs.
  */
 const HIDDEN_TOOLS_VIEWPORTS: readonly Viewport[] = [
   SMALL_PHONE_VIEWPORT,
   { width: 640, height: 360 },
   SMALLEST_LANDSCAPE_VIEWPORT,
+  LANDSCAPE_VIEWPORT,
+  LARGE_LANDSCAPE_VIEWPORT,
   { width: 360, height: 640 },
   { width: 320, height: 568 },
   { width: 768, height: 633 }
@@ -266,6 +273,7 @@ const CARD_VIEWPORTS: readonly Viewport[] = [
   { width: 375, height: 553 },
   ...NARROW_VIEWPORTS,
   LANDSCAPE_VIEWPORT,
+  LARGE_LANDSCAPE_VIEWPORT,
   WIDE_LANDSCAPE_VIEWPORT,
   SMALL_LANDSCAPE_VIEWPORT,
   SMALLEST_LANDSCAPE_VIEWPORT,
@@ -393,8 +401,8 @@ for (const viewport of CARD_VIEWPORTS.filter(size => !isCardAbove(size))) {
 }
 
 // The card of a calculation with a note is higher than the room down to the keys of these windows,
-// and rises over the header, whose buttons would hide the end of its title: they give way until it
-// closes (#447).
+// or down to the expression in landscape, and rises over the header, whose buttons would hide the
+// end of its title: they give way until it closes (#447, #462).
 for (const viewport of HIDDEN_TOOLS_VIEWPORTS) {
   test.describe(`at ${viewport.width} × ${viewport.height}, the card over the header`, () => {
     test.use({ viewport });
@@ -438,20 +446,77 @@ for (const viewport of HIDDEN_TOOLS_VIEWPORTS) {
   });
 }
 
+/** Gives the boxes of the expression and of the result on the screen of the calculator. */
+const getCalculationBoxes = async (page: Page) => {
+  const body = page.getByRole('region', { name: CALCULATOR_NAME });
+
+  return {
+    expression: await getBox(body.locator('.e-screen__expr')),
+    result: await getBox(body.locator('.e-screen__result-line'))
+  };
+};
+
+// In landscape on a phone narrower than 932px, the link to the author takes a second line of the
+// footer, and the screen gives it 44px (#416): the card no longer fits between the header and the
+// expression, and starts at the top of the header rather than covering the calculation (#462).
+for (const viewport of [LANDSCAPE_VIEWPORT, LARGE_LANDSCAPE_VIEWPORT]) {
+  test.describe(`in landscape at ${viewport.width} × ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('leaves the expression and the result of the screen clear (#462)', async ({ page }) => {
+      const cardLocator = await openSharedLink({ page });
+
+      await waitForStableLayout(page);
+      const card = await getBox(cardLocator);
+      const { expression, result } = await getCalculationBoxes(page);
+
+      expect(expression.height, 'the height of the expression').toBeGreaterThan(0);
+      expect(card.y + card.height, 'the bottom of the card').toBeLessThanOrEqual(expression.y);
+      expect(overlap({ first: card, second: result }), 'the card over the result').toBe(false);
+    });
+  });
+}
+
+// The place of the card is settled when it shows: the expression, which the card leaves clear, moves
+// as the result of a calculation typed under it steps its size down, and the card does not (#462).
+for (const viewport of [LANDSCAPE_VIEWPORT, WIDE_LANDSCAPE_VIEWPORT]) {
+  test.describe(`typing in landscape at ${viewport.width} × ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('keeps the card still while a calculation is typed under it (#462)', async ({ page }) => {
+      const card = await openSharedLink({ page });
+
+      await waitForStableLayout(page);
+      const before = { card: await getBox(card), ...(await getCalculationBoxes(page)) };
+
+      await page.keyboard.press('Escape');
+      await waitForStableLayout(page);
+      expect(await getBox(card), 'the card over an empty expression').toEqual(before.card);
+
+      await page.keyboard.type('99999999*99999=');
+      await expect(
+        page.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status')
+      ).toHaveText(LONG_RESULT_TEXT);
+      await waitForStableLayout(page);
+      const { expression } = await getCalculationBoxes(page);
+
+      expect(expression.y, 'the expression, lower over a smaller result').toBeGreaterThan(
+        before.expression.y
+      );
+      expect(await getBox(card), 'the card after =').toEqual(before.card);
+    });
+  });
+}
+
 // In landscape on a wide phone, whose footer holds on one line, the card covers only the empty top
-// of the screen, which shows its calculation at its bottom: the card looks as above the body. On a
-// narrower one, such as 844 × 390, the link to the author takes a second line of the footer, the
-// screen gives it 44px, and the card covers the calculation until it closes, as on the lower phones
-// (#416).
+// of the screen, which shows its calculation at its bottom: the card looks as above the body.
 test.describe(`in landscape at ${WIDE_LANDSCAPE_VIEWPORT.width} × ${WIDE_LANDSCAPE_VIEWPORT.height}`, () => {
   test.use({ viewport: WIDE_LANDSCAPE_VIEWPORT });
 
   test('shows the card between the header and the calculation of the screen', async ({ page }) => {
     const card = await getBox(await openSharedLink({ page }));
     const header = await getBox(page.getByRole('banner'));
-    const body = page.getByRole('region', { name: CALCULATOR_NAME });
-    const expression = await getBox(body.locator('.e-screen__expr'));
-    const result = await getBox(body.locator('.e-screen__result-line'));
+    const { expression, result } = await getCalculationBoxes(page);
 
     expect(card.y, 'the card under the header').toBeGreaterThanOrEqual(header.y + header.height);
     expect(overlap({ first: card, second: expression }), 'the card over the expression').toBe(

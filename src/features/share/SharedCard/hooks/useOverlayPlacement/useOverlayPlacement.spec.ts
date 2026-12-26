@@ -23,11 +23,24 @@ interface RenderPageOptions {
   screenBox?: Box;
   /** The box of the keys. @default { top: 206, height: 376 } */
   keysBox?: Box;
+  /** The box of the expression, in the screen. @default { top: 84, height: 22 } */
+  expressionBox?: Box;
 }
 
 /** The screen and the keys of a laptop window of 1280 × 633. */
 const LAPTOP_SCREEN_BOX = { top: 68, height: 122 };
 const LAPTOP_KEYS_BOX = { top: 206, height: 376 };
+const LAPTOP_EXPRESSION_BOX = { top: 84, height: 22 };
+
+/** The screen, the keys beside it and the expression of a wide phone in landscape, 932 × 430. */
+const LANDSCAPE_PAGE = {
+  screenBox: { top: 52, height: 326 },
+  keysBox: { top: 8, height: 414 },
+  expressionBox: { top: 276, height: 22 }
+};
+
+/** The expression of a phone of 844 × 390, too high for the card to stay under the header. */
+const HIGH_EXPRESSION_BOX = { top: 192, height: 22 };
 
 /** A screen of 162px, from 68 to 230, which leaves the card under the header. */
 const TALL_SCREEN_BOX = { top: 68, height: 162 };
@@ -53,8 +66,9 @@ const createResizeObserverStub = () => {
 
 /**
  * Lays out the page of a laptop window of 1280 × 633: the header from 8 to 52, the main landmark
- * from 52, its screen from 68 to 190 unless `screenBox`, its keys from 206 unless `keysBox`, and
- * the card, 174px high, over the page unless `isAbove`.
+ * from 52, its screen from 68 to 190 unless `screenBox`, its expression from 84 unless
+ * `expressionBox`, its keys from 206 unless `keysBox`, and the card, 174px high, over the page
+ * unless `isAbove`.
  */
 const renderPage = ({
   isAbove = false,
@@ -62,14 +76,15 @@ const renderPage = ({
   hasKeys = true,
   isShown = true,
   screenBox = LAPTOP_SCREEN_BOX,
-  keysBox = LAPTOP_KEYS_BOX
+  keysBox = LAPTOP_KEYS_BOX,
+  expressionBox = LAPTOP_EXPRESSION_BOX
 }: RenderPageOptions = {}) => {
   document.body.innerHTML = `
     <div class="app">
       ${hasHeader ? '<header class="header"></header>' : ''}
       <main>
         <section></section>
-        <div class="e-screen"></div>
+        <div class="e-screen"><div class="e-screen__expr"></div></div>
         ${hasKeys ? '<div class="e-keys"></div>' : ''}
       </main>
     </div>`;
@@ -77,6 +92,7 @@ const renderPage = ({
   const card = document.querySelector('section') as HTMLElement;
   const landmark = document.querySelector('main') as HTMLElement;
   const screen = document.querySelector('.e-screen') as HTMLElement;
+  const expression = document.querySelector('.e-screen__expr') as HTMLElement;
   const keys = document.querySelector('.e-keys');
   const header = document.querySelector('header');
 
@@ -85,6 +101,7 @@ const renderPage = ({
   setBox({ element: card, box: { top: 0, height: 174 } });
   setBox({ element: landmark, box: { top: 52, height: 538 } });
   setBox({ element: screen, box: screenBox });
+  setBox({ element: expression, box: expressionBox });
 
   if (keys) {
     setBox({ element: keys, box: keysBox });
@@ -99,7 +116,7 @@ const renderPage = ({
     { initialProps: { isCardShown: isShown } }
   );
 
-  return { card, screen, keys, ...hook };
+  return { card, screen, expression, keys, ...hook };
 };
 
 /** Reads the place that the hook gives the card. */
@@ -139,6 +156,37 @@ describe('useOverlayPlacement', () => {
 
     // The card from 56 to 230, the landmark from 52.
     expect(readTop(card)).toBe('4px');
+  });
+
+  it('keeps the card under the header in landscape, clear of the expression', () => {
+    const { card } = renderPage(LANDSCAPE_PAGE);
+
+    // The card from 60 to 234, the landmark from 52.
+    expect(readTop(card)).toBe('8px');
+    expect(isMarkedOverHeader(card)).toBe(false);
+  });
+
+  it('starts the card at the top of the header in landscape rather than on the expression', () => {
+    const { card } = renderPage({ ...LANDSCAPE_PAGE, expressionBox: HIGH_EXPRESSION_BOX });
+
+    expect(readTop(card)).toBe('-44px');
+    expect(isMarkedOverHeader(card)).toBe(true);
+  });
+
+  it('never watches the expression, and reads it again once the window changes size', () => {
+    const { ResizeObserverStub, observe } = createResizeObserverStub();
+
+    vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+    const { card, expression } = renderPage(LANDSCAPE_PAGE);
+
+    setBox({ element: expression, box: HIGH_EXPRESSION_BOX });
+
+    expect(observe).not.toHaveBeenCalledWith(expression);
+    expect(readTop(card), 'the card while typing').toBe('8px');
+
+    window.dispatchEvent(new Event('resize'));
+
+    expect(readTop(card), 'the card after a resize').toBe('-44px');
   });
 
   it('follows the window when it changes size, and unmarks the card under the header', () => {

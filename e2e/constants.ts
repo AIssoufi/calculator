@@ -65,6 +65,12 @@ export const NARROW_VIEWPORTS = [
 export const SMALL_LANDSCAPE_VIEWPORT = { width: 667, height: 375 };
 
 /**
+ * A large phone in landscape, as the iPhone 11, whose footer still takes two lines, so that the
+ * card of a shared calculation does not fit between the header and the expression (#462).
+ */
+export const LARGE_LANDSCAPE_VIEWPORT = { width: 896, height: 414 };
+
+/**
  * A wide phone in landscape, as the iPhone 14 Pro Max, whose column of the screen holds the three
  * links of the footer on one line (#416).
  */
