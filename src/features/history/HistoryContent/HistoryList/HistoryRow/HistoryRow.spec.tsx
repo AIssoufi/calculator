@@ -269,6 +269,33 @@ describe('HistoryRow', () => {
     }
   );
 
+  it('lets a long result wrap between its groups of thousands, read as one number', () => {
+    const { container } = renderRow({ entry: createTestEntry({ result: '-8888888888888888' }) });
+    const result = container.querySelector('.e-hist-item__result');
+    if (!result) throw new Error('the result is rendered');
+    const breaks = result.querySelectorAll('wbr');
+
+    expect(breaks).toHaveLength(5);
+    expect(Array.from(breaks, brk => brk.getAttribute('aria-hidden'))).toEqual([
+      'true',
+      'true',
+      'true',
+      'true',
+      'true'
+    ]);
+    expect(result.textContent).toBe(
+      `= ${MINUS}8${NNBSP}888${NNBSP}888${NNBSP}888${NNBSP}888${NNBSP}888`
+    );
+  });
+
+  it('leaves a result under a thousand without a break', () => {
+    const { container } = renderRow();
+    const result = container.querySelector('.e-hist-item__result');
+    if (!result) throw new Error('the result is rendered');
+
+    expect(result.querySelectorAll('wbr')).toHaveLength(0);
+  });
+
   it('opens the Share dialog on its calculation', async () => {
     const { user, store, entry } = renderRow();
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent } from 'react';
+import { Fragment, useEffect, useRef, type MouseEvent } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../../../app/hooks';
 import { Icon } from '../../../../../components/Icon';
@@ -35,6 +35,7 @@ import { HISTORY_ROW_TEXTS } from './texts';
 import {
   getExpressionClassName,
   getPinButtonClassName,
+  getResultGroups,
   getRowClassName,
   getSessionAuthorName
 } from './utils';
@@ -106,7 +107,7 @@ export function HistoryRow({
   }
 
   const actionTexts = chooseTexts(HISTORY_ROW_TEXTS);
-  const result = formatDisplayNumber(entry.result);
+  const resultGroups = getResultGroups(formatDisplayNumber(entry.result));
   const isOpen = isSelected && !isEditing;
   const pinLabels = entry.pinned ? actionTexts.unpin : actionTexts.pin;
 
@@ -174,7 +175,14 @@ export function HistoryRow({
         <span className="e-hist-item__time">{formatTime(entry.createdAt)}</span>
         <span className="e-hist-item__result">
           {RESULT_PREFIX}
-          {result}
+          {resultGroups.map((group, index) => (
+            // Two groups may be the same, and their order never changes: the index names them best.
+            // eslint-disable-next-line @eslint-react/no-array-index-key
+            <Fragment key={index}>
+              {index > 0 && <wbr aria-hidden="true" />}
+              {group}
+            </Fragment>
+          ))}
         </span>
       </button>
       {entry.note && !isEditing && (

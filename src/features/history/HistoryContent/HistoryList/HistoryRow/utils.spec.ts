@@ -1,7 +1,10 @@
+import { ENGLISH_TRANSLATIONS } from '../../../../../app/english';
+import { setLanguage } from '../../../../language/language';
 import { TEST_AUTHOR } from '../../../testUtils';
 import {
   getExpressionClassName,
   getPinButtonClassName,
+  getResultGroups,
   getRowClassName,
   getSessionAuthorName
 } from './utils';
@@ -71,5 +74,48 @@ describe('getSessionAuthorName', () => {
     ['an empty first name', { names: { 'entry-1': '' }, id: 'entry-1' }]
   ])('gives null for %s', (_case, params) => {
     expect(getSessionAuthorName(params)).toBeNull();
+  });
+});
+
+/** The narrow no-break space U+202F of the screen, between the thousands. */
+const NNBSP = '\u202F';
+
+/** The minus sign U+2212 of the screen. */
+const MINUS = '\u2212';
+
+describe('getResultGroups', () => {
+  it('cuts a French result after each narrow no-break space, which ends its group', () => {
+    expect(getResultGroups(`1${NNBSP}250${NNBSP}000`)).toEqual([`1${NNBSP}`, `250${NNBSP}`, '000']);
+  });
+
+  it('cuts an English result after each comma, which ends its group', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
+    expect(getResultGroups('1,250,000')).toEqual(['1,', '250,', '000']);
+  });
+
+  it('keeps the minus sign U+2212 in the first group of a negative result', () => {
+    expect(getResultGroups(`${MINUS}1${NNBSP}250${NNBSP}000`)).toEqual([
+      `${MINUS}1${NNBSP}`,
+      `250${NNBSP}`,
+      '000'
+    ]);
+  });
+
+  it('keeps the decimals in the last group', () => {
+    expect(getResultGroups(`1${NNBSP}250,75`)).toEqual([`1${NNBSP}`, '250,75']);
+  });
+
+  it('gives one group to a scientific result, in French and in English', () => {
+    expect(getResultGroups('1,35477992596e+26')).toEqual(['1,35477992596e+26']);
+
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
+    expect(getResultGroups('1.35477992596e+26')).toEqual(['1.35477992596e+26']);
+  });
+
+  it('gives one group to the word of an error, and one empty group to an empty result', () => {
+    expect(getResultGroups('Erreur')).toEqual(['Erreur']);
+    expect(getResultGroups('')).toEqual(['']);
   });
 });

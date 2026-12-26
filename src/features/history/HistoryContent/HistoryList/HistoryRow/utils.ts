@@ -1,3 +1,5 @@
+import { NUMBER_FORMAT } from '../../../../calculator/texts';
+import { getTexts } from '../../../../language/language';
 import type { HistoryAuthor } from '../../../types';
 
 /** Parameters of {@link getRowClassName}. */
@@ -78,4 +80,23 @@ export const getSessionAuthorName = ({ names, id }: GetSessionAuthorNameParams):
   const name = isKnownEntry ? names[id] : null;
 
   return typeof name === 'string' && name !== '' ? name : null;
+};
+
+/**
+ * Cuts a result, already written for the screen, after each separator of the thousands of the
+ * language of the app: each group keeps the separator that ends it, and the groups joined give
+ * the result back. A `<wbr>` between two groups lets the browser wrap a long result after a
+ * separator, while a screen reader still reads one number.
+ *
+ * @param result - The result as the screen shows it, such as `1 250 000`, `Erreur` or `''`.
+ * @returns The groups of thousands, each one ending with its separator; one group for a result
+ * without a separator, and `['']` for an empty result.
+ * @example getResultGroups('1,250,000') // ['1,', '250,', '000'] in English
+ */
+export const getResultGroups = (result: string): string[] => {
+  const { thousandsSeparator } = getTexts(NUMBER_FORMAT);
+  const groups = result.split(thousandsSeparator);
+  const lastIndex = groups.length - 1;
+
+  return groups.map((group, index) => (index < lastIndex ? group + thousandsSeparator : group));
 };
