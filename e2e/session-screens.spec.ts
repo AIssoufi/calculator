@@ -9,6 +9,7 @@ import {
   KEY_SELECTOR,
   LANDSCAPE_VIEWPORT,
   DESKTOP_VIEWPORT,
+  EMPTY_SESSION_CALCULATOR,
   LAPTOP_VIEWPORT,
   MOCKUP_SESSION,
   NARROW_VIEWPORTS,
@@ -83,6 +84,76 @@ const KEY_LIGHT_PAUSE_MS = 2_000;
 
 /** The color of Sarah, `peer-1`, as `getComputedStyle` writes it. */
 const SARAH_COLOR = 'rgb(181, 140, 255)';
+
+/** The color of Adam, `ink`, that of a host, as `getComputedStyle` writes it. */
+const ADAM_COLOR = 'rgb(238, 241, 255)';
+
+/** The channels of `neon-magenta`, which the background and the glow of an armed operator hold. */
+const MAGENTA_CHANNELS = '255, 90, 212';
+
+/** Token of the time that a key pressed by another participant stays lit (#444). */
+const KEY_LIGHT_TOKEN = '--dur-release';
+
+/** Time between two presses of the same key, shorter than its light. */
+const QUICK_PRESS_GAP_MS = 150;
+
+/**
+ * The screens where the keys of the others are checked (#444): a desktop, where a cursor names each
+ * participant, and a phone, where their initial does, on the key.
+ */
+const KEY_LIGHT_SCREENS = [
+  { name: 'a desktop', options: { viewport: { width: 1440, height: 900 } }, hasInitials: false },
+  {
+    name: 'a phone',
+    options: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+    hasInitials: true
+  }
+];
+
+/** The calculator of the session after `48 +`, whose operator is armed. */
+const ARMED_CALCULATOR = {
+  ...EMPTY_SESSION_CALCULATOR,
+  engine: { ...EMPTY_SESSION_CALCULATOR.engine, accumulator: 48, pendingOperator: '+' }
+};
+
+/** The keys of `48 + 3 =`, with the calculator of the session after each. */
+const ADDITION_PRESSES = [
+  { keyId: 'digit-4', calculator: buildSessionCalculator('4') },
+  { keyId: 'digit-8', calculator: buildSessionCalculator('48') },
+  { keyId: 'operator-+', calculator: ARMED_CALCULATOR },
+  {
+    keyId: 'digit-3',
+    calculator: { ...ARMED_CALCULATOR, engine: { ...ARMED_CALCULATOR.engine, entry: '3' } }
+  },
+  {
+    keyId: 'equals',
+    calculator: {
+      ...EMPTY_SESSION_CALCULATOR,
+      engine: {
+        ...EMPTY_SESSION_CALCULATOR.engine,
+        entry: '51',
+        result: 51,
+        justEvaluated: true,
+        lastOperation: { operator: '+', operand: 3, isOperandRounded: false }
+      }
+    }
+  }
+];
+
+/**
+ * The background and the glow of a key once its transitions are over, which run on the time of the
+ * browser rather than on the clock of the test.
+ */
+const readKeyLook = (key: Locator) =>
+  key.evaluate(element => {
+    for (const animation of element.getAnimations()) {
+      animation.finish();
+    }
+
+    const { backgroundColor, boxShadow } = getComputedStyle(element);
+
+    return { backgroundColor, boxShadow };
+  });
 
 /** A first name of 30 characters, the most that a session accepts (`MAX_NAME_LENGTH` of the app). */
 const LONGEST_NAME = 'Maximilienne-Alexandrine Dupon';
@@ -1005,6 +1076,181 @@ test.describe('the page of a shared session', () => {
       await expect(initial).toHaveCount(0);
     });
   });
+
+  for (const { name, options, hasInitials } of KEY_LIGHT_SCREENS) {
+    test.describe(`with the keys of two others on ${name} (#444)`, () => {
+      test.use(options);
+
+      /** Enters the session, draws the cursors of the others, and stops the clock. */
+      const startWithTheOthers = async (page: Page) => {
+        const session = await routeSession({ page, answer: answerAsRunningSession });
+
+        await enterAsKarim(page);
+
+        for (const { id } of PARTICIPANTS) {
+          session.send({ type: 'cursor', participantId: id, position: { x: 0.5, y: 0.1 } });
+        }
+
+        await expect(page.locator('.e-cursor')).toHaveCount(PARTICIPANTS.length);
+
+        const lightMs = await readTokenTime({ page, token: KEY_LIGHT_TOKEN });
+
+        expect(lightMs).toBeGreaterThan(QUICK_PRESS_GAP_MS);
+        await page.clock.install();
+        await page.clock.pauseAt(Date.now() + KEY_LIGHT_PAUSE_MS);
+
+        return { session, lightMs };
+      };
+
+      /** Checks that a key has the color of a participant, and their initial on a phone only. */
+      const expectLit = async ({
+        key,
+        participant,
+        color
+      }: {
+        key: Locator;
+        participant: typeof SESSION_GUEST;
+        color: string;
+      }) => {
+        const initial = key.locator('.e-key__peer-initial');
+
+        await expect(key).toHaveClass(/is-peer/);
+        await expect.poll(async () => (await readKeyLook(key)).boxShadow).toContain(color);
+
+        const look = await readKeyLook(key);
+
+        expect(look.boxShadow).not.toContain(MAGENTA_CHANNELS);
+        expect(look.backgroundColor).not.toContain(MAGENTA_CHANNELS);
+
+        if (hasInitials) {
+          await expect(initial).toHaveText(participant.name.charAt(0));
+          await expect(initial).toBeVisible();
+        } else {
+          await expect(initial).toHaveCount(0);
+        }
+      };
+
+      /** Checks that a key is out, whatever it looks like then. */
+      const expectOut = async (key: Locator) => {
+        await expect(key).not.toHaveClass(/is-peer/);
+        await expect(key.locator('.e-key__peer-initial')).toHaveCount(0);
+      };
+
+      test('lights each key of 48 + 3 = for the whole time, the operator included', async ({
+        page
+      }) => {
+        const { session, lightMs } = await startWithTheOthers(page);
+        const plus = getKey({ page, keyId: 'operator-+' });
+
+        for (const { keyId, calculator } of ADDITION_PRESSES) {
+          await test.step(keyId, async () => {
+            const key = getKey({ page, keyId });
+            const lit = { key, participant: SESSION_GUEST, color: SARAH_COLOR };
+
+            session.send({ type: 'state', calculator, key: keyId, by: SESSION_GUEST.id });
+            await expectLit(lit);
+            // The state of the calculator shows at once, without waiting for the light.
+            await expect(plus).toHaveAttribute('aria-pressed', String(keyId === 'operator-+'));
+            await page.clock.runFor(lightMs - 1);
+            await expectLit(lit);
+            await page.clock.runFor(1);
+            await expectOut(key);
+          });
+        }
+
+        await expect(getResult(page)).toContainText('51');
+      });
+
+      test('lights an armed operator again, without magenta, then shows it armed', async ({
+        page
+      }) => {
+        const { session, lightMs } = await startWithTheOthers(page);
+        const plus = getKey({ page, keyId: 'operator-+' });
+
+        for (const press of ['the first +', 'the second +']) {
+          await test.step(press, async () => {
+            session.send({
+              type: 'state',
+              calculator: ARMED_CALCULATOR,
+              key: 'operator-+',
+              by: SESSION_GUEST.id
+            });
+            await expectLit({ key: plus, participant: SESSION_GUEST, color: SARAH_COLOR });
+            await expect(plus).toHaveAttribute('aria-pressed', 'true');
+            await page.clock.runFor(lightMs);
+            await expectOut(plus);
+
+            const look = await readKeyLook(plus);
+
+            expect(look.boxShadow).toContain(MAGENTA_CHANNELS);
+            expect(look.backgroundColor).toContain(MAGENTA_CHANNELS);
+          });
+        }
+      });
+
+      test('keeps the light of the clear key while C becomes AC', async ({ page }) => {
+        const { session, lightMs } = await startWithTheOthers(page);
+        const clearKey = getKey({ page, keyId: 'clear' });
+        const four = getKey({ page, keyId: 'digit-4' });
+
+        await expect(clearKey).toHaveAccessibleName('AC, tout effacer');
+        session.send({
+          type: 'state',
+          calculator: buildSessionCalculator('4'),
+          key: 'digit-4',
+          by: SESSION_GUEST.id
+        });
+        await expectLit({ key: four, participant: SESSION_GUEST, color: SARAH_COLOR });
+        await expect(clearKey).toHaveAccessibleName('C, effacer la saisie');
+
+        session.send({
+          type: 'state',
+          calculator: EMPTY_SESSION_CALCULATOR,
+          key: 'clear',
+          by: SESSION_GUEST.id
+        });
+
+        const lit = { key: clearKey, participant: SESSION_GUEST, color: SARAH_COLOR };
+
+        await expectLit(lit);
+        await expect(clearKey).toHaveAccessibleName('AC, tout effacer');
+        await page.clock.runFor(lightMs - 1);
+        await expectLit(lit);
+        await expectLit({ key: four, participant: SESSION_GUEST, color: SARAH_COLOR });
+        await page.clock.runFor(1);
+        await expectOut(clearKey);
+        await expectOut(four);
+      });
+
+      test('gives a key to the last who pressed it, for the whole time', async ({ page }) => {
+        const { session, lightMs } = await startWithTheOthers(page);
+        const eight = getKey({ page, keyId: 'digit-8' });
+
+        session.send({
+          type: 'state',
+          calculator: buildSessionCalculator('8'),
+          key: 'digit-8',
+          by: SESSION_GUEST.id
+        });
+        await expectLit({ key: eight, participant: SESSION_GUEST, color: SARAH_COLOR });
+        await page.clock.runFor(QUICK_PRESS_GAP_MS);
+        session.send({
+          type: 'state',
+          calculator: buildSessionCalculator('88'),
+          key: 'digit-8',
+          by: SESSION_HOST.id
+        });
+
+        const lit = { key: eight, participant: SESSION_HOST, color: ADAM_COLOR };
+
+        await expectLit(lit);
+        await page.clock.runFor(lightMs - 1);
+        await expectLit(lit);
+        await page.clock.runFor(1);
+        await expectOut(eight);
+      });
+    });
+  }
 
   test('lists the results of the session since the arrival in its own panel', async ({ page }) => {
     const session = await routeSession({ page, answer: answerAsRunningSession });
