@@ -25,7 +25,30 @@ export const BREAKPOINT_TOKENS = Object.freeze([
   'bp-short',
   'bp-tall',
   'bp-tall-phone',
-  'bp-shared-card'
+  'bp-shared-card',
+  'bp-session-header'
+]);
+
+/**
+ * @typedef {object} ContainerWidthException
+ * @property {string} path - Path of the only stylesheet that may write the widths.
+ * @property {readonly string[]} widths - The widths, as written in its container queries.
+ * @property {string} decision - Decision of the designer that gives them.
+ */
+
+/**
+ * Widths of a component that its own container queries may write by hand, since a query cannot read
+ * a variable and no breakpoint token holds them. Each one comes from a decision of the designer,
+ * which names the component: the check still refuses it in every other file, and in a media query.
+ *
+ * @type {readonly ContainerWidthException[]}
+ */
+export const CONTAINER_WIDTH_EXCEPTIONS = Object.freeze([
+  Object.freeze({
+    path: 'src/features/session/SessionPage/LostConnectionBanner/LostConnectionBanner.css',
+    widths: Object.freeze(['424px', '272px']),
+    decision: '#450'
+  })
 ]);
 
 /**

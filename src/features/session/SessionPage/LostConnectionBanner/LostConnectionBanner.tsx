@@ -34,7 +34,11 @@ interface RetryCountdownProps {
 function RetryCountdown({ retryAt }: RetryCountdownProps) {
   const secondsLeft = useSecondsLeft({ until: retryAt });
 
-  return <span aria-hidden="true">Nouvelle tentative dans {secondsLeft} s.</span>;
+  return (
+    <span className="session-banner__countdown" aria-hidden="true">
+      Nouvelle tentative dans {secondsLeft} s.
+    </span>
+  );
 }
 
 /**
@@ -42,7 +46,9 @@ function RetryCountdown({ retryAt }: RetryCountdownProps) {
  * dropped, over the page so that the keys never move: « Connexion perdue », that the calculator
  * goes on here, the countdown to the next attempt and « Réessayer »; then « Reconnexion… » with a
  * spinner during the attempt. Its alert is read once, when the connection drops, and not at each
- * attempt. Nothing while the connection is up.
+ * attempt. Narrower than the calculator, the banner is one row: « Connexion perdue. » and
+ * « Réessayer », the rest of the alert kept for the screen readers and the countdown not shown
+ * (deviation CALC-450). Nothing while the connection is up.
  */
 export function LostConnectionBanner({
   connection = 'online',
@@ -65,7 +71,8 @@ export function LostConnectionBanner({
         )}
         <span className="session-banner__text">
           <span role="alert" className={isLost ? undefined : 'visually-hidden'}>
-            <strong>{LOST_TITLE}</strong> {LOST_TEXT}
+            <strong>{LOST_TITLE}</strong>{' '}
+            <span className="session-banner__detail">{LOST_TEXT}</span>
           </span>
           {isLost && retryAt !== null && (
             <>

@@ -112,8 +112,11 @@ export const SVG_COLOR_ATTRIBUTES = Object.freeze(
   ['fill', 'stroke', 'color', 'stopColor', 'floodColor', 'lightingColor']
 );
 
+/** At-rule of the container queries, where a component may have widths of its own. */
+export const CONTAINER_AT_RULE = '@container';
+
 /** At-rules whose prelude holds media features, where only the breakpoints are allowed. */
-export const MEDIA_AT_RULES = Object.freeze(['@media', '@container']);
+export const MEDIA_AT_RULES = Object.freeze(['@media', CONTAINER_AT_RULE]);
 
 /** At-rule whose prelude holds declarations to test, checked like values. */
 export const SUPPORTS_AT_RULE = '@supports';

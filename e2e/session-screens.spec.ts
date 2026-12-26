@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import {
   AUTH_PATHS,
-  BP_COMPACT,
+  BP_SESSION_HEADER,
   BP_SHORT,
   CALCULATOR_NAME,
   HIT_MIN,
@@ -164,8 +164,41 @@ const PANEL_VIEWPORTS = [LAPTOP_VIEWPORT, { width: 961, height: 800 }];
 /** A phone, where the panel of the session never shows. */
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 
+/**
+ * Windows whose banner of a lost connection is narrower than the calculator (CALC-450): the sizes
+ * of the decision, small phones in landscape and upright, then the low windows that take the layout
+ * of the phone upright (#454).
+ */
+const ONE_ROW_BANNER_VIEWPORTS = [
+  SMALLEST_LANDSCAPE_VIEWPORT,
+  { width: 640, height: 360 },
+  { width: 667, height: 375 },
+  { width: 320, height: 568 },
+  { width: 375, height: 667 },
+  { width: 320, height: 256 },
+  { width: 320, height: 480 },
+  { width: 360, height: 480 }
+];
+
+/** Height of the banner in one row, in pixels: `hit-min` of the tokens. */
+const ONE_ROW_BANNER_HEIGHT = 44;
+
+/**
+ * Landscape windows on each side of the widths where the banner changes: `calc-width` (424px) for
+ * its one row, and 272px for the icon on its left (CALC-450).
+ */
+const BANNER_EDGES = [
+  { width: 639, isOneRow: true, hasIcon: false },
+  { width: 640, isOneRow: true, hasIcon: true },
+  { width: 871, isOneRow: true, hasIcon: true },
+  { width: 872, isOneRow: false, hasIcon: true }
+];
+
 /** The right edge of a box. */
 const getRight = (box: Box) => box.x + box.width;
+
+/** The bottom edge of a box. */
+const getBottom = (box: Box) => box.y + box.height;
 
 /** The horizontal center of a box. */
 const getCenter = (box: Box) => box.x + box.width / 2;
@@ -203,15 +236,24 @@ const LAST_ROW_BOTTOM = 312;
 
 /**
  * Windows on each side of the sizes where the header of a session takes two lines (#437): wider
- * than `bp-short` (500px, #454), at most `bp-compact` (600px) wide and `bp-short` high.
+ * than `bp-short` (500px, #454), at most `bp-session-header` (664px, #509) wide and `bp-short` high.
  */
 const TWO_LINE_HEADER_EDGES = [
   { viewport: { width: BP_SHORT, height: BP_SHORT }, hasSmallAvatars: false },
   { viewport: { width: BP_SHORT + 1, height: BP_SHORT }, hasSmallAvatars: true },
-  { viewport: { width: BP_COMPACT, height: BP_SHORT }, hasSmallAvatars: true },
-  { viewport: { width: BP_COMPACT + 1, height: BP_SHORT }, hasSmallAvatars: false },
-  { viewport: { width: BP_COMPACT, height: BP_SHORT + 1 }, hasSmallAvatars: false }
+  { viewport: { width: BP_SESSION_HEADER, height: BP_SHORT }, hasSmallAvatars: true },
+  { viewport: { width: BP_SESSION_HEADER + 1, height: BP_SHORT }, hasSmallAvatars: false },
+  { viewport: { width: BP_SESSION_HEADER, height: BP_SHORT + 1 }, hasSmallAvatars: false }
 ];
+
+/**
+ * Widths of the windows in landscape where the header must keep its height from « Hors ligne » to
+ * « Reconnexion… », on each side of `bp-compact` and of `bp-session-header` (#509).
+ */
+const STILL_HEADER_WIDTHS = [601, 640, 653, BP_SESSION_HEADER, BP_SESSION_HEADER + 1];
+
+/** Height of those windows, the one of a common phone in landscape. */
+const STILL_HEADER_WINDOW_HEIGHT = 360;
 
 /** A landscape window whose header has no room for every tool beside four participants (#454). */
 const THREE_LINE_HEADER_VIEWPORT = { width: 512, height: 384 };
@@ -1162,6 +1204,90 @@ test.describe('the page of a shared session', () => {
     });
   });
 
+  for (const viewport of ONE_ROW_BANNER_VIEWPORTS) {
+    test.describe(`at ${viewport.width}x${viewport.height}, the banner narrower than the calculator`, () => {
+      test.use({ viewport });
+
+      test('says that the connection is lost on one row, clear of the keys (CALC-450)', async ({
+        page
+      }) => {
+        let isAnswering = true;
+        const session = await routeSession({
+          page,
+          answer: request => (isAnswering ? answerAsRunningSession(request) : [])
+        });
+        const keys = page.locator(KEY_SELECTOR);
+
+        await enterAsKarim(page);
+        await waitForStableLayout(page);
+
+        const keysBefore = await getBoxes(keys);
+
+        await session.drop();
+        await expect(page.getByRole('alert')).toBeVisible();
+        await waitForStableLayout(page);
+
+        const { banner, text, retry, lineHeight } = await measureBanner(page);
+        const keysAfter = await getBoxes(keys);
+
+        expect(banner.height, 'the height of the banner').toBeCloseTo(ONE_ROW_BANNER_HEIGHT);
+        expect(keysAfter, 'the keys with and without the banner').toEqual(keysBefore);
+        expect(
+          keysAfter.filter(key => overlap({ first: banner, second: key })),
+          'the keys under the banner'
+        ).toEqual([]);
+        expect(text.height, 'the height of the text, one line').toBeLessThanOrEqual(lineHeight);
+        expect(getRight(text), 'the right of the text').toBeLessThanOrEqual(retry.x);
+        expect(retry.height, 'the height of « Réessayer »').toBeCloseTo(ONE_ROW_BANNER_HEIGHT);
+        expect(getRight(retry), 'the right of « Réessayer »').toBeLessThanOrEqual(
+          getRight(banner) + LAYOUT_TOLERANCE
+        );
+        await expect(page.getByText(/Nouvelle tentative/)).toBeHidden();
+        await expect(page.getByRole('alert')).toHaveText(
+          'Connexion perdue. Vos calculs continuent sur cet appareil.'
+        );
+
+        // The attempt that follows takes the same row under the header. The page itself may scroll
+        // on the press, in the lowest window.
+        const header = page.getByRole('banner');
+        const gapBefore = banner.y - getBottom(await getBox(header));
+
+        isAnswering = false;
+        await page.getByRole('button', { name: 'Réessayer' }).click();
+
+        const reconnecting = page.locator(BANNER_SELECTOR);
+
+        await expect(reconnecting).toContainText('Reconnexion…');
+        await waitForStableLayout(page);
+
+        const attempt = await getBox(reconnecting);
+        const gapAfter = attempt.y - getBottom(await getBox(header));
+
+        expect(attempt.height, 'the height during the attempt').toBeCloseTo(ONE_ROW_BANNER_HEIGHT);
+        expect(attempt.width, 'the width during the attempt').toBeCloseTo(banner.width);
+        expect(gapAfter, 'the gap under the header during the attempt').toBeCloseTo(gapBefore);
+      });
+    });
+  }
+
+  for (const { width, isOneRow, hasIcon } of BANNER_EDGES) {
+    test.describe(`in a landscape window ${width}px wide`, () => {
+      test.use({ viewport: { width, height: LANDSCAPE_VIEWPORT.height } });
+
+      test(`shows the banner of a lost connection ${isOneRow ? 'on one row' : 'whole'}, ${
+        hasIcon ? 'with' : 'without'
+      } its icon (CALC-450)`, async ({ page }) => {
+        await enterAndDropConnection(page);
+
+        const countdown = page.getByText(/Nouvelle tentative/);
+        const icon = page.locator(`${BANNER_SELECTOR} > svg`);
+
+        await expect(countdown).toBeVisible({ visible: !isOneRow });
+        await expect(icon).toBeVisible({ visible: hasIcon });
+      });
+    });
+  }
+
   test.describe('on a phone in landscape, the header in the left column', () => {
     test.use({ viewport: LANDSCAPE_VIEWPORT });
 
@@ -1323,6 +1449,53 @@ test.describe('the page of a shared session', () => {
           expect(getRight(author), 'the right of the author').toBeLessThan(firstKey.x);
           expect(scrollWidth, 'the width of the page').toBeLessThanOrEqual(viewport.width);
           expect(scrollHeight - viewport.height, 'the scroll of the page').toBe(scroll);
+        });
+      }
+    });
+  }
+
+  for (const width of STILL_HEADER_WIDTHS) {
+    test.describe(`in a landscape window ${width}px wide, during an attempt`, () => {
+      test.use({ viewport: { width, height: STILL_HEADER_WINDOW_HEIGHT } });
+
+      for (const participantCount of PARTICIPANT_COUNTS) {
+        test(`keeps the header of ${participantCount} participants and the banner still (#509)`, async ({
+          page
+        }) => {
+          const participants = [...FOUR_PARTICIPANTS.slice(0, participantCount - 1), SESSION_SELF];
+          let isAnswering = true;
+          const session = await routeSession({
+            page,
+            answer: request => {
+              if (!isAnswering) {
+                return [];
+              }
+
+              return request.type === 'hello'
+                ? [{ ...SESSION_WELCOME, participants }]
+                : answerAsRunningSession(request);
+            }
+          });
+          const header = page.getByRole('banner');
+          const banner = page.locator(BANNER_SELECTOR);
+
+          await enterAsKarim(page);
+          await session.drop();
+          await expect(banner).toContainText('Connexion perdue.');
+          await waitForStableLayout(page);
+
+          const lostHeader = await getBox(header);
+          const lostBanner = await getBox(banner);
+
+          isAnswering = false;
+          await page.getByRole('button', { name: 'Réessayer' }).click();
+          await expect(header.locator('.e-pill')).toHaveText('Reconnexion…');
+          await expect(banner).toContainText('Reconnexion…');
+          await waitForStableLayout(page);
+
+          expect(await getBox(header), 'the header during the attempt').toEqual(lostHeader);
+          expect(await getBox(banner), 'the banner during the attempt').toEqual(lostBanner);
+          await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calculatrice');
         });
       }
     });

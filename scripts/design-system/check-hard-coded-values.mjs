@@ -9,6 +9,7 @@ import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   BREAKPOINT_TOKENS,
+  CONTAINER_WIDTH_EXCEPTIONS,
   LEGACY_FILES,
   PAGE_FILES,
   SCRIPT_EXTENSIONS,
@@ -101,6 +102,15 @@ export const listCheckedFiles = rootDirectory => {
 };
 
 /**
+ * Gives the widths that the container queries of a file may write by hand.
+ *
+ * @param {string} path - Path of the file, with `/` separators, from the root.
+ * @returns {readonly string[]} The widths of `CONTAINER_WIDTH_EXCEPTIONS`, none for another file.
+ */
+const getContainerWidths = path =>
+  CONTAINER_WIDTH_EXCEPTIONS.find(exception => exception.path === path)?.widths ?? [];
+
+/**
  * Finds the values written by hand in one file, read as a page, a stylesheet or a script by its
  * extension.
  *
@@ -114,7 +124,11 @@ export const findHardCodedValuesInFile = ({ path, content, breakpoints }) => {
   }
 
   if (path.endsWith(STYLESHEET_EXTENSION)) {
-    return findHardCodedValuesInCss({ css: content, breakpoints });
+    return findHardCodedValuesInCss({
+      css: content,
+      breakpoints,
+      containerWidths: getContainerWidths(path)
+    });
   }
 
   return findHardCodedValuesInScript({ source: content, fileName: path });

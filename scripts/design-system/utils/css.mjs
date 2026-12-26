@@ -1,4 +1,4 @@
-import { MEDIA_AT_RULES, SUPPORTS_AT_RULE } from '../rules.mjs';
+import { CONTAINER_AT_RULE, MEDIA_AT_RULES, SUPPORTS_AT_RULE } from '../rules.mjs';
 import {
   AT_RULE_NAME_END_PATTERN,
   AT_RULE_PREFIX,
@@ -67,11 +67,12 @@ export const splitStatements = masked => {
  * Finds the values written by hand in one statement: the prelude of a media, container or
  * supports query, or the value of a declaration. Selectors and other at-rules give none.
  *
- * @param {{ statement: Statement, breakpoints: string[] }} params - The statement, and the values
- * of the breakpoint tokens, which media queries may repeat.
+ * @param {{ statement: Statement, breakpoints: string[], containerWidths: readonly string[] }}
+ * params - The statement, the values of the breakpoint tokens, which media queries may repeat, and
+ * the widths that the container queries of this stylesheet may write too.
  * @returns {HardCodedValue[]} The values found, with their position in the stylesheet.
  */
-const findInStatement = ({ statement, breakpoints }) => {
+const findInStatement = ({ statement, breakpoints, containerWidths }) => {
   const { text, start, isPrelude } = statement;
   const isAtRule = text.startsWith(AT_RULE_PREFIX);
   const atRuleName = isAtRule ? text.split(AT_RULE_NAME_END_PATTERN, 1)[0].toLowerCase() : '';
@@ -79,7 +80,9 @@ const findInStatement = ({ statement, breakpoints }) => {
   const isSupportsQuery = isPrelude && atRuleName === SUPPORTS_AT_RULE;
 
   if (isMediaQuery) {
-    const values = findHardCodedBreakpoints({ prelude: text, breakpoints });
+    const isContainerQuery = atRuleName === CONTAINER_AT_RULE;
+    const allowedLengths = isContainerQuery ? [...breakpoints, ...containerWidths] : breakpoints;
+    const values = findHardCodedBreakpoints({ prelude: text, breakpoints: allowedLengths });
 
     return offsetValues({ values, offset: start });
   }
@@ -106,20 +109,21 @@ const findInStatement = ({ statement, breakpoints }) => {
  * attribute: in the value of each declaration, and in the prelude of the media, container and
  * supports queries. Selectors and the other at-rules are skipped.
  *
- * @param {{ css: string, breakpoints: string[] }} params - The stylesheet, and the values of the
- * breakpoint tokens, which media queries may repeat.
+ * @param {{ css: string, breakpoints: string[], containerWidths?: readonly string[] }} params - The
+ * stylesheet, the values of the breakpoint tokens, which media queries may repeat, and the widths
+ * that its container queries may write too, none by default.
  * @returns {HardCodedValue[]} The values found, with their position in the stylesheet.
  * @example
  * findHardCodedValuesInCss({ css: '.a { color: #fff; }', breakpoints: [] });
  * // [{ index: 12, text: '#fff', reason: REASONS.color }]
  */
-export const findHardCodedValuesInCss = ({ css, breakpoints }) => {
+export const findHardCodedValuesInCss = ({ css, breakpoints, containerWidths = [] }) => {
   if (typeof css !== 'string') {
     return [];
   }
 
   return splitStatements(maskCss(css)).flatMap(statement =>
-    findInStatement({ statement, breakpoints })
+    findInStatement({ statement, breakpoints, containerWidths })
   );
 };
 

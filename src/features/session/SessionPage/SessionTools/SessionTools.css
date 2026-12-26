@@ -48,11 +48,11 @@
   }
 }
 
-/* On the smallest phones in landscape, four participants and the three buttons fit in the column of
+/* On the small phones in landscape, up to bp-session-header wide (#509), four participants and the three buttons fit in the column of
    the header, 236px at 568px wide (#437): the avatars take avatar-sm, side by side, so that each
    initial stays whole, space-2 before « Inviter », the gap of the tools. In a narrower column,
    « Historique » goes to the next line (Header.css). */
-@media (width > 500px) and (max-width: 600px) and (max-height: 500px) {
+@media (width > 500px) and (max-width: 664px) and (max-height: 500px) {
   .session-tools__presence {
     margin-right: 0;
   }

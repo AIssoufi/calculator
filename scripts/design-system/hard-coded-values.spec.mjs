@@ -1,6 +1,7 @@
 // Runs the check of the values written by hand on the repository, as the CI does through
 // `pnpm test`, and on a fixture that holds a sample of each case.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
@@ -10,7 +11,7 @@ import {
   listCheckedFiles,
   readBreakpoints
 } from './check-hard-coded-values.mjs';
-import { LEGACY_FILES } from './constants.mjs';
+import { CONTAINER_WIDTH_EXCEPTIONS, LEGACY_FILES } from './constants.mjs';
 import { REASONS } from './rules.mjs';
 
 /** Root of the repository, from this folder. */
@@ -26,7 +27,7 @@ const FIXTURE_LEGACY_FILES = [
   { path: 'src/Gone/Gone.css', ticket: 'T8' }
 ];
 
-const BREAKPOINTS = ['600px', '960px', '500px', '836px', '650px', '870px'];
+const BREAKPOINTS = ['600px', '960px', '500px', '836px', '650px', '870px', '664px'];
 
 describe('the styles of the app', () => {
   const result = checkHardCodedValues({ rootDirectory: REPOSITORY_ROOT });
@@ -111,7 +112,7 @@ describe('listCheckedFiles', () => {
 describe('readBreakpoints', () => {
   it('reads the value of each breakpoint token, in the order of the list', () => {
     const css =
-      ':root { --bp-shared-card: 870px; --bp-tall-phone: 650px; --bp-tall: 836px; ' +
+      ':root { --bp-session-header: 664px; --bp-shared-card: 870px; --bp-tall-phone: 650px; --bp-tall: 836px; ' +
       '--bp-short: 500px; --bp-compact : 600px; --bp-wide: 960px ; }';
 
     assert.deepEqual(readBreakpoints(css), BREAKPOINTS);
@@ -124,12 +125,39 @@ describe('readBreakpoints', () => {
     ':root { --bp-compact: 600px; --bp-wide: 960px; --bp-short: 500px; --bp-tall-phone: 650px; }',
     ':root { --bp-compact: 600px; --bp-wide: 960px; --bp-short: 500px; --bp-tall: 836px; ' +
       '--bp-tall-phone: 650px; }',
+    ':root { --bp-compact: 600px; --bp-wide: 960px; --bp-short: 500px; --bp-tall: 836px; ' +
+      '--bp-tall-phone: 650px; --bp-shared-card: 870px; }',
     '',
     null,
     undefined
   ]) {
     it(`refuses tokens without every breakpoint: ${JSON.stringify(css)}`, () => {
       assert.throws(() => readBreakpoints(css), /The tokens declare no --bp-/);
+    });
+  }
+});
+
+describe('CONTAINER_WIDTH_EXCEPTIONS', () => {
+  for (const { path, widths, decision } of CONTAINER_WIDTH_EXCEPTIONS) {
+    it(`names the decision of ${path}, which writes each of its widths`, () => {
+      const content = readFileSync(join(REPOSITORY_ROOT, path), 'utf8');
+
+      assert.match(decision, /^#\d+$/);
+
+      for (const width of widths) {
+        assert.ok(content.includes(`@container (width < ${width})`), `${width} in ${path}`);
+      }
+    });
+
+    it(`allows the widths of ${path} in that file only`, () => {
+      const content = widths
+        .map(width => `@container (width < ${width}) { .a { top: 0; } }`)
+        .join('');
+      const findIn = file =>
+        findHardCodedValuesInFile({ path: file, content, breakpoints: BREAKPOINTS });
+
+      assert.deepEqual(findIn(path), []);
+      assert.equal(findIn('src/Other/Other.css').length, widths.length);
     });
   }
 });
