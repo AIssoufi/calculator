@@ -17,25 +17,6 @@ export const EXPLANATION_TITLE_ID = 'explanation-title';
 /** Class of the part of the explanation that a drag scrolls rather than closing the sheet. */
 export const EXPLANATION_BODY_CLASS = 'explanation__body';
 
-/** Title of the explanation opened at rest. */
-export const REST_TITLE = 'De gauche à droite';
-
-/** The rule of the calculator. */
-export const RULE_TEXT =
-  'Cette calculatrice calcule dans l’ordre où vous tapez, de gauche à droite, comme une calculatrice de poche.';
-
-/** Start of the caption of the steps, when they are those of the visitor. */
-export const VISITOR_CAPTION = 'Votre calcul';
-
-/** Start of the caption of the steps, when they are those of the example. */
-export const EXAMPLE_CAPTION = 'Exemple';
-
-/** What another calculator would answer, before its result. */
-export const SCIENTIFIC_TEXT = `Une calculatrice scientifique commence par les × et les ÷${NO_BREAK_SPACE}: elle afficherait`;
-
-/** Name of the button that closes the explanation. */
-export const CLOSE_LABEL = 'Fermer';
-
 /** `x`: the button that closes the explanation. */
 export const CLOSE_ICON_PATH = 'M18 6 6 18M6 6l12 12';
 

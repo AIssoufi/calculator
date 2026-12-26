@@ -2,16 +2,14 @@ import { EQUALS_KEY_SELECTOR, EMPTY_EXPRESSION, ZERO_ENTRY } from '../calculator
 import { formatTerms, isExpressionComplete } from '../calculator/expression';
 import { explainOperationOrder, type OperationOrder } from '../calculator/operationOrder';
 import type { Expression, ExpressionTerm } from '../calculator/types';
+import { chooseTexts } from '../language/language';
 import {
-  EXAMPLE_CAPTION,
   EXAMPLE_ORDER,
   EXAMPLE_TERMS,
   EXPLANATION_BUTTON_CLASS,
-  MAX_VISITOR_STEPS,
-  NO_BREAK_SPACE,
-  REST_TITLE,
-  VISITOR_CAPTION
+  MAX_VISITOR_STEPS
 } from './constants';
+import { EXPLANATION_TEXTS } from './texts';
 
 /**
  * When the button of the screen shows: `rest`, before a calculation, to tell the rule; `result`,
@@ -51,7 +49,7 @@ export const getExplanationMoment = ({
 };
 
 /** What the explanation shows, in the order it shows it. */
-export interface ExplanationTexts extends Pick<OperationOrder, 'steps' | 'scientificResult'> {
+export interface ExplanationDetails extends Pick<OperationOrder, 'steps' | 'scientificResult'> {
   /** Its title, such as « Pourquoi 20 ? ». */
   title: string;
   /** The caption of the steps, such as « Votre calcul : 2 + 3 × 4 ». */
@@ -66,21 +64,23 @@ export interface ExplanationTexts extends Pick<OperationOrder, 'steps' | 'scient
  * @returns The texts, those of the example under the title of the rule for a calculation that has
  * nothing to explain.
  */
-export const getExplanationTexts = (terms: readonly ExpressionTerm[] = []): ExplanationTexts => {
+export const getExplanationTexts = (terms: readonly ExpressionTerm[] = []): ExplanationDetails => {
+  const { restTitle, formatTitle, formatVisitorCaption, formatExampleCaption } =
+    chooseTexts(EXPLANATION_TEXTS);
   const order = explainOperationOrder(terms);
   const isShort = order !== null && order.steps.length <= MAX_VISITOR_STEPS;
   const hasPercent = terms.some(term => term.type === 'percent');
   const showsVisitorSteps = isShort && !hasPercent;
-  const title = order === null ? REST_TITLE : `Pourquoi ${order.result}${NO_BREAK_SPACE}?`;
+  const title = order === null ? restTitle : formatTitle(order.result);
   const { steps, scientificResult } = showsVisitorSteps ? order : EXAMPLE_ORDER;
-  const captionStart = showsVisitorSteps ? VISITOR_CAPTION : EXAMPLE_CAPTION;
+  const formatCaption = showsVisitorSteps ? formatVisitorCaption : formatExampleCaption;
   const shownTerms = showsVisitorSteps
     ? terms.filter(term => term.type !== 'equals')
     : EXAMPLE_TERMS;
 
   return {
     title,
-    caption: `${captionStart}${NO_BREAK_SPACE}: ${formatTerms(shownTerms)}`,
+    caption: formatCaption(formatTerms(shownTerms)),
     steps,
     scientificResult
   };

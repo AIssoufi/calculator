@@ -2,15 +2,14 @@ import type { MouseEvent, Ref } from 'react';
 
 import { Icon } from '../../../../components/Icon';
 import type { ExpressionTerm } from '../../../calculator/types';
+import { chooseTexts } from '../../../language/language';
 import {
   CLOSE_ICON_PATH,
-  CLOSE_LABEL,
   EXPLANATION_BODY_CLASS,
   EXPLANATION_TITLE_ID,
-  NO_BREAK_SPACE,
-  RULE_TEXT,
-  SCIENTIFIC_TEXT
+  NO_BREAK_SPACE
 } from '../../constants';
+import { EXPLANATION_TEXTS } from '../../texts';
 import { getExplanationTexts } from '../../utils';
 import './ExplanationContent.css';
 
@@ -38,6 +37,7 @@ interface ExplanationContentProps {
  */
 export function ExplanationContent({ terms = [], closeRef, onClose }: ExplanationContentProps) {
   const { title, caption, steps, scientificResult } = getExplanationTexts(terms);
+  const { rule, scientific, close } = chooseTexts(EXPLANATION_TEXTS);
 
   return (
     <div className="explanation">
@@ -49,15 +49,15 @@ export function ExplanationContent({ terms = [], closeRef, onClose }: Explanatio
           type="button"
           className="e-iconbtn"
           ref={closeRef}
-          aria-label={CLOSE_LABEL}
-          title={CLOSE_LABEL}
+          aria-label={close}
+          title={close}
           onClick={onClose}
         >
           <Icon path={CLOSE_ICON_PATH} />
         </button>
       </div>
       <div className={EXPLANATION_BODY_CLASS}>
-        <p className="explanation__text">{RULE_TEXT}</p>
+        <p className="explanation__text">{rule}</p>
         <p className="e-caption explanation__caption">{caption}</p>
         <ol className="explanation__steps">
           {steps.map(({ operation, result }, index) => (
@@ -75,7 +75,7 @@ export function ExplanationContent({ terms = [], closeRef, onClose }: Explanatio
           ))}
         </ol>
         <p className="explanation__text">
-          {SCIENTIFIC_TEXT} <strong className="explanation__result">{scientificResult}</strong>.
+          {scientific} <strong className="explanation__result">{scientificResult}</strong>.
         </p>
       </div>
     </div>
