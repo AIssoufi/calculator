@@ -1,4 +1,4 @@
-import { GUEST_COLORS, HOST_COLOR } from '../../session/constants';
+import { GUEST_COLORS, HOST_COLOR } from '../../session/participantColors';
 import type { ParticipantColor } from '../../session/types';
 import type { HistoryAuthor } from '../types';
 

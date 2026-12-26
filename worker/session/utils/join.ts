@@ -1,9 +1,6 @@
 import { calculatorSlice } from '../../../src/features/calculator/calculatorSlice';
-import {
-  DEFAULT_GUEST_ROLE,
-  HOST_COLOR,
-  MAX_PARTICIPANTS
-} from '../../../src/features/session/constants';
+import { DEFAULT_GUEST_ROLE, MAX_PARTICIPANTS } from '../../../src/features/session/constants';
+import { HOST_COLOR } from '../../../src/features/session/participantColors';
 import type {
   ClosedMessage,
   HelloMessage,

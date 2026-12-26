@@ -1,6 +1,7 @@
 import type { CalculatorSliceState } from '../../calculator/calculatorSlice';
 import { toRecordedCalculation } from '../../history/utils/parse';
-import { GUEST_COLORS, GUEST_ROLES, HOST_COLOR } from '../constants';
+import { GUEST_ROLES } from '../constants';
+import { GUEST_COLORS, HOST_COLOR } from '../participantColors';
 import { isKeyId, readCursorPosition } from '../protocol';
 import type { Participant, ParticipantColor, ServerMessage, SessionClosedReason } from '../types';
 

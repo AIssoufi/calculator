@@ -2,7 +2,8 @@ import { applySessionState, type CalculatorSliceState } from '../../calculator/c
 import type { KeyId } from '../../calculator/types';
 import { addHistoryEntry, setSessionRecording } from '../../history/historySlice';
 import { showToast } from '../../toast/toastSlice';
-import { DEFAULT_GUEST_ROLE, HOST_COLOR, MAX_PARTICIPANTS } from '../constants';
+import { DEFAULT_GUEST_ROLE, MAX_PARTICIPANTS } from '../constants';
+import { HOST_COLOR } from '../participantColors';
 import { isRandomId, normalizeName } from '../protocol';
 import type {
   ClosedMessage,
