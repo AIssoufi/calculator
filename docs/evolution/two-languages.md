@@ -7,10 +7,10 @@ The Before column is `0f12677`, the base of the pull request; the After column i
 | Figure                                               | Before                            | After                                                              |
 | ---------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------ |
 | Languages of the calculator page                     | French                            | French, and English outside the public site                        |
-| First page, JavaScript, raw / gzipped                | 301,642 B / 96,355 B (3 scripts)  | 301,180 B / 96,276 B (4 scripts)                                   |
-| `pnpm check:budget`, for a budget of 96,391 B        | 96,346 B, 45 B under it           | 96,230 B, 161 B under it                                           |
-| English texts, raw / gzipped                         | none                              | 1,707 B / 827 B (`english-*.js`), loaded by a page in English only |
-| Every script of the build, raw / gzipped             | 28 scripts, 446,474 B / 153,325 B | 32 scripts, 450,815 B / 155,520 B                                  |
+| First page, JavaScript, raw / gzipped                | 301,642 B / 96,355 B (3 scripts)  | 301,180 B / 96,274 B (4 scripts)                                   |
+| `pnpm check:budget`, for a budget of 96,391 B        | 96,346 B, 45 B under it           | 96,232 B, 159 B under it                                           |
+| English texts, raw / gzipped                         | none                              | 1,706 B / 827 B (`english-*.js`), loaded by a page in English only |
+| Every script of the build, raw / gzipped             | 28 scripts, 446,474 B / 153,325 B | 32 scripts, 450,814 B / 155,557 B                                  |
 | First contentful paint on a slow 4G network, French  | 904 ms (892 to 908)               | 912 ms (900 to 916)                                                |
 | First contentful paint on a slow 4G network, English | the page was in French            | 1,064 ms (1,052 to 1,068)                                          |
 | Vitest tests                                         | 5,118 (304 files)                 | 5,206 (311 files)                                                  |

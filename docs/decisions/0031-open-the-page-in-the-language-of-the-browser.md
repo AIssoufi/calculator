@@ -35,7 +35,7 @@ Four constraints shape the way:
 
 ## Consequences
 
-- A visitor in French loads 79 bytes less than before, since the settings of the particle engine left the first script to make room. A visitor in English waits for one more small file: about 150 ms on a slow 4G network ([figures](../evolution/two-languages.md)).
+- A visitor in French loads 81 bytes less than before, since the settings of the particle engine left the first script to make room. A visitor in English waits for one more small file: about 150 ms on a slow 4G network ([figures](../evolution/two-languages.md)).
 - The service worker caches the English chunk as any other file of the build, so the page opens in English without a network, and a change of language of the browser works offline too.
 - Texts are read when they show, in a render or as a toast is raised. A constant of a module that calls `getTexts` would keep the French texts for good.
 - `setLanguage` redraws nothing. The choice of the language by hand (#492) redraws the app after it, for example with a key on `<App>`.
