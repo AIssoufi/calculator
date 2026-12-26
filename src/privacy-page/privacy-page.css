@@ -1,5 +1,6 @@
-/* The privacy policy, confidentialite.html, from the Privacy mockup: « Retour à la calculatrice »
-   and the date of the last update, the title, the sections, then the links of the footer. It runs
+/* The privacy policy, confidentialite.html and, in English, privacy.html, from the Privacy mockup:
+   « Retour à la calculatrice », the date of the last update and the link to the page in the other
+   language, the title, the sections, then the links of the footer. It runs
    no script and draws no particles, as the error pages, and loads this one stylesheet from the root
    of the site, with the fonts of the app: no inline style, so the Content-Security-Policy allows
    none. The footer is that of the calculator. */
@@ -55,6 +56,28 @@
   width: var(--icon-sm);
   height: var(--icon-sm);
   stroke-width: var(--icon-stroke);
+}
+
+/* The date and the link to the page in the other language, which go to the next line together. */
+.privacy-page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-4);
+}
+
+.privacy-page__language {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  color: var(--neon-cyan);
+  border-radius: var(--radius-xs);
+}
+
+.privacy-page__language:hover {
+  color: var(--ink);
 }
 
 .privacy-page__date {
@@ -141,6 +164,7 @@
     outline-color: Highlight;
   }
 
+  .privacy-page__language,
   .privacy-page__section a {
     color: LinkText;
   }

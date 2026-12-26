@@ -2,7 +2,7 @@
 
 [`wrangler.jsonc`](../../wrangler.jsonc) declares the Worker. Its static assets are the files of the app, which Cloudflare serves before its code:
 
-- a path that matches a file gets it, with the headers of [`public/_headers`](../../public/_headers): `/confidentialite`, the privacy policy, gets `confidentialite.html`, and `/confidentialite.html` redirects there;
+- a path that matches a file gets it, with the headers of [`public/_headers`](../../public/_headers): `/confidentialite`, the privacy policy, gets `confidentialite.html`, and `/confidentialite.html` redirects there; `/privacy`, the same policy in English, gets `privacy.html` in the same way;
 - a path that matches no file gets the built `404.html` with a 404 status (`not_found_handling`), such as a chunk removed by a later deployment;
 - only the paths of `run_worker_first` reach the code of the Worker: `/api/*`, `/session/*`, `/s/*`, `/` and `/compte`. A pattern matches the path alone, never the query.
 

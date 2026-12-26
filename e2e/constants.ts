@@ -388,6 +388,9 @@ export const ACCOUNT_PATH = '/compte';
 /** The privacy policy, a static page without script, from `confidentialite.html`. */
 export const PRIVACY_PATH = '/confidentialite';
 
+/** The privacy policy in English, a static page without script, from `privacy.html` (#500). */
+export const ENGLISH_PRIVACY_PATH = '/privacy';
+
 /**
  * The key of the local storage where the app notes that this browser signed in: without it, the
  * app never asks the Worker for a session, so a visitor sends no request to `/api`.

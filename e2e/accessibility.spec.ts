@@ -12,6 +12,7 @@ import {
   LANDSCAPE_VIEWPORT,
   NARROW_VIEWPORTS,
   NOT_FOUND_PATH,
+  ENGLISH_PRIVACY_PATH,
   PRIVACY_PATH,
   SERVICE_UNAVAILABLE_PATH,
   SESSION_ADDRESS,
@@ -68,6 +69,12 @@ const PAGES = [
   {
     name: 'the privacy policy',
     route: PRIVACY_PATH,
+    readyRole: 'heading',
+    viewports: [...VIEWPORTS, LANDSCAPE_VIEWPORT]
+  },
+  {
+    name: 'the privacy policy in English',
+    route: ENGLISH_PRIVACY_PATH,
     readyRole: 'heading',
     viewports: [...VIEWPORTS, LANDSCAPE_VIEWPORT]
   }
