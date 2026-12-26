@@ -4,7 +4,7 @@ import type { AppTexts } from './texts';
 export const ENGLISH_APP_TEXTS: Readonly<AppTexts> = Object.freeze({
   title: 'Calculator',
   tools: 'Tools',
-  presentation: 'About the project',
+  presentation: 'Project overview',
   sourceCode: 'Source code',
   author: 'By Issoufi Adam'
 });

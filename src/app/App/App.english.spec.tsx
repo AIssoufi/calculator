@@ -34,7 +34,7 @@ const TEXTS_AT_REST = [
   'Plus',
   'Decimal point',
   'Equals',
-  'About the project',
+  'Project overview',
   'Source code',
   'By Issoufi Adam',
   'Tools'
