@@ -1,16 +1,18 @@
-import { THOUSANDS_SEPARATOR } from './constants';
+import { NUMBER_FORMAT } from './texts';
 import { getDisplayValue } from './engine';
-import { formatFrenchNumber } from './format';
+import { formatDisplayNumber } from './format';
 import { explainOperationOrder } from './operationOrder';
 import { pressKeys } from './testUtils';
 import type { ExpressionTerm } from './types';
+
+const THOUSANDS_SEPARATOR = NUMBER_FORMAT.thousandsSeparator;
 
 /** Explains the calculation the screen shows once the keys are pressed. */
 const explainKeys = (keys: string) => explainOperationOrder(pressKeys(keys).expression.terms);
 
 /** Gives what the screen shows once the keys are pressed. */
 const getScreen = (keys: string): string =>
-  formatFrenchNumber(getDisplayValue(pressKeys(keys).engine));
+  formatDisplayNumber(getDisplayValue(pressKeys(keys).engine));
 
 describe('explainOperationOrder', () => {
   it.each([

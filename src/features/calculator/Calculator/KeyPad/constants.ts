@@ -9,15 +9,16 @@ import {
   pressToggleSign
 } from '../../calculatorSlice';
 import { DECIMAL_COMMA, DECIMAL_POINT, DISPLAY_OPERATOR_SYMBOLS, OPERATORS } from '../../constants';
+import type { KeyNames } from '../../texts';
 import type { Operator } from '../../types';
 import type { KeyFamily } from './Key';
 
 /** A key of the keypad, but the clear key, whose label and action follow the engine. */
 export interface KeyDefinition {
-  /** Text shown on the key, also the React key of its element. */
-  label: string;
-  /** Name read by screen readers, for a label that is a symbol; the label otherwise. */
-  name?: string;
+  /** Text shown on the key; none for the decimal key, which shows the mark of the language. */
+  label?: string;
+  /** Its name for screen readers in the texts, for a label that is a symbol; the label otherwise. */
+  name?: keyof KeyNames;
   /** Family of the key, which gives its color. */
   family: KeyFamily;
   /** Action that a press dispatches. */
@@ -30,14 +31,11 @@ export interface KeyDefinition {
   isWide?: boolean;
 }
 
-/** The clear key that resets everything: its label, and its name read by screen readers. */
-export const ALL_CLEAR_KEY = Object.freeze({ label: 'AC', name: 'AC, tout effacer' });
+/** Label of the clear key that resets everything. */
+export const ALL_CLEAR_LABEL = 'AC';
 
-/**
- * The clear key while there is an entry, a result or an error to clear. Its name, like the one of
- * {@link ALL_CLEAR_KEY}, starts with the label so that a voice command can say it.
- */
-export const CLEAR_ENTRY_KEY = Object.freeze({ label: 'C', name: 'C, effacer la saisie' });
+/** Label of the clear key while there is an entry, a result or an error to clear. */
+export const CLEAR_ENTRY_LABEL = 'C';
 
 /** Keys that press the clear key, which clears the entry first, then everything. */
 export const CLEAR_SHORTCUTS: readonly string[] = Object.freeze(['Escape', 'Backspace']);
@@ -51,21 +49,21 @@ export const EQUALS_LABEL = '=';
 /**
  * The keys after the clear key, in reading order, which is also the order of Tab: row by row, four
  * keys a row, the `0` on two columns. The operators show the division sign, the multiplication sign
- * and the minus sign U+2212, and are pressed by `/`, `*`, `-` and `+`; the comma is the decimal
- * point, pressed by `.` or `,`.
+ * and the minus sign U+2212, and are pressed by `/`, `*`, `-` and `+`; the decimal key is
+ * pressed by `.` or `,` in every language.
  */
 export const KEYS: readonly KeyDefinition[] = Object.freeze([
-  { label: '±', name: 'Changer de signe', family: 'fn', action: pressToggleSign() },
+  { label: '±', name: 'toggleSign', family: 'fn', action: pressToggleSign() },
   {
     label: PERCENT_LABEL,
-    name: 'Pourcentage',
+    name: 'percent',
     family: 'fn',
     action: pressPercent(),
     shortcuts: [PERCENT_LABEL]
   },
   {
     label: DISPLAY_OPERATOR_SYMBOLS[OPERATORS.DIVIDE],
-    name: 'Diviser',
+    name: 'divide',
     family: 'op',
     action: pressOperator(OPERATORS.DIVIDE),
     shortcuts: [OPERATORS.DIVIDE],
@@ -76,7 +74,7 @@ export const KEYS: readonly KeyDefinition[] = Object.freeze([
   { label: '9', family: 'digit', action: pressDigit('9'), shortcuts: ['9'] },
   {
     label: DISPLAY_OPERATOR_SYMBOLS[OPERATORS.MULTIPLY],
-    name: 'Multiplier',
+    name: 'multiply',
     family: 'op',
     action: pressOperator(OPERATORS.MULTIPLY),
     shortcuts: [OPERATORS.MULTIPLY],
@@ -87,7 +85,7 @@ export const KEYS: readonly KeyDefinition[] = Object.freeze([
   { label: '6', family: 'digit', action: pressDigit('6'), shortcuts: ['6'] },
   {
     label: DISPLAY_OPERATOR_SYMBOLS[OPERATORS.SUBTRACT],
-    name: 'Moins',
+    name: 'subtract',
     family: 'op',
     action: pressOperator(OPERATORS.SUBTRACT),
     shortcuts: [OPERATORS.SUBTRACT],
@@ -98,7 +96,7 @@ export const KEYS: readonly KeyDefinition[] = Object.freeze([
   { label: '3', family: 'digit', action: pressDigit('3'), shortcuts: ['3'] },
   {
     label: DISPLAY_OPERATOR_SYMBOLS[OPERATORS.ADD],
-    name: 'Plus',
+    name: 'add',
     family: 'op',
     action: pressOperator(OPERATORS.ADD),
     shortcuts: [OPERATORS.ADD],
@@ -106,15 +104,14 @@ export const KEYS: readonly KeyDefinition[] = Object.freeze([
   },
   { label: '0', family: 'digit', action: pressDigit('0'), shortcuts: ['0'], isWide: true },
   {
-    label: DECIMAL_COMMA,
-    name: 'Virgule',
+    name: 'decimalMark',
     family: 'digit',
     action: pressDecimalPoint(),
     shortcuts: [DECIMAL_POINT, DECIMAL_COMMA]
   },
   {
     label: EQUALS_LABEL,
-    name: 'Égal',
+    name: 'equals',
     family: 'eq',
     action: pressEquals(),
     shortcuts: [EQUALS_LABEL, 'Enter']

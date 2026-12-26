@@ -107,8 +107,11 @@ export const SHARE_OF_TOTAL_OPERATORS: readonly Operator[] = Object.freeze([
   OPERATORS.SUBTRACT
 ]);
 
-/** Text the screen shows when an operation gives no finite result, such as a division by zero. */
-export const ERROR_MESSAGE = 'Erreur';
+/**
+ * What the engine gives for its result when an operation gives no finite one, such as a division by
+ * zero. It is the same in every language, and `formatDisplayNumber` writes « Erreur » or « Error ».
+ */
+export const ERROR_VALUE = 'error';
 
 /**
  * A number as the engine writes it, in an entry or a result: an optional minus sign, the integer
@@ -124,10 +127,7 @@ export const LEADING_ZEROS_PATTERN = /^0+/;
 /** Each place of an integer part where a thousands separator goes, counted from its last digit. */
 export const THOUSANDS_GROUP_PATTERN = /\B(?=(?:[0-9]{3})+$)/g;
 
-/** Separator of the thousands on screen: the narrow no-break space U+202F, as in `1 250`. */
-export const THOUSANDS_SEPARATOR = '\u202F';
-
-/** Separator of the decimal part on screen, as French writes `1 250,75`. */
+/** The comma of a keyboard, which types the decimal mark in every language, as the point does. */
 export const DECIMAL_COMMA = ',';
 
 /** Minus sign of a negative number or exponent on screen: U+2212, not the hyphen of the engine. */
@@ -149,9 +149,6 @@ export const DISPLAY_OPERATOR_SYMBOLS: Readonly<Record<Operator, string>> = Obje
 
 /** Symbol the screen shows for `=` at the end of a complete expression. */
 export const DISPLAY_EQUALS_SIGN = '=';
-
-/** Text after a number the `%` key was applied to, in the expression: `12 %`. */
-export const PERCENT_SUFFIX = ' %';
 
 /** Separator of the terms of an expression on screen, as in `48 × 3 + 12`. */
 export const EXPRESSION_TERM_SEPARATOR = ' ';

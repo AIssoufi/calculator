@@ -1,8 +1,10 @@
 import indexHtml from '../../index.html?raw';
-import { THOUSANDS_SEPARATOR } from '../../src/features/calculator/constants';
+import { NUMBER_FORMAT } from '../../src/features/calculator/texts';
 import { PAGE_CACHE_CONTROL } from '../constants';
 import type { Env } from '../types';
 import { servePage } from './serve';
+
+const THOUSANDS_SEPARATOR = NUMBER_FORMAT.thousandsSeparator;
 
 const SITE = 'https://calculator.issoufi.fr';
 

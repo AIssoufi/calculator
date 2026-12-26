@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import { LogoMark } from '../../../components/LogoMark';
 import { AccountEntry } from '../../../features/account/AccountEntry';
 import { HistoryButton } from '../../../features/history/HistoryButton';
+import { getTexts } from '../../../features/language/language';
 import { SettingsButton } from '../../../features/settings/SettingsButton';
-import { APP_TITLE, TOOLS_LABEL } from './constants';
+import { APP_TEXTS } from '../texts';
 import './Header.css';
 
 /** Props of {@link Header}. */
@@ -38,14 +39,16 @@ interface HeaderProps {
  * `<Provider>`.
  */
 export function Header({ status, tools, hidesSettingsOnPhone = false }: HeaderProps) {
+  const texts = getTexts(APP_TEXTS);
+
   return (
     <header className={hidesSettingsOnPhone ? 'header header--crowded' : 'header'}>
       <div className="e-brand">
         <LogoMark />
-        <h1 className="e-logo">{APP_TITLE}</h1>
+        <h1 className="e-logo">{texts.title}</h1>
       </div>
       {status}
-      <nav className="header__tools" aria-label={TOOLS_LABEL}>
+      <nav className="header__tools" aria-label={texts.tools}>
         <AccountEntry part="signIn" />
         {tools}
         <SettingsButton section="shortcuts" />

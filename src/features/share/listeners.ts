@@ -1,10 +1,10 @@
 import type { TypedStartListening } from '@reduxjs/toolkit';
 
-import { reloadPage } from '../history/actions';
-import { RELOAD_LABEL } from '../history/constants';
-import { showToast, type ToastSliceState } from '../toast/toastSlice';
-import { SHARE_UNAVAILABLE_TOAST } from './constants';
+import { getTexts } from '../language/language';
+import { showUnavailableToast } from '../toast/actions';
+import type { ToastSliceState } from '../toast/toastSlice';
 import { closeShareDialog, reportShareUnavailable, type ShareSliceState } from './shareSlice';
+import { SHARE_TEXTS } from './texts';
 
 /** The part of the state of the store that the listeners of the share slice read. */
 export interface ShareListenerState {
@@ -32,12 +32,6 @@ export const addShareListeners = ({ startListening }: AddShareListenersParams): 
     actionCreator: reportShareUnavailable,
     effect: (_action, listenerApi) => {
       listenerApi.dispatch(closeShareDialog());
-      listenerApi.dispatch(
-        showToast({
-          message: SHARE_UNAVAILABLE_TOAST,
-          tone: 'error',
-          action: { label: RELOAD_LABEL, dispatched: reloadPage() }
-        })
-      );
+      listenerApi.dispatch(showUnavailableToast(getTexts(SHARE_TEXTS).unavailableToast));
     }
   });

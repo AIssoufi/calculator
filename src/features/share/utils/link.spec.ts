@@ -5,7 +5,7 @@ import calculatorReducer, {
   pressOperator,
   pressPercent
 } from '../../calculator/calculatorSlice';
-import { THOUSANDS_SEPARATOR } from '../../calculator/constants';
+import { NUMBER_FORMAT } from '../../calculator/texts';
 import { formatTerms } from '../../calculator/expression';
 import { markAsRead } from '../../calculator/fullValue';
 import type { ReplayedTerm } from '../../calculator/replay';
@@ -18,6 +18,8 @@ import {
   parseSharedLink,
   removeSharedLinkParams
 } from './link';
+
+const THOUSANDS_SEPARATOR = NUMBER_FORMAT.thousandsSeparator;
 
 /** The query of the Share mockup. */
 const VAT_SEARCH = '?c=1250x12%25&n=TVA+facture+Dupont';

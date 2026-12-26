@@ -3,9 +3,11 @@ import type { MouseEvent } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { KEYBOARD_CLICK_DETAIL } from '../../calculator/constants';
-import { HISTORY_LABEL, PANEL_LAYOUT_QUERY } from '../constants';
+import { getTexts } from '../../language/language';
+import { PANEL_LAYOUT_QUERY } from '../constants';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
-import { HISTORY_BUTTON_TITLE, HISTORY_ICON_SYMBOL, HISTORY_KEY_SHORTCUT } from './constants';
+import { HISTORY_TEXTS } from '../texts';
+import { HISTORY_ICON_SYMBOL, HISTORY_KEY_SHORTCUT } from './constants';
 import { getHistoryButtonClassName } from './utils';
 import { getHistoryToggleAction } from '../utils/toggle';
 import { selectIsPanelOpen, selectIsSheetOpen } from '../viewSlice';
@@ -23,6 +25,7 @@ export function HistoryButton() {
   const isSheetOpen = useAppSelector(selectIsSheetOpen);
   const dispatch = useAppDispatch();
   const isOpen = showsPanel ? isPanelOpen : isSheetOpen;
+  const { label, buttonTitle } = getTexts(HISTORY_TEXTS);
 
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     const isPointerClick = event.detail !== KEYBOARD_CLICK_DETAIL;
@@ -41,10 +44,10 @@ export function HistoryButton() {
     <button
       type="button"
       className={getHistoryButtonClassName(isOpen)}
-      aria-label={HISTORY_LABEL}
+      aria-label={label}
       aria-pressed={isOpen}
       aria-keyshortcuts={HISTORY_KEY_SHORTCUT}
-      title={HISTORY_BUTTON_TITLE}
+      title={buttonTitle}
       onClick={toggle}
     >
       <Icon symbol={HISTORY_ICON_SYMBOL} />

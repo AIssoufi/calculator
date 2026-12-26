@@ -3,11 +3,11 @@ import {
   EMPTY_ENTRY,
   EMPTY_EXPRESSION,
   EXPRESSION_TERM_SEPARATOR,
-  INITIAL_STATE,
-  PERCENT_SUFFIX
+  INITIAL_STATE
 } from './constants';
+import { getTexts } from '../language/language';
 import { isEntryRounded } from './engine';
-import { formatFrenchNumber, formatOperator } from './format';
+import { formatDisplayNumber, formatOperator } from './format';
 import { toComputedNumber, toExpressionNumber } from './fullValue';
 import type {
   CalculatorState,
@@ -17,6 +17,7 @@ import type {
   ExpressionTerm,
   Operator
 } from './types';
+import { NUMBER_FORMAT } from './texts';
 import { isOperator } from './utils';
 
 /** Parameters of {@link followKey}. */
@@ -281,9 +282,9 @@ export const followKey = ({
 const formatTerm = (term: ExpressionTerm): string => {
   switch (term.type) {
     case 'number':
-      return formatFrenchNumber(term.value);
+      return formatDisplayNumber(term.value);
     case 'percent':
-      return formatFrenchNumber(term.value) + PERCENT_SUFFIX;
+      return formatDisplayNumber(term.value) + getTexts(NUMBER_FORMAT).percentSuffix;
     case 'operator':
       return formatOperator(term.operator);
     case 'equals':
@@ -294,7 +295,8 @@ const formatTerm = (term: ExpressionTerm): string => {
 };
 
 /**
- * Writes terms in French, separated by spaces, as in `1 250 × 12 % =`.
+ * Writes terms in the language of the app, separated by spaces, as in `1 250 × 12 % =`, or
+ * `1,250 × 12% =` in English.
  *
  * @param terms - Terms of an expression.
  * @returns The text, `''` for no term.

@@ -1,6 +1,8 @@
 import indexHtml from '../../index.html?raw';
-import { THOUSANDS_SEPARATOR } from '../../src/features/calculator/constants';
+import { NUMBER_FORMAT } from '../../src/features/calculator/texts';
 import { escapeAttribute, getLinkPreview, writePreviewTags, type LinkPreview } from './page';
+
+const THOUSANDS_SEPARATOR = NUMBER_FORMAT.thousandsSeparator;
 
 const SITE = 'https://calculator.issoufi.fr';
 

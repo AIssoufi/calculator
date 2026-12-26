@@ -9,7 +9,7 @@ import {
   TIME_SEPARATOR,
   TODAY_LABEL,
   YESTERDAY_LABEL
-} from '../constants';
+} from '../lazyConstants';
 import type { HistoryEntry } from '../types';
 
 /** A group of the list of the history, under its heading. */

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
+import { getTexts } from '../../language/language';
 import { SharedLink } from '../../share/SharedLink';
-import { CALCULATOR_LABEL } from './constants';
+import { CALCULATOR_TEXTS } from '../texts';
 import { Ghost } from './Ghost';
 import { KeyPad } from './KeyPad';
 import { Screen } from './Screen';
@@ -47,7 +48,7 @@ const Calculator = ({
     <Ghost />
     <main className="calculator">
       <SharedLink />
-      <section className="e-calc" aria-label={CALCULATOR_LABEL}>
+      <section className="e-calc" aria-label={getTexts(CALCULATOR_TEXTS).label}>
         <Screen isResultLive={isResultLive} corner={screenCorner} />
         <KeyPad areKeysInactive={areKeysInactive} />
         {overlay}

@@ -1,14 +1,16 @@
 import type { Ref } from 'react';
 
 import { Icon } from '../../../components/Icon';
-import { START_SESSION_LABEL, USER_PLUS_ICON_SYMBOL } from './constants';
+import { getTexts } from '../../language/language';
+import { SESSION_TEXTS } from '../texts';
+import { USER_PLUS_ICON_SYMBOL } from './constants';
 import './InviteButton.css';
 
 /** Props of {@link InviteButton}. */
 interface InviteButtonProps {
   /**
    * Label of the button: « Calculer à plusieurs » on the solo calculator (Main mockup), « Inviter »
-   * in a session (Collab mockup). @default 'Calculer à plusieurs'
+   * in a session (Collab mockup). @default 'Calculer à plusieurs', in the language of the app
    */
   label?: string;
   /** Class added to the button, such as the one that keeps it off the header of a phone. */
@@ -28,7 +30,7 @@ interface InviteButtonProps {
  * label, on a phone and in landscape, as the Mobile and Landscape mockups do.
  */
 export function InviteButton({
-  label = START_SESSION_LABEL,
+  label = getTexts(SESSION_TEXTS).start,
   className,
   ref,
   onClick

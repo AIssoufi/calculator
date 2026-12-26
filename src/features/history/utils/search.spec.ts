@@ -1,3 +1,5 @@
+import { ENGLISH_TRANSLATIONS } from '../../../app/english';
+import { setLanguage } from '../../language/language';
 import { createTestEntry } from '../testUtils';
 import type { HistoryTerm } from '../types';
 import { filterEntries, getSearchableFields, normalizeSearchText } from './search';
@@ -34,6 +36,13 @@ describe('normalizeSearchText', () => {
 
   it('turns a decimal comma into a point and the minus sign into a hyphen', () => {
     expect(normalizeSearchText('\u22121 250,75')).toBe('-1250.75');
+  });
+
+  it('drops the commas of the thousands and keeps the point in English', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
+    expect(normalizeSearchText('\u22121,250.75')).toBe('-1250.75');
+    expect(normalizeSearchText('1,234,567 × 12%')).toBe('1234567×12%');
   });
 
   it('drops the case and the accents', () => {

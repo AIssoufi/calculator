@@ -1,8 +1,9 @@
 import type { TypedStartListening } from '@reduxjs/toolkit';
 
+import { getTexts } from '../language/language';
 import { showToast, type ToastSliceState } from '../toast/toastSlice';
 import { copyText } from './actions';
-import { COPY_FAILED_TOAST } from './constants';
+import { CLIPBOARD_TEXTS } from './texts';
 import type { ClipboardWriter } from './types';
 
 /** Part of the root state that the listeners of the clipboard read. */
@@ -42,7 +43,9 @@ export const addClipboardListeners = ({
         await clipboard.writeText(action.payload.text);
         listenerApi.dispatch(showToast({ message: action.payload.message }));
       } catch {
-        listenerApi.dispatch(showToast({ message: COPY_FAILED_TOAST, tone: 'error' }));
+        const { copyFailedToast } = getTexts(CLIPBOARD_TEXTS);
+
+        listenerApi.dispatch(showToast({ message: copyFailedToast, tone: 'error' }));
       }
     }
   });

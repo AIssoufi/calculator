@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { EMPTY_EXPRESSION } from '../../../constants';
 import { getExpressionText } from '../../../expression';
-import { formatFrenchNumber } from '../../../format';
+import { formatDisplayNumber } from '../../../format';
 import type { Expression } from '../../../types';
 import { RESULT_WIDTH_PROPERTY } from '../constants';
 import { estimateResultWidth, getResultClassName, getScreenClassName } from '../utils';
@@ -13,7 +13,7 @@ const BLANK_DISPLAY = '0';
 
 /** Props of {@link ScreenReadout}. */
 interface ScreenReadoutProps {
-  /** What the screen shows: an entry, a result or an error message. @default '0' */
+  /** What the screen shows, as the engine gives it: an entry, a result or an error. @default '0' */
   displayValue?: string;
   /** Expression above the result. Empty by default. */
   expression?: Expression;
@@ -31,8 +31,8 @@ interface ScreenReadoutProps {
 
 /**
  * Renders what the screen of the calculator reads (`Display` guideline of the design system): the
- * expression above, its pending operator in magenta until `=`, and the result in French below it,
- * which steps its size down rather than being cut. It only draws what it is given, without a store:
+ * expression above, its pending operator in magenta until `=`, and the result in the language of the app
+ * below it, which steps its size down rather than being cut. It only draws what it is given, without a store:
  * the calculator gives it its state and its tools, the demonstration of a shared session its
  * scripted calculation.
  */
@@ -48,7 +48,7 @@ export function ScreenReadout({
   const { settled, pendingOperator } = getExpressionText(expression);
   const hasPendingOperator = pendingOperator !== '';
   const hasExpression = settled !== '' || hasPendingOperator;
-  const result = formatFrenchNumber(displayValue);
+  const result = formatDisplayNumber(displayValue);
   const resultStyle = { [RESULT_WIDTH_PROPERTY]: estimateResultWidth(result) } as CSSProperties;
 
   return (

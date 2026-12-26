@@ -6,9 +6,9 @@ import {
   EXAMPLE_ORDER,
   EXAMPLE_TERMS,
   EXPLANATION_BUTTON_CLASS,
-  NO_BREAK_SPACE,
-  RESULT_BUTTON_LABEL
+  NO_BREAK_SPACE
 } from './constants';
+import { EXPLANATION_BUTTON_TEXTS } from './texts';
 import { getExplanationMoment, getExplanationTexts, returnFocusToCalculator } from './utils';
 
 /** Minus sign U+2212, as the screen writes it. */
@@ -37,7 +37,9 @@ describe('the texts of the explanation', () => {
   });
 
   it('names the button after a result by its whole question, with a no-break space', () => {
-    expect(RESULT_BUTTON_LABEL).toBe(`Pourquoi ce résultat${NO_BREAK_SPACE}?`);
+    const { resultStart, resultDetail, resultEnd } = EXPLANATION_BUTTON_TEXTS.fr;
+
+    expect(resultStart + resultDetail + resultEnd).toBe(`Pourquoi ce résultat${NO_BREAK_SPACE}?`);
   });
 });
 

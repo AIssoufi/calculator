@@ -32,6 +32,7 @@ export const RESULT_GLYPH_WIDTHS: Readonly<Record<string, number>> = Object.free
   '8': 0.622,
   '9': 0.611,
   ',': 0.217,
+  '.': 0.217,
   e: 0.568,
   '+': 0.548,
   '\u2212': 0.548,
@@ -49,6 +50,3 @@ export const MIN_RESULT_WIDTH = 1;
 
 /** Decimals kept in the width given to the stylesheet. */
 export const RESULT_WIDTH_DECIMALS = 3;
-
-/** Name of the button over the result, which copies it (`Display` guideline). */
-export const COPY_RESULT_LABEL = 'Copier le résultat';

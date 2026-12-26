@@ -1,7 +1,7 @@
 import type { TypedStartListening } from '@reduxjs/toolkit';
 
-import { reloadPage } from '../history/actions';
-import { RELOAD_LABEL } from '../history/constants';
+import { getTexts } from '../language/language';
+import { showUnavailableToast } from '../toast/actions';
 import { showToast, type ToastSliceState } from '../toast/toastSlice';
 import {
   accountDeletionRequested,
@@ -23,13 +23,8 @@ import {
   signInRequested,
   signedOut
 } from './accountSlice';
-import {
-  ACCOUNT_FAILURE_TOASTS,
-  ACCOUNT_PATH,
-  ACCOUNT_UNAVAILABLE_TOAST,
-  DISPLAY_NAME_SAVED_TOAST,
-  HOME_PATH
-} from './constants';
+import { ACCOUNT_PATH, HOME_PATH } from './constants';
+import { ACCOUNT_TEXTS } from './texts';
 import type { AccountStorage } from './types';
 import { clearSignedInFlag, writeSignedInFlag } from './utils/storage';
 
@@ -133,7 +128,9 @@ export const addAccountListeners = ({
 
         await requestSignOut();
       } catch {
-        listenerApi.dispatch(showToast({ message: ACCOUNT_FAILURE_TOASTS.signOut, tone: 'error' }));
+        listenerApi.dispatch(
+          showToast({ message: getTexts(ACCOUNT_TEXTS).signOutFailedToast, tone: 'error' })
+        );
 
         return;
       }
@@ -157,7 +154,7 @@ export const addAccountListeners = ({
       } catch {
         listenerApi.dispatch(accountDeletionFailed());
         listenerApi.dispatch(
-          showToast({ message: ACCOUNT_FAILURE_TOASTS.deletion, tone: 'error' })
+          showToast({ message: getTexts(ACCOUNT_TEXTS).deletionFailedToast, tone: 'error' })
         );
 
         return;
@@ -177,10 +174,10 @@ export const addAccountListeners = ({
 
         await requestDisplayNameChange({ displayName });
         listenerApi.dispatch(displayNameChanged(displayName));
-        listenerApi.dispatch(showToast({ message: DISPLAY_NAME_SAVED_TOAST }));
+        listenerApi.dispatch(showToast({ message: getTexts(ACCOUNT_TEXTS).displayNameSavedToast }));
       } catch {
         listenerApi.dispatch(
-          showToast({ message: ACCOUNT_FAILURE_TOASTS.displayName, tone: 'error' })
+          showToast({ message: getTexts(ACCOUNT_TEXTS).displayNameFailedToast, tone: 'error' })
         );
       }
     }
@@ -190,13 +187,7 @@ export const addAccountListeners = ({
     actionCreator: reportAccountUnavailable,
     effect: (_action, listenerApi) => {
       listenerApi.dispatch(signInClosed());
-      listenerApi.dispatch(
-        showToast({
-          message: ACCOUNT_UNAVAILABLE_TOAST,
-          tone: 'error',
-          action: { label: RELOAD_LABEL, dispatched: reloadPage() }
-        })
-      );
+      listenerApi.dispatch(showUnavailableToast(getTexts(ACCOUNT_TEXTS).unavailableToast));
     }
   });
 

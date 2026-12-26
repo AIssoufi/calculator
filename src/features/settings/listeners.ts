@@ -1,14 +1,14 @@
 import type { TypedStartListening } from '@reduxjs/toolkit';
 
-import { reloadPage } from '../history/actions';
-import { RELOAD_LABEL } from '../history/constants';
-import { showToast, type ToastSliceState } from '../toast/toastSlice';
-import { SETTINGS_UNAVAILABLE_TOAST } from './constants';
+import { getTexts } from '../language/language';
+import { showUnavailableToast } from '../toast/actions';
+import type { ToastSliceState } from '../toast/toastSlice';
 import {
   closeSettingsPanel,
   reportSettingsUnavailable,
   type SettingsSliceState
 } from './settingsSlice';
+import { SETTINGS_TEXTS } from './texts';
 
 /** The part of the state of the store that the listeners of the settings slice read. */
 export interface SettingsListenerState {
@@ -37,12 +37,6 @@ export const addSettingsListeners = ({
     actionCreator: reportSettingsUnavailable,
     effect: (_action, listenerApi) => {
       listenerApi.dispatch(closeSettingsPanel());
-      listenerApi.dispatch(
-        showToast({
-          message: SETTINGS_UNAVAILABLE_TOAST,
-          tone: 'error',
-          action: { label: RELOAD_LABEL, dispatched: reloadPage() }
-        })
-      );
+      listenerApi.dispatch(showUnavailableToast(getTexts(SETTINGS_TEXTS).unavailableToast));
     }
   });

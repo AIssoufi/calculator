@@ -21,14 +21,11 @@ import calculatorReducer, {
   showCalculation
 } from './calculatorSlice';
 import { copyResult } from './actions';
-import {
-  EMPTY_EXPRESSION,
-  ERROR_MESSAGE,
-  INITIAL_STATE,
-  OPERATORS,
-  THOUSANDS_SEPARATOR
-} from './constants';
+import { EMPTY_EXPRESSION, ERROR_VALUE, INITIAL_STATE, OPERATORS } from './constants';
+import { NUMBER_FORMAT } from './texts';
 import { formatTerms } from './expression';
+
+const THOUSANDS_SEPARATOR = NUMBER_FORMAT.thousandsSeparator;
 
 const reduce = (actions: AnyAction[]) => ({
   calculator: actions.reduce(calculatorReducer, calculatorSlice.getInitialState())
@@ -81,7 +78,7 @@ describe('calculatorSlice', () => {
     [[pressToggleSign(), pressDigit('5')], '-5'],
     [
       [pressDigit('6'), pressOperator(OPERATORS.DIVIDE), pressDigit('0'), pressEquals()],
-      ERROR_MESSAGE
+      ERROR_VALUE
     ],
     [[pressDigit('2'), pressOperator(OPERATORS.ADD), pressDigit('3'), pressClearEntry()], '2'],
     [[pressDigit('2'), pressOperator(OPERATORS.ADD), pressDigit('3'), pressAllClear()], '0']

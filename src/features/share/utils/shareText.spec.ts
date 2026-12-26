@@ -1,6 +1,9 @@
-import { DISPLAY_MINUS_SIGN, THOUSANDS_SEPARATOR } from '../../calculator/constants';
+import { DISPLAY_MINUS_SIGN } from '../../calculator/constants';
+import { NUMBER_FORMAT } from '../../calculator/texts';
 import type { HistoryTerm } from '../../history/types';
 import { formatShareText, getImageFileName } from './shareText';
+
+const THOUSANDS_SEPARATOR = NUMBER_FORMAT.thousandsSeparator;
 
 /** Terms of the calculation of the Share mockup, `1250 × 12 %`. */
 const VAT_TERMS: HistoryTerm[] = [

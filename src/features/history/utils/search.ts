@@ -1,12 +1,9 @@
 import { formatTerms } from '../../calculator/expression';
-import { formatFrenchNumber } from '../../calculator/format';
-import {
-  DECIMAL_COMMA,
-  DECIMAL_POINT,
-  DISPLAY_MINUS_SIGN,
-  MINUS_SIGN
-} from '../../calculator/constants';
-import { COMBINING_MARKS_PATTERN, SPACES_PATTERN } from '../constants';
+import { formatDisplayNumber } from '../../calculator/format';
+import { DECIMAL_POINT, DISPLAY_MINUS_SIGN, MINUS_SIGN } from '../../calculator/constants';
+import { NUMBER_FORMAT } from '../../calculator/texts';
+import { getTexts } from '../../language/language';
+import { COMBINING_MARKS_PATTERN, SPACES_PATTERN } from '../lazyConstants';
 import type { HistoryEntry } from '../types';
 
 /** Parameters of {@link filterEntries}. */
@@ -18,25 +15,29 @@ interface FilterEntriesParams {
 }
 
 /**
- * Brings a text to the form the search compares: lower case, without accents nor spaces, with
- * `.` for a decimal comma and `-` for a minus sign, so that `1250` finds `1 250`, `12.5` finds
- * `12,5` and `tva` finds `TVA`.
+ * Brings a text to the form the search compares: lower case, without accents, spaces nor thousands
+ * separators, with `.` for the decimal mark of the language of the app and `-` for a minus sign, so
+ * that `1250` finds `1 250` in French and `1,250` in English, `12.5` finds `12,5` in French, and
+ * `tva` finds `TVA`.
  *
  * @param text - Text to compare; any other value gives `''`.
  * @returns The text in its compared form.
- * @example normalizeSearchText('−1 250,75') // '-1250.75'
+ * @example normalizeSearchText('−1 250,75') // '-1250.75', as '−1,250.75' in English
  */
 export const normalizeSearchText = (text: unknown): string => {
   if (typeof text !== 'string') {
     return '';
   }
 
+  const { thousandsSeparator, decimalMark } = getTexts(NUMBER_FORMAT);
+
   return text
     .normalize('NFD')
     .replace(COMBINING_MARKS_PATTERN, '')
     .toLowerCase()
     .replace(SPACES_PATTERN, '')
-    .replaceAll(DECIMAL_COMMA, DECIMAL_POINT)
+    .replaceAll(thousandsSeparator, '')
+    .replaceAll(decimalMark, DECIMAL_POINT)
     .replaceAll(DISPLAY_MINUS_SIGN, MINUS_SIGN);
 };
 
@@ -49,7 +50,7 @@ export const normalizeSearchText = (text: unknown): string => {
  * @returns The texts, such as `['1 250 × 12 % = 150', 'TVA facture Dupont']`.
  */
 export const getSearchableFields = (entry: HistoryEntry): string[] => [
-  `${formatTerms(entry.expression)} = ${formatFrenchNumber(entry.result)}`,
+  `${formatTerms(entry.expression)} = ${formatDisplayNumber(entry.result)}`,
   entry.note
 ];
 

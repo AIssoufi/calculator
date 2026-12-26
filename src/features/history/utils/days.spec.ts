@@ -1,4 +1,9 @@
-import { PINNED_GROUP_ID, PINNED_GROUP_LABEL, TODAY_LABEL, YESTERDAY_LABEL } from '../constants';
+import {
+  PINNED_GROUP_ID,
+  PINNED_GROUP_LABEL,
+  TODAY_LABEL,
+  YESTERDAY_LABEL
+} from '../lazyConstants';
 import { createTestEntry } from '../testUtils';
 import { formatTime, getDayKey, getDayLabel, getTimeToNextDay, groupEntries } from './days';
 

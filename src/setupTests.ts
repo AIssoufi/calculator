@@ -2,6 +2,7 @@
 // https://github.com/testing-library/jest-dom#with-vitest
 import '@testing-library/jest-dom/vitest';
 
+import { setLanguage } from './features/language/language';
 import { guardConsole } from './utils/consoleGuard';
 
 // A test fails when it prints an error or a warning to the console, such as the warnings of React
@@ -11,6 +12,9 @@ import { guardConsole } from './utils/consoleGuard';
 const consoleGuard = guardConsole({ target: console });
 afterEach(consoleGuard.assertNothingPrinted);
 afterAll(consoleGuard.assertNothingPrinted);
+
+// The language of the app is a state of its module: a test in English never leaves it to the next.
+afterEach(() => setLanguage({ language: 'fr' }));
 
 // jsdom draws nothing on a canvas: its getContext logs « Not implemented » and gives null. Give
 // null without the log, so that the particle engines of the page stay inert in the tests; a test

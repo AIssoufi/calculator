@@ -5,7 +5,7 @@ import { Icon } from '../../../components/Icon';
 import { useBackdropClose } from '../../../hooks/useBackdropClose';
 import { DISPLAY_EQUALS_SIGN } from '../../calculator/constants';
 import { formatTerms } from '../../calculator/expression';
-import { formatFrenchNumber } from '../../calculator/format';
+import { formatDisplayNumber } from '../../calculator/format';
 import { copyText } from '../../clipboard/actions';
 import { selectShownEntries } from '../../history/historySlice';
 import { Toast } from '../../toast/Toast';
@@ -111,7 +111,7 @@ export function ShareDialog() {
   const text = formatShareText({ terms: entry.expression, result: entry.result, note });
   const content = {
     expression: `${formatTerms(entry.expression)} ${DISPLAY_EQUALS_SIGN}`,
-    result: formatFrenchNumber(entry.result),
+    result: formatDisplayNumber(entry.result),
     note,
     host: window.location.host
   };

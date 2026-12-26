@@ -43,9 +43,6 @@ export const HISTORY_SINCE_PARAM = 'since';
 /** Query parameter of the export: the time zone of the browser, such as `Europe/Paris`. */
 export const HISTORY_TIME_ZONE_PARAM = 'tz';
 
-/** The name of the file of the export, which the Worker gives and the page announces (Account). */
-export const HISTORY_EXPORT_FILE_NAME = 'historique-calculatrice.csv';
-
 /** Most changes one `POST /api/history` carries: the browser sends a longer queue in parts. */
 export const MAX_CHANGES_PER_REQUEST = 100;
 
@@ -85,55 +82,6 @@ export const HEX_RADIX = 16;
 /** Hexadecimal digits of a byte. */
 export const HEX_DIGITS_PER_BYTE = 2;
 
-/** Accents and other combining marks, which the search drops once the text is decomposed. */
-export const COMBINING_MARKS_PATTERN = /\p{M}/gu;
-
-/** Every space, the narrow no-break space of the thousands included, which the search drops. */
-export const SPACES_PATTERN = /\s/g;
-
-/** Heading of the group of the pinned entries, first in the list. */
-export const PINNED_GROUP_LABEL = 'Épinglés';
-
-/** Heading of the entries of the current day, in the time zone of the browser. */
-export const TODAY_LABEL = "Aujourd'hui";
-
-/** Heading of the entries of the day before. */
-export const YESTERDAY_LABEL = 'Hier';
-
-/** Identifier of the group of the pinned entries, which no day key can take. */
-export const PINNED_GROUP_ID = 'pinned';
-
-/** French abbreviations of the months, from January, as in « 3 déc. ». */
-export const MONTH_ABBREVIATIONS: readonly string[] = Object.freeze([
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.'
-]);
-
-/** Hours of a day: setting them on a date moves it to the midnight that starts the next day. */
-export const HOURS_PER_DAY = 24;
-
-/** Digits of the hours and minutes of a time, as in `09:05`. */
-export const TIME_PART_LENGTH = 2;
-
-/** Separator of the hours and minutes of a time. */
-export const TIME_SEPARATOR = ':';
-
-/** Separator of the parts of a day key, as in `2026-12-07`. */
-export const DAY_KEY_SEPARATOR = '-';
-
-/** Digits of the year of a day key. */
-export const DAY_KEY_YEAR_LENGTH = 4;
-
 /** Key of the local storage that keeps whether the panel of the history is open. */
 export const HISTORY_PANEL_STORAGE_KEY = 'calculator.historyPanel';
 
@@ -149,30 +97,6 @@ export const OPEN_PANEL_VALUE = 'open';
  * (design system README, « Largeurs d'écran »).
  */
 export const PANEL_LAYOUT_QUERY = '(width > 960px) and (height > 500px)';
-
-/** Name of the history: heading of the panel and of the sheet, and name of their button. */
-export const HISTORY_LABEL = 'Historique';
-
-/** Toast once a row is deleted, with « Annuler ». */
-export const DELETED_TOAST = 'Calcul supprimé';
-
-/** Toast once the whole history is deleted, with « Annuler ». */
-export const CLEARED_TOAST = 'Historique effacé';
-
-/** Action of the toasts {@link DELETED_TOAST} and {@link CLEARED_TOAST}, which puts back the rows. */
-export const UNDO_LABEL = 'Annuler';
-
-/** Toast once a note is saved, unless it was emptied (`HistRow`). */
-export const NOTE_SAVED_TOAST = 'Note enregistrée';
-
-/**
- * Toast once the content of the history or the sheet fails to load, offline or after a deploy, with
- * « Recharger ».
- */
-export const UNAVAILABLE_TOAST = 'Historique indisponible';
-
-/** Action of the toast {@link UNAVAILABLE_TOAST}, which reloads the page. */
-export const RELOAD_LABEL = 'Recharger';
 
 /**
  * Rows of the history, found by the identifier of their calculation in `data-entry-id`: the list

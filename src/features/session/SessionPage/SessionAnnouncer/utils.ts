@@ -1,6 +1,6 @@
 import type { RootState } from '../../../../app/types';
 import { selectDisplayValue, selectHasError } from '../../../calculator/calculatorSlice';
-import { formatFrenchNumber } from '../../../calculator/format';
+import { formatDisplayNumber } from '../../../calculator/format';
 import { CAN_CALCULATE_ANNOUNCEMENT, READ_ONLY_ANNOUNCEMENT } from './constants';
 import type { Rights, RightsMemory } from './types';
 
@@ -18,7 +18,7 @@ import type { Rights, RightsMemory } from './types';
 export const selectAnnouncement = (state: Pick<RootState, 'calculator'>): string => {
   const isResultShown = state.calculator.engine.justEvaluated || selectHasError(state);
 
-  return isResultShown ? formatFrenchNumber(selectDisplayValue(state)) : '';
+  return isResultShown ? formatDisplayNumber(selectDisplayValue(state)) : '';
 };
 
 /** Parameters of {@link followRights}. */

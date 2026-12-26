@@ -3,11 +3,10 @@ import { useState } from 'react';
 import { CalculatorPage } from '../../../app/App/CalculatorPage';
 import { useAppDispatch } from '../../../app/hooks';
 import { LazyChunk } from '../../../components/LazyChunk';
-import { reloadPage } from '../../history/actions';
-import { RELOAD_LABEL } from '../../history/constants';
-import { showToast } from '../../toast/toastSlice';
+import { getTexts } from '../../language/language';
+import { showUnavailableToast } from '../../toast/actions';
 import { LazySessionPage } from '../SessionPage';
-import { SESSION_UNAVAILABLE_TOAST } from './constants';
+import { SESSION_TEXTS } from '../texts';
 
 /**
  * Renders the page of a shared session at an invitation link, from its code loaded on demand. When
@@ -25,13 +24,7 @@ export function SessionRoute() {
 
   const reportFailure = () => {
     setHasFailed(true);
-    dispatch(
-      showToast({
-        message: SESSION_UNAVAILABLE_TOAST,
-        tone: 'error',
-        action: { label: RELOAD_LABEL, dispatched: reloadPage() }
-      })
-    );
+    dispatch(showUnavailableToast(getTexts(SESSION_TEXTS).unavailableToast));
   };
 
   return <LazyChunk chunk={LazySessionPage} onError={reportFailure} />;

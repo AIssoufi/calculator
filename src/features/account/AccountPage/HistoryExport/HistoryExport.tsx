@@ -1,6 +1,6 @@
 import { useAppDispatch } from '../../../../app/hooks';
 import { Icon } from '../../../../components/Icon';
-import { HISTORY_EXPORT_FILE_NAME } from '../../../history/constants';
+import { HISTORY_EXPORT_FILE_NAME } from '../../../history/lazyConstants';
 import { showToast } from '../../../toast/toastSlice';
 import { DOWNLOAD_ICON_PATH, EXPORT_LABEL, EXPORT_STARTED_TOAST } from './constants';
 import { getExportUrl, readTimeZone } from './utils';

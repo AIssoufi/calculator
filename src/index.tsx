@@ -8,7 +8,9 @@ import './styles/controls.css';
 import './styles/dialogs.css';
 import App from './app';
 
+import { loadEnglish } from './app/loadEnglish';
 import { store } from './app/store';
+import { choosePageLanguage } from './features/language/utils';
 import { loadAndRegisterServiceWorker } from './features/offline/loadAndRegisterServiceWorker';
 
 /** Id of the element of `index.html` the app renders into. */
@@ -23,13 +25,30 @@ if (!rootElement) {
 }
 
 const root = ReactDOM.createRoot(rootElement);
-root.render(
-  <React.StrictMode>
-    <Provider store={store}>
-      <App />
-    </Provider>
-  </React.StrictMode>
-);
+
+/** Renders the app, in the language set by then. */
+const render = () => {
+  root.render(
+    <React.StrictMode>
+      <Provider store={store}>
+        <App />
+      </Provider>
+    </React.StrictMode>
+  );
+};
+
+const pageLanguage = choosePageLanguage({
+  hostname: window.location.hostname,
+  browserLanguage: navigator.language
+});
+
+// The script holds the French texts: a page in French renders at once, and one in English waits for
+// its texts, so that it never shows French first.
+if (pageLanguage === 'en') {
+  void loadEnglish().then(render);
+} else {
+  render();
+}
 
 // The service worker caches the app for offline use once the page has loaded, so that its
 // downloads never slow the first render, and its registration is loaded then, out of the main

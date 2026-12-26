@@ -38,6 +38,11 @@ describe('estimateResultWidth', () => {
     expect(estimateResultWidth(`${MINUS}2,5e${MINUS}8`)).toBe(3.651);
   });
 
+  it('gives a number in English the width of its point and of its commas', () => {
+    // 1,250.5: 0.366 + 0.217 + 0.558 + 0.59 + 0.636 + 0.217 + 0.59
+    expect(estimateResultWidth('1,250.5')).toBe(3.174);
+  });
+
   it('gives a character it does not know the width of the widest digit', () => {
     // Erreur: five letters of 0.636, and the e of an exponent, 0.568.
     expect(estimateResultWidth('Erreur')).toBe(3.748);

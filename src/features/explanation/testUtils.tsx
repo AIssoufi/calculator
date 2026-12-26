@@ -2,8 +2,8 @@ import { screen } from '@testing-library/react';
 
 import { prepareLazyChunk, renderWithStore } from '../../app/testUtils';
 import { LazyChunk } from '../../components/LazyChunk';
-import { REST_BUTTON_TEXT } from './constants';
 import { LazyExplanationButton } from './lazy';
+import { EXPLANATION_BUTTON_TEXTS } from './texts';
 
 /**
  * Prepares a test file that renders the page of the solo calculator, whose screen loads the button
@@ -17,7 +17,7 @@ export const prepareExplanationButton = () => {
 
     const { unmount } = renderWithStore({ ui: <LazyChunk chunk={LazyExplanationButton} /> });
 
-    await screen.findByRole('button', { name: REST_BUTTON_TEXT });
+    await screen.findByRole('button', { name: EXPLANATION_BUTTON_TEXTS.fr.rest });
     unmount();
   });
 };

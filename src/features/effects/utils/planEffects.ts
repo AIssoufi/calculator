@@ -11,7 +11,7 @@ import {
 import { KEY_IDS } from '../../calculator/constants';
 import { getKeyId } from '../../calculator/keyIds';
 import { getDisplayValue } from '../../calculator/engine';
-import { formatFrenchNumber } from '../../calculator/format';
+import { formatDisplayNumber } from '../../calculator/format';
 import type { CalculatorState } from '../../calculator/types';
 import type { EffectColorName, EffectsPlan, PlannedEffect } from '../types';
 
@@ -76,7 +76,7 @@ const planKeyEffects = ({ action, before, after }: PlanEffectsParams): PlannedEf
   }
 
   if (pressAllClear.match(action)) {
-    const text = formatFrenchNumber(getDisplayValue(before));
+    const text = formatDisplayNumber(getDisplayValue(before));
 
     return [SPARK, { recipe: 'dissolve', text, color: before.hasError ? 'red' : 'ink' }];
   }

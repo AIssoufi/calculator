@@ -1,4 +1,4 @@
-import { HISTORY_EXPORT_FILE_NAME } from '../../src/features/history/constants';
+import { HISTORY_EXPORT_FILE_NAME } from '../../src/features/history/lazyConstants';
 
 /** The methods of `/api/history`: `GET` gives the changes, `POST` receives them. */
 export const HISTORY_METHODS: readonly string[] = Object.freeze(['GET', 'POST']);

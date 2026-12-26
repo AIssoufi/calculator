@@ -1,6 +1,6 @@
 import { Icon } from '../../../../../components/Icon';
 import { formatTerms } from '../../../../calculator/expression';
-import { formatFrenchNumber } from '../../../../calculator/format';
+import { formatDisplayNumber } from '../../../../calculator/format';
 import type { ImportOffer } from '../../start';
 import {
   CLOUD_ICON_PATH,
@@ -40,7 +40,7 @@ export function ImportQuestion({ offer = EMPTY_OFFER, onConfirm, onDecline }: Im
           {shown.map(entry => (
             <li key={entry.id} className="history-import__row">
               <span className="history-import__expression">{formatTerms(entry.expression)}</span>
-              <span className="history-import__result">= {formatFrenchNumber(entry.result)}</span>
+              <span className="history-import__result">= {formatDisplayNumber(entry.result)}</span>
             </li>
           ))}
         </ul>

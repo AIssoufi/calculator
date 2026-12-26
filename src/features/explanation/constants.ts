@@ -5,21 +5,6 @@ import type { ExpressionTerm } from '../calculator/types';
 /** The no-break space U+00A0, before the double punctuation of French and around an `=`. */
 export const NO_BREAK_SPACE = '\u00A0';
 
-/** Text of the button at rest, while the screen shows `0`: the rule of the calculator. */
-export const REST_BUTTON_TEXT = 'Calcul de gauche à droite';
-
-/** Start of the text of the button after a surprising `=`, which shows on every screen. */
-export const RESULT_BUTTON_START = 'Pourquoi';
-
-/** Middle of that text, which a low phone in portrait leaves out for want of room. */
-export const RESULT_BUTTON_DETAIL = ' ce résultat';
-
-/** End of that text. */
-export const RESULT_BUTTON_END = `${NO_BREAK_SPACE}?`;
-
-/** Name of the button after a surprising `=`, whatever it shows: « Pourquoi ce résultat ? ». */
-export const RESULT_BUTTON_LABEL = RESULT_BUTTON_START + RESULT_BUTTON_DETAIL + RESULT_BUTTON_END;
-
 /** `info`: the icon of the button at rest. */
 export const INFO_ICON_PATH = 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 16v-4M12 8h.01';
 
