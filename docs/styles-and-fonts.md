@@ -33,6 +33,7 @@ It refuses each color, length or duration written by hand, with its file and lin
 | `100cqi` and other whole query containers   | A whole container, like a percentage               |
 | A unitless number                           | A `line-height`, a `z-index` or a factor           |
 | A breakpoint token's value in a media query | A query cannot read a variable                     |
+| A width of `CONTAINER_WIDTH_EXCEPTIONS`     | A container query of one component, by a decision  |
 
 `LEGACY_FILES`, in [`constants.mjs`](../scripts/design-system/constants.mjs), listed the files of the former design, each with the ticket that rewrites it. The check left them aside, and failed once one of them was clean or gone, so that it left the list. The list is empty since CALC-113 rewrote the last of them, the former `public/404.html`: every file of the app takes its values from the tokens.
 

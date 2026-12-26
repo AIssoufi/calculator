@@ -81,6 +81,21 @@ describe('findHardCodedValuesInCss', () => {
     assert.deepEqual(findTexts(css), ['601px', '501px', '835px']);
   });
 
+  it('allows the widths of a component in its container queries only', () => {
+    const css = [
+      '@container (width < 424px) { .a { top: 0; } }',
+      '@container (width < 425px) { .b { top: 0; } }',
+      '@media (width < 424px) { .c { width: 424px; } }'
+    ].join('\n');
+    const values = findHardCodedValuesInCss({
+      css,
+      breakpoints: BREAKPOINTS,
+      containerWidths: ['424px']
+    });
+
+    assert.deepEqual(textsOf(values), ['425px', '424px', '424px']);
+  });
+
   it('refuses a breakpoint value outside a media query', () => {
     assert.deepEqual(findTexts('.a { max-width: 600px; }'), ['600px']);
   });
