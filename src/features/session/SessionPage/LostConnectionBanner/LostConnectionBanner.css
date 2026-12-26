@@ -12,6 +12,8 @@
   display: flex;
   justify-content: center;
   pointer-events: none;
+  /* The width of the banner itself decides its layout, not the one of the window. */
+  container-type: inline-size;
 }
 
 /* Where the history panel shows beside the calculator, wider than bp-wide and higher than
@@ -38,4 +40,54 @@
    that the calculator under it does not show through. */
 .session-banner > .e-banner--lost {
   background: linear-gradient(var(--red-soft), var(--red-soft)), var(--bg-100);
+}
+
+/* Narrower than the calculator (calc-width), as on a phone, upright or in landscape: one row of
+   hit-min, « Connexion perdue. » and « Réessayer », that hides neither the result nor the keys
+   (deviation CALC-450). A container query reads no variable, so the width is written out. */
+@container (width < 424px) {
+  .session-banner > .e-banner {
+    /* The query cannot restyle its own container, whose top is a space-4: the banner goes back up
+       to a space-1 under the header. */
+    margin-top: calc(var(--space-1) - var(--space-4));
+    gap: var(--space-2);
+    min-height: var(--hit-min);
+    padding: 0 0 0 var(--space-3);
+  }
+
+  /* The declarations of .visually-hidden (base.css): the alert keeps its whole text. */
+  .session-banner__detail {
+    border: 0;
+    clip-path: inset(50%);
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .session-banner__countdown {
+    display: none;
+  }
+
+  .session-banner .e-banner__action {
+    min-height: var(--hit-min);
+  }
+
+  .session-banner .e-banner__action svg {
+    display: none;
+  }
+}
+
+/* In the column of a phone 568px wide in landscape: both texts stay whole. */
+@container (width < 272px) {
+  .session-banner > .e-banner > svg {
+    display: none;
+  }
+
+  .session-banner .e-banner__action {
+    padding: 0 var(--space-2);
+  }
 }

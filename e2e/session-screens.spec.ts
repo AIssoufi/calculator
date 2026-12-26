@@ -164,8 +164,41 @@ const PANEL_VIEWPORTS = [LAPTOP_VIEWPORT, { width: 961, height: 800 }];
 /** A phone, where the panel of the session never shows. */
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 
+/**
+ * Windows whose banner of a lost connection is narrower than the calculator (CALC-450): the sizes
+ * of the decision, small phones in landscape and upright, then the low windows that take the layout
+ * of the phone upright (#454).
+ */
+const ONE_ROW_BANNER_VIEWPORTS = [
+  SMALLEST_LANDSCAPE_VIEWPORT,
+  { width: 640, height: 360 },
+  { width: 667, height: 375 },
+  { width: 320, height: 568 },
+  { width: 375, height: 667 },
+  { width: 320, height: 256 },
+  { width: 320, height: 480 },
+  { width: 360, height: 480 }
+];
+
+/** Height of the banner in one row, in pixels: `hit-min` of the tokens. */
+const ONE_ROW_BANNER_HEIGHT = 44;
+
+/**
+ * Landscape windows on each side of the widths where the banner changes: `calc-width` (424px) for
+ * its one row, and 272px for the icon on its left (CALC-450).
+ */
+const BANNER_EDGES = [
+  { width: 639, isOneRow: true, hasIcon: false },
+  { width: 640, isOneRow: true, hasIcon: true },
+  { width: 871, isOneRow: true, hasIcon: true },
+  { width: 872, isOneRow: false, hasIcon: true }
+];
+
 /** The right edge of a box. */
 const getRight = (box: Box) => box.x + box.width;
+
+/** The bottom edge of a box. */
+const getBottom = (box: Box) => box.y + box.height;
 
 /** The horizontal center of a box. */
 const getCenter = (box: Box) => box.x + box.width / 2;
@@ -1161,6 +1194,90 @@ test.describe('the page of a shared session', () => {
       expect(getRight(text), 'the right of the text').toBeLessThanOrEqual(retry.x);
     });
   });
+
+  for (const viewport of ONE_ROW_BANNER_VIEWPORTS) {
+    test.describe(`at ${viewport.width}x${viewport.height}, the banner narrower than the calculator`, () => {
+      test.use({ viewport });
+
+      test('says that the connection is lost on one row, clear of the keys (CALC-450)', async ({
+        page
+      }) => {
+        let isAnswering = true;
+        const session = await routeSession({
+          page,
+          answer: request => (isAnswering ? answerAsRunningSession(request) : [])
+        });
+        const keys = page.locator(KEY_SELECTOR);
+
+        await enterAsKarim(page);
+        await waitForStableLayout(page);
+
+        const keysBefore = await getBoxes(keys);
+
+        await session.drop();
+        await expect(page.getByRole('alert')).toBeVisible();
+        await waitForStableLayout(page);
+
+        const { banner, text, retry, lineHeight } = await measureBanner(page);
+        const keysAfter = await getBoxes(keys);
+
+        expect(banner.height, 'the height of the banner').toBeCloseTo(ONE_ROW_BANNER_HEIGHT);
+        expect(keysAfter, 'the keys with and without the banner').toEqual(keysBefore);
+        expect(
+          keysAfter.filter(key => overlap({ first: banner, second: key })),
+          'the keys under the banner'
+        ).toEqual([]);
+        expect(text.height, 'the height of the text, one line').toBeLessThanOrEqual(lineHeight);
+        expect(getRight(text), 'the right of the text').toBeLessThanOrEqual(retry.x);
+        expect(retry.height, 'the height of « Réessayer »').toBeCloseTo(ONE_ROW_BANNER_HEIGHT);
+        expect(getRight(retry), 'the right of « Réessayer »').toBeLessThanOrEqual(
+          getRight(banner) + LAYOUT_TOLERANCE
+        );
+        await expect(page.getByText(/Nouvelle tentative/)).toBeHidden();
+        await expect(page.getByRole('alert')).toHaveText(
+          'Connexion perdue. Vos calculs continuent sur cet appareil.'
+        );
+
+        // The attempt that follows takes the same row under the header, whose own height may change
+        // with the longer label of its pill.
+        const header = page.getByRole('banner');
+        const gapBefore = banner.y - getBottom(await getBox(header));
+
+        isAnswering = false;
+        await page.getByRole('button', { name: 'Réessayer' }).click();
+
+        const reconnecting = page.locator(BANNER_SELECTOR);
+
+        await expect(reconnecting).toContainText('Reconnexion…');
+        await waitForStableLayout(page);
+
+        const attempt = await getBox(reconnecting);
+        const gapAfter = attempt.y - getBottom(await getBox(header));
+
+        expect(attempt.height, 'the height during the attempt').toBeCloseTo(ONE_ROW_BANNER_HEIGHT);
+        expect(attempt.width, 'the width during the attempt').toBeCloseTo(banner.width);
+        expect(gapAfter, 'the gap under the header during the attempt').toBeCloseTo(gapBefore);
+      });
+    });
+  }
+
+  for (const { width, isOneRow, hasIcon } of BANNER_EDGES) {
+    test.describe(`in a landscape window ${width}px wide`, () => {
+      test.use({ viewport: { width, height: LANDSCAPE_VIEWPORT.height } });
+
+      test(`shows the banner of a lost connection ${isOneRow ? 'on one row' : 'whole'}, ${
+        hasIcon ? 'with' : 'without'
+      } its icon (CALC-450)`, async ({ page }) => {
+        await enterAndDropConnection(page);
+
+        const countdown = page.getByText(/Nouvelle tentative/);
+        const icon = page.locator(`${BANNER_SELECTOR} > svg`);
+
+        await expect(countdown).toBeVisible({ visible: !isOneRow });
+        await expect(icon).toBeVisible({ visible: hasIcon });
+      });
+    });
+  }
 
   test.describe('on a phone in landscape, the header in the left column', () => {
     test.use({ viewport: LANDSCAPE_VIEWPORT });
