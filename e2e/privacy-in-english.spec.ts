@@ -68,10 +68,11 @@ const SECTIONS = [
 // The date of the last change, the one of the French page.
 const UPDATE = { datetime: '2026-12-22', label: 'December 22, 2026' };
 
-// Every link of the page, in order.
+// Every link of the page, in order. Each language is named in itself, for the reader who looks for it:
+// « Français » is the only French word of the page (#502).
 const LINKS = [
   { name: 'Back to the calculator', href: '/' },
-  { name: 'Read in French', href: PRIVACY_PATH },
+  { name: 'Français', href: PRIVACY_PATH },
   { name: 'My account', href: ACCOUNT_PATH },
   { name: 'contact@issoufi.fr', href: 'mailto:contact@issoufi.fr' },
   { name: 'Project overview', href: `${SOURCE_CODE_URL}#readme` },
@@ -107,7 +108,7 @@ test.describe('with JavaScript off', () => {
     await expect(page.locator('.privacy-page__date')).toHaveText(`Updated: ${UPDATE.label}`);
   });
 
-  test('names its links in English, the footer included', async ({ page }) => {
+  test('names its links in English, but for the French page', async ({ page }) => {
     await page.goto(ENGLISH_PRIVACY_PATH);
 
     const links = page.getByRole('link');
@@ -123,14 +124,16 @@ test.describe('with JavaScript off', () => {
   test('goes from one language to the other and back', async ({ page }) => {
     await page.goto(PRIVACY_PATH);
 
-    const toEnglish = page.getByRole('link', { name: 'Lire en anglais' });
+    const toEnglish = page.getByRole('link', { name: 'English', exact: true });
 
+    await expect(toEnglish).toHaveAttribute('lang', 'en');
     await expect(toEnglish).toHaveAttribute('hreflang', 'en');
     await toEnglish.click();
     await expect(page).toHaveURL(new RegExp(`${ENGLISH_PRIVACY_PATH}$`));
 
-    const toFrench = page.getByRole('link', { name: 'Read in French' });
+    const toFrench = page.getByRole('link', { name: 'Français', exact: true });
 
+    await expect(toFrench).toHaveAttribute('lang', 'fr');
     await expect(toFrench).toHaveAttribute('hreflang', 'fr');
     await toFrench.click();
     await expect(page).toHaveURL(new RegExp(`${PRIVACY_PATH}$`));
