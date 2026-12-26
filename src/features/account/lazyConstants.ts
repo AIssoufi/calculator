@@ -5,6 +5,7 @@
  * main script, every one of its constants included.
  */
 
+import { ACCOUNT_TEXTS } from './texts';
 import type { SocialProvider } from './types';
 
 /** The routes of Better Auth in the Worker (docs/deployment/accounts.md). */
@@ -55,3 +56,12 @@ export const ACCOUNT_BUTTON_LABEL_PREFIXES = Object.freeze({
 
 /** The first letters before which French writes « d' » rather than « de »: vowels and a mute h. */
 export const ELIDING_INITIAL = /^[aeiouyhàâäéèêëîïôöùûüÿæœ]/i;
+
+/**
+ * The texts of the history panel and sheet about the account: « Les calculs restent sur cet
+ * appareil. Se connecter pour les retrouver partout. » (Main and MobileHistory mockups).
+ */
+export const HISTORY_SIGN_IN_TEXTS = Object.freeze({
+  link: ACCOUNT_TEXTS.signIn,
+  end: ' pour les retrouver partout.'
+});

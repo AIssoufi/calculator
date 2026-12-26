@@ -6,11 +6,13 @@ import { renderWithStore } from '../../../app/testUtils';
 import type { RootState } from '../../../app/types';
 import { selectDisplayValue, selectExpression } from '../../calculator/calculatorSlice';
 import { KeyPad } from '../../calculator/Calculator/KeyPad';
-import { THOUSANDS_SEPARATOR } from '../../calculator/constants';
+import { NUMBER_FORMAT } from '../../calculator/texts';
 import { formatTerms } from '../../calculator/expression';
 import { selectShownEntries } from '../../history/historySlice';
 import { selectShownToast } from '../../toast/toastSlice';
 import { SharedCard } from './SharedCard';
+
+const THOUSANDS_SEPARATOR = NUMBER_FORMAT.thousandsSeparator;
 
 /** The address of the Share mockup. */
 const VAT_ADDRESS = '/?c=1250x12%25&n=TVA+facture+Dupont';

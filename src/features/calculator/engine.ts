@@ -1,7 +1,7 @@
 import {
   DECIMAL_POINT,
   EMPTY_ENTRY,
-  ERROR_MESSAGE,
+  ERROR_VALUE,
   INITIAL_STATE,
   MAX_ENTRY_DIGITS,
   MINUS_SIGN,
@@ -380,14 +380,15 @@ export const clearEntry = (state: CalculatorState = INITIAL_STATE): CalculatorSt
 export const clearAll = (): CalculatorState => INITIAL_STATE;
 
 /**
- * Gives the text of the screen: the error message, else the entry as typed, else the running total.
+ * Gives what the screen shows, as the engine writes it: {@link ERROR_VALUE}, else the entry as typed,
+ * else the running total.
  *
  * @param state - Current state. Defaults to the initial state.
  * @returns The text to show, `'0'` when there is nothing else to show.
  */
 export const getDisplayValue = (state: CalculatorState = INITIAL_STATE): string => {
   if (state.hasError) {
-    return ERROR_MESSAGE;
+    return ERROR_VALUE;
   }
 
   if (state.entry !== EMPTY_ENTRY) {

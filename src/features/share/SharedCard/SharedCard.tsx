@@ -5,7 +5,7 @@ import { Icon } from '../../../components/Icon';
 import { showCalculation } from '../../calculator/calculatorSlice';
 import { EQUALS_KEY_SELECTOR } from '../../calculator/constants';
 import { formatTerms } from '../../calculator/expression';
-import { formatFrenchNumber } from '../../calculator/format';
+import { formatDisplayNumber } from '../../calculator/format';
 import { NOTE_ICON_SYMBOL } from '../../history/constants';
 import { addHistoryEntry } from '../../history/historySlice';
 import { showToast } from '../../toast/toastSlice';
@@ -81,7 +81,7 @@ export function SharedCard() {
       </p>
       <p className="e-shared-card__calculation">
         {formatTerms(expression.terms)}{' '}
-        <span className="e-shared-card__result">{formatFrenchNumber(result)}</span>
+        <span className="e-shared-card__result">{formatDisplayNumber(result)}</span>
       </p>
       {note && (
         <p className="e-shared-card__note">

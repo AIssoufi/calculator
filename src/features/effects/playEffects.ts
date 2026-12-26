@@ -1,6 +1,5 @@
 import { KEYS_CLASS, RESULT_CLASS, SCREEN_CLASS } from '../calculator/constants';
 import { EQUALS_BURST_SPEED, SPARK_SPEED, SPRAY } from './constants';
-import { prefersReducedMotion } from './engine/environment';
 import type { EffectsRuntime } from './engine/types';
 import type { EffectsPlan, PlannedEffect, Point } from './types';
 import {
@@ -11,6 +10,7 @@ import {
   getShardsOrigin,
   getSweepLine
 } from './utils/geometry';
+import { prefersReducedMotion } from './utils/reducedMotion';
 import { shakeElement } from './shake';
 
 /** What {@link playEffects} needs. */

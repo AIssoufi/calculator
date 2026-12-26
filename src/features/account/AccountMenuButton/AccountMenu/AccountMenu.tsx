@@ -2,9 +2,10 @@ import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 
 import { useAppDispatch } from '../../../../app/hooks';
 import { Icon } from '../../../../components/Icon';
-import { SHORTCUTS_LABEL } from '../../../settings/constants';
+import { getTexts } from '../../../language/language';
 import { SETTINGS_BUTTONS } from '../../../settings/SettingsButton/constants';
 import { openSettingsPanel } from '../../../settings/settingsSlice';
+import { SETTINGS_TEXTS } from '../../../settings/texts';
 import { signOutRequested } from '../../actions';
 import { ACCOUNT_PATH } from '../../constants';
 import { ACCOUNT_ICON_PATH, MENU_TEXTS, SIGN_OUT_ICON_PATH } from '../../lazyConstants';
@@ -138,7 +139,7 @@ export function AccountMenu({
           onClick={showShortcuts}
         >
           <Icon symbol={SETTINGS_BUTTONS.shortcuts.iconSymbol} />
-          {SHORTCUTS_LABEL}
+          {getTexts(SETTINGS_TEXTS).shortcuts}
         </button>
         <button
           type="button"

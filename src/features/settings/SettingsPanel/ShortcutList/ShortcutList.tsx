@@ -1,7 +1,9 @@
 import { Fragment, type Ref } from 'react';
 
+import { getTexts } from '../../../language/language';
 import { isApplePlatform } from '../../../shortcuts/utils';
-import { SHORTCUTS_LABEL, SHORTCUTS_SECTION_ID } from '../../constants';
+import { SHORTCUTS_SECTION_ID } from '../../constants';
+import { SETTINGS_TEXTS } from '../../texts';
 import { JOINER_TEXTS } from './constants';
 import { Kbd } from './Kbd';
 import { getShortcutRows } from './utils';
@@ -24,7 +26,7 @@ export function ShortcutList({ headingRef }: ShortcutListProps) {
   return (
     <section className="shortcut-list" aria-labelledby={SHORTCUTS_SECTION_ID}>
       <h3 ref={headingRef} id={SHORTCUTS_SECTION_ID} className="e-caption shortcut-list__heading">
-        {SHORTCUTS_LABEL}
+        {getTexts(SETTINGS_TEXTS).shortcuts}
       </h3>
       <dl className="shortcut-list__rows">
         {rows.map(({ action, keys, joiner = 'list' }) => {

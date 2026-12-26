@@ -1,5 +1,8 @@
-import { ERROR_MESSAGE } from './constants';
-import { formatCopiedNumber, formatFrenchNumber, formatOperator } from './format';
+import { ERROR_VALUE } from './constants';
+import { formatCopiedNumber, formatDisplayNumber, formatOperator } from './format';
+import { setLanguage } from '../language/language';
+import { NUMBER_FORMAT } from './texts';
+import { ENGLISH_NUMBER_FORMAT } from './texts.en';
 import { formatNumber } from './utils';
 
 /** Narrow no-break space U+202F, between the thousands. */
@@ -8,7 +11,15 @@ const NNBSP = '\u202F';
 /** Minus sign U+2212. */
 const MINUS = '\u2212';
 
-describe('formatFrenchNumber', () => {
+/** Makes the app write its numbers in English; `setupTests.ts` goes back to French. */
+const speakEnglish = () => {
+  setLanguage({
+    language: 'en',
+    translations: new Map([[NUMBER_FORMAT, ENGLISH_NUMBER_FORMAT]])
+  });
+};
+
+describe('formatDisplayNumber', () => {
   it.each([
     ['0', '0'],
     ['7', '7'],
@@ -31,33 +42,49 @@ describe('formatFrenchNumber', () => {
     ['1e-7', `1e${MINUS}7`],
     ['-2.5e-8', `${MINUS}2,5e${MINUS}8`]
   ])('writes %j in French', (text, expected) => {
-    expect(formatFrenchNumber(text)).toBe(expected);
+    expect(formatDisplayNumber(text)).toBe(expected);
   });
 
   it('keeps every digit of a rounded result of the engine', () => {
-    expect(formatFrenchNumber(formatNumber(123456789 * 123456789))).toBe('1,52415787502e+16');
-    expect(formatFrenchNumber(formatNumber(2 / 3))).toBe('0,666666666667');
+    expect(formatDisplayNumber(formatNumber(123456789 * 123456789))).toBe('1,52415787502e+16');
+    expect(formatDisplayNumber(formatNumber(2 / 3))).toBe('0,666666666667');
   });
 
   it.each([
-    ERROR_MESSAGE,
-    '',
-    '-',
-    '.',
-    '1,5',
-    '1.2.3',
-    ' 12',
-    '12 ',
-    '1e',
-    'e+5',
-    'Infinity',
-    'NaN'
-  ])('leaves %j, which is not a number of the engine, unchanged', text => {
-    expect(formatFrenchNumber(text)).toBe(text);
+    ['0', '0'],
+    ['999', '999'],
+    ['1250', '1,250'],
+    ['1250.5', '1,250.5'],
+    ['1234567.891', '1,234,567.891'],
+    ['9007199254740991', '9,007,199,254,740,991'],
+    ['0.', '0.'],
+    ['1250.', '1,250.'],
+    ['-1250.5', `${MINUS}1,250.5`],
+    ['1.52415787502e+16', '1.52415787502e+16'],
+    ['-2.5e-8', `${MINUS}2.5e${MINUS}8`]
+  ])('writes %j in English', (text, expected) => {
+    speakEnglish();
+
+    expect(formatDisplayNumber(text)).toBe(expected);
   });
 
+  it('writes the error of the engine in the language of the app', () => {
+    expect(formatDisplayNumber(ERROR_VALUE)).toBe('Erreur');
+
+    speakEnglish();
+
+    expect(formatDisplayNumber(ERROR_VALUE)).toBe('Error');
+  });
+
+  it.each(['', '-', '.', '1,5', '1.2.3', ' 12', '12 ', '1e', 'e+5', 'Infinity', 'NaN'])(
+    'leaves %j, which is not a number of the engine, unchanged',
+    text => {
+      expect(formatDisplayNumber(text)).toBe(text);
+    }
+  );
+
   it.each([12, null, undefined, {}])('gives an empty text for %j, which is not a string', value => {
-    expect(formatFrenchNumber(value)).toBe('');
+    expect(formatDisplayNumber(value)).toBe('');
   });
 });
 
@@ -89,6 +116,18 @@ describe('formatCopiedNumber', () => {
     expect(formatCopiedNumber(formatNumber(-2 / 3))).toBe('-0,666666666667');
   });
 
+  it.each([
+    ['2501.5', '2501.5'],
+    ['1250', '1250'],
+    ['0.', '0'],
+    ['-1234567.5', '-1234567.5'],
+    ['-2.5e-8', '-2.5e-8']
+  ])('copies %j as %j in English, without the thousands separator', (text, expected) => {
+    speakEnglish();
+
+    expect(formatCopiedNumber(text)).toBe(expected);
+  });
+
   it('copies neither the narrow no-break space nor the minus sign of the screen', () => {
     const copied = formatCopiedNumber('-1234567.5');
 
@@ -97,7 +136,7 @@ describe('formatCopiedNumber', () => {
     expect(copied).not.toContain(MINUS);
   });
 
-  it.each([ERROR_MESSAGE, '', '-', '.', '1,5', '1.2.3', ' 12', '1e', 'Infinity', 'NaN'])(
+  it.each([ERROR_VALUE, '', '-', '.', '1,5', '1.2.3', ' 12', '1e', 'Infinity', 'NaN'])(
     'leaves %j, which is not a number of the engine, unchanged',
     text => {
       expect(formatCopiedNumber(text)).toBe(text);

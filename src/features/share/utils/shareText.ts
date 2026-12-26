@@ -1,6 +1,6 @@
 import { DISPLAY_EQUALS_SIGN, ENGINE_NUMBER_PATTERN } from '../../calculator/constants';
 import { formatTerms } from '../../calculator/expression';
-import { formatCopiedNumber, formatFrenchNumber } from '../../calculator/format';
+import { formatCopiedNumber, formatDisplayNumber } from '../../calculator/format';
 import type { HistoryTerm } from '../../history/types';
 import {
   IMAGE_FILE_EXTENSION,
@@ -35,7 +35,7 @@ export const formatShareText = ({
   result = '',
   note = ''
 }: FormatShareTextParams = {}): string => {
-  const shownResult = formatFrenchNumber(result);
+  const shownResult = formatDisplayNumber(result);
   const hasCalculation = terms.length > 0 && shownResult !== '';
 
   if (!hasCalculation) {

@@ -64,7 +64,7 @@ PORT=5173
 curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:$PORT/ && echo ready
 ```
 
-Open `http://localhost:<port>/`: `2 + 3 × 4 =` gives `20`.
+Open `http://localhost:<port>/`: `2 + 3 × 4 =` gives `20`. The page follows the language of the browser: French texts, which the rest of this skill names, need a browser in French. `playwright-cli` opens one in English; give it a French one with `open --config=<file>`, whose file holds `{"browser":{"contextOptions":{"locale":"fr-FR"}}}`.
 
 ## 5. Sign in with a test account
 

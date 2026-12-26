@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 
 import { Footer } from '../../../../app/App/Footer';
-import { APP_TITLE } from '../../../../app/App/Header/constants';
+import { APP_TEXTS } from '../../../../app/App/texts';
 import { LogoMark } from '../../../../components/LogoMark';
 import { SignInDialogHost } from '../../../account/SignInDialogHost';
 import { Effects } from '../../../effects';
+import { getTexts } from '../../../language/language';
 import { Toast } from '../../../toast/Toast';
 import './SessionFrame.css';
 
@@ -30,7 +31,7 @@ export function SessionFrame({ children }: SessionFrameProps) {
       <header className="header">
         <div className="e-brand">
           <LogoMark />
-          <p className="e-logo">{APP_TITLE}</p>
+          <p className="e-logo">{getTexts(APP_TEXTS).title}</p>
         </div>
       </header>
       <main className="session-frame__main">{children}</main>

@@ -1,6 +1,8 @@
 import { useAppDispatch } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
+import { getTexts } from '../../language/language';
 import { openSettingsPanel } from '../settingsSlice';
+import { SETTINGS_TEXTS } from '../texts';
 import type { SettingsSection } from '../types';
 import { isSettingsSection } from '../utils';
 import { SETTINGS_BUTTONS } from './constants';
@@ -26,6 +28,7 @@ export function SettingsButton({ section = 'effects' }: SettingsButtonProps) {
   const dispatch = useAppDispatch();
   const content = isSettingsSection(section) ? SETTINGS_BUTTONS[section] : SETTINGS_BUTTONS.effects;
   const { label, title, keyShortcut, iconSymbol, className } = content;
+  const texts = getTexts(SETTINGS_TEXTS);
 
   const open = () => {
     dispatch(openSettingsPanel(section));
@@ -35,10 +38,10 @@ export function SettingsButton({ section = 'effects' }: SettingsButtonProps) {
     <button
       type="button"
       className={className}
-      aria-label={label}
+      aria-label={texts[label]}
       aria-haspopup="dialog"
       aria-keyshortcuts={keyShortcut}
-      title={title}
+      title={texts[title]}
       onClick={open}
     >
       <Icon symbol={iconSymbol} />

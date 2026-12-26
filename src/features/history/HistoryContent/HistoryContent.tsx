@@ -3,11 +3,12 @@ import { useMemo, useRef, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { AccountNote } from '../../account/AccountNote';
+import { getTexts } from '../../language/language';
 import { ALERT_ICON_SYMBOL } from '../../toast/constants';
-import { HISTORY_LABEL } from '../constants';
 import { clearHistory, selectShownEntries } from '../historySlice';
 import { useSyncView } from '../sync/hooks/useSyncView';
 import { retrySync } from '../sync/view';
+import { HISTORY_TEXTS } from '../texts';
 import { filterEntries } from '../utils/search';
 import { closeNoteEditor, selectEditingNoteId } from '../viewSlice';
 import {
@@ -91,7 +92,8 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
     <div className="history" aria-busy={isLoading || undefined}>
       <div className="history__header">
         <h2 className="history__title">
-          {HISTORY_LABEL} {!isLoading && <span className="history__count">{entries.length}</span>}
+          {getTexts(HISTORY_TEXTS).label}{' '}
+          {!isLoading && <span className="history__count">{entries.length}</span>}
         </h2>
         <div className="history__tools">
           {isLoading && pill}

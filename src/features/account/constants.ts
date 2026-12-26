@@ -29,42 +29,14 @@ export const SIGN_IN_ERROR_PARAM = 'error';
 /** The services of the sign-in dialog, in the order of the SignIn mockup. */
 export const SOCIAL_PROVIDERS: readonly SocialProvider[] = ['google', 'github'];
 
-/** The label of the chip of the header, and of the link of the history (Main mockup). */
-export const SIGN_IN_LABEL = 'Se connecter';
-
 /**
  * `log-in`: the icon of « Se connecter » in the header (Main mockup), drawn by a symbol of
  * `index.html`.
  */
 export const SIGN_IN_ICON_SYMBOL = '#log-in-icon';
 
-/** The toasts of a call that the Worker refused or could not receive. */
-export const ACCOUNT_FAILURE_TOASTS = Object.freeze({
-  signOut: 'Déconnexion impossible',
-  deletion: 'Suppression impossible',
-  displayName: 'Prénom non enregistré'
-});
-
-/** The toast of a new first name that the Worker kept, as « Note enregistrée » for a note. */
-export const DISPLAY_NAME_SAVED_TOAST = 'Prénom enregistré';
-
-/**
- * The toast of a part of the account that failed to load, as « Réglages indisponibles », with
- * « Recharger ».
- */
-export const ACCOUNT_UNAVAILABLE_TOAST = 'Compte indisponible';
-
 /**
  * The windows where the header keeps « Raccourcis clavier » and « Réglages » only, a phone upright
  * or in landscape: the history sheet holds « Se connecter » and the avatar there.
  */
 export const COMPACT_LAYOUT_QUERY = '(max-width: 600px), (max-height: 500px)';
-
-/**
- * The texts of the history panel and sheet about the account: « Les calculs restent sur cet
- * appareil. Se connecter pour les retrouver partout. » (Main and MobileHistory mockups).
- */
-export const HISTORY_SIGN_IN_TEXTS = Object.freeze({
-  link: SIGN_IN_LABEL,
-  end: ' pour les retrouver partout.'
-});

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { useAppSelector } from '../../../app/hooks';
 import { renderWithStore } from '../../../app/testUtils';
-import { THOUSANDS_SEPARATOR } from '../../calculator/constants';
+import { NUMBER_FORMAT } from '../../calculator/texts';
 import { deleteHistoryEntry } from '../../history/historySlice';
 import { createTestEntry } from '../../history/testUtils';
 import type { HistoryEntry } from '../../history/types';
@@ -12,6 +12,8 @@ import { openShareDialog, selectSharedEntryId } from '../shareSlice';
 import { createFakeContext } from '../testUtils';
 import { SHARE_PRIVACY_NOTE, SHARE_PRIVACY_NOTE_WITHOUT_NOTE } from './constants';
 import { ShareDialog } from './ShareDialog';
+
+const THOUSANDS_SEPARATOR = NUMBER_FORMAT.thousandsSeparator;
 
 /** The note of the Share mockup. */
 const NOTE = 'TVA facture Dupont';

@@ -4,10 +4,12 @@ import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { useBackdropClose } from '../../../hooks/useBackdropClose';
 import { getFocusReturnTarget } from '../../../utils/focusReturn';
+import { getTexts } from '../../language/language';
 import { CLOSE_ICON_PATH, CLOSE_LABEL } from '../../settings/SettingsPanel/constants';
 import { ALERT_ICON_SYMBOL } from '../../toast/constants';
 import { selectSignIn, signInClosed, signInRequested } from '../accountSlice';
-import { SIGN_IN_LABEL, SOCIAL_PROVIDERS } from '../constants';
+import { SOCIAL_PROVIDERS } from '../constants';
+import { ACCOUNT_TEXTS } from '../texts';
 import type { SocialProvider } from '../types';
 import { LOGO_VIEW_BOX, PRIVACY_PATH, PROVIDER_LOGOS, SIGN_IN_DIALOG_TEXTS } from './constants';
 import { describeSignInFailure, getContinueLabel } from './utils';
@@ -99,7 +101,7 @@ export function SignInDialog() {
     >
       <div className="sign-in__header">
         <h2 id={titleId} className="sign-in__title">
-          {SIGN_IN_LABEL}
+          {getTexts(ACCOUNT_TEXTS).signIn}
         </h2>
         <button
           ref={closeButtonRef}

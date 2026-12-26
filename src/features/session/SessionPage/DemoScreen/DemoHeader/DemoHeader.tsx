@@ -1,6 +1,7 @@
-import { APP_TITLE } from '../../../../../app/App/Header/constants';
+import { APP_TEXTS } from '../../../../../app/App/texts';
 import { Avatar } from '../../../../../components/Avatar';
 import { LogoMark } from '../../../../../components/LogoMark';
+import { getTexts } from '../../../../language/language';
 import { useFocusOnMount } from '../../hooks/useFocusOnMount';
 import { DEMO_PEOPLE } from '../constants';
 import { DEMO_TITLE, SHORT_DEMO_TITLE } from './constants';
@@ -28,7 +29,7 @@ export function DemoHeader({ describedBy }: DemoHeaderProps) {
     <header className="demo-header">
       <div className="e-brand demo-header__brand">
         <LogoMark />
-        <p className="e-logo">{APP_TITLE}</p>
+        <p className="e-logo">{getTexts(APP_TEXTS).title}</p>
       </div>
       <h1
         ref={titleRef}

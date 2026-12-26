@@ -14,8 +14,9 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { getFocusReturnTarget } from '../../../utils/focusReturn';
 import { createSheetDragHandler } from '../../../utils/sheetDrag';
 import { PANEL_LAYOUT_QUERY } from '../../history/constants';
-import { SETTINGS_LABEL } from '../constants';
+import { getTexts } from '../../language/language';
 import { closeSettingsPanel, selectOpenSettingsSection } from '../settingsSlice';
+import { SETTINGS_TEXTS } from '../texts';
 import {
   BODY_CLASS_NAME,
   BODY_SELECTOR,
@@ -119,7 +120,7 @@ export function SettingsPanel() {
       {!showsModal && <div className="e-sheet__handle" aria-hidden="true" />}
       <div className="settings__header">
         <h2 id={titleId} className="settings__title">
-          {SETTINGS_LABEL}
+          {getTexts(SETTINGS_TEXTS).label}
         </h2>
         <button
           ref={closeButtonRef}

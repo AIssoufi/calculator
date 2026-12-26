@@ -24,7 +24,8 @@ and Durable Objects (`worker/`).
 - Side effects live in Redux listeners, never in reducers or components, so that the key of another
   participant plays the same effects as a local one.
 - The first page has a script budget: load on demand what the solo calculator does not need.
-- The interface is in French; code, comments, commits and docs are in English.
+- The interface is in French and in English: a new text is written in both, as
+  `docs/features/language.md` says. Code, comments, commits and docs are in English.
 - A change of tool or architecture adds its record in `docs/decisions/` and its figures in
   `docs/evolution/` (index in `docs/evolution.md`), in the same pull request.
 

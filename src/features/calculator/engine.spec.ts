@@ -1,4 +1,4 @@
-import { ERROR_MESSAGE, INITIAL_STATE } from './constants';
+import { ERROR_VALUE, INITIAL_STATE } from './constants';
 import {
   applyPercent,
   canClearEntry,
@@ -58,7 +58,7 @@ describe('engine', () => {
       ['0 . 0 5', '0.05'],
       ['1 . 2 . 3', '1.23'],
       ['5 + 1 . =', '6'],
-      ['6 / 0 =', ERROR_MESSAGE],
+      ['6 / 0 =', ERROR_VALUE],
       ['0 . 1 + 0 . 2 =', '0.3'],
       ['± 5', '-5'],
       ['2 + 3 C 4 =', '6']
@@ -131,7 +131,7 @@ describe('engine', () => {
       ['2 + 3 = + 1 =', '6'],
       ['2 + 3 = * =', '5'],
       ['1 . + 1 =', '2'],
-      ['6 / 0 +', ERROR_MESSAGE],
+      ['6 / 0 +', ERROR_VALUE],
       ['6 / 0 = + 1 =', '1'],
       ['9 9 9 9 9 9 9 9 9 * 9 9 9 9 =', '9998999990001'],
       ['1 2 3 4 5 6 7 8 9 * 1 2 3 4 5 6 7 8 9 =', '1.52415787502e+16'],
@@ -193,16 +193,14 @@ describe('engine', () => {
       ['0 . 1 + 0 . 2 = = =', '0.7'],
       ['5 = =', '5'],
       ['1 . =', '1'],
-      ['0 / 0 =', ERROR_MESSAGE],
-      ['6 / 0 = =', ERROR_MESSAGE]
+      ['0 / 0 =', ERROR_VALUE],
+      ['6 / 0 = =', ERROR_VALUE]
     ])('shows %j as %j', (sequence, expected) => {
       expect(display(sequence)).toBe(expected);
     });
 
     it('shows an error once a repeated = overflows', () => {
-      expect(display(`9 9 9 9 9 9 9 9 9 * 9 9 9 9 9 9 9 9 9${' ='.repeat(40)}`)).toBe(
-        ERROR_MESSAGE
-      );
+      expect(display(`9 9 9 9 9 9 9 9 9 * 9 9 9 9 9 9 9 9 9${' ='.repeat(40)}`)).toBe(ERROR_VALUE);
     });
 
     it('leaves the initial state unchanged', () => {
@@ -219,7 +217,7 @@ describe('engine', () => {
       ['2 + 3 = ±', '-5'],
       ['2 + 3 = ± 4', '4'],
       ['2 - ± 3 =', '5'],
-      ['6 / 0 = ±', ERROR_MESSAGE]
+      ['6 / 0 = ±', ERROR_VALUE]
     ])('shows %j as %j', (sequence, expected) => {
       expect(display(sequence)).toBe(expected);
     });
@@ -249,7 +247,7 @@ describe('engine', () => {
       ['2 + 3 = % =', '3.05'],
       ['. 0 0 0 0 1 % %', '1e-9'],
       ['. 0 0 0 0 1 % % ±', '-1e-9'],
-      ['6 / 0 = %', ERROR_MESSAGE]
+      ['6 / 0 = %', ERROR_VALUE]
     ])('shows %j as %j', (sequence, expected) => {
       expect(display(sequence)).toBe(expected);
     });
@@ -275,10 +273,10 @@ describe('engine', () => {
       });
 
       it.each([
-        ['=', ERROR_MESSAGE],
-        ['%', ERROR_MESSAGE],
-        ['±', ERROR_MESSAGE],
-        ['+', ERROR_MESSAGE],
+        ['=', ERROR_VALUE],
+        ['%', ERROR_VALUE],
+        ['±', ERROR_VALUE],
+        ['+', ERROR_VALUE],
         ['C', '0'],
         ['7', '7'],
         ['1 + 1 =', '2']
@@ -292,7 +290,7 @@ describe('engine', () => {
 
       it('only divides the entry after × or ÷, which stays finite until =', () => {
         expect(display(`${hugeTotal} * ${nines} %`)).toBe('9999999.99');
-        expect(display(`${hugeTotal} * ${nines} % =`)).toBe(ERROR_MESSAGE);
+        expect(display(`${hugeTotal} * ${nines} % =`)).toBe(ERROR_VALUE);
         expect(display(`${hugeTotal} / ${nines} % =`)).toBe('9.99999967e+298');
       });
     });
@@ -360,8 +358,8 @@ describe('engine', () => {
       // About 1.35e308, which `+ 100 %` adds to itself, beyond the largest finite number.
       const nearMaximum = `9${' * 9 9 9 9 9 9 9 9 9'.repeat(34)} * 1 5`;
 
-      expect(display(`${nearMaximum} +`)).not.toBe(ERROR_MESSAGE);
-      expect(display(`${nearMaximum} + 1 0 0 % =`)).toBe(ERROR_MESSAGE);
+      expect(display(`${nearMaximum} +`)).not.toBe(ERROR_VALUE);
+      expect(display(`${nearMaximum} + 1 0 0 % =`)).toBe(ERROR_VALUE);
     });
   });
 

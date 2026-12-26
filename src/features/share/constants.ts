@@ -13,12 +13,6 @@ export const LINK_PARAMS = Object.freeze({
 });
 
 /**
- * Toast once the Share dialog fails to load, offline or after a deploy, with « Recharger », as the
- * history says it.
- */
-export const SHARE_UNAVAILABLE_TOAST = 'Partage indisponible';
-
-/**
  * `share-2`: « Partager le calcul » of a row of the history, and « Partager… » of the dialog. The
  * symbol of `index.html` that draws it, since the first page shows it (deviation #383).
  */

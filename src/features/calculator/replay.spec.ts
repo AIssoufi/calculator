@@ -6,11 +6,14 @@ import calculatorReducer, {
   pressPercent,
   pressToggleSign
 } from './calculatorSlice';
-import { EMPTY_EXPRESSION, INITIAL_STATE, THOUSANDS_SEPARATOR } from './constants';
+import { EMPTY_EXPRESSION, INITIAL_STATE } from './constants';
+import { NUMBER_FORMAT } from './texts';
 import { evaluate } from './engine';
 import { formatTerms } from './expression';
 import { replayCalculation, type ReplayedTerm } from './replay';
 import type { Operator } from './types';
+
+const THOUSANDS_SEPARATOR = NUMBER_FORMAT.thousandsSeparator;
 
 /** A number term. */
 const number = (value: string): ReplayedTerm => ({ type: 'number', value });

@@ -1,7 +1,9 @@
 import { useAppDispatch } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
+import { getTexts } from '../../language/language';
 import { signInOpened } from '../accountSlice';
-import { SIGN_IN_ICON_SYMBOL, SIGN_IN_LABEL } from '../constants';
+import { SIGN_IN_ICON_SYMBOL } from '../constants';
+import { ACCOUNT_TEXTS } from '../texts';
 import './SignInButton.css';
 
 /**
@@ -24,7 +26,7 @@ export function SignInButton() {
       onClick={openSignIn}
     >
       <Icon symbol={SIGN_IN_ICON_SYMBOL} />
-      {SIGN_IN_LABEL}
+      {getTexts(ACCOUNT_TEXTS).signIn}
     </button>
   );
 }

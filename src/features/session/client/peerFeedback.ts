@@ -1,12 +1,12 @@
 import { canClearEntry } from '../../calculator/engine';
 import { getKeyAction } from '../../calculator/keyIds';
 import type { KeyId } from '../../calculator/types';
-import { prefersReducedMotion } from '../../effects/engine/environment';
 import type { EffectsRuntime, Sparks } from '../../effects/engine/types';
 import { playEffects } from '../../effects/playEffects';
 import { getEffectsRuntime } from '../../effects/runtime';
 import { shakeElement } from '../../effects/shake';
 import { planEffects } from '../../effects/utils/planEffects';
+import { prefersReducedMotion } from '../../effects/utils/reducedMotion';
 import { parseTokenTime } from '../../effects/utils/tokens';
 import { toColorProperty } from '../utils';
 import {

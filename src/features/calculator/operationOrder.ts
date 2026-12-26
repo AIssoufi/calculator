@@ -1,7 +1,7 @@
 import { INITIAL_STATE, OPERATORS } from './constants';
 import { applyPercent } from './engine';
 import { formatTerms } from './expression';
-import { formatFrenchNumber, formatOperator } from './format';
+import { formatDisplayNumber, formatOperator } from './format';
 import { computeOperation } from './operation';
 import type { ComputedNumber, ExpressionTerm, Operator } from './types';
 import { formatComputedNumber } from './utils';
@@ -79,7 +79,7 @@ const isOperatorTerm = (term: ExpressionTerm): term is OperatorTerm => term.type
 
 /** Writes a number the engine computed as the screen shows it. */
 const formatDisplayed = (number: ComputedNumber): string =>
-  formatFrenchNumber(formatComputedNumber(number));
+  formatDisplayNumber(formatComputedNumber(number));
 
 /**
  * Splits the terms of an expression into its first number and its operations.

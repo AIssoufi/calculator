@@ -2,17 +2,11 @@ import { isAnyOf, type TypedStartListening } from '@reduxjs/toolkit';
 
 import { reuseResult } from '../calculator/calculatorSlice';
 import { EQUALS_KEY_SELECTOR } from '../calculator/constants';
+import { getTexts } from '../language/language';
+import { showUnavailableToast } from '../toast/actions';
 import { hideToast, selectShownToast, showToast, type ToastSliceState } from '../toast/toastSlice';
 import { reloadPage, reportHistoryUnavailable, reuseHistoryEntry } from './actions';
-import {
-  CLEARED_TOAST,
-  DELETED_TOAST,
-  NOTE_SAVED_TOAST,
-  RELOAD_LABEL,
-  REUSE_FOCUS_DELAY_MS,
-  UNAVAILABLE_TOAST,
-  UNDO_LABEL
-} from './constants';
+import { REUSE_FOCUS_DELAY_MS } from './constants';
 import {
   clearHistory,
   deleteHistoryEntry,
@@ -20,6 +14,7 @@ import {
   saveHistoryNote,
   undoHistoryRemoval
 } from './historySlice';
+import { HISTORY_TEXTS } from './texts';
 import type { HistoryStorage } from './types';
 import { cleanNote } from './utils/entries';
 import { writePanelOpen } from './utils/storage';
@@ -75,10 +70,11 @@ export const addHistoryUiListeners = ({
         return;
       }
 
-      const message = clearHistory.match(action) ? CLEARED_TOAST : DELETED_TOAST;
+      const { clearedToast, deletedToast, undo } = getTexts(HISTORY_TEXTS);
+      const message = clearHistory.match(action) ? clearedToast : deletedToast;
 
       listenerApi.dispatch(
-        showToast({ message, action: { label: UNDO_LABEL, dispatched: undoHistoryRemoval() } })
+        showToast({ message, action: { label: undo, dispatched: undoHistoryRemoval() } })
       );
     }
   });
@@ -120,7 +116,7 @@ export const addHistoryUiListeners = ({
       const isNoteKept = cleanNote(action.payload.note) !== '';
 
       if (isNoteKept) {
-        listenerApi.dispatch(showToast({ message: NOTE_SAVED_TOAST }));
+        listenerApi.dispatch(showToast({ message: getTexts(HISTORY_TEXTS).noteSavedToast }));
       }
     }
   });
@@ -136,13 +132,7 @@ export const addHistoryUiListeners = ({
   const removeUnavailableToast = startListening({
     actionCreator: reportHistoryUnavailable,
     effect: (_action, listenerApi) => {
-      listenerApi.dispatch(
-        showToast({
-          message: UNAVAILABLE_TOAST,
-          tone: 'error',
-          action: { label: RELOAD_LABEL, dispatched: reloadPage() }
-        })
-      );
+      listenerApi.dispatch(showUnavailableToast(getTexts(HISTORY_TEXTS).unavailableToast));
     }
   });
   const removeReload = startListening({

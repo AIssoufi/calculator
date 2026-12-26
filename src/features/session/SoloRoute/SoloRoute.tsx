@@ -2,12 +2,11 @@ import { useState } from 'react';
 
 import { CalculatorPage } from '../../../app/App/CalculatorPage';
 import { useAppDispatch } from '../../../app/hooks';
-import { reloadPage } from '../../history/actions';
-import { RELOAD_LABEL } from '../../history/constants';
-import { showToast } from '../../toast/toastSlice';
+import { getTexts } from '../../language/language';
+import { showUnavailableToast } from '../../toast/actions';
 import { InviteButton } from '../InviteButton';
 import { loadSessionCode, type SessionCode } from '../SessionPage';
-import { SESSION_UNAVAILABLE_TOAST } from '../SessionRoute/constants';
+import { SESSION_TEXTS } from '../texts';
 
 /**
  * Renders the solo calculator with « Calculer à plusieurs » in its header, which loads the code of
@@ -27,13 +26,7 @@ export function SoloRoute() {
   }
 
   const reportFailure = () => {
-    dispatch(
-      showToast({
-        message: SESSION_UNAVAILABLE_TOAST,
-        tone: 'error',
-        action: { label: RELOAD_LABEL, dispatched: reloadPage() }
-      })
-    );
+    dispatch(showUnavailableToast(getTexts(SESSION_TEXTS).unavailableToast));
   };
 
   const startSession = () => {

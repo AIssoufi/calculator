@@ -3,9 +3,10 @@ import { useEffect, useRef, type MouseEvent } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../../../app/hooks';
 import { Icon } from '../../../../../components/Icon';
 import { formatTerms } from '../../../../calculator/expression';
-import { formatCopiedNumber, formatFrenchNumber } from '../../../../calculator/format';
+import { formatCopiedNumber, formatDisplayNumber } from '../../../../calculator/format';
 import { copyText } from '../../../../clipboard/actions';
-import { COPIED_TOAST } from '../../../../clipboard/constants';
+import { CLIPBOARD_TEXTS } from '../../../../clipboard/texts';
+import { getTexts } from '../../../../language/language';
 import { reuseHistoryEntry } from '../../../actions';
 import { NOTE_ICON_SYMBOL } from '../../../constants';
 import {
@@ -104,7 +105,7 @@ export function HistoryRow({
     return null;
   }
 
-  const result = formatFrenchNumber(entry.result);
+  const result = formatDisplayNumber(entry.result);
   const isOpen = isSelected && !isEditing;
   const pinLabels = entry.pinned ? ROW_ACTION_LABELS.unpin : ROW_ACTION_LABELS.pin;
 
@@ -114,9 +115,11 @@ export function HistoryRow({
     dispatch(reuseHistoryEntry({ id, result: entry.result, resultFullValue, isResultRounded }));
   };
 
-  // The row shows the result in French, and copies it as a spreadsheet reads it back.
+  // The row shows the result with its thousands apart, and copies it as a spreadsheet reads it back.
   const copy = () => {
-    dispatch(copyText({ text: formatCopiedNumber(entry.result), message: COPIED_TOAST }));
+    const message = getTexts(CLIPBOARD_TEXTS).copiedToast;
+
+    dispatch(copyText({ text: formatCopiedNumber(entry.result), message }));
   };
 
   const editNote = () => {

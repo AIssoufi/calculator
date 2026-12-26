@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent, type SyntheticEvent } from 'react';
 
 import { useAppDispatch } from '../../../app/hooks';
+import { getTexts } from '../../language/language';
 import { Toast } from '../../toast/Toast';
 import {
   HISTORY_BUTTON_SELECTOR,
-  HISTORY_LABEL,
   HISTORY_LIST_SELECTOR,
   HISTORY_SHEET_CLASS,
   NOTE_FIELD_SELECTOR
 } from '../constants';
 import HistoryContent from '../HistoryContent/HistoryContent';
+import { HISTORY_TEXTS } from '../texts';
 import { closeHistorySheet } from '../viewSlice';
 import { createSheetDragHandler, isBackdropPress } from '../../../utils/sheetDrag';
 import { SHEET_INITIAL_FOCUS_SELECTOR } from './constants';
@@ -85,7 +86,7 @@ export function HistorySheet() {
     <dialog
       ref={sheetRef}
       className={`e-sheet ${HISTORY_SHEET_CLASS}`}
-      aria-label={HISTORY_LABEL}
+      aria-label={getTexts(HISTORY_TEXTS).label}
       onCancel={cancel}
       onClick={closeOnBackdrop}
       onPointerDown={startDrag}

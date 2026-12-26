@@ -2,10 +2,11 @@ import type { MouseEvent, ReactNode } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../../app/hooks';
 import { LastNote } from '../../../history/LastNote';
+import { getTexts } from '../../../language/language';
 import { copyResult } from '../../actions';
 import { selectDisplayValue, selectExpression, selectHasError } from '../../calculatorSlice';
 import { EQUALS_KEY_SELECTOR, KEYBOARD_CLICK_DETAIL } from '../../constants';
-import { COPY_RESULT_LABEL } from './constants';
+import { CALCULATOR_TEXTS } from '../../texts';
 import { ScreenReadout } from './ScreenReadout';
 
 /** Props of {@link Screen}. */
@@ -54,6 +55,7 @@ export function Screen({ isResultLive = true, corner }: ScreenProps) {
   const displayValue = useAppSelector(selectDisplayValue);
   const expression = useAppSelector(selectExpression);
   const hasError = useAppSelector(selectHasError);
+  const copyLabel = getTexts(CALCULATOR_TEXTS).copyResult;
 
   const copy = (event: MouseEvent<HTMLButtonElement>) => {
     const isPointerClick = event.detail !== KEYBOARD_CLICK_DETAIL;
@@ -78,8 +80,8 @@ export function Screen({ isResultLive = true, corner }: ScreenProps) {
             type="button"
             className="e-screen__copy"
             ref={giveFocusToEqualsOnRemoval}
-            aria-label={COPY_RESULT_LABEL}
-            title={COPY_RESULT_LABEL}
+            aria-label={copyLabel}
+            title={copyLabel}
             onClick={copy}
           />
         )

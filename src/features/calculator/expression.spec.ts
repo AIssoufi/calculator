@@ -1,3 +1,5 @@
+import { ENGLISH_TRANSLATIONS } from '../../app/english';
+import { setLanguage } from '../language/language';
 import { EMPTY_EXPRESSION, INITIAL_STATE, OPERATORS } from './constants';
 import {
   applyPercent,
@@ -11,7 +13,7 @@ import {
   toggleSign
 } from './engine';
 import { followKey, formatTerms, getExpressionText, isExpressionComplete } from './expression';
-import { formatFrenchNumber } from './format';
+import { formatDisplayNumber } from './format';
 import type { CalculatorState, Expression, ExpressionKey, Operator } from './types';
 
 /** Narrow no-break space U+202F, between the thousands. */
@@ -80,7 +82,7 @@ const run = (keys: string): Run =>
 /** Gives what the screen shows after a sequence of keys: the expression and the result. */
 const show = (keys: string) => {
   const { engine, expression } = run(keys);
-  return { ...getExpressionText(expression), result: formatFrenchNumber(getDisplayValue(engine)) };
+  return { ...getExpressionText(expression), result: formatDisplayNumber(getDisplayValue(engine)) };
 };
 
 describe('followKey', () => {
@@ -105,6 +107,16 @@ describe('followKey', () => {
       expect(show(keys)).toEqual({ settled, pendingOperator: pending, isComplete: false, result });
     }
   );
+
+  it.each([
+    ['1250 * 12 % =', '1,250 × 12% =', '150'],
+    ['1250.5 * 2 =', '1,250.5 × 2 =', '2,501'],
+    ['6 / 0 =', '6 ÷ 0 =', 'Error']
+  ])('completes %j as %j in English', (keys, settled, result) => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
+    expect(show(keys)).toEqual({ settled, pendingOperator: '', isComplete: true, result });
+  });
 
   it.each([
     ['48 * 3 + 12 =', '48 × 3 + 12 =', '156'],

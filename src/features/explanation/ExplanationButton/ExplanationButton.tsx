@@ -7,15 +7,9 @@ import { selectDisplayValue, selectExpression } from '../../calculator/calculato
 import { EQUALS_KEY_SELECTOR, KEYBOARD_CLICK_DETAIL } from '../../calculator/constants';
 import { PANEL_LAYOUT_QUERY } from '../../history/constants';
 import { closeExplanation, openExplanation } from '../../history/viewSlice';
-import {
-  EXPLANATION_BUTTON_CLASS,
-  INFO_ICON_PATH,
-  REST_BUTTON_TEXT,
-  RESULT_BUTTON_DETAIL,
-  RESULT_BUTTON_END,
-  RESULT_BUTTON_LABEL,
-  RESULT_BUTTON_START
-} from '../constants';
+import { chooseTexts } from '../../language/language';
+import { EXPLANATION_BUTTON_CLASS, INFO_ICON_PATH } from '../constants';
+import { EXPLANATION_BUTTON_TEXTS } from '../texts';
 import { getExplanationMoment } from '../utils';
 import './ExplanationButton.css';
 
@@ -67,27 +61,28 @@ export function ExplanationButton() {
   };
 
   const isAtRest = moment === 'rest';
+  const { rest, resultStart, resultDetail, resultEnd } = chooseTexts(EXPLANATION_BUTTON_TEXTS);
 
   return (
     <button
       type="button"
       className={EXPLANATION_BUTTON_CLASS}
       ref={giveFocusToEqualsOnRemoval}
-      aria-label={isAtRest ? undefined : RESULT_BUTTON_LABEL}
+      aria-label={isAtRest ? undefined : resultStart + resultDetail + resultEnd}
       aria-haspopup={showsPanel ? undefined : 'dialog'}
       onClick={open}
     >
       {isAtRest ? (
         <span className="explanation-button__rule">
           <Icon path={INFO_ICON_PATH} />
-          {REST_BUTTON_TEXT}
+          {rest}
         </span>
       ) : (
         <span className="explanation-button__chip">
           <span>
-            {RESULT_BUTTON_START}
-            <span className="explanation-button__detail">{RESULT_BUTTON_DETAIL}</span>
-            {RESULT_BUTTON_END}
+            {resultStart}
+            <span className="explanation-button__detail">{resultDetail}</span>
+            {resultEnd}
           </span>
         </span>
       )}

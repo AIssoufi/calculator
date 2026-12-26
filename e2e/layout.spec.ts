@@ -2,6 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   CALCULATOR_NAME,
   DESKTOP_VIEWPORT,
+  ENGLISH_CALCULATOR_NAME,
+  ENGLISH_LOCALE,
   KEY_SELECTOR,
   LANDSCAPE_VIEWPORT,
   LAPTOP_VIEWPORT,
@@ -32,12 +34,31 @@ const WIDEST_RESULT_KEYS = '999999999*999999999=';
 const WIDEST_RESULT = '9,99999998e+17';
 
 // Results wider than that one: a negative integer of 16 digits, an integer of 15 digits and a number
-// of 12 digits with an exponent. A small screen shrinks them under 28px rather than cut them (#451).
+// of 12 digits with an exponent. A small screen shrinks them under 28px rather than cut them (#451),
+// in each language of the page, whose separators have widths of their own.
 const LONG_RESULTS = [
-  { keys: '0-80000000*100000000=', result: '−8 000 000 000 000 000' },
-  { keys: '999999999*999999=', result: '999 998 999 000 001' },
-  { keys: '581450612*233*100000000*10000000=', result: '1,35477992596e+26' }
+  {
+    keys: '0-80000000*100000000=',
+    french: '−8 000 000 000 000 000',
+    english: '−8,000,000,000,000,000'
+  },
+  {
+    keys: '999999999*999999=',
+    french: '999 998 999 000 001',
+    english: '999,998,999,000,001'
+  },
+  {
+    keys: '581450612*233*100000000*10000000=',
+    french: '1,35477992596e+26',
+    english: '1.35477992596e+26'
+  }
 ];
+
+// The languages of the page, with the browser that opens each one and the name of the calculator.
+const PAGE_LANGUAGES = [
+  { language: 'french', locale: 'fr-FR', name: CALCULATOR_NAME },
+  { language: 'english', locale: ENGLISH_LOCALE, name: ENGLISH_CALCULATOR_NAME }
+] as const;
 
 // Small phones, in landscape and in portrait.
 const LONG_RESULT_VIEWPORTS = [
@@ -269,13 +290,25 @@ const PHONE_TOOL_NAMES = ['Calculer à plusieurs', 'Réglages', 'Historique'];
 // The key =, which keeps its amber background under the pointer.
 const EQUALS_NAME = 'Égal';
 
+/** Parameters of {@link openCalculator}. */
+interface OpenCalculatorParams {
+  /** The page of the test. */
+  page: Page;
+  /**
+   * Name of the region of the calculator, in the language of the page.
+   *
+   * @default the name in French
+   */
+  name?: string;
+}
+
 // Opens the app, waits until React has rendered the screen (see `smoke.spec.ts`) and returns the
 // body of the calculator. It loads every font face of the page first: a text shows in its fallback
 // font until its face is loaded (`font-display: swap`), and a measure taken then would be wrong.
-const openCalculator = async (page: Page) => {
+const openCalculator = async ({ page, name = CALCULATOR_NAME }: OpenCalculatorParams) => {
   await page.goto('/');
 
-  const body = page.getByRole('region', { name: CALCULATOR_NAME });
+  const body = page.getByRole('region', { name });
 
   await expect(body.getByRole('status')).toBeVisible();
   await page.evaluate(() => Promise.all([...document.fonts].map(fontFace => fontFace.load())));
@@ -407,7 +440,7 @@ for (const viewport of [...LAYOUT_VIEWPORTS, ...BREAKPOINT_VIEWPORTS]) {
     test.use({ viewport });
 
     test('has the minimum height of its layout', async ({ page }) => {
-      const body = await openCalculator(page);
+      const body = await openCalculator({ page });
 
       await expect(body.locator('.e-screen')).toHaveCSS('min-height', getScreenMinHeight(viewport));
     });
@@ -419,7 +452,7 @@ for (const viewport of UNSCROLLED_VIEWPORTS) {
     test.use({ viewport });
 
     test('fits the whole page in the window, without scrolling', async ({ page }) => {
-      await openCalculator(page);
+      await openCalculator({ page });
 
       const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
 
@@ -433,7 +466,7 @@ for (const { viewport, keyHeight } of FITTING_LANDSCAPE_VIEWPORTS) {
     test.use({ viewport });
 
     test('fits every key and the whole page in the window, without scrolling', async ({ page }) => {
-      const body = await openCalculator(page);
+      const body = await openCalculator({ page });
       const keys = body.locator(KEY_SELECTOR);
 
       await expect(keys).toHaveCount(KEY_COUNT);
@@ -461,7 +494,7 @@ for (const viewport of SCROLLED_LANDSCAPE_VIEWPORTS) {
     test.use({ viewport });
 
     test('keeps the keys at hit-min, and scrolls the page to the last row', async ({ page }) => {
-      const body = await openCalculator(page);
+      const body = await openCalculator({ page });
       const keys = body.locator(KEY_SELECTOR);
       const equals = body.getByRole('button', { name: EQUALS_NAME });
 
@@ -487,7 +520,7 @@ for (const { viewport, screenWidth, keyWidth } of ONE_COLUMN_WINDOWS) {
     test('keeps the column of a phone in portrait, the keys under the screen (#454)', async ({
       page
     }) => {
-      const body = await openCalculator(page);
+      const body = await openCalculator({ page });
       const screen = await getBox(body.locator('.e-screen'));
       const keys = await getKeyBoxes(body);
 
@@ -508,7 +541,7 @@ for (const viewport of [...NARROWEST_LANDSCAPE_VIEWPORTS, SMALLEST_LANDSCAPE_VIE
     test.use({ viewport });
 
     test('has two columns, the keys on the right of the screen (#454)', async ({ page }) => {
-      const body = await openCalculator(page);
+      const body = await openCalculator({ page });
       const screen = await getBox(body.locator('.e-screen'));
       const keys = await getKeyBoxes(body);
 
@@ -529,7 +562,7 @@ test.describe('in the narrowest and lowest window in landscape', () => {
   // With a third line of links, the screen lost the height that lays « Pourquoi ? » above the
   // expression, and « 2 + 3 × 4 = » lost its start.
   test('shows the whole expression of a short calculation (#482)', async ({ page }) => {
-    const body = await openCalculator(page);
+    const body = await openCalculator({ page });
     const expression = body.locator('.e-screen__expr');
 
     await page.keyboard.type('2+3*4=');
@@ -550,7 +583,7 @@ for (const viewport of LAYOUT_VIEWPORTS) {
     test.use({ viewport });
 
     test('fits the width of the viewport', async ({ page }) => {
-      await openCalculator(page);
+      await openCalculator({ page });
 
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
 
@@ -558,7 +591,7 @@ for (const viewport of LAYOUT_VIEWPORTS) {
     });
 
     test('shows every key whole, on top of the page', async ({ page }) => {
-      const body = await openCalculator(page);
+      const body = await openCalculator({ page });
       const keys = body.locator(KEY_SELECTOR);
 
       await expect(keys).toHaveCount(KEY_COUNT);
@@ -576,7 +609,7 @@ for (const viewport of LAYOUT_VIEWPORTS) {
     });
 
     test('shows the result and the links of the footer on top of the page', async ({ page }) => {
-      const body = await openCalculator(page);
+      const body = await openCalculator({ page });
 
       await expect(body.getByRole('status')).toBeInViewport({ ratio: 1 });
       // The transparent button « Copier le résultat » lies over the result, inside its line.
@@ -594,7 +627,7 @@ for (const viewport of LAYOUT_VIEWPORTS) {
     });
 
     test('keeps the widest result inside the screen', async ({ page }) => {
-      const body = await openCalculator(page);
+      const body = await openCalculator({ page });
       const result = body.getByRole('status');
 
       await page.keyboard.type(WIDEST_RESULT_KEYS);
@@ -604,7 +637,7 @@ for (const viewport of LAYOUT_VIEWPORTS) {
     });
 
     test('keeps the keys still while a calculation is typed', async ({ page }) => {
-      const body = await openCalculator(page);
+      const body = await openCalculator({ page });
       const firstKey = body.locator(KEY_SELECTOR).first();
       const restingTop = await getTop(firstKey);
 
@@ -616,7 +649,7 @@ for (const viewport of LAYOUT_VIEWPORTS) {
     });
 
     test('keeps the end of a long expression, after an ellipsis', async ({ page }) => {
-      const body = await openCalculator(page);
+      const body = await openCalculator({ page });
       const expression = body.locator('.e-screen__expr');
 
       await page.keyboard.type(LONG_EXPRESSION_KEYS);
@@ -629,30 +662,32 @@ for (const viewport of LAYOUT_VIEWPORTS) {
 }
 
 for (const viewport of LONG_RESULT_VIEWPORTS) {
-  test.describe(`a long result at ${viewport.width}x${viewport.height}`, () => {
-    test.use({ viewport });
+  for (const { language, locale, name } of PAGE_LANGUAGES) {
+    test.describe(`a long result at ${viewport.width}x${viewport.height}, in ${language}`, () => {
+      test.use({ viewport, locale });
 
-    test('is never cut, and leaves the keys in place', async ({ page }) => {
-      const body = await openCalculator(page);
-      const resultLine = body.locator(RESULT_SELECTOR);
-      const keys = body.locator(KEY_SELECTOR);
+      test('is never cut, and leaves the keys in place', async ({ page }) => {
+        const body = await openCalculator({ page, name });
+        const resultLine = body.locator(RESULT_SELECTOR);
+        const keys = body.locator(KEY_SELECTOR);
 
-      await expect(resultLine).toHaveText('0');
-      const restingPlaces = await getPlaces(keys);
+        await expect(resultLine).toHaveText('0');
+        const restingPlaces = await getPlaces(keys);
 
-      for (const { keys: typedKeys, result } of LONG_RESULTS) {
-        await page.keyboard.press('Escape');
-        await page.keyboard.type(typedKeys);
+        for (const { keys: typedKeys, [language]: result } of LONG_RESULTS) {
+          await page.keyboard.press('Escape');
+          await page.keyboard.type(typedKeys);
 
-        await expect(resultLine).toHaveText(result);
-        expect(await getCutWidth(resultLine), `the part of ${result} cut`).toBe(0);
-        // Polled, since a key that was just pressed moves until its effect ends.
-        await expect
-          .poll(() => getPlaces(keys), { message: `the keys under ${result}` })
-          .toEqual(restingPlaces);
-      }
+          await expect(resultLine).toHaveText(result);
+          expect(await getCutWidth(resultLine), `the part of ${result} cut`).toBe(0);
+          // Polled, since a key that was just pressed moves until its effect ends.
+          await expect
+            .poll(() => getPlaces(keys), { message: `the keys under ${result}` })
+            .toEqual(restingPlaces);
+        }
+      });
     });
-  });
+  }
 }
 
 for (const { viewport, isNameShown } of PHONE_HEADERS) {
@@ -671,7 +706,7 @@ for (const { viewport, isNameShown } of PHONE_HEADERS) {
       test('keeps its tools whole, named and pressable, clear of the margin and the keys', async ({
         page
       }) => {
-        await openCalculator(page);
+        await openCalculator({ page });
 
         const tools = page.getByRole('navigation', { name: TOOLS_NAME }).getByRole('button');
         const limit = await getHeaderLimit(page);
@@ -697,7 +732,7 @@ for (const { viewport, isNameShown } of PHONE_HEADERS) {
       test('shows the name of the logo whole or not at all, and keeps it as the heading', async ({
         page
       }) => {
-        await openCalculator(page);
+        await openCalculator({ page });
 
         const heading = page.getByRole('heading', { level: 1, name: CALCULATOR_NAME });
 
@@ -708,7 +743,7 @@ for (const { viewport, isNameShown } of PHONE_HEADERS) {
       });
 
       test('clears the calculation with a press in the middle of C', async ({ page }) => {
-        const body = await openCalculator(page);
+        const body = await openCalculator({ page });
         const clearKey = await getBox(body.locator(KEY_SELECTOR).first());
 
         await page.keyboard.type(FIRST_OPERAND);
@@ -729,7 +764,7 @@ const groupByLine = (boxes: readonly Box[]): Box[][] =>
 test('links to the project, its source code, then its author, the last stop of Tab', async ({
   page
 }) => {
-  await openCalculator(page);
+  await openCalculator({ page });
 
   await checkFooterLinks(page);
 });
@@ -741,7 +776,7 @@ for (const { viewport, lineSizes, alignment, isLogoShown, keyHeight } of FOOTER_
     test('places its links as its layout does, pressable, and leaves the keys their height', async ({
       page
     }) => {
-      const body = await openCalculator(page);
+      const body = await openCalculator({ page });
       const links = page.getByRole('contentinfo').getByRole('link');
       const boxes = await Promise.all((await links.all()).map(getBox));
       const footer = await getBox(page.getByRole('contentinfo'));
@@ -805,7 +840,7 @@ test.describe('with the keyboard focus on an armed operator', () => {
   test.use({ viewport: LAPTOP_VIEWPORT });
 
   test('keeps the focus ring of the other keys', async ({ page }) => {
-    const body = await openCalculator(page);
+    const body = await openCalculator({ page });
     const times = body.getByRole('button', { name: ARMED_OPERATOR_NAME });
     const plus = body.getByRole('button', { name: OTHER_OPERATOR_NAME });
 
@@ -826,7 +861,7 @@ test.describe('under the pointer', () => {
   test.use({ viewport: LAPTOP_VIEWPORT });
 
   test('lights the other keys, and keeps the amber background of =', async ({ page }) => {
-    const body = await openCalculator(page);
+    const body = await openCalculator({ page });
     const digit = body.getByRole('button', { name: OTHER_DIGIT_NAME });
     const equals = body.getByRole('button', { name: EQUALS_NAME });
     const hoverBackground = await readTokenColor({ page, token: HOVER_BACKGROUND_TOKEN });
@@ -847,7 +882,7 @@ test.describe('with forced colors', () => {
 
   test('outlines every key, since forced colors remove its border', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
-    const body = await openCalculator(page);
+    const body = await openCalculator({ page });
 
     for (const key of await body.locator(KEY_SELECTOR).all()) {
       const label = await key.textContent();
@@ -861,7 +896,7 @@ test.describe('with forced colors', () => {
 
   test('dashes the outline of an armed operator, unless it has the focus', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
-    const body = await openCalculator(page);
+    const body = await openCalculator({ page });
     const times = body.getByRole('button', { name: ARMED_OPERATOR_NAME });
 
     await page.keyboard.type(FIRST_OPERAND);

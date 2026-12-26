@@ -1,9 +1,10 @@
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
+import { getTexts } from '../../language/language';
 import { NOTE_ICON_SYMBOL, PANEL_LAYOUT_QUERY } from '../constants';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import { HISTORY_TEXTS } from '../texts';
 import { addLastEntryNote, selectLastEntry } from '../viewSlice';
-import { ADD_NOTE_TEXT } from './constants';
 import './LastNote.css';
 
 /**
@@ -34,7 +35,7 @@ export function LastNote() {
           onClick={() => dispatch(addLastEntryNote({ inPanel: showsPanel }))}
         >
           <Icon symbol={NOTE_ICON_SYMBOL} />
-          {ADD_NOTE_TEXT}
+          {getTexts(HISTORY_TEXTS).addNote}
         </button>
       )}
     </div>
