@@ -1,4 +1,4 @@
-import { HOST_COLOR } from '../../constants';
+import { HOST_COLOR } from '../../participantColors';
 import type { Participant } from '../../types';
 import { toOfName, toThatName } from '../utils';
 import { DRAFT_HOST_ID, HOST_DESCRIPTION, HOST_FOOTNOTE, SHARE_ABORT_ERROR } from './constants';

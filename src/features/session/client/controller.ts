@@ -2,7 +2,8 @@ import { applySessionState, type CalculatorSliceState } from '../../calculator/c
 import type { KeyId } from '../../calculator/types';
 import { addHistoryEntry, setSessionRecording } from '../../history/historySlice';
 import { showToast } from '../../toast/toastSlice';
-import { DEFAULT_GUEST_ROLE, HOST_COLOR, MAX_PARTICIPANTS } from '../constants';
+import { DEFAULT_GUEST_ROLE, MAX_PARTICIPANTS } from '../constants';
+import { HOST_COLOR } from '../participantColors';
 import { isRandomId, normalizeName } from '../protocol';
 import type {
   ClosedMessage,
@@ -28,6 +29,7 @@ import {
 import { findAuthor } from './authors';
 import { createCursorBoard } from './cursorBoard';
 import { createCursorSender } from './cursorSender';
+import { createKeyLightBoard } from './keyLightBoard';
 import { listenToLocalKeys } from './keyRelay';
 import { isSameState, predictState } from './prediction';
 import { findHostName, getInitial } from '../utils';
@@ -85,6 +87,7 @@ export const createSessionController = ({
   slowDelayMs = 0,
   cursorAwayDelayMs = 0,
   feedback,
+  keyLightBoard = createKeyLightBoard(),
   goToSolo = ignore,
   goToSession = ignore,
   openHistory = ignore,
@@ -247,6 +250,7 @@ export const createSessionController = ({
     stopLocalKeys = null;
     pendingKeys = [];
     forgetLiveMoves();
+    keyLightBoard.clear();
     store.dispatch(setSessionRecording(null));
   };
 
@@ -866,6 +870,8 @@ export const createSessionController = ({
     },
     getCursors: cursorBoard.getCursors,
     subscribeCursors: cursorBoard.subscribe,
+    getKeyLights: keyLightBoard.getLights,
+    subscribeKeyLights: keyLightBoard.subscribe,
     stop: stopAll
   };
 };

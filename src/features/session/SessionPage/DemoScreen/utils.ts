@@ -2,7 +2,10 @@ import calculatorReducer, { type CalculatorSliceState } from '../../../calculato
 import { canClearEntry } from '../../../calculator/engine';
 import { getKeyAction } from '../../../calculator/keyIds';
 import type { KeyId } from '../../../calculator/types';
+import { NO_KEY_LIGHTS } from '../../client/constants';
+import type { KeyLights } from '../../client/types';
 import type { Participant } from '../../types';
+import { getInitial } from '../../utils';
 import {
   DEMO_MOMENTS,
   FIRST_POSITION,
@@ -126,6 +129,34 @@ export const getLastAuthor = (position: DemoPosition): Participant | null => {
   const earlierMoments = DEMO_MOMENTS.slice(0, position.momentIndex).reverse();
 
   return earlierMoments.find(moment => moment.author !== null)?.author ?? null;
+};
+
+/** Parameters of {@link getDemoLights}. */
+interface GetDemoLightsParams {
+  /** Where the demonstration is. */
+  position: DemoPosition;
+  /** Whether the lit key shows the initial of who pressed it, where no cursor names them. */
+  showsInitial: boolean;
+}
+
+/**
+ * Gives the key that the demonstration lights, as a real session lights those of the others: the
+ * last one pressed in the moment, in the color of who pressed it. It stays lit until the next one,
+ * also at the end of the moment, which says who pressed what without any motion.
+ *
+ * @returns One lit key, or none before the first key of the moment.
+ */
+export const getDemoLights = ({ position, showsInitial }: GetDemoLightsParams): KeyLights => {
+  const { author } = getMoment(position.momentIndex);
+  const key = getPressedKeys(position).at(-1);
+
+  if (!author || !key) {
+    return NO_KEY_LIGHTS;
+  }
+
+  const initial = showsInitial ? getInitial(author.name) : null;
+
+  return { [key]: { type: 'peer', color: author.color, initial } };
 };
 
 /**

@@ -1,4 +1,4 @@
-import { GUEST_COLORS } from '../../../src/features/session/constants';
+import { GUEST_COLORS } from '../../../src/features/session/participantColors';
 import type {
   Participant,
   ParticipantColor,

@@ -108,14 +108,16 @@
   transition-duration: var(--dur-press);
 }
 
-.e-key--op.is-armed {
+/* The color of another participant wins over the magenta while their press lights the operator
+   (#444). `:where()` keeps both rules at the weight of one state. */
+.e-key--op.is-armed:where(:not(.is-peer)) {
   background: var(--magenta-soft);
   box-shadow: var(--glow-magenta);
 }
 
 /* The keyboard focus stays visible on an armed operator: glow-cyan wins over the magenta glow, on
    the same background. */
-.e-key--op.is-armed:focus-visible {
+.e-key--op.is-armed:where(:not(.is-peer)):focus-visible {
   box-shadow: var(--glow-cyan);
 }
 

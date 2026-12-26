@@ -19,6 +19,7 @@ import {
   SEAT_STORAGE_KEY_PREFIX
 } from './constants';
 import { createSessionController } from './controller';
+import { createKeyLightBoard } from './keyLightBoard';
 import { readSeat } from './seat';
 import {
   EMPTY_CALCULATOR,
@@ -576,6 +577,31 @@ describe('createSessionController', () => {
         message: REFUSED_KEY_TOAST,
         tone: 'error'
       });
+    });
+
+    it('gives the lit keys of its board, and puts them out once the client stops', () => {
+      const keyLightBoard = createKeyLightBoard();
+      const onChange = vi.fn();
+      const { controller, lastSocket } = setupOnJoin({ keyLightBoard });
+
+      controller.join('Karim');
+      lastSocket().receive(buildWelcome());
+      controller.subscribeKeyLights(onChange);
+      keyLightBoard.light({ key: 'digit-7', light: { type: 'refused' }, durationMs: 1_000 });
+
+      expect(controller.getKeyLights()).toEqual({ 'digit-7': { type: 'refused' } });
+      expect(onChange).toHaveBeenCalledOnce();
+
+      controller.stop();
+
+      expect(controller.getKeyLights()).toEqual({});
+      expect(onChange).toHaveBeenCalledTimes(2);
+    });
+
+    it('lights no key without a board', () => {
+      const { controller } = setupLive();
+
+      expect(controller.getKeyLights()).toEqual({});
     });
 
     it('shows the page of a session that ended, the host named, and forgets the seat', () => {

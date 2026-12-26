@@ -2,9 +2,8 @@ import { useEffect } from 'react';
 import type { RefObject } from 'react';
 
 import { getEffectsRuntime } from '../../../../../../effects/runtime';
-import { lightPeerKey, playPeerEffects } from '../../../../../client/peerFeedback';
-import { getInitial } from '../../../../../utils';
-import { canHover, readDocumentProperty } from '../../../../utils';
+import { playPeerEffects } from '../../../../../client/peerFeedback';
+import { readDocumentProperty } from '../../../../utils';
 import { STEPS_PER_KEY } from '../../../constants';
 import { getDemoState, getMoment, getPressedKeys } from '../../../utils';
 
@@ -16,15 +15,14 @@ export interface UseDemoEffectsParams {
   momentIndex: number;
   /** Number of keys of the moment pressed so far. */
   pressedCount: number;
-  /** Whether nothing may move: the key lights, and no effect plays. */
+  /** Whether nothing may move: no effect plays. */
   isCalm: boolean;
 }
 
 /**
- * Shows each key that a person of the demonstration presses as a real session shows those of the
- * others: lit in their color, with their initial where no cursor shows, and its effects in the same
- * color. The key stays lit until the next one, also at the end of the moment, which says who
- * pressed what without any motion.
+ * Plays the effects of each key that a person of the demonstration presses, in their color, as a
+ * real session does for those of the others. The keypad lights the key itself, from
+ * `getDemoLights`.
  */
 export const useDemoEffects = ({
   calcRef,
@@ -38,27 +36,18 @@ export const useDemoEffects = ({
     const { author } = getMoment(momentIndex);
     const key = getPressedKeys(position).at(-1);
 
-    if (!root || !author || !key) {
+    if (isCalm || !root || !author || !key) {
       return;
     }
 
-    if (!isCalm) {
-      playPeerEffects({
-        root,
-        key,
-        color: author.color,
-        before: getDemoState({ momentIndex, step: position.step - STEPS_PER_KEY }),
-        after: getDemoState(position),
-        readProperty: readDocumentProperty,
-        runtime: getEffectsRuntime()
-      });
-    }
-
-    return lightPeerKey({
+    playPeerEffects({
       root,
       key,
       color: author.color,
-      initial: canHover() ? null : getInitial(author.name)
+      before: getDemoState({ momentIndex, step: position.step - STEPS_PER_KEY }),
+      after: getDemoState(position),
+      readProperty: readDocumentProperty,
+      runtime: getEffectsRuntime()
     });
   }, [calcRef, isCalm, momentIndex, pressedCount]);
 };

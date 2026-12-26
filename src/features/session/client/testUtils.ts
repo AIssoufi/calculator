@@ -5,11 +5,11 @@ import { vi } from 'vitest';
 import calculatorReducer, { type CalculatorSliceState } from '../../calculator/calculatorSlice';
 import type { KeyId } from '../../calculator/types';
 import type { Participant } from '../types';
-import { SOCKET_OPEN } from './constants';
+import { NO_KEY_LIGHTS, SOCKET_OPEN } from './constants';
 import { predictState } from './prediction';
 import type { SeatStorage } from './seat';
 import type { SocketLike } from './socket';
-import type { PeerCursor, SessionController, SessionView } from './types';
+import type { KeyLights, PeerCursor, SessionController, SessionView } from './types';
 
 /** `readyState` of a WebSocket that is opening. */
 const SOCKET_CONNECTING = 0;
@@ -35,6 +35,7 @@ export const SECRET = 'A1b2C3d4E5f6G7h8I9j0Kw';
 /**
  * Builds a participant of a session, the guest Sarah unless told otherwise.
  *
+ * @param overrides - The fields that differ from those of Sarah.
  * @returns The participant.
  */
 export const buildParticipant = (overrides: Partial<Participant> = {}): Participant => ({
@@ -60,6 +61,7 @@ export const EMPTY_CALCULATOR: CalculatorSliceState = calculatorReducer(undefine
 /**
  * Gives the state of a calculator after keys pressed from the empty one.
  *
+ * @param keys - The keys, in the order of their presses.
  * @returns The state.
  */
 export const stateAfter = (keys: readonly KeyId[]): CalculatorSliceState =>
@@ -147,6 +149,7 @@ export class FakeSocket implements SocketLike {
 /**
  * Creates a storage in memory, with the methods of `sessionStorage` that the seat of a tab uses.
  *
+ * @param entries - What the storage holds at first.
  * @returns The storage.
  */
 export const createSeatStorage = (entries: Record<string, string> = {}): SeatStorage => {
@@ -167,14 +170,16 @@ export const createSeatStorage = (entries: Record<string, string> = {}): SeatSto
  * Creates a client whose view the test sets, with spies for its methods.
  *
  * @param initial - The view the client shows first.
- * @returns The client, `show`, which changes its view and tells its subscribers, and `showCursors`,
- * which does the same with the cursors of the others.
+ * @returns The client, `show`, which changes its view and tells its subscribers, and `showCursors`
+ * and `showKeyLights`, which do the same with the cursors of the others and with the lit keys.
  */
 export const createFakeController = (initial: SessionView) => {
   const listeners = new Set<() => void>();
   const cursorListeners = new Set<() => void>();
   let view = initial;
+  const keyLightListeners = new Set<() => void>();
   let cursors: readonly PeerCursor[] = [];
+  let keyLights: KeyLights = NO_KEY_LIGHTS;
   const controller: SessionController = {
     getSnapshot: () => view,
     subscribe: listener => {
@@ -200,6 +205,12 @@ export const createFakeController = (initial: SessionView) => {
       cursorListeners.add(listener);
 
       return () => cursorListeners.delete(listener);
+    },
+    getKeyLights: () => keyLights,
+    subscribeKeyLights: listener => {
+      keyLightListeners.add(listener);
+
+      return () => keyLightListeners.delete(listener);
     }
   };
 
@@ -213,6 +224,11 @@ export const createFakeController = (initial: SessionView) => {
     showCursors: (next: readonly PeerCursor[]) => {
       cursors = next;
       cursorListeners.forEach(listener => listener());
+    },
+    /** Changes the lit keys, and tells the subscribers of the lights. */
+    showKeyLights: (next: KeyLights) => {
+      keyLights = next;
+      keyLightListeners.forEach(listener => listener());
     }
   };
 };

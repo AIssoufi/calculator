@@ -9,14 +9,8 @@ import { planEffects } from '../../effects/utils/planEffects';
 import { prefersReducedMotion } from '../../effects/utils/reducedMotion';
 import { parseTokenTime } from '../../effects/utils/tokens';
 import { toColorProperty } from '../utils';
-import {
-  PEER_COLOR_PROPERTY,
-  PEER_INITIAL_CLASS,
-  PEER_KEY_CLASS,
-  PEER_LIGHT_DURATION_TOKEN,
-  REFUSED_KEY_CLASS
-} from './constants';
-import type { ParticipantColor } from '../types';
+import { PEER_LIGHT_DURATION_TOKEN } from './constants';
+import type { KeyLightBoard } from './keyLightBoard';
 import type { PeerKeyFeedback, PlayPeerKeyParams } from './types';
 
 /** Parameters of {@link tintRuntime}. */
@@ -29,6 +23,8 @@ export interface TintRuntimeParams {
 
 /** Parameters of {@link createPeerKeyFeedback}. */
 export interface CreatePeerKeyFeedbackParams {
+  /** Where the keys light: the keypad draws the lights of this board. */
+  keyLightBoard: Pick<KeyLightBoard, 'light'>;
   /** Where to look for the keys. @default document */
   root?: ParentNode;
   /**
@@ -65,57 +61,6 @@ export const tintRuntime = ({ runtime, color }: TintRuntimeParams): EffectsRunti
   };
 
   return { ...runtime, fx, tokens: { ...runtime.tokens, colors } };
-};
-
-/** Parameters of {@link lightPeerKey}. */
-export interface LightPeerKeyParams {
-  /** Where to look for the key. */
-  root: ParentNode;
-  /** The key that another participant pressed. */
-  key: KeyId;
-  /** Their color. */
-  color: ParticipantColor;
-  /** Their initial, for a screen that does not show their cursor. @default null */
-  initial?: string | null;
-}
-
-/**
- * Lights a key that another participant pressed in their color (`is-peer`), with their initial on
- * its corner when it is given. The disc of the initial, as the CollabMobile mockup draws it, gives
- * way to the one of a later press. It is hidden from screen readers, which never hear the keys of
- * the others, so the name of the key stays its label.
- *
- * @returns The way to put the key out, which does nothing for a key that the page does not hold.
- */
-export const lightPeerKey = ({
-  root,
-  key,
-  color,
-  initial = null
-}: LightPeerKeyParams): (() => void) => {
-  const element = root.querySelector<HTMLElement>(toKeySelector(key));
-
-  if (!element) {
-    return () => undefined;
-  }
-
-  const disc = initial ? element.ownerDocument.createElement('span') : null;
-
-  element.style.setProperty(PEER_COLOR_PROPERTY, `var(${toColorProperty(color)})`);
-  element.classList.add(PEER_KEY_CLASS);
-
-  if (disc && initial) {
-    element.querySelector(`.${PEER_INITIAL_CLASS}`)?.remove();
-    disc.className = `e-avatar e-avatar--sm is-${color} ${PEER_INITIAL_CLASS}`;
-    disc.setAttribute('aria-hidden', 'true');
-    disc.textContent = initial;
-    element.append(disc);
-  }
-
-  return () => {
-    element.classList.remove(PEER_KEY_CLASS);
-    disc?.remove();
-  };
 };
 
 /** Parameters of {@link playPeerEffects}. */
@@ -155,56 +100,40 @@ export const playPeerEffects = ({
  * participant lights up in their color for `dur-release` (`is-peer`), with their initial on its
  * corner when it is given, and plays its effects in that color; a key of this browser that the
  * session refused shakes, or glows red for `dur-shake` when the effects are off or the system asks
- * for less motion.
+ * for less motion. The lights go through the board, whose latest light of a key wins (#444).
  *
  * @returns The two feedbacks of the keys.
  */
 export const createPeerKeyFeedback = ({
+  keyLightBoard,
   root = document,
   readProperty,
   getRuntime = getEffectsRuntime
-}: CreatePeerKeyFeedbackParams): PeerKeyFeedback => {
-  const lightFor = ({ element, className, durationMs }: LightForParams) => {
-    element.classList.add(className);
-    setTimeout(() => {
-      element.classList.remove(className);
-    }, durationMs);
-  };
+}: CreatePeerKeyFeedbackParams): PeerKeyFeedback => ({
+  playPeerKey: ({ key, color, before, after, initial }) => {
+    keyLightBoard.light({
+      key,
+      light: { type: 'peer', color, initial },
+      durationMs: parseTokenTime(readProperty(PEER_LIGHT_DURATION_TOKEN))
+    });
+    playPeerEffects({ root, key, color, before, after, readProperty, runtime: getRuntime() });
+  },
+  shakeKey: key => {
+    const element = root.querySelector<HTMLElement>(toKeySelector(key));
+    const runtime = getRuntime();
 
-  return {
-    playPeerKey: ({ key, color, before, after, initial }) => {
-      const durationMs = parseTokenTime(readProperty(PEER_LIGHT_DURATION_TOKEN));
-
-      setTimeout(lightPeerKey({ root, key, color, initial }), durationMs);
-      playPeerEffects({ root, key, color, before, after, readProperty, runtime: getRuntime() });
-    },
-    shakeKey: key => {
-      const element = root.querySelector<HTMLElement>(toKeySelector(key));
-      const runtime = getRuntime();
-
-      if (!element || !runtime) {
-        return;
-      }
-
-      const { shakeDistance } = runtime.tokens.sizes;
-      const duration = runtime.tokens.durations.shake;
-      const canShake = runtime.fx.intensity > 0 && !prefersReducedMotion();
-
-      if (canShake) {
-        shakeElement({ element, distance: shakeDistance, duration });
-      } else {
-        lightFor({ element, className: REFUSED_KEY_CLASS, durationMs: duration });
-      }
+    if (!element || !runtime) {
+      return;
     }
-  };
-};
 
-/** Parameters of the light of a key, which goes out by itself. */
-interface LightForParams {
-  /** The key. */
-  element: HTMLElement;
-  /** The class that lights it. */
-  className: string;
-  /** How long it stays lit, in milliseconds. */
-  durationMs: number;
-}
+    const { shakeDistance } = runtime.tokens.sizes;
+    const duration = runtime.tokens.durations.shake;
+    const canShake = runtime.fx.intensity > 0 && !prefersReducedMotion();
+
+    if (canShake) {
+      shakeElement({ element, distance: shakeDistance, duration });
+    } else {
+      keyLightBoard.light({ key, light: { type: 'refused' }, durationMs: duration });
+    }
+  }
+});

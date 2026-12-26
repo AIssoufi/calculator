@@ -1,6 +1,6 @@
 import { KEY_IDS, OPERATORS } from '../calculator/constants';
 import type { Digit, KeyId } from '../calculator/types';
-import type { GuestRole, JoinIntent, ParticipantColor } from './types';
+import type { GuestRole, JoinIntent } from './types';
 
 /** The ten digits, from `0` to `9`. */
 const DIGITS: readonly Digit[] = Object.freeze(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
@@ -23,16 +23,6 @@ export const SESSION_KEY_IDS: readonly KeyId[] = Object.freeze([
 
 /** Most participants of a session, the host included (decision 0016). */
 export const MAX_PARTICIPANTS = 4;
-
-/** Color of the host. */
-export const HOST_COLOR: ParticipantColor = 'ink';
-
-/** Colors of the guests, the first free one going to each guest who arrives. */
-export const GUEST_COLORS: readonly ParticipantColor[] = Object.freeze([
-  'peer-1',
-  'peer-2',
-  'peer-3'
-]);
 
 /** What the guests may do when the host has not chosen yet: « Peuvent calculer », as Invite shows. */
 export const DEFAULT_GUEST_ROLE: GuestRole = 'calculate';
