@@ -1,8 +1,8 @@
 import { useId } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../../../app/hooks';
+import { REDUCED_MOTION_QUERY } from '../../../effects/constants';
 import { chooseEffectsSetting, selectEffectsSetting } from '../../../effects/effectsSlice';
-import { REDUCED_MOTION_QUERY } from '../../../effects/engine/constants';
 import type { EffectsSetting, Point } from '../../../effects/types';
 import { getCenter, getRect } from '../../../effects/utils/geometry';
 import { useMediaQuery } from '../../../../hooks/useMediaQuery';

@@ -1,7 +1,7 @@
 import { useAppSelector } from '../../../../../../app/hooks';
 import { useMediaQuery } from '../../../../../../hooks/useMediaQuery';
+import { REDUCED_MOTION_QUERY } from '../../../../../effects/constants';
 import { selectEffectsSetting } from '../../../../../effects/effectsSlice';
-import { REDUCED_MOTION_QUERY } from '../../../../../effects/engine/constants';
 import { getSettingIntensity } from '../../../../../effects/utils/intensity';
 
 /**

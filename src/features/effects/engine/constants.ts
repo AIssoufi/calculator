@@ -13,9 +13,6 @@ export const MAX_FRAME_MS = 32;
 /** Lowest intensity at which the dissolution of the result plays: Doux has none. */
 export const DISSOLVE_MIN_INTENSITY = 0.9;
 
-/** Media query of the system setting that asks for less motion. */
-export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-
 /** A full turn, in radians. */
 export const FULL_TURN = 2 * Math.PI;
 
