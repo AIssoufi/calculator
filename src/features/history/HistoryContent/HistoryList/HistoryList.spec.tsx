@@ -1,7 +1,9 @@
 import { act, screen, within } from '@testing-library/react';
 
+import { ENGLISH_TRANSLATIONS } from '../../../../app/english';
 import { useAppSelector } from '../../../../app/hooks';
 import { renderWithStore } from '../../../../app/testUtils';
+import { setLanguage } from '../../../language/language';
 import { selectShownEntries } from '../../historySlice';
 import { createTestEntry, TEST_NOW } from '../../testUtils';
 import type { HistoryEntry } from '../../types';
@@ -84,6 +86,40 @@ describe('HistoryList', () => {
     renderWithStore({ ui: <HistoryList entries={[]} query="loyer" hasHistory /> });
 
     expect(screen.getByText('Aucun calcul ne correspond à « loyer »')).toBeInTheDocument();
+  });
+
+  it('shows the text of an empty history in English', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+    renderList([]);
+
+    expect(screen.getByText('No calculations yet')).toHaveClass('history__empty');
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('quotes the search in English when the history holds calculations but none is found', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+    renderWithStore({ ui: <HistoryList entries={[]} query="xyz" hasHistory /> });
+
+    expect(screen.getByText('No calculation matches "xyz"')).toBeInTheDocument();
+  });
+
+  it('groups the rows under the headings Pinned, Today and Yesterday in English', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+    renderList([
+      createTestEntry({ note: 'Aujourd’hui' }),
+      createTestEntry({ createdAt: TEST_NOW - DAY_MS, note: 'Hier' }),
+      createTestEntry({ createdAt: TEST_NOW - DAY_MS, pinned: true, note: 'Loyer' })
+    ]);
+
+    expect(getGroupHeadings()).toEqual(['Pinned', 'Today', 'Yesterday']);
+  });
+
+  it('writes the calculation 1,250 × 12% in English, and keeps its French note', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+    renderList([createTestEntry({ note: 'TVA facture Dupont' })]);
+
+    expect(screen.getByText('1,250 × 12%')).toBeInTheDocument();
+    expect(screen.getByText('TVA facture Dupont')).toBeInTheDocument();
   });
 
   it('selects a single row at a time, and unselects it on a second press', async () => {

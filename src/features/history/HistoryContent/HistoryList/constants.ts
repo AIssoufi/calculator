@@ -32,12 +32,3 @@ export const FOCUS_FALLBACK_SELECTOR = `${SEARCH_FIELD_SELECTOR}, .history__titl
 
 /** Identifier of the one group of a list that does not group its calculations by day. */
 export const ONE_GROUP_ID = 'all';
-
-/** Text of a history without calculation. */
-export const EMPTY_HISTORY_TEXT = "Aucun calcul pour l'instant";
-
-/** Text of a search that finds nothing, before and after the text searched. */
-export const NO_MATCH_TEXT = Object.freeze({
-  before: 'Aucun calcul ne correspond à « ',
-  after: ' »'
-});

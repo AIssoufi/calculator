@@ -10,33 +10,8 @@ export const COMBINING_MARKS_PATTERN = /\p{M}/gu;
 /** Every space, the narrow no-break space of the thousands included, which the search drops. */
 export const SPACES_PATTERN = /\s/g;
 
-/** Heading of the group of the pinned entries, first in the list. */
-export const PINNED_GROUP_LABEL = 'Épinglés';
-
-/** Heading of the entries of the current day, in the time zone of the browser. */
-export const TODAY_LABEL = "Aujourd'hui";
-
-/** Heading of the entries of the day before. */
-export const YESTERDAY_LABEL = 'Hier';
-
 /** Identifier of the group of the pinned entries, which no day key can take. */
 export const PINNED_GROUP_ID = 'pinned';
-
-/** French abbreviations of the months, from January, as in « 3 déc. ». */
-export const MONTH_ABBREVIATIONS: readonly string[] = Object.freeze([
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.'
-]);
 
 /** Hours of a day: setting them on a date moves it to the midnight that starts the next day. */
 export const HOURS_PER_DAY = 24;

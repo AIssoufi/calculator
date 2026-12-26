@@ -1,9 +1,6 @@
-import {
-  PINNED_GROUP_ID,
-  PINNED_GROUP_LABEL,
-  TODAY_LABEL,
-  YESTERDAY_LABEL
-} from '../lazyConstants';
+import { ENGLISH_TRANSLATIONS } from '../../../app/english';
+import { setLanguage } from '../../language/language';
+import { PINNED_GROUP_ID } from '../lazyConstants';
 import { createTestEntry } from '../testUtils';
 import { formatTime, getDayKey, getDayLabel, getTimeToNextDay, groupEntries } from './days';
 
@@ -41,22 +38,20 @@ describe('getDayKey', () => {
 
 describe('getDayLabel', () => {
   it("names the current day « Aujourd'hui », from midnight", () => {
-    expect(getDayLabel({ timestamp: NOW, now: NOW })).toBe(TODAY_LABEL);
-    expect(getDayLabel({ timestamp: MIDNIGHT, now: NOW })).toBe(TODAY_LABEL);
+    expect(getDayLabel({ timestamp: NOW, now: NOW })).toBe("Aujourd'hui");
+    expect(getDayLabel({ timestamp: MIDNIGHT, now: NOW })).toBe("Aujourd'hui");
   });
 
   it('names the day before « Hier », up to its last millisecond', () => {
-    expect(getDayLabel({ timestamp: LAST_INSTANT_OF_YESTERDAY, now: NOW })).toBe(YESTERDAY_LABEL);
-    expect(getDayLabel({ timestamp: at(new Date(2026, 11, 6)), now: MIDNIGHT })).toBe(
-      YESTERDAY_LABEL
-    );
+    expect(getDayLabel({ timestamp: LAST_INSTANT_OF_YESTERDAY, now: NOW })).toBe('Hier');
+    expect(getDayLabel({ timestamp: at(new Date(2026, 11, 6)), now: MIDNIGHT })).toBe('Hier');
   });
 
   it.each([
     ['in spring', new Date(2026, 2, 29, 12), new Date(2026, 2, 30, 0, 30)],
     ['in autumn', new Date(2026, 9, 25, 12), new Date(2026, 9, 26, 23, 30)]
   ])('counts « Hier » by calendar day across a change of clock %s', (_season, entry, now) => {
-    expect(getDayLabel({ timestamp: at(entry), now: at(now) })).toBe(YESTERDAY_LABEL);
+    expect(getDayLabel({ timestamp: at(entry), now: at(now) })).toBe('Hier');
   });
 
   it('names an older day by its day and month, as « 3 déc. »', () => {
@@ -69,7 +64,7 @@ describe('getDayLabel', () => {
   it('adds the year to a day of another year', () => {
     expect(
       getDayLabel({ timestamp: at(new Date(2025, 11, 31)), now: at(new Date(2026, 0, 1, 10)) })
-    ).toBe(YESTERDAY_LABEL);
+    ).toBe('Hier');
     expect(
       getDayLabel({ timestamp: at(new Date(2025, 11, 30)), now: at(new Date(2026, 0, 1, 10)) })
     ).toBe('30 déc. 2025');
@@ -80,6 +75,43 @@ describe('getDayLabel', () => {
   });
 
   it('gives an empty heading for a date that is not finite', () => {
+    expect(getDayLabel({ timestamp: Number.NaN, now: NOW })).toBe('');
+  });
+
+  it('names the days in English: Today, Yesterday, then the month and the day', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
+    expect(getDayLabel({ timestamp: NOW, now: NOW })).toBe('Today');
+    expect(getDayLabel({ timestamp: MIDNIGHT, now: NOW })).toBe('Today');
+    expect(getDayLabel({ timestamp: LAST_INSTANT_OF_YESTERDAY, now: NOW })).toBe('Yesterday');
+    expect(getDayLabel({ timestamp: at(new Date(2026, 11, 3, 9)), now: NOW })).toBe('Dec 3');
+    expect(
+      getDayLabel({ timestamp: at(new Date(2025, 11, 30)), now: at(new Date(2026, 0, 1, 10)) })
+    ).toBe('Dec 30, 2025');
+  });
+
+  it.each([
+    ['Jan 3', 0],
+    ['Feb 3', 1],
+    ['Mar 3', 2],
+    ['Apr 3', 3],
+    ['May 3', 4],
+    ['Jun 3', 5],
+    ['Jul 3', 6],
+    ['Aug 3', 7],
+    ['Sep 3', 8],
+    ['Oct 3', 9],
+    ['Nov 3', 10],
+    ['Dec 3', 11]
+  ])('names %s in English', (label, month) => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
+    expect(getDayLabel({ timestamp: at(new Date(2026, month, 3)), now: NOW })).toBe(label);
+  });
+
+  it('gives an empty heading in English for a date that is not finite', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
     expect(getDayLabel({ timestamp: Number.NaN, now: NOW })).toBe('');
   });
 });
@@ -95,6 +127,12 @@ describe('formatTime', () => {
   it('gives an empty text for a date that is not finite', () => {
     expect(formatTime(Number.NaN)).toBe('');
   });
+
+  it('keeps the same time, 14:08, in English', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
+    expect(formatTime(NOW)).toBe('14:08');
+  });
 });
 
 describe('groupEntries', () => {
@@ -105,8 +143,8 @@ describe('groupEntries', () => {
     const older = createTestEntry({ createdAt: at(new Date(2026, 11, 3, 9)) });
 
     expect(groupEntries({ entries: [today, earlyToday, yesterday, older], now: NOW })).toEqual([
-      { id: '2026-12-07', label: TODAY_LABEL, entries: [today, earlyToday] },
-      { id: '2026-12-06', label: YESTERDAY_LABEL, entries: [yesterday] },
+      { id: '2026-12-07', label: "Aujourd'hui", entries: [today, earlyToday] },
+      { id: '2026-12-06', label: 'Hier', entries: [yesterday] },
       { id: '2026-12-03', label: '3 déc.', entries: [older] }
     ]);
   });
@@ -116,8 +154,8 @@ describe('groupEntries', () => {
     const pinned = createTestEntry({ createdAt: at(new Date(2026, 11, 3)), pinned: true });
 
     expect(groupEntries({ entries: [today, pinned], now: NOW })).toEqual([
-      { id: PINNED_GROUP_ID, label: PINNED_GROUP_LABEL, entries: [pinned] },
-      { id: '2026-12-07', label: TODAY_LABEL, entries: [today] }
+      { id: PINNED_GROUP_ID, label: 'Épinglés', entries: [pinned] },
+      { id: '2026-12-07', label: "Aujourd'hui", entries: [today] }
     ]);
   });
 
@@ -125,12 +163,22 @@ describe('groupEntries', () => {
     const pinned = createTestEntry({ pinned: true });
 
     expect(groupEntries({ entries: [pinned], now: NOW })).toEqual([
-      { id: PINNED_GROUP_ID, label: PINNED_GROUP_LABEL, entries: [pinned] }
+      { id: PINNED_GROUP_ID, label: 'Épinglés', entries: [pinned] }
     ]);
   });
 
   it('gives no group for an empty history', () => {
     expect(groupEntries({ entries: [], now: NOW })).toEqual([]);
+  });
+
+  it('heads the pinned group with Pinned in English', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
+    const pinned = createTestEntry({ pinned: true });
+
+    expect(groupEntries({ entries: [pinned], now: NOW })).toEqual([
+      { id: PINNED_GROUP_ID, label: 'Pinned', entries: [pinned] }
+    ]);
   });
 });
 

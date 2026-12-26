@@ -1,7 +1,9 @@
+import { ENGLISH_TRANSLATIONS } from '../../app/english';
 import { EMPTY_EXPRESSION, KEY_IDS } from '../calculator/constants';
 import { getDisplayValue } from '../calculator/engine';
 import { explainOperationOrder } from '../calculator/operationOrder';
 import { pressKeys } from '../calculator/testUtils';
+import { setLanguage } from '../language/language';
 import {
   EXAMPLE_ORDER,
   EXAMPLE_TERMS,
@@ -116,6 +118,34 @@ describe('getExplanationTexts', () => {
 
   it('shows the rule and its example without terms', () => {
     expect(getExplanationTexts()).toEqual({ ...EXAMPLE_TEXTS, title: 'De gauche à droite' });
+  });
+
+  describe('in English', () => {
+    beforeEach(() => {
+      setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+    });
+
+    it('gives the title and the caption of the visitor', () => {
+      expect(getTexts('2+3*4=')).toMatchObject({
+        title: 'Why 20?',
+        caption: 'Your calculation: 2 + 3 × 4'
+      });
+    });
+
+    it('writes a comma in a result of 1250 or more', () => {
+      expect(getTexts('2+250*5=')).toMatchObject({
+        title: 'Why 1,260?',
+        scientificResult: '1,252'
+      });
+    });
+
+    it('gives the caption of the example from five operations', () => {
+      expect(getTexts('1+2*3+4*5+6=').caption).toBe('Example: 2 + 3 × 4');
+    });
+
+    it('gives the title of the rule at rest', () => {
+      expect(getTexts('').title).toBe('Left to right');
+    });
   });
 });
 

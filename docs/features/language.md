@@ -4,7 +4,7 @@ The page opens in English for a browser in any language other than French, and i
 
 - Until the acceptance ticket of the English version (#501), the live site opens in French for everybody, at `calculator.issoufi.fr` and at its technical address, `calculator.<subdomain>.workers.dev`. `localhost` and the previews of the pull requests follow the browser: to see the page in English, open it with a browser whose first language is not French.
 - `src/index.tsx` chooses the language once, before the first render. In English, it first loads the chunk of [`english.ts`](../../src/app/english.ts), which sets the texts, the `lang` of the page and the title of its tab.
-- French writes `1 250,5`, `12 %` and « Erreur », and copies `2501,5`; English writes `1,250.5`, `12%` and « Error », and copies `2501.5`. The history, the links and the sessions store and send the numbers as the engine writes them, whatever the language.
+- French writes `1 250,5`, `12 %` and « Erreur », and copies `2501,5`; English writes `1,250.5`, `12%` and « Error », and copies `2501.5`. The history heads a past day « 3 déc. » or « 30 déc. 2025 » in French, `Dec 3` or `Dec 30, 2025` in English, and writes the time on 24 hours in both. The notes stay as typed. The history, the links and the sessions store and send the numbers as the engine writes them, whatever the language.
 
 ## Add or change a text
 

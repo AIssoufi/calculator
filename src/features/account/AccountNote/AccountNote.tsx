@@ -1,13 +1,14 @@
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { LazyChunk } from '../../../components/LazyChunk';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import { chooseTexts, getTexts } from '../../language/language';
 import { selectAccountStatus, signInOpened } from '../accountSlice';
 import { reportAccountUnavailable } from '../actions';
 import { LazyAccountMenuButton } from '../AccountMenuButton';
 import { COMPACT_LAYOUT_QUERY } from '../constants';
-import { HISTORY_SIGN_IN_TEXTS } from '../lazyConstants';
+import { ACCOUNT_TEXTS } from '../texts';
 import { canSignIn } from '../utils/storage';
-import { NO_SYNC_TEXT } from './constants';
+import { ACCOUNT_NOTE_TEXTS } from './texts';
 import './AccountNote.css';
 
 /** Props of {@link AccountNote}. */
@@ -37,6 +38,7 @@ export function AccountNote({ text = '', className = '' }: AccountNoteProps) {
   const dispatch = useAppDispatch();
   const status = useAppSelector(selectAccountStatus);
   const isCompact = useMediaQuery(COMPACT_LAYOUT_QUERY);
+  const { noSync, signInEnd } = chooseTexts(ACCOUNT_NOTE_TEXTS);
 
   const openSignIn = () => {
     dispatch(signInOpened());
@@ -51,7 +53,7 @@ export function AccountNote({ text = '', className = '' }: AccountNoteProps) {
   if (isVisitorWithoutSignIn) {
     return (
       <p className={className}>
-        {NO_SYNC_TEXT} {text}
+        {noSync} {text}
       </p>
     );
   }
@@ -61,9 +63,9 @@ export function AccountNote({ text = '', className = '' }: AccountNoteProps) {
       <p className={className}>
         {text}{' '}
         <button type="button" className="account-note__link" onClick={openSignIn}>
-          {HISTORY_SIGN_IN_TEXTS.link}
+          {getTexts(ACCOUNT_TEXTS).signIn}
         </button>
-        {HISTORY_SIGN_IN_TEXTS.end}
+        {signInEnd}
       </p>
     );
   }

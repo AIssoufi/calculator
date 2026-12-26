@@ -1,5 +1,6 @@
 import { Avatar } from '../../../../../../components/Avatar';
-import { EMPTY_HISTORY_TEXT } from '../../../../../history/HistoryContent/HistoryList/constants';
+import { HISTORY_LIST_TEXTS } from '../../../../../history/HistoryContent/HistoryList/texts';
+import { chooseTexts } from '../../../../../language/language';
 import { SESSION_HISTORY_LABEL } from '../../../SessionHistoryPanel/constants';
 import type { DemoHistoryEntry } from '../../types';
 import '../../../../../history/HistoryPanel/HistoryPanel.css';
@@ -39,7 +40,7 @@ export function DemoHistory({
     <div className={`demo-history ${layoutClass}${highlightClass}`}>
       <p className="demo-history__title">{SESSION_HISTORY_LABEL}</p>
       {entries.length === 0 ? (
-        <p className="demo-history__empty">{EMPTY_HISTORY_TEXT}</p>
+        <p className="demo-history__empty">{chooseTexts(HISTORY_LIST_TEXTS).empty}</p>
       ) : (
         <ul className="demo-history__list">
           {entries.map(({ author, expression, result, time }) => (

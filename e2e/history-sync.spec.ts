@@ -4,6 +4,8 @@ import {
   AUTH_PATHS,
   AVATAR_NAME,
   CALCULATOR_NAME,
+  ENGLISH_CALCULATOR_NAME,
+  ENGLISH_LOCALE,
   HISTORY_API_PATH,
   IMPORT_DEVICE_ENTRIES,
   IMPORT_DIALOG_NAME,
@@ -152,14 +154,29 @@ interface OpenSignedInParams {
   server: AccountServer;
   /** The history of the device, before the sign-in, as the storage keeps it. @default none */
   deviceEntries?: readonly Record<string, unknown>[];
+  /**
+   * Locale of the browser, which says in which language its page opens.
+   *
+   * @default the one of the browser of the tests
+   */
+  locale?: string;
+  /** Name of the calculator, in the language of the page. @default 'Calculatrice' */
+  calculatorName?: string;
 }
 
 /**
  * Opens the calculator in a new browser signed in to the account, and waits until its keys listen
  * to the keyboard (see `smoke.spec.ts`).
  */
-const openSignedIn = async ({ browser, server, deviceEntries }: OpenSignedInParams) => {
-  const context = await browser.newContext();
+const openSignedIn = async ({
+  browser,
+  server,
+  deviceEntries,
+  locale,
+  calculatorName = CALCULATOR_NAME
+}: OpenSignedInParams) => {
+  // An option given as `undefined` would replace the locale of the configuration by the machine's.
+  const context = await browser.newContext(locale ? { locale } : {});
 
   contexts.push(context);
   await server.connect({ context });
@@ -172,14 +189,21 @@ const openSignedIn = async ({ browser, server, deviceEntries }: OpenSignedInPara
 
   await page.goto('/');
   await expect(
-    page.getByRole('region', { name: CALCULATOR_NAME }).getByRole('status')
+    page.getByRole('region', { name: calculatorName }).getByRole('status')
   ).toBeVisible();
 
   return { context, page };
 };
 
-/** The history panel of a page, beside the calculator on a desktop. */
-const getHistory = (page: Page) => page.getByRole('complementary', { name: 'Historique' });
+/** Name of the history in French: the heading of the panel and the name of its button. */
+const FRENCH_HISTORY_NAME = 'Historique';
+
+/** The same name on the page in English. */
+const ENGLISH_HISTORY_NAME = 'History';
+
+/** The history panel of a page, beside the calculator on a desktop, in the language of the page. */
+const getHistory = (page: Page, name = FRENCH_HISTORY_NAME) =>
+  page.getByRole('complementary', { name });
 
 /** Makes a page sync at once, as it does when its window comes back in focus. */
 const focusWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -224,6 +248,33 @@ test('keeps the calculations made offline, then sends them', async ({ browser })
   await server.setOffline({ context, isOffline: false });
 
   await expect(history.getByText('Synchronisé')).toBeVisible();
+  await expect(history.locator('.is-pending')).toHaveCount(0);
+  expect(server.entries.size).toBe(1);
+});
+
+test('says the states of the sync in English', async ({ browser }) => {
+  const server = createAccountServer();
+  const { context, page } = await openSignedIn({
+    browser,
+    server,
+    locale: ENGLISH_LOCALE,
+    calculatorName: ENGLISH_CALCULATOR_NAME
+  });
+  const history = getHistory(page, ENGLISH_HISTORY_NAME);
+  const result = page.getByRole('region', { name: ENGLISH_CALCULATOR_NAME }).getByRole('status');
+
+  await expect(history.getByText('Synced')).toBeVisible();
+  await server.setOffline({ context, isOffline: true });
+  await page.keyboard.type('9+1=');
+
+  await expect(result).toHaveText('10');
+  await expect(history.getByText('Offline · 1 pending')).toBeVisible();
+  await expect(history.locator('.is-pending')).toHaveCount(1);
+  expect(server.entries.size).toBe(0);
+
+  await server.setOffline({ context, isOffline: false });
+
+  await expect(history.getByText('Synced')).toBeVisible();
   await expect(history.locator('.is-pending')).toHaveCount(0);
   expect(server.entries.size).toBe(1);
 });

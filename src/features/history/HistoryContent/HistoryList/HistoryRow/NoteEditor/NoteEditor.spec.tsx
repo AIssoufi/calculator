@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { ENGLISH_TRANSLATIONS } from '../../../../../../app/english';
+import { setLanguage } from '../../../../../language/language';
 import { NoteEditor } from './NoteEditor';
 
 /** Renders the field with spies, and gives them with the field. */
@@ -64,5 +66,17 @@ describe('NoteEditor', () => {
     await user.click(screen.getByRole('button', { name: 'OK' }));
 
     expect(field).toHaveValue('a');
+  });
+
+  it('reads the label, the placeholder and the button in English', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
+    render(<NoteEditor />);
+
+    expect(screen.getByRole('textbox', { name: 'Calculation note' })).toHaveAttribute(
+      'placeholder',
+      'E.g. invoice VAT, groceries…'
+    );
+    expect(screen.getByRole('button', { name: 'OK' })).toBeInTheDocument();
   });
 });

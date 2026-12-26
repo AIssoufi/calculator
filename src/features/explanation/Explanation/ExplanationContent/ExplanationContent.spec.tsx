@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { ENGLISH_TRANSLATIONS } from '../../../../app/english';
 import { pressKeys } from '../../../calculator/testUtils';
+import { setLanguage } from '../../../language/language';
 import { EXPLANATION_TITLE_ID, NO_BREAK_SPACE } from '../../constants';
 import { ExplanationContent } from './ExplanationContent';
 
@@ -32,6 +34,24 @@ describe('ExplanationContent', () => {
     expect(screen.getByText(/^Une calculatrice scientifique/)).toHaveTextContent(
       'Une calculatrice scientifique commence par les × et les ÷ : elle afficherait 14.'
     );
+  });
+
+  it('explains the result of the visitor in English', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+    render(<ExplanationContent terms={getTerms('2+3*4=')} />);
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Why 20?' })).toBeVisible();
+    expect(
+      screen.getByText(
+        'This calculator works in the order you type, from left to right, like a pocket calculator.'
+      )
+    ).toBeVisible();
+    expect(screen.getByText('Your calculation: 2 + 3 × 4')).toBeVisible();
+    expect(getSteps()).toEqual(['2 + 3 = 5', '5 × 4 = 20']);
+    expect(screen.getByText(/^A scientific calculator/)).toHaveTextContent(
+      'A scientific calculator does × and ÷ first: it would show 14.'
+    );
+    expect(screen.getByRole('button', { name: 'Close' })).toBeVisible();
   });
 
   it('shows two steps that are the same', () => {

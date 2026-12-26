@@ -1,4 +1,6 @@
+import { chooseTexts } from '../../../language/language';
 import type { SyncStatus } from '../../sync/view';
+import { SYNC_PILL_TEXTS } from './texts';
 
 /** What the pill of the sync shows. */
 export interface SyncPillContent {
@@ -31,19 +33,19 @@ export const describeSyncPill = ({
   status,
   pendingCount = 0
 }: DescribeSyncPillParams): SyncPillContent | null => {
+  const texts = chooseTexts(SYNC_PILL_TEXTS);
+
   switch (status) {
     case 'synced':
-      return { className: 'e-pill e-pill--live', text: 'Synchronisé' };
+      return { className: 'e-pill e-pill--live', text: texts.synced };
     case 'syncing':
-      return { className: 'e-pill e-pill--sync', text: 'Synchronisation…' };
+      return { className: 'e-pill e-pill--sync', text: texts.syncing };
     case 'offline': {
       const hasPendingEntries = Number.isFinite(pendingCount) && pendingCount > 0;
 
       return {
         className: 'e-pill e-pill--offline',
-        text: hasPendingEntries
-          ? `Hors ligne · ${Math.floor(pendingCount)} en attente`
-          : 'Hors ligne'
+        text: hasPendingEntries ? texts.formatPending(Math.floor(pendingCount)) : texts.offline
       };
     }
     default:

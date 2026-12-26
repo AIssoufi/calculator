@@ -1,3 +1,5 @@
+import { ENGLISH_TRANSLATIONS } from '../../../../../../app/english';
+import { setLanguage } from '../../../../../language/language';
 import { TEST_AUTHOR } from '../../../../testUtils';
 import { getAuthorLabel, getAuthorName } from './utils';
 
@@ -25,6 +27,14 @@ describe('getAuthorName', () => {
   it('keeps an initial with an accent or an emoji whole', () => {
     expect(getAuthorName({ author: { ...TEST_AUTHOR, initial: '😀' } })).toBe('Participant 😀');
   });
+
+  it('names the author in English', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
+    expect(getAuthorName({ author: SELF })).toBe('You');
+    expect(getAuthorName({ author: TEST_AUTHOR })).toBe('Participant S');
+    expect(getAuthorName({ author: TEST_AUTHOR, name: 'Sarah' })).toBe('Sarah');
+  });
 });
 
 describe('getAuthorLabel', () => {
@@ -32,5 +42,11 @@ describe('getAuthorLabel', () => {
     expect(getAuthorLabel({ author: TEST_AUTHOR, name: 'Sarah' })).toBe('Sarah, ');
     expect(getAuthorLabel({ author: TEST_AUTHOR })).toBe('Participant S, ');
     expect(getAuthorLabel({ author: SELF })).toBe('Vous, ');
+  });
+
+  it('gives « You, » for the person of this browser in English', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
+    expect(getAuthorLabel({ author: SELF })).toBe('You, ');
   });
 });

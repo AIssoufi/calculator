@@ -78,6 +78,16 @@ describe('filterEntries', () => {
     expect(filterEntries({ entries, query: '12,9' })).toEqual([decimalsEntry]);
   });
 
+  it('finds the calculations as the screen writes them in English', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+
+    expect(filterEntries({ entries, query: '1,250' })).toEqual([percentEntry]);
+    expect(filterEntries({ entries, query: '1250' })).toEqual([percentEntry]);
+    expect(filterEntries({ entries, query: '1,250 × 12%' })).toEqual([percentEntry]);
+    expect(filterEntries({ entries, query: '58.65' })).toEqual([decimalsEntry]);
+    expect(filterEntries({ entries, query: '9,999' })).toEqual([]);
+  });
+
   it('finds the result, a negative number and an operator', () => {
     expect(filterEntries({ entries, query: '= 200' })).toEqual([divisionEntry]);
     expect(filterEntries({ entries, query: '-7,25' })).toEqual([decimalsEntry]);

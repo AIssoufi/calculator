@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
 import { AccountNote } from '../../account/AccountNote';
-import { getTexts } from '../../language/language';
+import { chooseTexts, getTexts } from '../../language/language';
 import { ALERT_ICON_SYMBOL } from '../../toast/constants';
 import { clearHistory, selectShownEntries } from '../historySlice';
 import { useSyncView } from '../sync/hooks/useSyncView';
@@ -11,19 +11,11 @@ import { retrySync } from '../sync/view';
 import { HISTORY_TEXTS } from '../texts';
 import { filterEntries } from '../utils/search';
 import { closeNoteEditor, selectEditingNoteId } from '../viewSlice';
-import {
-  CLEAR_ALL_LABEL,
-  CLOSE_ICON_PATH,
-  CLOSE_LABEL,
-  LOCAL_HISTORY_TEXT,
-  RETRY_LABEL,
-  SEARCH_LABEL,
-  SEARCH_PLACEHOLDER,
-  SYNC_FAILURE_TEXTS
-} from './constants';
+import { CLOSE_ICON_PATH } from './constants';
 import { HistoryList } from './HistoryList';
 import { HistorySkeleton } from './HistorySkeleton';
 import { SyncPill } from './SyncPill';
+import { HISTORY_CONTENT_TEXTS } from './texts';
 import { getSyncDisplay, isEntryHidden } from './utils';
 import '../../../styles/banners.css';
 import './HistoryContent.css';
@@ -48,6 +40,7 @@ export interface HistoryContentProps {
  * `<Provider>`.
  */
 export default function HistoryContent({ onClose }: HistoryContentProps) {
+  const texts = chooseTexts(HISTORY_CONTENT_TEXTS);
   const entries = useAppSelector(selectShownEntries);
   const dispatch = useAppDispatch();
   const [query, setQuery] = useState('');
@@ -99,15 +92,15 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
           {isLoading && pill}
           {hasHistory && (
             <button type="button" className="e-chip" onClick={clearAll}>
-              {CLEAR_ALL_LABEL}
+              {texts.clearAll}
             </button>
           )}
           {onClose && (
             <button
               type="button"
               className="e-iconbtn history__close"
-              aria-label={CLOSE_LABEL}
-              title={CLOSE_LABEL}
+              aria-label={texts.close}
+              title={texts.close}
               onClick={onClose}
             >
               <Icon path={CLOSE_ICON_PATH} />
@@ -119,9 +112,9 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
       {failure && (
         <div className="e-banner e-banner--lost" role="alert">
           <Icon symbol={ALERT_ICON_SYMBOL} />
-          <span>{SYNC_FAILURE_TEXTS[failure]}</span>
+          <span>{texts.syncFailures[failure]}</span>
           <button type="button" className="e-chip e-banner__action" onClick={retrySync}>
-            {RETRY_LABEL}
+            {texts.retry}
           </button>
         </div>
       )}
@@ -130,12 +123,12 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
       ) : (
         <>
           <label className="history__search">
-            <span className="visually-hidden">{SEARCH_LABEL}</span>
+            <span className="visually-hidden">{texts.searchLabel}</span>
             <input
               ref={searchFieldRef}
               type="search"
               className="e-input"
-              placeholder={SEARCH_PLACEHOLDER}
+              placeholder={texts.searchPlaceholder}
               value={query}
               onChange={event => search(event.target.value)}
             />
@@ -148,7 +141,7 @@ export default function HistoryContent({ onClose }: HistoryContentProps) {
           />
         </>
       )}
-      <AccountNote className="history__footer" text={syncView ? '' : LOCAL_HISTORY_TEXT} />
+      <AccountNote className="history__footer" text={syncView ? '' : texts.localHistory} />
     </div>
   );
 }
