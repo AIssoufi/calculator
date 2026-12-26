@@ -8,6 +8,7 @@ import {
   HIT_MIN,
   KEY_SELECTOR,
   LANDSCAPE_VIEWPORT,
+  DESKTOP_VIEWPORT,
   LAPTOP_VIEWPORT,
   MOCKUP_SESSION,
   NARROW_VIEWPORTS,
@@ -24,6 +25,7 @@ import {
 } from './constants';
 import {
   answerAsRunningSession,
+  answerAsWatchedSession,
   buildSessionCalculator,
   buildSessionResult,
   getBox,
@@ -283,6 +285,41 @@ const enterSessionOf = async ({
   await expect(page.getByRole('banner').locator('.e-pill')).toHaveText(pillLabel);
   await waitForStableLayout(page);
 };
+
+/** The pill of a guest who may only watch, in the corner of the screen (#419). */
+const getReadOnlyPill = (page: Page) => getCalculator(page).getByText('Lecture seule');
+
+/** What a screen reader hears as the guest may only watch. */
+const READ_ONLY_SENTENCE = 'Lecture seule. Les touches sont désactivées.';
+
+/** What it hears once they may calculate. */
+const CAN_CALCULATE_SENTENCE = 'Vous pouvez calculer. Les touches sont actives.';
+
+/** The live region that says a sentence. */
+const getStatus = ({ page, text }: { page: Page; text: string }) =>
+  page.getByRole('status').filter({ hasText: text });
+
+/** Tells the page what the host lets the guests do. */
+const sendGuestRole = ({ session, guestRole }: { session: FakeSession; guestRole: string }) =>
+  session.send({
+    type: 'participants',
+    participants: SESSION_WELCOME.participants,
+    guestRole
+  });
+
+/** The keys of an expression wider than any screen of the calculator. */
+const LONG_EXPRESSION_KEYS = '123456789*123456789*123456789+';
+
+/** The windows where the pill, the author of the last key and the expression must stay apart. */
+const READ_ONLY_VIEWPORTS = [
+  { width: 320, height: 568 },
+  { width: 320, height: 700 },
+  PHONE_VIEWPORT,
+  SMALLEST_LANDSCAPE_VIEWPORT,
+  LANDSCAPE_VIEWPORT,
+  LAPTOP_VIEWPORT,
+  DESKTOP_VIEWPORT
+];
 
 /** Gives the boxes of every element of a locator, in the order of the page. */
 const getBoxes = async (locator: Locator) => Promise.all((await locator.all()).map(getBox));
@@ -699,6 +736,201 @@ test.describe('the page of a shared session', () => {
 
     await expect(author).toHaveText('KVous');
   });
+
+  test('shows a guest who may only watch that the keys are inactive (#419)', async ({ page }) => {
+    const session = await routeSession({ page, answer: answerAsWatchedSession });
+
+    await enterAsKarim(page);
+
+    const seven = getKey({ page, keyId: 'digit-7' });
+
+    await expect(getReadOnlyPill(page)).toBeVisible();
+    await expect(getStatus({ page, text: READ_ONLY_SENTENCE })).toHaveCount(1);
+    await expect(page.locator(`${KEY_SELECTOR}[aria-disabled="true"]`)).toHaveCount(19);
+    await expect(seven).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(seven).toHaveCSS('cursor', 'not-allowed');
+
+    // Playwright waits for a key that is not disabled, `aria-disabled` included.
+    await seven.click({ force: true });
+    await page.keyboard.press('7');
+    await seven.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(seven).toBeFocused();
+    await expect(getResult(page)).toHaveText('0');
+    await expect(page.getByText('Touche non prise en compte')).toHaveCount(0);
+    expect(lastRequestOf({ session, type: 'key' })).toBeUndefined();
+
+    // What stays possible: the cursor, « Inviter » and the history, with its shortcut.
+    await getCalculator(page).hover();
+    await expect.poll(() => lastRequestOf({ session, type: 'cursor' })).toBeTruthy();
+    await page.getByRole('button', { name: 'Inviter', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Calculer à plusieurs' })).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    const panel = page.getByRole('complementary', { name: SESSION_PANEL_NAME });
+
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('h');
+    await expect(panel).toBeHidden();
+    await page.getByRole('button', { name: 'Quitter la session' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(getKey({ page, keyId: 'digit-7' })).not.toHaveAttribute('aria-disabled');
+  });
+
+  test('follows the role that the host changes, and lights the keys of the others (#419)', async ({
+    page
+  }) => {
+    const session = await routeSession({ page, answer: answerAsRunningSession });
+
+    await enterAsKarim(page);
+    await expect(getReadOnlyPill(page)).toHaveCount(0);
+    await expect(getStatus({ page, text: CAN_CALCULATE_SENTENCE })).toHaveCount(0);
+
+    const plus = getKey({ page, keyId: 'operator-+' });
+
+    await plus.focus();
+    sendGuestRole({ session, guestRole: 'watch' });
+
+    await expect(getReadOnlyPill(page)).toBeVisible();
+    await expect(getStatus({ page, text: READ_ONLY_SENTENCE })).toHaveCount(1);
+    await expect(plus).toHaveAttribute('aria-disabled', 'true');
+    await expect(plus).toBeFocused();
+
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + KEY_LIGHT_PAUSE_MS);
+    session.send({
+      type: 'state',
+      calculator: buildSessionCalculator('8'),
+      key: 'digit-8',
+      by: SESSION_GUEST.id
+    });
+
+    const eight = getKey({ page, keyId: 'digit-8' });
+
+    await expect(eight).toHaveClass(/is-peer/);
+    await expect
+      .poll(() => eight.evaluate(element => getComputedStyle(element).boxShadow))
+      .toContain(SARAH_COLOR);
+    await page.clock.resume();
+
+    sendGuestRole({ session, guestRole: 'calculate' });
+
+    await expect(getReadOnlyPill(page)).toHaveCount(0);
+    await expect(getStatus({ page, text: CAN_CALCULATE_SENTENCE })).toHaveCount(1);
+    await expect(plus).toBeFocused();
+    await getKey({ page, keyId: 'digit-5' }).click();
+    await expect
+      .poll(() => lastRequestOf({ session, type: 'key' }))
+      .toMatchObject({
+        key: 'digit-5'
+      });
+  });
+
+  test('shakes a key that left before the guest could only watch (#419)', async ({ page }) => {
+    await routeSession({
+      page,
+      answer: request =>
+        request.type === 'key'
+          ? [
+              {
+                type: 'participants',
+                participants: SESSION_WELCOME.participants,
+                guestRole: 'watch'
+              },
+              { type: 'refused', key: request.key }
+            ]
+          : answerAsRunningSession(request)
+    });
+
+    await enterAsKarim(page);
+    await getKey({ page, keyId: 'digit-5' }).click();
+
+    await expect(page.getByText('Touche non prise en compte')).toBeVisible();
+    await expect(getReadOnlyPill(page)).toBeVisible();
+    await expect(getResult(page)).toHaveText('0');
+  });
+
+  for (const { guestRole, sentence } of [
+    { guestRole: 'watch', sentence: READ_ONLY_SENTENCE },
+    { guestRole: 'calculate', sentence: CAN_CALCULATE_SENTENCE }
+  ]) {
+    test(`gives the keys back while the connection is lost, then takes the role « ${guestRole} » (#419)`, async ({
+      page
+    }) => {
+      let hasEntered = false;
+      const session = await routeSession({
+        page,
+        answer: request => {
+          if (request.type !== 'hello') {
+            return answerAsWatchedSession(request);
+          }
+
+          const role = hasEntered ? guestRole : 'watch';
+
+          hasEntered = true;
+
+          return [{ ...SESSION_WELCOME, guestRole: role }];
+        }
+      });
+
+      await enterAsKarim(page);
+      await expect(getReadOnlyPill(page)).toBeVisible();
+      await session.drop();
+
+      await expect(getReadOnlyPill(page)).toHaveCount(0);
+      await expect(getStatus({ page, text: READ_ONLY_SENTENCE })).toHaveCount(0);
+      await getKey({ page, keyId: 'digit-7' }).click();
+      await expect(getResult(page)).toHaveText('7');
+
+      await page.getByRole('button', { name: 'Réessayer' }).click();
+
+      await expect(getStatus({ page, text: sentence })).toHaveCount(1);
+      await expect(getReadOnlyPill(page)).toHaveCount(guestRole === 'watch' ? 1 : 0);
+      await expect(getResult(page)).toHaveText('0');
+    });
+  }
+
+  for (const viewport of READ_ONLY_VIEWPORTS) {
+    test.describe(`at ${viewport.width} × ${viewport.height}, for a guest who may only watch`, () => {
+      test.use({ viewport });
+
+      test('keeps the pill, the author and a long expression apart (#419)', async ({ page }) => {
+        const session = await routeSession({ page, answer: answerAsRunningSession });
+
+        await enterAsKarim(page);
+        await page.keyboard.type(LONG_EXPRESSION_KEYS);
+        session.send({
+          type: 'state',
+          calculator: buildSessionCalculator('0'),
+          key: 'clear',
+          by: SESSION_GUEST.id
+        });
+        sendGuestRole({ session, guestRole: 'watch' });
+        await expect(getReadOnlyPill(page)).toBeVisible();
+        await waitForStableLayout(page);
+
+        const pill = await getBox(getReadOnlyPill(page));
+        const avatar = await getBox(page.locator('.read-only-corner .e-avatar'));
+        const expression = await getBox(page.locator('.e-screen__expr'));
+        const connection = await getBox(page.getByRole('banner').locator('.e-pill'));
+        const windowScroll = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth
+        );
+
+        expect(overlap({ first: pill, second: avatar }), 'the pill and the avatar').toBe(false);
+        expect(overlap({ first: pill, second: expression }), 'the pill and the expression').toBe(
+          false
+        );
+        expect(
+          overlap({ first: avatar, second: expression }),
+          'the avatar and the expression'
+        ).toBe(false);
+        expect(overlap({ first: pill, second: connection }), 'the two pills').toBe(false);
+        expect(windowScroll, 'the scroll on the side').toBeLessThanOrEqual(0);
+      });
+    });
+  }
 
   test.describe('on a phone, whose finger draws no cursor', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

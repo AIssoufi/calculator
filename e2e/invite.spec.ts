@@ -267,10 +267,30 @@ test.describe('Inviter', () => {
     await expect(karimDialog.getByRole('button', { name: 'Peuvent regarder' })).toHaveCount(0);
     await expect(karimDialog.getByRole('button', { name: /^Retirer/ })).toHaveCount(0);
     await karimDialog.getByRole('button', { name: 'Fermer' }).click();
-    await karim.locator('[data-key-id="digit-5"]').click();
 
-    await expect(karim.getByText('Touche non prise en compte')).toBeVisible();
+    const karimKey = karim.locator('[data-key-id="digit-5"]');
+    const readOnlyPill = karim.getByText('Lecture seule', { exact: true });
+
+    await expect(readOnlyPill).toBeVisible();
+    await expect(karimKey).toHaveAttribute('aria-disabled', 'true');
+    await expect(adam.getByText('Lecture seule', { exact: true })).toHaveCount(0);
+
+    // Playwright waits for a key that is not disabled, `aria-disabled` included.
+    await karimKey.click({ force: true });
+    await karim.keyboard.press('5');
+
+    await expect(getResult(karim)).toHaveText('0');
     await expect(getResult(adam)).toHaveText('0');
+    await expect(karim.getByText('Touche non prise en compte')).toHaveCount(0);
+
+    await dialog.getByRole('button', { name: 'Peuvent calculer' }).click();
+    await expect(readOnlyPill).toHaveCount(0);
+    await karimKey.click();
+    await expect(getResult(adam)).toHaveText('5');
+
+    await dialog.getByRole('button', { name: 'Peuvent regarder' }).click();
+    await expect(readOnlyPill).toBeVisible();
+    await expect(karimKey).toHaveAttribute('aria-disabled', 'true');
 
     await dialog.getByRole('button', { name: 'Retirer Sarah' }).click();
 

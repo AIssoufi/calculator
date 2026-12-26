@@ -28,6 +28,7 @@ import {
   INVITE_DIALOG_NAME,
   answerAsHostedSession,
   answerAsRunningSession,
+  answerAsWatchedSession,
   buildSessionCalculator,
   buildSessionResult,
   createSessionAsAdam,
@@ -348,6 +349,18 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
       await expect(getDemoGuide(page).getByRole('button', { name: 'Revoir' })).toBeVisible();
 
       expect(await readViolations(page), 'the axe violations of its end').toEqual([]);
+    });
+
+    test('the shared calculator of a guest who may only watch has no axe violation', async ({
+      page
+    }) => {
+      await routeSession({ page, answer: answerAsWatchedSession });
+      await page.goto(SESSION_ADDRESS);
+      await page.getByRole('textbox', { name: 'Votre prénom' }).fill('Karim');
+      await page.getByRole('button', { name: 'Rejoindre la session' }).click();
+      await expect(page.getByText('Lecture seule', { exact: true })).toBeVisible();
+
+      expect(await readViolations(page), 'the axe violations of the inactive keys').toEqual([]);
     });
 
     test('the shared calculator of a guest and their Inviter have no axe violation', async ({
