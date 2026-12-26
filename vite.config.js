@@ -8,10 +8,10 @@ import { serviceWorkerPlugin } from './scripts/service-worker/vite-plugin.mjs';
 /**
  * The static pages, built with the app from the tokens of the design system: the not found page,
  * which the Worker serves for every path that matches no file, the page of a service unavailable,
- * and the privacy policy, served at `/confidentialite`. Each holds no script and loads one
- * stylesheet.
+ * and the privacy policy, served at `/confidentialite` and, in English, at `/privacy`. Each holds
+ * no script and loads one stylesheet.
  */
-const STATIC_PAGES = ['404.html', '503.html', 'confidentialite.html'];
+const STATIC_PAGES = ['404.html', '503.html', 'confidentialite.html', 'privacy.html'];
 
 /**
  * Output folder of the app, and the one of the Worker (`worker/`), apart from it: a deployment

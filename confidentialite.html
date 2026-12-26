@@ -11,10 +11,10 @@
     <!--
       The privacy policy (Privacy mockup), which the static assets serve at /confidentialite and the
       sign-in dialog links. Its texts are the final ones of the mockup, with the data controller the
-      owner named (CALC-336), dated the day of its last change: change the date with the text. It
-      runs no script and holds no inline style: its stylesheet, src/privacy-page/privacy-page.css,
-      is built from the tokens, and the build writes the paths of its files from the root
-      (vite.config.js).
+      owner named (CALC-336), dated the day of its last change: change the date with the text.
+      privacy.html makes the same promises in English: change both together. It runs no script and
+      holds no inline style: its stylesheet, src/privacy-page/privacy-page.css, is built from the
+      tokens, and the build writes the paths of its files from the root (vite.config.js).
     -->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -37,9 +37,12 @@
         </svg>
         Retour à la calculatrice
       </a>
-      <p class="privacy-page__date">
-        Mise à jour : <time datetime="2026-12-22">22 décembre 2026</time>
-      </p>
+      <div class="privacy-page__meta">
+        <p class="privacy-page__date">
+          Mise à jour : <time datetime="2026-12-22">22 décembre 2026</time>
+        </p>
+        <a class="privacy-page__language" href="/privacy" hreflang="en">Lire en anglais</a>
+      </div>
     </header>
     <main class="privacy-page__main">
       <h1 class="privacy-page__title">Politique de confidentialité</h1>

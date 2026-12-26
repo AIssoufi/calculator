@@ -5,6 +5,7 @@ import { PAGE_CACHE_CONTROL, SECURITY_HEADERS } from '../worker/constants';
 import {
   NESTED_UNKNOWN_PATH,
   NOT_FOUND_PATH,
+  ENGLISH_PRIVACY_PATH,
   PRIVACY_PATH,
   SERVICE_UNAVAILABLE_PATH
 } from './constants';
@@ -80,7 +81,8 @@ const ERROR_PAGE_DISPLAY = 'grid';
 const STATIC_PAGES = [
   { pathname: NOT_FOUND_PATH, display: ERROR_PAGE_DISPLAY },
   { pathname: SERVICE_UNAVAILABLE_PATH, display: ERROR_PAGE_DISPLAY },
-  { pathname: PRIVACY_PATH, display: 'flex' }
+  { pathname: PRIVACY_PATH, display: 'flex' },
+  { pathname: ENGLISH_PRIVACY_PATH, display: 'flex' }
 ];
 
 // The example of "How it computes" in docs/engine.md, as the smoke tests type it.

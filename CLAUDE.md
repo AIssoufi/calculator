@@ -11,7 +11,7 @@ and Durable Objects (`worker/`).
 - **Change a pushed migration**, in `migrations/` or under `migrations` in `wrangler.jsonc`:
   Cloudflare applies each one once, so the change would never run. Add the next one.
 - **Store personal data that `confidentialite.html` does not name**: that page is a promise to the
-  users, and the owner decides to change it.
+  users, and the owner decides to change it, with its English twin, `privacy.html`.
 - **Write a secret, or the link or identifier of a private document**, in a file, a commit, an issue
   or a pull request: the repository is public.
 - **Edit `design/`, `src/styles/tokens.css` or `docs/deviations/README.md`**: they are exact copies,
