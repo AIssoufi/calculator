@@ -1,7 +1,8 @@
-import type { MouseEvent } from 'react';
+import { use, type MouseEvent } from 'react';
 
 import { KEYBOARD_CLICK_DETAIL } from '../../../constants';
 import { useKeyboardShortcut } from './hooks';
+import { KeyPartsContext } from './KeyPartsContext';
 import type { KeyFamily } from './types';
 import { getKeyAriaPressed, getKeyClassName } from './utils';
 import './Key.css';
@@ -47,7 +48,8 @@ interface KeyProps {
  * click, by the keyboard once focused, or by one of its shortcuts, which also shows it pressed. A
  * key clicked with a pointer gives the focus back to the page, so that Enter then means `=` rather
  * than this key again. An operator key is a toggle button, pressed while it is armed. An inactive
- * key is a gray outline that answers nothing, and screen readers read it as disabled.
+ * key is a gray outline that answers nothing, and screen readers read it as disabled. The button is
+ * the one of `KeyPartsContext`, through which a shared session lights the keys of the others.
  */
 export function Key({
   label = '',
@@ -60,6 +62,7 @@ export function Key({
   onPress,
   keyId
 }: KeyProps) {
+  const { Button } = use(KeyPartsContext);
   const press = () => {
     if (!isInactive) {
       onPress?.();
@@ -78,7 +81,7 @@ export function Key({
   };
 
   return (
-    <button
+    <Button
       type="button"
       onClick={handleClick}
       aria-label={name}
@@ -94,6 +97,6 @@ export function Key({
       })}
     >
       {label}
-    </button>
+    </Button>
   );
 }

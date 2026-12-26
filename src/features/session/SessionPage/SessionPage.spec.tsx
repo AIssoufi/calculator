@@ -201,6 +201,23 @@ describe('SessionPage', () => {
     expect(cursor).toHaveClass('is-ink');
   });
 
+  it('lights the keys that the others press in their color', () => {
+    const { showKeyLights } = renderPage(LIVE_VIEW);
+
+    act(() => {
+      showKeyLights({ 'operator-+': { type: 'peer', color: 'ink', initial: 'A' } });
+    });
+
+    const plus = screen.getByRole('button', { name: 'Plus' });
+
+    expect(plus).toHaveClass('is-peer');
+    expect(plus).toHaveTextContent('+A');
+
+    act(() => showKeyLights({}));
+
+    expect(plus).not.toHaveClass('is-peer');
+  });
+
   it('shows « Historique de la session » in place of the history panel of the desktop', () => {
     stubMatchMedia(true);
     renderPage({ ...LIVE_VIEW, connection: 'lost', retryAt: Date.now() + 5_000 });

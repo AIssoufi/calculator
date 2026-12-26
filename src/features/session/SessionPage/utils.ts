@@ -5,6 +5,7 @@ import { openHistorySheet, selectIsPanelOpen, toggleHistoryPanel } from '../../h
 import { parseTokenTime } from '../../effects/utils/tokens';
 import { SOLO_PATH } from '../client/constants';
 import { createSessionController } from '../client/controller';
+import { createKeyLightBoard } from '../client/keyLightBoard';
 import { createPeerKeyFeedback } from '../client/peerFeedback';
 import type { SessionController, SessionStore } from '../client/types';
 import { SESSION_SOCKET_PATH_PREFIX } from '../constants';
@@ -166,6 +167,7 @@ export const createBrowserSessionController = ({
   location,
   startsHosting = false
 }: CreateBrowserSessionControllerParams): SessionController => {
+  const keyLightBoard = createKeyLightBoard();
   let sessionId = getSessionId(location.pathname);
 
   return createSessionController({
@@ -176,7 +178,8 @@ export const createBrowserSessionController = ({
     storage: getTabStorage(),
     slowDelayMs: parseTokenTime(readDocumentProperty(SLOW_NETWORK_TOKEN)),
     cursorAwayDelayMs: parseTokenTime(readDocumentProperty(CURSOR_AWAY_TOKEN)),
-    feedback: createPeerKeyFeedback({ readProperty: readDocumentProperty }),
+    feedback: createPeerKeyFeedback({ keyLightBoard, readProperty: readDocumentProperty }),
+    keyLightBoard,
     goToSolo: () => {
       window.history.replaceState(null, '', SOLO_PATH);
     },

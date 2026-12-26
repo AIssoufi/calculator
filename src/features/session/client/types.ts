@@ -10,6 +10,7 @@ import type {
   ParticipantColor,
   SessionClosedReason
 } from '../types';
+import type { KeyLightBoard } from './keyLightBoard';
 import type { SeatStorage } from './seat';
 import type { SocketLike } from './socket';
 
@@ -180,6 +181,11 @@ export interface CreateSessionControllerParams {
   cursorAwayDelayMs?: number;
   /** Lights and plays the keys of the others, and shakes a refused key. */
   feedback?: PeerKeyFeedback;
+  /**
+   * The keys that `feedback` lights, which the client gives to the page and puts out when it stops.
+   * Without it, no key is ever lit.
+   */
+  keyLightBoard?: KeyLightBoard;
   /** Puts the address of the solo calculator in place of the invitation link. */
   goToSolo?: () => void;
   /** Opens the history, as « Voir mon historique » asks. */
@@ -202,8 +208,41 @@ export interface LeaveParams {
   opensHistory?: boolean;
 }
 
-/** The client of one session, which the page of the session renders and drives. */
-export interface SessionController {
+/** What lights a key of the keypad for a while. */
+export type KeyLight =
+  /** Another participant pressed the key (`Presence` guideline). */
+  | {
+      type: 'peer';
+      /** Color of that participant, which the key takes. */
+      color: ParticipantColor;
+      /**
+       * Their initial, on the corner of the key where no cursor names them, as on a phone; `null`
+       * or an empty text shows none.
+       */
+      initial: string | null;
+    }
+  /**
+   * The session refused the key of this browser, which glows red when it may not shake: the
+   * effects are off, or the system asks for less motion.
+   */
+  | { type: 'refused' };
+
+/** The keys that are lit, by their identifiers; a key that is not there is out. */
+export type KeyLights = Readonly<Partial<Record<KeyId, KeyLight>>>;
+
+/** Where the lit keys come from: the client of the session. */
+export interface KeyLightSource {
+  /** Gives the lit keys; the same object until one changes. */
+  getKeyLights: () => KeyLights;
+  /** Calls a function at each change of the lit keys; returns the way to stop. */
+  subscribeKeyLights: (listener: () => void) => () => void;
+}
+
+/**
+ * The client of one session, which the page of the session renders and drives. It also gives the
+ * keypad the keys that the session lights.
+ */
+export interface SessionController extends KeyLightSource {
   /** Gives what the page shows; the same object until it changes. */
   getSnapshot: () => SessionView;
   /** Calls a function at each change of what the page shows; returns the way to stop. */

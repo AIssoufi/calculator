@@ -30,7 +30,9 @@ const createFakeController = () => {
     leave: vi.fn(),
     moveCursor: vi.fn(),
     getCursors: () => [],
-    subscribeCursors: () => () => {}
+    subscribeCursors: () => () => {},
+    getKeyLights: () => ({}),
+    subscribeKeyLights: () => () => {}
   };
   const show = (next: SessionView) => {
     view = next;

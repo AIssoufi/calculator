@@ -1,3 +1,5 @@
+import type { KeyLights } from './types';
+
 /**
  * Delay before a new attempt to reach the session after a dropped connection, as the banner says:
  * « Nouvelle tentative dans 5 s. »; the same delay separates the attempts to enter it.
@@ -43,20 +45,11 @@ export const SOCKET_OPEN = 1;
  */
 export const RECONNECT_TIMEOUT_MS = 10_000;
 
-/** Class of a key that another participant pressed (`Presence` guideline). */
-export const PEER_KEY_CLASS = 'is-peer';
-
-/** CSS variable that gives a key pressed by another participant their color. */
-export const PEER_COLOR_PROPERTY = '--peer';
-
 /** Token of how long a key pressed by another participant stays lit: the time a key takes to rest. */
 export const PEER_LIGHT_DURATION_TOKEN = '--dur-release';
 
-/**
- * Class of a refused key while the effects are off or the system asks for less motion: the red
- * glow replaces the shake, as for an error (design system README, « Réglage Effets »).
- */
-export const REFUSED_KEY_CLASS = 'is-refused';
+/** No lit key, the same object each time. */
+export const NO_KEY_LIGHTS: KeyLights = Object.freeze({});
 
 /**
  * Shortest time between two points of the cursor of this browser sent to the session: 10 a
@@ -64,9 +57,3 @@ export const REFUSED_KEY_CLASS = 'is-refused';
  * plan.
  */
 export const CURSOR_SEND_INTERVAL_MS = 100;
-
-/**
- * Class of the initial of another participant on the corner of the key they pressed, where no
- * cursor names them (`Presence` guideline, CollabMobile mockup).
- */
-export const PEER_INITIAL_CLASS = 'e-key__peer-initial';

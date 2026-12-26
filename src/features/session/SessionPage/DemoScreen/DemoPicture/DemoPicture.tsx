@@ -10,11 +10,14 @@ import {
 import { KeyGrid } from '../../../../calculator/Calculator/KeyPad/KeyGrid';
 import { ScreenReadout } from '../../../../calculator/Calculator/Screen/ScreenReadout';
 import { PANEL_LAYOUT_QUERY } from '../../../../history/constants';
+import { HOVER_QUERY } from '../../constants';
 import { KeyAuthor } from '../../KeyAuthor';
+import { KeyLightsProvider } from '../../KeyLightsProvider';
 import { RemoteCursors } from '../../RemoteCursors';
 import { DEMO_PEOPLE, FIRST_POSITION } from '../constants';
 import type { DemoPosition } from '../types';
 import {
+  getDemoLights,
   getDemoState,
   getHistoryEntries,
   getLastAuthor,
@@ -53,6 +56,7 @@ export function DemoPicture({
 }: DemoPictureProps) {
   const calcRef = useRef<HTMLDivElement>(null);
   const hasPanel = useMediaQuery(PANEL_LAYOUT_QUERY);
+  const showsCursors = useMediaQuery(HOVER_QUERY);
   const cursorSource = useDemoCursors({ calcRef, position });
   const { momentIndex } = position;
   const calculatorState = { calculator: getDemoState(position) };
@@ -91,10 +95,12 @@ export function DemoPicture({
           {isHistoryInPlaceOfKeys ? (
             history
           ) : (
-            <KeyGrid
-              canClearEntry={selectCanClearEntry(calculatorState)}
-              armedOperator={selectArmedOperator(calculatorState)}
-            />
+            <KeyLightsProvider lights={getDemoLights({ position, showsInitial: !showsCursors })}>
+              <KeyGrid
+                canClearEntry={selectCanClearEntry(calculatorState)}
+                armedOperator={selectArmedOperator(calculatorState)}
+              />
+            </KeyLightsProvider>
           )}
           <RemoteCursors source={cursorSource} participants={DEMO_PEOPLE} />
         </div>

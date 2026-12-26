@@ -28,6 +28,7 @@ import {
 import { findAuthor } from './authors';
 import { createCursorBoard } from './cursorBoard';
 import { createCursorSender } from './cursorSender';
+import { createKeyLightBoard } from './keyLightBoard';
 import { listenToLocalKeys } from './keyRelay';
 import { isSameState, predictState } from './prediction';
 import { findHostName, getInitial } from '../utils';
@@ -85,6 +86,7 @@ export const createSessionController = ({
   slowDelayMs = 0,
   cursorAwayDelayMs = 0,
   feedback,
+  keyLightBoard = createKeyLightBoard(),
   goToSolo = ignore,
   goToSession = ignore,
   openHistory = ignore,
@@ -247,6 +249,7 @@ export const createSessionController = ({
     stopLocalKeys = null;
     pendingKeys = [];
     forgetLiveMoves();
+    keyLightBoard.clear();
     store.dispatch(setSessionRecording(null));
   };
 
@@ -866,6 +869,8 @@ export const createSessionController = ({
     },
     getCursors: cursorBoard.getCursors,
     subscribeCursors: cursorBoard.subscribe,
+    getKeyLights: keyLightBoard.getLights,
+    subscribeKeyLights: keyLightBoard.subscribe,
     stop: stopAll
   };
 };

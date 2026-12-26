@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { Key } from './Key';
+import { KeyPartsContext } from './KeyPartsContext';
+import type { KeyButtonProps } from './types';
 
 const getKey = (name: string) => screen.getByRole('button', { name });
 
@@ -183,6 +185,44 @@ describe('Key', () => {
       expect(getKey('7')).toHaveFocus();
       expect(getKey('7')).not.toHaveAttribute('aria-disabled');
       expect(onPress).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('drawn with the button of KeyPartsContext', () => {
+    /** A button that marks itself, as a session does to light a key. */
+    const MarkedButton = ({ children, ...props }: KeyButtonProps) => (
+      <button type="button" {...props} data-marked="">
+        {children}!
+      </button>
+    );
+
+    it('gives it the name, the state, the identifier and the label of the key', () => {
+      render(
+        <KeyPartsContext value={{ Button: MarkedButton }}>
+          <Key label="+" name="Plus" family="op" isArmed keyId="operator-+" />
+        </KeyPartsContext>
+      );
+
+      expect(getKey('Plus')).toHaveAttribute('data-marked');
+      expect(getKey('Plus')).toHaveTextContent('+!');
+      expect(getKey('Plus')).toHaveClass('e-key e-key--op is-armed', { exact: true });
+      expect(getKey('Plus')).toHaveAttribute('aria-pressed', 'true');
+      expect(getKey('Plus')).toHaveAttribute('data-key-id', 'operator-+');
+    });
+
+    it('answers a press as a plain key does', async () => {
+      const user = userEvent.setup();
+      const onPress = vi.fn();
+      render(
+        <KeyPartsContext value={{ Button: MarkedButton }}>
+          <Key label="7" onPress={onPress} />
+        </KeyPartsContext>
+      );
+
+      await user.click(getKey('7!'));
+
+      expect(onPress).toHaveBeenCalledOnce();
+      expect(getKey('7!')).not.toHaveFocus();
     });
   });
 });

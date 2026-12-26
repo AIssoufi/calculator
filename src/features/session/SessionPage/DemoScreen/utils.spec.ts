@@ -2,6 +2,7 @@ import { getDisplayValue } from '../../../calculator/engine';
 import { getExpressionText } from '../../../calculator/expression';
 import { DEMO_MOMENTS, FIRST_POSITION, HYPATIE, PYTHAGORE } from './constants';
 import {
+  getDemoLights,
   getDemoState,
   getHistoryEntries,
   getLastAuthor,
@@ -109,6 +110,34 @@ describe('getLastAuthor', () => {
     expect(getLastAuthor({ momentIndex: 2, step: 1 })).toBe(PYTHAGORE);
     expect(getLastAuthor({ momentIndex: 2, step: 2 })).toBe(HYPATIE);
     expect(getLastAuthor({ momentIndex: 3, step: 0 })).toBe(HYPATIE);
+  });
+});
+
+describe('getDemoLights', () => {
+  it('lights the last key pressed until the next one, and nothing before the first', () => {
+    const readLitKeys = (momentIndex: number, step: number) =>
+      Object.keys(getDemoLights({ position: { momentIndex, step }, showsInitial: false }));
+
+    expect(readLitKeys(1, 0)).toEqual([]);
+    expect(readLitKeys(1, 1)).toEqual([]);
+    expect(readLitKeys(1, 2)).toEqual(['digit-4']);
+    expect(readLitKeys(1, 3)).toEqual(['digit-4']);
+    expect(readLitKeys(1, 4)).toEqual(['digit-8']);
+    expect(readLitKeys(1, 12)).toEqual(['equals']);
+    expect(readLitKeys(2, 0)).toEqual([]);
+    expect(readLitKeys(OUT_OF_SCRIPT, 2)).toEqual([]);
+  });
+
+  it('gives the key the color of who pressed it, and their initial only where it shows', () => {
+    const position = { momentIndex: 1, step: 2 };
+    const { color } = PYTHAGORE;
+
+    expect(getDemoLights({ position, showsInitial: true })).toEqual({
+      'digit-4': { type: 'peer', color, initial: 'P' }
+    });
+    expect(getDemoLights({ position, showsInitial: false })).toEqual({
+      'digit-4': { type: 'peer', color, initial: null }
+    });
   });
 });
 

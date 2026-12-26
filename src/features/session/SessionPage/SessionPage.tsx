@@ -4,7 +4,6 @@ import './designSystem.css';
 import { useState } from 'react';
 import { useStore } from 'react-redux';
 
-import { CalculatorPage } from '../../../app/App/CalculatorPage';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { AppStore } from '../../../app/types';
 import { selectAccountStatus, selectAccountUser, signInOpened } from '../../account/accountSlice';
@@ -24,6 +23,7 @@ import { LostConnectionBanner } from './LostConnectionBanner';
 import { RemoteCursors } from './RemoteCursors';
 import { ScreenCorner } from './ScreenCorner';
 import { SessionAnnouncer } from './SessionAnnouncer';
+import { SessionCalculatorPage } from './SessionCalculatorPage';
 import { SessionErrorScreen } from './SessionErrorScreen';
 import { SessionFooterTools } from './SessionFooterTools';
 import { SessionFrame } from './SessionFrame';
@@ -167,7 +167,7 @@ export function SessionPage({
       );
     case 'hosting':
       return (
-        <CalculatorPage
+        <SessionCalculatorPage
           tools={<InviteButton ref={trackStartButton} onClick={openInvite} />}
           dialog={
             isInviteOpen && (
@@ -196,7 +196,7 @@ export function SessionPage({
       const isReadOnly = isReadOnlyView({ isHost, isOnline, guestRole: view.guestRole });
 
       return (
-        <CalculatorPage
+        <SessionCalculatorPage
           status={
             <>
               <ConnectionPill connection={view.connection} />
@@ -245,6 +245,7 @@ export function SessionPage({
           }
           isResultLive={false}
           areKeysInactive={isReadOnly}
+          keyLights={controller}
           calculatorOverlay={<RemoteCursors source={controller} participants={view.participants} />}
           screenCorner={
             <ScreenCorner
@@ -266,7 +267,11 @@ export function SessionPage({
       );
     }
     case 'solo':
-      return <CalculatorPage tools={<InviteButton ref={trackStartButton} onClick={hostAgain} />} />;
+      return (
+        <SessionCalculatorPage
+          tools={<InviteButton ref={trackStartButton} onClick={hostAgain} />}
+        />
+      );
     case 'connecting':
     default:
       return (

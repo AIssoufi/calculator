@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PANEL_LAYOUT_QUERY } from '../../../../history/constants';
+import { HOVER_QUERY } from '../../constants';
 import { stubMediaQueries } from '../testUtils';
 import { DemoPicture } from './DemoPicture';
 
@@ -40,6 +41,20 @@ describe('DemoPicture', () => {
     expect(container.querySelector('.e-screen__result')).toHaveTextContent('84');
     expect(container.querySelector('.key-author')).toHaveTextContent('Pythagore');
     expect(container.querySelector('.is-peer')).toHaveAttribute('data-key-id', 'equals');
+  });
+
+  it('puts the initial on the lit key where no cursor shows, and only there', () => {
+    const position = { momentIndex: 1, step: 2 };
+    const { container, unmount } = render(<DemoPicture position={position} isCalm />);
+
+    expect(container.querySelector('.is-peer .e-key__peer-initial')).toHaveTextContent('P');
+    unmount();
+    stubMediaQueries([HOVER_QUERY]);
+
+    const { container: hoverContainer } = render(<DemoPicture position={position} isCalm />);
+
+    expect(hoverContainer.querySelector('.is-peer')).toHaveAttribute('data-key-id', 'digit-4');
+    expect(hoverContainer.querySelector('.e-key__peer-initial')).toBeNull();
   });
 
   it('shows the history in place of the keys at the last moment only, without a panel', () => {
