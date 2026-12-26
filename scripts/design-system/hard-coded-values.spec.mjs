@@ -27,7 +27,7 @@ const FIXTURE_LEGACY_FILES = [
   { path: 'src/Gone/Gone.css', ticket: 'T8' }
 ];
 
-const BREAKPOINTS = ['600px', '960px', '500px', '836px', '650px', '870px'];
+const BREAKPOINTS = ['600px', '960px', '500px', '836px', '650px', '870px', '664px'];
 
 describe('the styles of the app', () => {
   const result = checkHardCodedValues({ rootDirectory: REPOSITORY_ROOT });
@@ -112,7 +112,7 @@ describe('listCheckedFiles', () => {
 describe('readBreakpoints', () => {
   it('reads the value of each breakpoint token, in the order of the list', () => {
     const css =
-      ':root { --bp-shared-card: 870px; --bp-tall-phone: 650px; --bp-tall: 836px; ' +
+      ':root { --bp-session-header: 664px; --bp-shared-card: 870px; --bp-tall-phone: 650px; --bp-tall: 836px; ' +
       '--bp-short: 500px; --bp-compact : 600px; --bp-wide: 960px ; }';
 
     assert.deepEqual(readBreakpoints(css), BREAKPOINTS);
@@ -125,6 +125,8 @@ describe('readBreakpoints', () => {
     ':root { --bp-compact: 600px; --bp-wide: 960px; --bp-short: 500px; --bp-tall-phone: 650px; }',
     ':root { --bp-compact: 600px; --bp-wide: 960px; --bp-short: 500px; --bp-tall: 836px; ' +
       '--bp-tall-phone: 650px; }',
+    ':root { --bp-compact: 600px; --bp-wide: 960px; --bp-short: 500px; --bp-tall: 836px; ' +
+      '--bp-tall-phone: 650px; --bp-shared-card: 870px; }',
     '',
     null,
     undefined

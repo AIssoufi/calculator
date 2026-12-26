@@ -149,13 +149,14 @@
   }
 }
 
-/* The smallest phones in landscape: the header of a session takes two lines of its column, so that
+/* The small phones in landscape, up to bp-session-header wide: the header of a session takes two lines of its column, so that
    the tools never reach the keys, nor the page scrolls from 568px wide. The sign of the logo and
    the pill come first, on the left, the name out of sight as in the solo header above; the
    participants and the tools take the second line, on the right (SessionTools.css, #437). Narrower
    than 568px, three or four participants leave no room for « Historique », which goes to a third
-   line, on the right too (#454). */
-@media (width > 500px) and (max-width: 600px) and (max-height: 500px) {
+   line, on the right too (#454). Up to 657px wide, the name would leave no room for the pill
+   « Reconnexion… », and the header would grow at each attempt (#509). */
+@media (width > 500px) and (max-width: 664px) and (max-height: 500px) {
   .header--crowded > .e-brand {
     flex: none;
     flex-wrap: wrap;

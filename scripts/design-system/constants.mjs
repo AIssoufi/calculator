@@ -25,7 +25,8 @@ export const BREAKPOINT_TOKENS = Object.freeze([
   'bp-short',
   'bp-tall',
   'bp-tall-phone',
-  'bp-shared-card'
+  'bp-shared-card',
+  'bp-session-header'
 ]);
 
 /**

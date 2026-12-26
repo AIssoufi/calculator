@@ -142,6 +142,12 @@ export const BP_TALL = 836;
 export const BP_SHARED_CARD = 870;
 
 /**
+ * `bp-session-header` of the tokens: in landscape, up to this width, the header of a shared session
+ * takes two lines, the name of the logo out of sight.
+ */
+export const BP_SESSION_HEADER = 664;
+
+/**
  * `bp-tall-phone` of the tokens: below this height, a phone shows no chip « Ajouter une note ».
  */
 export const BP_TALL_PHONE = 650;

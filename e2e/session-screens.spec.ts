@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import {
   AUTH_PATHS,
-  BP_COMPACT,
+  BP_SESSION_HEADER,
   BP_SHORT,
   CALCULATOR_NAME,
   HIT_MIN,
@@ -236,15 +236,24 @@ const LAST_ROW_BOTTOM = 312;
 
 /**
  * Windows on each side of the sizes where the header of a session takes two lines (#437): wider
- * than `bp-short` (500px, #454), at most `bp-compact` (600px) wide and `bp-short` high.
+ * than `bp-short` (500px, #454), at most `bp-session-header` (664px, #509) wide and `bp-short` high.
  */
 const TWO_LINE_HEADER_EDGES = [
   { viewport: { width: BP_SHORT, height: BP_SHORT }, hasSmallAvatars: false },
   { viewport: { width: BP_SHORT + 1, height: BP_SHORT }, hasSmallAvatars: true },
-  { viewport: { width: BP_COMPACT, height: BP_SHORT }, hasSmallAvatars: true },
-  { viewport: { width: BP_COMPACT + 1, height: BP_SHORT }, hasSmallAvatars: false },
-  { viewport: { width: BP_COMPACT, height: BP_SHORT + 1 }, hasSmallAvatars: false }
+  { viewport: { width: BP_SESSION_HEADER, height: BP_SHORT }, hasSmallAvatars: true },
+  { viewport: { width: BP_SESSION_HEADER + 1, height: BP_SHORT }, hasSmallAvatars: false },
+  { viewport: { width: BP_SESSION_HEADER, height: BP_SHORT + 1 }, hasSmallAvatars: false }
 ];
+
+/**
+ * Widths of the windows in landscape where the header must keep its height from « Hors ligne » to
+ * « Reconnexion… », on each side of `bp-compact` and of `bp-session-header` (#509).
+ */
+const STILL_HEADER_WIDTHS = [601, 640, 653, BP_SESSION_HEADER, BP_SESSION_HEADER + 1];
+
+/** Height of those windows, the one of a common phone in landscape. */
+const STILL_HEADER_WINDOW_HEIGHT = 360;
 
 /** A landscape window whose header has no room for every tool beside four participants (#454). */
 const THREE_LINE_HEADER_VIEWPORT = { width: 512, height: 384 };
@@ -1238,8 +1247,8 @@ test.describe('the page of a shared session', () => {
           'Connexion perdue. Vos calculs continuent sur cet appareil.'
         );
 
-        // The attempt that follows takes the same row under the header, whose own height may change
-        // with the longer label of its pill.
+        // The attempt that follows takes the same row under the header. The page itself may scroll
+        // on the press, in the lowest window.
         const header = page.getByRole('banner');
         const gapBefore = banner.y - getBottom(await getBox(header));
 
@@ -1440,6 +1449,53 @@ test.describe('the page of a shared session', () => {
           expect(getRight(author), 'the right of the author').toBeLessThan(firstKey.x);
           expect(scrollWidth, 'the width of the page').toBeLessThanOrEqual(viewport.width);
           expect(scrollHeight - viewport.height, 'the scroll of the page').toBe(scroll);
+        });
+      }
+    });
+  }
+
+  for (const width of STILL_HEADER_WIDTHS) {
+    test.describe(`in a landscape window ${width}px wide, during an attempt`, () => {
+      test.use({ viewport: { width, height: STILL_HEADER_WINDOW_HEIGHT } });
+
+      for (const participantCount of PARTICIPANT_COUNTS) {
+        test(`keeps the header of ${participantCount} participants and the banner still (#509)`, async ({
+          page
+        }) => {
+          const participants = [...FOUR_PARTICIPANTS.slice(0, participantCount - 1), SESSION_SELF];
+          let isAnswering = true;
+          const session = await routeSession({
+            page,
+            answer: request => {
+              if (!isAnswering) {
+                return [];
+              }
+
+              return request.type === 'hello'
+                ? [{ ...SESSION_WELCOME, participants }]
+                : answerAsRunningSession(request);
+            }
+          });
+          const header = page.getByRole('banner');
+          const banner = page.locator(BANNER_SELECTOR);
+
+          await enterAsKarim(page);
+          await session.drop();
+          await expect(banner).toContainText('Connexion perdue.');
+          await waitForStableLayout(page);
+
+          const lostHeader = await getBox(header);
+          const lostBanner = await getBox(banner);
+
+          isAnswering = false;
+          await page.getByRole('button', { name: 'Réessayer' }).click();
+          await expect(header.locator('.e-pill')).toHaveText('Reconnexion…');
+          await expect(banner).toContainText('Reconnexion…');
+          await waitForStableLayout(page);
+
+          expect(await getBox(header), 'the header during the attempt').toEqual(lostHeader);
+          expect(await getBox(banner), 'the banner during the attempt').toEqual(lostBanner);
+          await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calculatrice');
         });
       }
     });
