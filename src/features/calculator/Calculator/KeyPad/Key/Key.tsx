@@ -24,6 +24,12 @@ interface KeyProps {
    * with `aria-pressed`. @default false
    */
   isArmed?: boolean;
+  /**
+   * Whether the key does nothing, as for a guest who may only watch a shared session: a click and
+   * its shortcuts call nothing, and it never shows pressed nor armed. It stays in the order of Tab
+   * and keeps its focus, since `aria-disabled` says it rather than `disabled`. @default false
+   */
+  isInactive?: boolean;
   /** Values of `KeyboardEvent.key` that press the key from anywhere on the page. @default [] */
   shortcuts?: readonly string[];
   /** Called when the key is pressed. Without it, a press does nothing. */
@@ -40,7 +46,8 @@ interface KeyProps {
  * Renders a key of the keypad (`Key` guideline of the design system): a real button, pressed by a
  * click, by the keyboard once focused, or by one of its shortcuts, which also shows it pressed. A
  * key clicked with a pointer gives the focus back to the page, so that Enter then means `=` rather
- * than this key again. An operator key is a toggle button, pressed while it is armed.
+ * than this key again. An operator key is a toggle button, pressed while it is armed. An inactive
+ * key is a gray outline that answers nothing, and screen readers read it as disabled.
  */
 export function Key({
   label = '',
@@ -48,14 +55,17 @@ export function Key({
   family,
   isWide = false,
   isArmed = false,
+  isInactive = false,
   shortcuts,
   onPress,
   keyId
 }: KeyProps) {
   const press = () => {
-    onPress?.();
+    if (!isInactive) {
+      onPress?.();
+    }
   };
-  const isPressed = useKeyboardShortcut({ keys: shortcuts, onPress: press });
+  const isShortcutHeld = useKeyboardShortcut({ keys: shortcuts, onPress: press });
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     const isPointerClick = event.detail !== KEYBOARD_CLICK_DETAIL;
@@ -73,8 +83,15 @@ export function Key({
       onClick={handleClick}
       aria-label={name}
       aria-pressed={getKeyAriaPressed({ family, isArmed })}
+      aria-disabled={isInactive || undefined}
       data-key-id={keyId}
-      className={getKeyClassName({ family, isWide, isPressed, isArmed })}
+      className={getKeyClassName({
+        family,
+        isWide,
+        isPressed: isShortcutHeld,
+        isArmed,
+        isInactive
+      })}
     >
       {label}
     </button>

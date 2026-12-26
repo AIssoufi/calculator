@@ -19,6 +19,8 @@ interface KeyGridProps {
    * the visitor does nothing to them. @default false
    */
   hasShortcuts?: boolean;
+  /** Whether every key does nothing and shows it. @default false */
+  areKeysInactive?: boolean;
   /** Called with the action of the key that is pressed. Without it, a press does nothing. */
   onPress?: (action: UnknownAction) => void;
 }
@@ -33,6 +35,7 @@ export function KeyGrid({
   canClearEntry = false,
   armedOperator = null,
   hasShortcuts = false,
+  areKeysInactive = false,
   onPress
 }: KeyGridProps) {
   const clearKey = canClearEntry ? CLEAR_ENTRY_KEY : ALL_CLEAR_KEY;
@@ -43,6 +46,7 @@ export function KeyGrid({
         label={clearKey.label}
         name={clearKey.name}
         family="fn"
+        isInactive={areKeysInactive}
         shortcuts={hasShortcuts ? CLEAR_SHORTCUTS : undefined}
         onPress={() => onPress?.(canClearEntry ? pressClearEntry() : pressAllClear())}
         keyId={KEY_IDS.clear}
@@ -58,6 +62,7 @@ export function KeyGrid({
             family={family}
             isWide={isWide}
             isArmed={isArmed}
+            isInactive={areKeysInactive}
             shortcuts={hasShortcuts ? shortcuts : undefined}
             onPress={() => onPress?.(action)}
             keyId={getKeyId(action) ?? undefined}

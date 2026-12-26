@@ -138,4 +138,51 @@ describe('Key', () => {
     expect(key).not.toHaveAttribute('aria-pressed');
     expect(() => fireEvent.click(key)).not.toThrow();
   });
+
+  describe('inactive', () => {
+    it('does nothing on a click, on Enter or on its shortcut, and never shows pressed', async () => {
+      const user = userEvent.setup();
+      const onPress = vi.fn();
+      render(<Key label="7" shortcuts={['7']} onPress={onPress} isInactive />);
+
+      await user.click(getKey('7'));
+      await user.tab();
+      await user.keyboard('{Enter} {7>}');
+
+      expect(onPress).not.toHaveBeenCalled();
+      expect(getKey('7')).not.toHaveClass('is-pressed');
+    });
+
+    it('reads as disabled, but stays in the order of Tab', async () => {
+      const user = userEvent.setup();
+      render(<Key label="7" isInactive />);
+
+      await user.tab();
+
+      expect(getKey('7')).toHaveFocus();
+      expect(getKey('7')).toHaveAttribute('aria-disabled', 'true');
+      expect(getKey('7')).not.toHaveAttribute('disabled');
+    });
+
+    it('keeps the pressed state of an armed operator for screen readers, without its look', () => {
+      render(<Key label="+" name="Plus" family="op" isArmed isInactive />);
+
+      expect(getKey('Plus')).toHaveAttribute('aria-pressed', 'true');
+      expect(getKey('Plus')).not.toHaveClass('is-armed');
+    });
+
+    it('keeps the focus and works again once active', async () => {
+      const user = userEvent.setup();
+      const onPress = vi.fn();
+      const { rerender } = render(<Key label="7" onPress={onPress} isInactive />);
+
+      await user.tab();
+      rerender(<Key label="7" onPress={onPress} />);
+      await user.keyboard('{Enter}');
+
+      expect(getKey('7')).toHaveFocus();
+      expect(getKey('7')).not.toHaveAttribute('aria-disabled');
+      expect(onPress).toHaveBeenCalledOnce();
+    });
+  });
 });

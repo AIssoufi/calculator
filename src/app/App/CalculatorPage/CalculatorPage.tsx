@@ -56,6 +56,12 @@ interface CalculatorPageProps {
    */
   isResultLive?: boolean;
   /**
+   * Whether the keys of the calculator do nothing and show it, for a guest who may only watch a
+   * shared session. The shortcuts of the page that calculate nothing still work.
+   * @default false
+   */
+  areKeysInactive?: boolean;
+  /**
    * Drawn over the body of the calculator, such as the cursors of the others in a shared session.
    * Nothing by default.
    */
@@ -91,6 +97,7 @@ export function CalculatorPage({
   dialog,
   banner,
   isResultLive = true,
+  areKeysInactive = false,
   calculatorOverlay,
   screenCorner = <LazyChunk chunk={LazyExplanationButton} />,
   historyPanel
@@ -102,6 +109,7 @@ export function CalculatorPage({
       {banner}
       <Calculator
         isResultLive={isResultLive}
+        areKeysInactive={areKeysInactive}
         overlay={calculatorOverlay}
         screenCorner={screenCorner}
       />

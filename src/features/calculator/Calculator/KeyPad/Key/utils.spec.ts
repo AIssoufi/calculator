@@ -32,6 +32,14 @@ describe('getKeyClassName', () => {
   });
 });
 
+describe('getKeyClassName of an inactive key', () => {
+  it('shows neither pressed nor armed', () => {
+    expect(
+      getKeyClassName({ family: 'op', isPressed: true, isArmed: true, isInactive: true })
+    ).toBe('e-key e-key--op');
+  });
+});
+
 describe('getKeyAriaPressed', () => {
   it('presses an armed operator', () => {
     expect(getKeyAriaPressed({ family: 'op', isArmed: true })).toBe(true);

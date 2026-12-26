@@ -129,6 +129,22 @@
   transition-duration: var(--dur-press);
 }
 
+/* Inactive, for the guest of a session who may only watch (#419): a gray outline, the same for the
+   four families, without hover nor press. `:where()` keeps the focus at the weight of one state, so
+   that the color of another participant (`is-peer`) still wins over both. */
+.e-key[aria-disabled='true'] {
+  cursor: not-allowed;
+  transform: none;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-muted);
+  text-shadow: none;
+}
+
+.e-key[aria-disabled='true']:where(:focus-visible) {
+  box-shadow: var(--glow-cyan);
+}
+
 /* Forced colors drop the glows: the outlines take over. */
 @media (forced-colors: active) {
   .e-key {
@@ -146,5 +162,14 @@
 
   .e-key.is-armed:focus-visible {
     outline-style: solid;
+  }
+
+  .e-key[aria-disabled='true'] {
+    outline: 1px solid GrayText;
+    color: GrayText;
+  }
+
+  .e-key[aria-disabled='true']:where(:focus-visible) {
+    outline: 2px solid Highlight;
   }
 }
