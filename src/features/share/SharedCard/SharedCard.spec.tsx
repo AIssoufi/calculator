@@ -1,6 +1,9 @@
 import { screen, within } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
+import { useStore } from 'react-redux';
 
 import { renderWithStore } from '../../../app/testUtils';
+import type { RootState } from '../../../app/types';
 import { selectDisplayValue, selectExpression } from '../../calculator/calculatorSlice';
 import { KeyPad } from '../../calculator/Calculator/KeyPad';
 import { THOUSANDS_SEPARATOR } from '../../calculator/constants';
@@ -53,6 +56,33 @@ describe('SharedCard', () => {
 
     expect(selectDisplayValue(store.getState())).toBe('150');
     expect(formatTerms(selectExpression(store.getState()).terms)).toBe(VAT_EXPRESSION);
+  });
+
+  it('shows the calculation before the first paint, for the card to be placed over it (#462)', () => {
+    const onLayout = vi.fn();
+
+    /** Reads the screen in the layout effects of the commit that shows the card, after its own. */
+    const LayoutProbe = () => {
+      const store = useStore<RootState>();
+
+      useLayoutEffect(() => {
+        onLayout(selectDisplayValue(store.getState()));
+      }, [store]);
+
+      return null;
+    };
+
+    window.history.replaceState(null, '', VAT_ADDRESS);
+    renderWithStore({
+      ui: (
+        <>
+          <SharedCard />
+          <LayoutProbe />
+        </>
+      )
+    });
+
+    expect(onLayout).toHaveBeenCalledExactlyOnceWith('150');
   });
 
   it('takes the link out of the address, keeping its other parameters', () => {

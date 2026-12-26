@@ -17,6 +17,10 @@ const GAP = 8;
 const SMALL_PHONE_SCREEN = { top: 72, bottom: 231 };
 const SMALL_PHONE_KEYS = { top: 247, bottom: 611 };
 
+/** A phone in landscape of 844 × 390, the keys beside the screen. */
+const LANDSCAPE_SCREEN = { top: 52, bottom: 294 };
+const LANDSCAPE_KEYS = { top: 8, bottom: 382 };
+
 /** A screen 6px lower than the card, whose bottom leaves the card under the header of a phone. */
 const SHORT_SCREEN = { top: 72, bottom: 240 };
 
@@ -33,16 +37,99 @@ describe('getOverlayTop', () => {
     ).toBe(72);
   });
 
-  it('keeps space-2 under the header, the keys beside the screen (landscape)', () => {
+  it.each([
+    ['844 × 390', { top: 52, bottom: 294 }, { top: 192, bottom: 214 }, CARD_HEIGHT, 8],
+    ['896 × 414', { top: 52, bottom: 318 }, { top: 216, bottom: 238 }, CARD_HEIGHT, 8],
+    ['932 × 430', { top: 52, bottom: 378 }, { top: 276, bottom: 298 }, CARD_HEIGHT, 60],
+    ['640 × 400', { top: 52, bottom: 304 }, { top: 202, bottom: 224 }, WRAPPED_CARD_HEIGHT, 8],
+    ['568 × 320', { top: 60, bottom: 208 }, { top: 106, bottom: 128 }, WRAPPED_CARD_HEIGHT, 8]
+  ])(
+    'leaves the expression clear, the keys beside the screen (landscape, %s)',
+    (_name, screen, expression, cardHeight, expectedTop) => {
+      expect(
+        getOverlayTop({
+          screen,
+          header: LOW_HEADER,
+          keys: LANDSCAPE_KEYS,
+          expression,
+          cardHeight,
+          gap: GAP
+        })
+      ).toBe(expectedTop);
+    }
+  );
+
+  it('stays under the header in landscape when it ends space-2 above the expression', () => {
+    const top = LOW_HEADER.bottom + GAP + CARD_HEIGHT + GAP;
+
     expect(
       getOverlayTop({
-        screen: { top: 52, bottom: 338 },
+        screen: LANDSCAPE_SCREEN,
         header: LOW_HEADER,
-        keys: { top: 8, bottom: 382 },
+        keys: LANDSCAPE_KEYS,
+        expression: { top, bottom: top + 22 },
         cardHeight: CARD_HEIGHT,
         gap: GAP
       })
-    ).toBe(60);
+    ).toBe(LOW_HEADER.bottom + GAP);
+  });
+
+  it('starts at the top of the header in landscape when it would cover a pixel of it', () => {
+    const top = LOW_HEADER.bottom + CARD_HEIGHT + GAP - 1;
+
+    expect(
+      getOverlayTop({
+        screen: LANDSCAPE_SCREEN,
+        header: LOW_HEADER,
+        keys: LANDSCAPE_KEYS,
+        expression: { top, bottom: top + 22 },
+        cardHeight: CARD_HEIGHT,
+        gap: GAP
+      })
+    ).toBe(LOW_HEADER.top);
+  });
+
+  it('leaves clear the place of an empty expression, which has no height', () => {
+    expect(
+      getOverlayTop({
+        screen: LANDSCAPE_SCREEN,
+        header: LOW_HEADER,
+        keys: LANDSCAPE_KEYS,
+        expression: { top: 214, bottom: 214 },
+        cardHeight: CARD_HEIGHT,
+        gap: GAP
+      })
+    ).toBe(LOW_HEADER.top);
+  });
+
+  it.each([
+    ['is missing', undefined],
+    ['is null', null],
+    ['is not measured', { top: Number.NaN, bottom: Number.NaN }]
+  ])('ends with the screen in landscape when the expression %s', (_name, expression) => {
+    expect(
+      getOverlayTop({
+        screen: LANDSCAPE_SCREEN,
+        header: LOW_HEADER,
+        keys: LANDSCAPE_KEYS,
+        expression,
+        cardHeight: CARD_HEIGHT,
+        gap: GAP
+      })
+    ).toBe(LOW_HEADER.bottom + GAP);
+  });
+
+  it('covers the expression in portrait, where the keys sit under the screen', () => {
+    expect(
+      getOverlayTop({
+        screen: { top: 72, bottom: 384 },
+        header: PHONE_HEADER,
+        keys: { top: 400, bottom: 812 },
+        expression: { top: 200, bottom: 222 },
+        cardHeight: CARD_HEIGHT,
+        gap: GAP
+      })
+    ).toBe(72);
   });
 
   it('ends the card space-2 above the keys when it is higher than the screen (375 × 667)', () => {

@@ -5,8 +5,8 @@
 export const CARD_TOP_PROPERTY = '--shared-card-top';
 
 /**
- * The token of the room kept between the card and the header above it, and the keys under it,
- * `space-2`.
+ * The token of the room kept between the card and the header above it, and the keys or the
+ * expression under it, `space-2`.
  */
 export const CARD_GAP_PROPERTY = '--space-2';
 

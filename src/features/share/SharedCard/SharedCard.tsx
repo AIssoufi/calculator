@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import { useAppDispatch } from '../../../app/hooks';
 import { Icon } from '../../../components/Icon';
@@ -40,7 +40,9 @@ export function SharedCard() {
   const [isOpen, setIsOpen] = useState(true);
   const cardRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  // Before the first paint, so that the card is placed for the calculation that the screen then
+  // shows, rather than for an empty screen (#462).
+  useLayoutEffect(() => {
     removeSharedLinkParams({ location: window.location, history: window.history });
 
     if (shared) {
