@@ -46,4 +46,19 @@ describe('KeyGrid', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(onPress).toHaveBeenCalledTimes(2);
   });
+
+  it('makes the 19 keys inactive, their shortcuts too', () => {
+    const onPress = vi.fn();
+    render(<KeyGrid onPress={onPress} hasShortcuts areKeysInactive />);
+    const keys = screen.getAllByRole('button');
+
+    keys.forEach(key => fireEvent.click(key));
+    fireEvent.keyDown(document.body, { key: '7' });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(keys.filter(key => key.getAttribute('aria-disabled') === 'true')).toHaveLength(
+      KEY_COUNT
+    );
+    expect(onPress).not.toHaveBeenCalled();
+  });
 });

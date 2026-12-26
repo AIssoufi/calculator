@@ -15,6 +15,11 @@ interface CalculatorProps {
    */
   isResultLive?: boolean;
   /**
+   * Whether the keys do nothing and show it, for a guest who may only watch a shared session.
+   * @default false
+   */
+  areKeysInactive?: boolean;
+  /**
    * Drawn over the body, after the keypad, such as the cursors of the others in a shared session.
    * Nothing by default.
    */
@@ -32,14 +37,19 @@ interface CalculatorProps {
  * screen above the keypad, and what is drawn over the body, and the ghost digit behind it. Must be
  * rendered inside a react-redux `<Provider>`, in the grid of the page (`App`).
  */
-const Calculator = ({ isResultLive = true, overlay, screenCorner }: CalculatorProps) => (
+const Calculator = ({
+  isResultLive = true,
+  areKeysInactive = false,
+  overlay,
+  screenCorner
+}: CalculatorProps) => (
   <>
     <Ghost />
     <main className="calculator">
       <SharedLink />
       <section className="e-calc" aria-label={CALCULATOR_LABEL}>
         <Screen isResultLive={isResultLive} corner={screenCorner} />
-        <KeyPad />
+        <KeyPad areKeysInactive={areKeysInactive} />
         {overlay}
       </section>
     </main>

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderWithStore } from '../../../../app/testUtils';
 import { applySessionState } from '../../../calculator/calculatorSlice';
 import { stateAfter } from '../../client/testUtils';
+import { READ_ONLY_ANNOUNCEMENT } from './constants';
 import { SessionAnnouncer } from './SessionAnnouncer';
 
 describe('SessionAnnouncer', () => {
@@ -42,5 +43,25 @@ describe('SessionAnnouncer', () => {
     });
 
     expect(screen.getByRole('status')).toHaveTextContent('Erreur');
+  });
+
+  it('says that it is read-only, then a result, without repeating nor erasing the first', async () => {
+    const { store } = renderWithStore({ ui: <SessionAnnouncer isReadOnly /> });
+    const region = screen.getByRole('status');
+
+    expect(region).toBeEmptyDOMElement();
+    expect(region).toHaveAttribute('aria-atomic', 'false');
+
+    const sentence = await screen.findByText(READ_ONLY_ANNOUNCEMENT);
+
+    act(() => {
+      store.dispatch(applySessionState(stateAfter(['digit-6', 'operator-*', 'digit-7', 'equals'])));
+    });
+
+    expect([...region.children].map(child => child.textContent)).toEqual([
+      READ_ONLY_ANNOUNCEMENT,
+      '42'
+    ]);
+    expect(region.firstChild).toBe(sentence);
   });
 });

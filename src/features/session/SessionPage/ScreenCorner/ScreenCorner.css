@@ -1,0 +1,98 @@
+/* « Lecture seule » in the top left corner of the screen, where who pressed the last key stands
+   otherwise, then that person at space-2, on the same line (#419, NetworkStates mockup). */
+.read-only-corner {
+  position: absolute;
+  left: var(--space-4);
+  right: var(--space-4);
+  top: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.read-only-corner .e-pill {
+  flex: none;
+  white-space: nowrap;
+}
+
+.read-only-corner .key-author {
+  position: static;
+  min-width: 0;
+}
+
+.read-only-corner .e-avatar {
+  flex: none;
+}
+
+/* A long first name ends with « … » at the edge of the screen. */
+.read-only-corner .key-author__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Phone, in portrait or in landscape: the screen has no frame. */
+@media (max-width: 600px), (max-height: 500px) {
+  .read-only-corner {
+    left: var(--space-2);
+    right: var(--space-2);
+    top: var(--space-1);
+  }
+}
+
+/* Where the expression shares the line of the pill, the avatar stays alone, and the expression keeps
+   the width that they leave, and loses its start as it does today. */
+.e-screen:has(.read-only-corner) {
+  --read-only-room: calc(2 * var(--space-16) + var(--space-8) + var(--space-2));
+}
+
+/* Lower than bp-tall, or in landscape: always. */
+@media (width > 600px) and (height < 836px) {
+  .read-only-corner .key-author__name {
+    display: none;
+  }
+
+  .e-screen:has(.read-only-corner) .e-screen__expr {
+    max-width: calc(100% - var(--read-only-room));
+  }
+}
+
+/* From bp-tall: once « Ajouter une note », or the note, pushes the expression up to that line. */
+@media (width > 600px) and (height >= 836px) {
+  .e-screen:has(.e-chip, .e-screen__note) .read-only-corner .key-author__name {
+    display: none;
+  }
+
+  .e-screen:has(.e-chip, .e-screen__note):has(.read-only-corner) .e-screen__expr {
+    max-width: calc(100% - var(--read-only-room));
+  }
+}
+
+/* On a phone, the screen measures itself (Calculator.css), 100cqh: it holds the pill, the expression
+   and a result one under the other, or not. No token names such a height, so that no container query
+   can: the widths follow what is left under these lines, which the large factor turns into nothing
+   or everything. Without room, the name shrinks to 0 and the expression gives way to the pill. */
+@media (max-width: 600px) {
+  .e-screen:has(.read-only-corner) {
+    --read-only-lines: calc(
+      var(--pill-height) + 3 * var(--space-1) + var(--lh-expr) + var(--lh-result-xl)
+    );
+    --read-only-spare: calc((100cqh - var(--read-only-lines)) * 1000);
+  }
+
+  /* « Ajouter une note » or the note, from bp-tall-phone, takes its own line. */
+  .e-screen:has(.e-chip, .e-screen__note):has(.read-only-corner) {
+    --read-only-lines: calc(
+      var(--pill-height) + 5 * var(--space-1) + var(--lh-expr) + var(--lh-result-xl) +
+        var(--control-sm)
+    );
+  }
+
+  .read-only-corner .key-author__name {
+    max-width: max(0%, var(--read-only-spare));
+  }
+
+  .e-screen:has(.read-only-corner) .e-screen__expr {
+    max-width: clamp(100% - var(--read-only-room), var(--read-only-spare), 100%);
+  }
+}

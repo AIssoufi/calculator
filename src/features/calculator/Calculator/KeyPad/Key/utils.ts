@@ -19,6 +19,8 @@ interface KeyClassNameParams {
   isPressed?: boolean;
   /** Whether it is an operator waiting for its operand; only an operator shows it. @default false */
   isArmed?: boolean;
+  /** Whether the key does nothing: it then shows neither pressed nor armed. @default false */
+  isInactive?: boolean;
 }
 
 /** Parameters of {@link getKeyAriaPressed}. */
@@ -46,17 +48,19 @@ export const getKeyClassName = ({
   family,
   isWide = false,
   isPressed = false,
-  isArmed = false
+  isArmed = false,
+  isInactive = false
 }: KeyClassNameParams = {}): string => {
   const keyFamily = isKeyFamily(family) ? family : DEFAULT_KEY_FAMILY;
-  const showsArmed = isArmed && isOperatorFamily(keyFamily);
+  const showsPressed = isPressed && !isInactive;
+  const showsArmed = isArmed && !isInactive && isOperatorFamily(keyFamily);
   const classes = [KEY_CLASS, `${KEY_CLASS}--${keyFamily}`];
 
   if (isWide) {
     classes.push(WIDE_KEY_CLASS);
   }
 
-  if (isPressed) {
+  if (showsPressed) {
     classes.push(PRESSED_KEY_CLASS);
   }
 

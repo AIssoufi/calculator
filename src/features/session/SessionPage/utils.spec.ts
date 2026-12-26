@@ -11,7 +11,8 @@ import {
   openHistory,
   toOfName,
   toSessionSocketUrl,
-  toThatName
+  toThatName,
+  isReadOnlyView
 } from './utils';
 
 /** A session identifier of the tests. */
@@ -194,5 +195,20 @@ describe('toThatName', () => {
     ['Karim', 'que Karim']
   ])('writes « que » before %s as French does', (name, expected) => {
     expect(toThatName(name)).toBe(expected);
+  });
+});
+
+describe('isReadOnlyView', () => {
+  it('is read-only for a guest who may only watch, online', () => {
+    expect(isReadOnlyView({ isHost: false, isOnline: true, guestRole: 'watch' })).toBe(true);
+  });
+
+  it.each([
+    ['the host', { isHost: true, isOnline: true, guestRole: 'watch' }],
+    ['a guest who may calculate', { isHost: false, isOnline: true, guestRole: 'calculate' }],
+    ['a guest whose connection is lost', { isHost: false, isOnline: false, guestRole: 'watch' }],
+    ['no parameters', undefined]
+  ] as const)('is not for %s', (_, params) => {
+    expect(isReadOnlyView(params)).toBe(false);
   });
 });

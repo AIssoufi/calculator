@@ -610,6 +610,18 @@ export const answerAsRunningSession = (request: SessionRequest): readonly object
 };
 
 /**
+ * Answers as {@link answerAsRunningSession}, whose guests may only watch. Give it to
+ * {@link routeSession}.
+ *
+ * @param request - The message of the page.
+ * @returns The messages of the session.
+ */
+export const answerAsWatchedSession = (request: SessionRequest): readonly object[] =>
+  request.type === 'hello'
+    ? [{ ...SESSION_WELCOME, guestRole: 'watch' }]
+    : answerAsRunningSession(request);
+
+/**
  * Answers as a session that the page creates as Adam, its host, which Sarah joins at once, as on
  * the Invite mockup. Give it to {@link routeSession}.
  *
