@@ -1,15 +1,13 @@
+import { chooseTexts } from '../../language/language';
 import {
   DAY_KEY_SEPARATOR,
   DAY_KEY_YEAR_LENGTH,
   HOURS_PER_DAY,
-  MONTH_ABBREVIATIONS,
   PINNED_GROUP_ID,
-  PINNED_GROUP_LABEL,
   TIME_PART_LENGTH,
-  TIME_SEPARATOR,
-  TODAY_LABEL,
-  YESTERDAY_LABEL
+  TIME_SEPARATOR
 } from '../lazyConstants';
+import { HISTORY_GROUP_TEXTS } from '../lazyTexts';
 import type { HistoryEntry } from '../types';
 
 /** A group of the list of the history, under its heading. */
@@ -87,13 +85,14 @@ export const getDayKey = (timestamp: number): string => {
 
 /**
  * Names the day of a date for the heading of its group, in the time zone of the browser:
- * « Aujourd'hui », « Hier », then the day and the month, as « 3 déc. », with the year when it is
- * not the current one.
+ * « Aujourd'hui » or « Hier » in French, `Today` or `Yesterday` in English, then the day and the
+ * month, as « 3 déc. » or `Dec 3`, with the year when it is not the current one.
  *
  * @returns The heading; `''` for a date that is not a finite number.
  * @example getDayLabel({ timestamp: Date.parse('2026-12-03T10:00'), now }) // '3 déc.'
  */
 export const getDayLabel = ({ timestamp, now }: GetDayLabelParams): string => {
+  const { today, yesterday, formatDay } = chooseTexts(HISTORY_GROUP_TEXTS);
   const dayKey = getDayKey(timestamp);
 
   if (dayKey === '') {
@@ -101,18 +100,21 @@ export const getDayLabel = ({ timestamp, now }: GetDayLabelParams): string => {
   }
 
   if (dayKey === getDayKey(now)) {
-    return TODAY_LABEL;
+    return today;
   }
 
   if (dayKey === getDayKey(shiftDays({ timestamp: now, days: -1 }))) {
-    return YESTERDAY_LABEL;
+    return yesterday;
   }
 
   const date = new Date(timestamp);
-  const dayAndMonth = `${date.getDate()} ${MONTH_ABBREVIATIONS[date.getMonth()]}`;
   const isCurrentYear = date.getFullYear() === new Date(now).getFullYear();
 
-  return isCurrentYear ? dayAndMonth : `${dayAndMonth} ${date.getFullYear()}`;
+  return formatDay({
+    day: date.getDate(),
+    month: date.getMonth(),
+    year: isCurrentYear ? undefined : date.getFullYear()
+  });
 };
 
 /**
@@ -135,16 +137,18 @@ export const formatTime = (timestamp: number): string => {
 };
 
 /**
- * Groups the entries for the list of the history: the pinned ones first, under « Épinglés », then
- * the others by day, in the time zone of the browser. A pinned entry shows only in its group.
+ * Groups the entries for the list of the history: the pinned ones first, under « Épinglés » in
+ * French and `Pinned` in English, then the others by day, in the time zone of the browser. A
+ * pinned entry shows only in its group.
  *
  * @returns The groups, each with at least one entry, in the order of their newest entry.
  * @example groupEntries({ entries, now }) // [{ id: 'pinned', … }, { id: '2026-12-07', label: "Aujourd'hui", … }]
  */
 export const groupEntries = ({ entries, now }: GroupEntriesParams): HistoryGroup[] => {
+  const { pinned: pinnedLabel } = chooseTexts(HISTORY_GROUP_TEXTS);
   const pinned = entries.filter(entry => entry.pinned);
   const groups: HistoryGroup[] =
-    pinned.length > 0 ? [{ id: PINNED_GROUP_ID, label: PINNED_GROUP_LABEL, entries: pinned }] : [];
+    pinned.length > 0 ? [{ id: PINNED_GROUP_ID, label: pinnedLabel, entries: pinned }] : [];
   const groupsByDay = new Map<string, HistoryGroup>();
 
   for (const entry of entries) {

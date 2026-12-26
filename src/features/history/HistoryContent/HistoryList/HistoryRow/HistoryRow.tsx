@@ -6,7 +6,7 @@ import { formatTerms } from '../../../../calculator/expression';
 import { formatCopiedNumber, formatDisplayNumber } from '../../../../calculator/format';
 import { copyText } from '../../../../clipboard/actions';
 import { CLIPBOARD_TEXTS } from '../../../../clipboard/texts';
-import { getTexts } from '../../../../language/language';
+import { chooseTexts, getTexts } from '../../../../language/language';
 import { reuseHistoryEntry } from '../../../actions';
 import { NOTE_ICON_SYMBOL } from '../../../constants';
 import {
@@ -27,11 +27,11 @@ import {
   PIN_ICON_PATH,
   RESULT_PREFIX,
   REUSE_ICON_PATH,
-  ROW_ACTION_LABELS,
   TRASH_ICON_PATH
 } from './constants';
 import { NoteEditor } from './NoteEditor';
 import { RowAuthor } from './RowAuthor';
+import { HISTORY_ROW_TEXTS } from './texts';
 import {
   getExpressionClassName,
   getPinButtonClassName,
@@ -105,9 +105,10 @@ export function HistoryRow({
     return null;
   }
 
+  const actionTexts = chooseTexts(HISTORY_ROW_TEXTS);
   const result = formatDisplayNumber(entry.result);
   const isOpen = isSelected && !isEditing;
-  const pinLabels = entry.pinned ? ROW_ACTION_LABELS.unpin : ROW_ACTION_LABELS.pin;
+  const pinLabels = entry.pinned ? actionTexts.unpin : actionTexts.pin;
 
   const reuse = () => {
     const { id, resultFullValue, isResultRounded } = entry;
@@ -188,8 +189,8 @@ export function HistoryRow({
           <button
             type="button"
             className="e-iconbtn e-iconbtn--ghost"
-            aria-label={ROW_ACTION_LABELS.reuse.name}
-            title={ROW_ACTION_LABELS.reuse.title}
+            aria-label={actionTexts.reuse.name}
+            title={actionTexts.reuse.title}
             onClick={reuse}
           >
             <Icon path={REUSE_ICON_PATH} />
@@ -198,8 +199,8 @@ export function HistoryRow({
             <button
               type="button"
               className="e-iconbtn e-iconbtn--ghost"
-              aria-label={ROW_ACTION_LABELS.copy.name}
-              title={ROW_ACTION_LABELS.copy.title}
+              aria-label={actionTexts.copy.name}
+              title={actionTexts.copy.title}
               onClick={copy}
             >
               <Icon path={COPY_ICON_PATH} />
@@ -209,8 +210,8 @@ export function HistoryRow({
             ref={noteButtonRef}
             type="button"
             className="e-iconbtn e-iconbtn--ghost"
-            aria-label={ROW_ACTION_LABELS.note.name}
-            title={ROW_ACTION_LABELS.note.title}
+            aria-label={actionTexts.note.name}
+            title={actionTexts.note.title}
             onClick={editNote}
           >
             <Icon symbol={NOTE_ICON_SYMBOL} />
@@ -218,8 +219,8 @@ export function HistoryRow({
           <button
             type="button"
             className={`e-iconbtn e-iconbtn--ghost ${SHARE_OPENER_CLASS}`}
-            aria-label={ROW_ACTION_LABELS.share.name}
-            title={ROW_ACTION_LABELS.share.title}
+            aria-label={actionTexts.share.name}
+            title={actionTexts.share.title}
             onClick={share}
           >
             <Icon symbol={SHARE_ICON_SYMBOL} />
@@ -236,8 +237,8 @@ export function HistoryRow({
           <button
             type="button"
             className="e-iconbtn e-iconbtn--ghost history-row__delete"
-            aria-label={ROW_ACTION_LABELS.delete.name}
-            title={ROW_ACTION_LABELS.delete.title}
+            aria-label={actionTexts.delete.name}
+            title={actionTexts.delete.title}
             onClick={remove}
           >
             <Icon path={TRASH_ICON_PATH} />

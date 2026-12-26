@@ -1,7 +1,9 @@
 import { act, screen, within } from '@testing-library/react';
 
+import { ENGLISH_TRANSLATIONS } from '../../../../../app/english';
 import { useAppSelector } from '../../../../../app/hooks';
 import { renderWithStore } from '../../../../../app/testUtils';
+import { setLanguage } from '../../../../language/language';
 import { addHistoryEntry, selectShownEntries } from '../../../historySlice';
 import { selectEditingNoteId } from '../../../viewSlice';
 import {
@@ -191,6 +193,21 @@ describe('HistoryRow', () => {
         .getAllByRole('button')
         .map(button => button.title)
     ).toEqual(['Réutiliser', 'Copier', 'Note', 'Partager', 'Épingler', 'Supprimer']);
+  });
+
+  it.each([
+    ['Reuse the result', 'Reuse'],
+    ['Copy the result', 'Copy'],
+    ['Add or edit the note', 'Note'],
+    ['Share the calculation', 'Share'],
+    ['Pin', 'Pin'],
+    ['Unpin', 'Unpin'],
+    ['Delete the calculation', 'Delete']
+  ])('names in English the action %j, with the tooltip %j', (name, title) => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+    renderRow({ canCopy: true, entry: createTestEntry({ pinned: name === 'Unpin' }) });
+
+    expect(screen.getByRole('button', { name })).toHaveAttribute('title', title);
   });
 
   it('puts the result back on the screen, with an empty expression', async () => {

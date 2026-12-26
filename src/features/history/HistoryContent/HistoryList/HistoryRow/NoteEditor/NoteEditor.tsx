@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import { MAX_NOTE_LENGTH, NOTE_FIELD_CLASS } from '../../../../constants';
-import { NOTE_EDITOR_TEXT } from './constants';
+import { chooseTexts } from '../../../../../language/language';
+import { NOTE_EDITOR_TEXTS } from './texts';
 import './NoteEditor.css';
 
 /** Props of {@link NoteEditor}. */
@@ -23,6 +24,7 @@ interface NoteEditorProps {
 export function NoteEditor({ note = '', onSave, onCancel }: NoteEditorProps) {
   const [draft, setDraft] = useState(note);
   const fieldRef = useRef<HTMLInputElement>(null);
+  const { label, placeholder, save } = chooseTexts(NOTE_EDITOR_TEXTS);
 
   useEffect(() => {
     fieldRef.current?.focus();
@@ -46,12 +48,12 @@ export function NoteEditor({ note = '', onSave, onCancel }: NoteEditorProps) {
   return (
     <div className="note-editor">
       <label className="note-editor__label">
-        <span className="visually-hidden">{NOTE_EDITOR_TEXT.label}</span>
+        <span className="visually-hidden">{label}</span>
         <input
           ref={fieldRef}
           className={`e-input ${NOTE_FIELD_CLASS}`}
           maxLength={MAX_NOTE_LENGTH}
-          placeholder={NOTE_EDITOR_TEXT.placeholder}
+          placeholder={placeholder}
           value={draft}
           onChange={event => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -62,7 +64,7 @@ export function NoteEditor({ note = '', onSave, onCancel }: NoteEditorProps) {
         className="e-chip e-chip--amber note-editor__save"
         onClick={() => onSave?.(draft)}
       >
-        {NOTE_EDITOR_TEXT.save}
+        {save}
       </button>
     </div>
   );

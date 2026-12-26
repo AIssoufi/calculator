@@ -1,7 +1,9 @@
 import { act, screen, within } from '@testing-library/react';
 
+import { ENGLISH_TRANSLATIONS } from '../../../app/english';
 import { renderWithStore } from '../../../app/testUtils';
 import { sessionChecked } from '../../account/accountSlice';
+import { setLanguage } from '../../language/language';
 import { undoHistoryRemoval } from '../historySlice';
 import { setSyncRetry, setSyncView, type SyncView } from '../sync/view';
 import { createTestEntries, createTestEntry, TEST_NOW } from '../testUtils';
@@ -301,6 +303,67 @@ describe('HistoryContent while the account history syncs', () => {
     showSync({ status: 'failed', pendingIds: [], hasLoaded: true });
 
     expect(screen.getByRole('alert')).toHaveTextContent('Synchronisation impossible.Réessayer');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+  });
+});
+
+describe('HistoryContent in English', () => {
+  /** Shows this view of the sync. */
+  const showSync = (view: SyncView) => {
+    act(() => {
+      setSyncView(view);
+    });
+  };
+
+  beforeEach(() => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+  });
+
+  // The history is still mounted here: the view it follows changes inside act.
+  afterEach(() => {
+    act(() => {
+      setSyncView(null);
+    });
+    setSyncRetry(null);
+  });
+
+  it('shows the texts around the list in English', () => {
+    renderWithStore({ ui: <HistoryContent onClose={vi.fn()} />, entries: createTestEntries(1) });
+
+    expect(screen.getByRole('heading', { level: 2, name: 'History 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    const search = screen.getByRole('searchbox', { name: 'Search the history' });
+    expect(search).toHaveAttribute('placeholder', 'Search for a number or a note');
+    const footer = screen.getByText(/^Calculations stay on this device\./);
+    expect(footer).toHaveClass('history__footer');
+  });
+
+  it('says a sync that failed, and syncs again from "Retry"', async () => {
+    const retry = vi.fn();
+    const { user } = renderWithStore({ ui: <HistoryContent /> });
+
+    setSyncRetry(retry);
+    showSync({ status: 'failed', pendingIds: [], hasLoaded: false });
+
+    const banner = screen.getByRole('alert');
+
+    expect(banner).toHaveTextContent('Could not load the history.');
+    expect(banner).toHaveClass('e-banner--lost');
+    expect(screen.queryByText('Synced')).toBeNull();
+
+    await user.click(within(banner).getByRole('button', { name: 'Retry' }));
+
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('says "Could not sync." over the calculations it shows', () => {
+    renderWithStore({ ui: <HistoryContent />, entries: createTestEntries(2) });
+
+    showSync({ status: 'failed', pendingIds: [], hasLoaded: true });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not sync.Retry');
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
   });

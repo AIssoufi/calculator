@@ -1,5 +1,7 @@
+import { chooseTexts } from '../../../../../language/language';
 import type { HistoryAuthor } from '../../../../types';
-import { AUTHOR_LABEL_SEPARATOR, SELF_AUTHOR_LABEL, UNNAMED_AUTHOR_PREFIX } from './constants';
+import { AUTHOR_LABEL_SEPARATOR } from './constants';
+import { ROW_AUTHOR_TEXTS } from './texts';
 
 /** Parameters of {@link getAuthorName} and {@link getAuthorLabel}. */
 export interface AuthorNameParams {
@@ -22,11 +24,13 @@ export interface AuthorNameParams {
  * getAuthorName({ author: { ...sarah, isSelf: true } }); // 'Vous'
  */
 export const getAuthorName = ({ author, name }: AuthorNameParams): string => {
+  const { self, unnamedPrefix } = chooseTexts(ROW_AUTHOR_TEXTS);
+
   if (author.isSelf) {
-    return SELF_AUTHOR_LABEL;
+    return self;
   }
 
-  return name || `${UNNAMED_AUTHOR_PREFIX}${author.initial}`;
+  return name || `${unnamedPrefix}${author.initial}`;
 };
 
 /**

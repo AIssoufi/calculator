@@ -1,14 +1,3 @@
-/** Name and tooltip of each action of a row, in the order of the row (`HistRow`). */
-export const ROW_ACTION_LABELS = Object.freeze({
-  reuse: { name: 'Réutiliser le résultat', title: 'Réutiliser' },
-  copy: { name: 'Copier le résultat', title: 'Copier' },
-  note: { name: 'Ajouter ou modifier la note', title: 'Note' },
-  share: { name: 'Partager le calcul', title: 'Partager' },
-  pin: { name: 'Épingler', title: 'Épingler' },
-  unpin: { name: 'Désépingler', title: 'Désépingler' },
-  delete: { name: 'Supprimer le calcul', title: 'Supprimer' }
-});
-
 /** Sign written before the result of a row, as in « = 150 ». */
 export const RESULT_PREFIX = '= ';
 

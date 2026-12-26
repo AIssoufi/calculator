@@ -1,20 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAppSelector } from '../../../../app/hooks';
+import { chooseTexts } from '../../../language/language';
 import { ENTRY_ROW_SELECTOR, HISTORY_LIST_CLASS } from '../../constants';
 import type { HistoryEntry } from '../../types';
 import { groupEntries } from '../../utils/days';
 import { selectEditingNoteId } from '../../viewSlice';
 import { useCurrentTime } from './hooks/useCurrentTime';
 import { useHeldRow } from './hooks/useHeldRow';
-import {
-  EMPTY_HISTORY_TEXT,
-  NO_ENTRIES,
-  NO_MATCH_TEXT,
-  NO_PENDING_IDS,
-  PIN_BUTTON_SELECTOR
-} from './constants';
+import { NO_ENTRIES, NO_PENDING_IDS, PIN_BUTTON_SELECTOR } from './constants';
 import { HistoryRow } from './HistoryRow';
+import { HISTORY_LIST_TEXTS } from './texts';
 import { canCopyText, listInOneGroup } from './utils';
 import './HistoryList.css';
 
@@ -66,6 +62,7 @@ export function HistoryList({
     [entries, now, isGroupedByDay]
   );
   const canCopy = canCopyText(globalThis.navigator?.clipboard);
+  const { empty, formatNoMatch } = chooseTexts(HISTORY_LIST_TEXTS);
 
   // The row whose note the field opens on is selected, so that « Note » shows and takes the focus
   // back once the field closes.
@@ -124,11 +121,7 @@ export function HistoryList({
         </div>
       ))}
       {groups.length === 0 && (
-        <p className="history__empty">
-          {hasHistory
-            ? `${NO_MATCH_TEXT.before}${query}${NO_MATCH_TEXT.after}`
-            : EMPTY_HISTORY_TEXT}
-        </p>
+        <p className="history__empty">{hasHistory ? formatNoMatch(query) : empty}</p>
       )}
     </div>
   );

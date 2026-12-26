@@ -1,7 +1,9 @@
 import { act, screen } from '@testing-library/react';
 
+import { ENGLISH_TRANSLATIONS } from '../../../app/english';
 import { prepareLazyChunk, renderWithStore } from '../../../app/testUtils';
 import { stubMatchMedia } from '../../effects/testUtils';
+import { setLanguage } from '../../language/language';
 import { sessionCheckStarted, sessionChecked } from '../accountSlice';
 import { refuseLocalStorage, TEST_USER } from '../testUtils';
 import { AccountNote } from './AccountNote';
@@ -35,6 +37,21 @@ describe('AccountNote', () => {
     expect(container.firstElementChild).toHaveClass('history__footer');
 
     await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+    expect(store.getState().account.signIn.isOpen).toBe(true);
+  });
+
+  it('invites a visitor to sign in in English, which opens the sign-in dialog', async () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+    const { container, store, user } = renderWithStore({
+      ui: <AccountNote text="Calculations stay on this device." className="history__footer" />
+    });
+
+    expect(container.firstElementChild).toHaveTextContent(
+      'Calculations stay on this device. Sign in to find them everywhere.'
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(store.getState().account.signIn.isOpen).toBe(true);
   });
@@ -134,6 +151,17 @@ describe('AccountNote', () => {
         /^Synchronisation impossible dans ce navigateur\. Les calculs restent sur cet appareil\.$/
       );
       expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('says the sync is impossible in English', () => {
+      setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+      const { container } = renderWithStore({
+        ui: <AccountNote text="Calculations stay on this device." className="history__footer" />
+      });
+
+      expect(container.firstElementChild).toHaveTextContent(
+        /^This browser cannot sync\. Calculations stay on this device\.$/
+      );
     });
 
     it.each(['', '   '])('says the first sentence alone with the blank text %j', text => {
