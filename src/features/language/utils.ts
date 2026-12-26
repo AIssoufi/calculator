@@ -1,4 +1,4 @@
-import { FRENCH_LANGUAGE_PATTERN, FRENCH_ONLY_HOSTNAME } from './constants';
+import { FRENCH_LANGUAGE_PATTERN, FRENCH_ONLY_HOSTNAME_PATTERN } from './constants';
 import type { Language } from './types';
 
 /** What {@link choosePageLanguage} needs. */
@@ -11,7 +11,7 @@ interface ChoosePageLanguageParams {
 
 /**
  * Chooses the language of the page: English for a browser in any language other than French, and
- * French otherwise, for a browser that gives no language, and for everybody on the public site.
+ * French otherwise, for a browser that gives no language, and for everybody on the live site.
  *
  * @returns The language to open the page in.
  * @example choosePageLanguage({ hostname: 'localhost', browserLanguage: 'de-CH' }) // 'en'
@@ -22,7 +22,7 @@ export const choosePageLanguage = ({
 }: ChoosePageLanguageParams): Language => {
   const hasBrowserLanguage = typeof browserLanguage === 'string' && browserLanguage !== '';
 
-  if (!hasBrowserLanguage || hostname === FRENCH_ONLY_HOSTNAME) {
+  if (!hasBrowserLanguage || FRENCH_ONLY_HOSTNAME_PATTERN.test(hostname)) {
     return 'fr';
   }
 

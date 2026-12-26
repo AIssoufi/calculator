@@ -2,7 +2,7 @@
 
 The page opens in English for a browser in any language other than French, and in French otherwise, from [`src/features/language/`](../../src/features/language/) ([decision 0031](../decisions/0031-open-the-page-in-the-language-of-the-browser.md) says why it works this way).
 
-- Until the acceptance ticket of the English version (#501), `calculator.issoufi.fr` opens in French for everybody. `localhost` and the previews of the pull requests follow the browser: to see the page in English, open it with a browser whose first language is not French.
+- Until the acceptance ticket of the English version (#501), the live site opens in French for everybody, at `calculator.issoufi.fr` and at its technical address, `calculator.<subdomain>.workers.dev`. `localhost` and the previews of the pull requests follow the browser: to see the page in English, open it with a browser whose first language is not French.
 - `src/index.tsx` chooses the language once, before the first render. In English, it first loads the chunk of [`english.ts`](../../src/app/english.ts), which sets the texts, the `lang` of the page and the title of its tab.
 - French writes `1 250,5`, `12 %` and « Erreur », and copies `2501,5`; English writes `1,250.5`, `12%` and « Error », and copies `2501.5`. The history, the links and the sessions store and send the numbers as the engine writes them, whatever the language.
 

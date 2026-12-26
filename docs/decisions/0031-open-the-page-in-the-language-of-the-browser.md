@@ -17,7 +17,7 @@ Four constraints shape the way:
 ## Decision
 
 - **The browser chooses.** [`choosePageLanguage`](../../src/features/language/utils.ts) reads `navigator.language` once, before the first render: French for `fr` and its regions, English for any other language, and French for a browser that gives none.
-- **The host name is the switch.** `calculator.issoufi.fr` always opens in French; every other host name, a preview, `localhost` or the address of the production Worker on `workers.dev`, follows the browser. The acceptance ticket (#501) deletes `FRENCH_ONLY_HOSTNAME`.
+- **The host name is the switch.** The live site always opens in French, at `calculator.issoufi.fr` and at its technical address, `calculator.<subdomain>.workers.dev`: a host name that starts with `calculator.`. Every other one, a preview at `<branch>-calculator.<subdomain>.workers.dev` or `localhost`, follows the browser (#505). The acceptance ticket (#501) deletes `FRENCH_ONLY_HOSTNAME_PATTERN`.
 - **The first script holds the French texts only.** Each feature keeps its texts in its own `texts.ts`, and their English copy, of the same type, in `texts.en.ts`. [`english.ts`](../../src/app/english.ts) pairs them in a chunk of its own, 827 bytes gzipped. `getTexts(FRENCH_TEXTS)` finds the English copy of the texts it receives, and gives back the French ones when there is none.
 - **A chunk loaded on demand holds both languages**, and picks one with `chooseTexts({ fr, en })`: the budget does not count it, and a second file would only add a request.
 - **A page in English waits for its texts before its first render**, so that it never shows French first. When the chunk does not load, the page renders in French and the calculator works.

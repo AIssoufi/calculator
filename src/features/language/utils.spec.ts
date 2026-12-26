@@ -1,8 +1,10 @@
-import { FRENCH_ONLY_HOSTNAME } from './constants';
 import { choosePageLanguage } from './utils';
 
 /** Host name of a preview of a pull request, where the page follows the browser. */
 const PREVIEW_HOSTNAME = 'calc-491-calculator.example.workers.dev';
+
+/** Host names of the live site: its own, and its technical address at Cloudflare. */
+const LIVE_HOSTNAMES = ['calculator.issoufi.fr', 'calculator.example.workers.dev'];
 
 describe('choosePageLanguage', () => {
   it.each(['fr', 'fr-FR', 'fr-CA', 'FR', 'fr_FR'])('opens in French for %j', browserLanguage => {
@@ -23,14 +25,20 @@ describe('choosePageLanguage', () => {
     }
   );
 
-  it.each(['en-US', 'fr-FR', 'de'])('keeps the public site in French for %j', browserLanguage => {
-    expect(choosePageLanguage({ hostname: FRENCH_ONLY_HOSTNAME, browserLanguage })).toBe('fr');
+  describe.each(LIVE_HOSTNAMES)('on the live site, at %s', hostname => {
+    it.each(['en-US', 'fr-FR', 'de'])('stays in French for %j', browserLanguage => {
+      expect(choosePageLanguage({ hostname, browserLanguage })).toBe('fr');
+    });
   });
 
-  it.each(['localhost', '127.0.0.1', '', `preview.${FRENCH_ONLY_HOSTNAME}`])(
-    'follows the browser on the host %j',
-    hostname => {
-      expect(choosePageLanguage({ hostname, browserLanguage: 'en-US' })).toBe('en');
-    }
-  );
+  it.each([
+    'localhost',
+    '127.0.0.1',
+    '',
+    'calculator',
+    'preview.calculator.issoufi.fr',
+    'my-calculator.example.workers.dev'
+  ])('follows the browser on the host %j', hostname => {
+    expect(choosePageLanguage({ hostname, browserLanguage: 'en-US' })).toBe('en');
+  });
 });

@@ -2,7 +2,7 @@
 
 The page opens in English for a browser in any language other than French, with its texts and its numbers, `1,250.5`. The first script keeps the French texts only, and the English ones load on demand. To make room for the code that chooses between them, the settings of the particle engine left the first script. The public site stays in French until the whole app is translated (#501).
 
-The Before column is `0f12677`, the base of the pull request; the After column is the same commit with the change. Both were measured on 2026-12-26 on the owner's PC, 16 threads, Ubuntu in WSL 2, Node.js 26.15.1 and pnpm 12.14.0.
+The Before column is `0f12677`, the base of the pull request; the After column is the same commit with the change. Both were measured on 2026-12-26 on the owner's PC, 16 threads, Ubuntu in WSL 2, Node.js 26.15.1 and pnpm 12.14.0. The After column was measured before the last fix of the pull request, which keeps the technical address of the live site in French and moves the first script by a few bytes.
 
 | Figure                                               | Before                            | After                                                              |
 | ---------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------ |
