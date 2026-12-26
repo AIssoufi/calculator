@@ -20,9 +20,9 @@ import { useInviteFocusHandoff } from './hooks/useInviteFocusHandoff';
 import { useSessionController } from './hooks/useSessionController';
 import { InviteDialog } from './InviteDialog';
 import { JoinScreen } from './JoinScreen';
-import { KeyAuthor } from './KeyAuthor';
 import { LostConnectionBanner } from './LostConnectionBanner';
 import { RemoteCursors } from './RemoteCursors';
+import { ScreenCorner } from './ScreenCorner';
 import { SessionAnnouncer } from './SessionAnnouncer';
 import { SessionErrorScreen } from './SessionErrorScreen';
 import { SessionFooterTools } from './SessionFooterTools';
@@ -30,7 +30,7 @@ import { SessionFrame } from './SessionFrame';
 import { SessionHistoryPanel } from './SessionHistoryPanel';
 import { SessionSummary } from './SessionSummary';
 import { SessionTools } from './SessionTools';
-import { createBrowserSessionController, toInvitationLink } from './utils';
+import { createBrowserSessionController, isReadOnlyView, toInvitationLink } from './utils';
 
 /** Props of {@link SessionPage}. */
 interface SessionPageProps {
@@ -70,9 +70,11 @@ const createDefaultController = ({ store, startsHosting }: CreateControllerParam
  * shared, with « En direct », whose session it is, the participants, « Inviter » and « Quitter la
  * session » in its header (those two buttons under the keys of a phone, where « Réglages » leaves
  * the header), the banner of a lost connection, the cursors of the others over the calculator
- * while this one sends its own, who pressed the last key on the screen, and only its results and
- * errors announced; or the page ErrorSession for a session it cannot enter or had to leave; or the
- * solo calculator once the participant left. From « Calculer à plusieurs », the solo calculator
+ * while this one sends its own, who pressed the last key on the screen, and only its results, its
+ * errors and the change of the rights of a guest announced; for a guest who may only watch, while
+ * the connection holds, « Lecture seule » on the screen and inactive keys (#419); or the page
+ * ErrorSession for a session it cannot enter or had to leave; or the solo calculator once the
+ * participant left. From « Calculer à plusieurs », the solo calculator
  * with Inviter open, until the link of the new session first goes out. Inviter closes on the solo
  * calculator, and closing it before the session exists gives the session up (écart #279). « Voir
  * une démonstration », in Inviter before the session exists and on the page of unavailable
@@ -190,6 +192,8 @@ export function SessionPage({
       const isHost = view.participants.some(
         participant => participant.id === view.you && participant.isHost
       );
+      const isOnline = view.connection === 'online';
+      const isReadOnly = isReadOnlyView({ isHost, isOnline, guestRole: view.guestRole });
 
       return (
         <CalculatorPage
@@ -217,7 +221,7 @@ export function SessionPage({
                   sessionId: view.sessionId
                 })}
                 isHost={isHost}
-                canManage={view.connection === 'online'}
+                canManage={isOnline}
                 participants={view.participants}
                 you={view.you}
                 guestRole={view.guestRole}
@@ -236,16 +240,18 @@ export function SessionPage({
                 retryAt={view.retryAt}
                 onRetry={retry}
               />
-              <SessionAnnouncer />
+              <SessionAnnouncer isOnline={isOnline} isReadOnly={isReadOnly} />
             </>
           }
           isResultLive={false}
+          areKeysInactive={isReadOnly}
           calculatorOverlay={<RemoteCursors source={controller} participants={view.participants} />}
           screenCorner={
-            <KeyAuthor
+            <ScreenCorner
+              isReadOnly={isReadOnly}
               participants={view.participants}
               you={view.you}
-              participantId={view.lastKeyBy}
+              lastKeyBy={view.lastKeyBy}
             />
           }
           historyPanel={

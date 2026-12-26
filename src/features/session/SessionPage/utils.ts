@@ -8,6 +8,7 @@ import { createSessionController } from '../client/controller';
 import { createPeerKeyFeedback } from '../client/peerFeedback';
 import type { SessionController, SessionStore } from '../client/types';
 import { SESSION_SOCKET_PATH_PREFIX } from '../constants';
+import type { GuestRole } from '../types';
 import {
   CURSOR_AWAY_TOKEN,
   ELISION_PATTERN,
@@ -217,3 +218,30 @@ export const toOfName = (name: string): string =>
  */
 export const toThatName = (name: string): string =>
   ELISION_PATTERN.test(name) ? `qu'${name}` : `que ${name}`;
+
+/** Parameters of {@link isReadOnlyView}. */
+export interface IsReadOnlyViewParams {
+  /** Whether this browser hosts the session: the host always calculates. @default false */
+  isHost?: boolean;
+  /** Whether the connection holds: without it, the calculator serves alone. @default false */
+  isOnline?: boolean;
+  /** What the guests may do. @default 'calculate' */
+  guestRole?: GuestRole;
+}
+
+/**
+ * Tells whether this browser may only watch the calculator of the session at this moment: a guest
+ * under « Peuvent regarder », while the connection holds.
+ *
+ * @returns `true` when the keys do nothing here.
+ * @example isReadOnlyView({ isHost: false, isOnline: true, guestRole: 'watch' }); // true
+ */
+export const isReadOnlyView = ({
+  isHost = false,
+  isOnline = false,
+  guestRole = 'calculate'
+}: IsReadOnlyViewParams = {}): boolean => {
+  const mayOnlyWatch = !isHost && guestRole === 'watch';
+
+  return isOnline && mayOnlyWatch;
+};

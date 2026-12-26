@@ -33,7 +33,7 @@ export function KeyAuthor({ participants = [], you = null, participantId = null 
   return (
     <div className={`key-author ${colorClass}`} aria-hidden="true">
       <Avatar name={author.name} color={author.color} size="sm" isSelf={isSelf} />
-      {isSelf ? SELF_LABEL : author.name}
+      <span className="key-author__name">{isSelf ? SELF_LABEL : author.name}</span>
     </div>
   );
 }

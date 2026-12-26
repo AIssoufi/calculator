@@ -584,4 +584,55 @@ describe('SessionPage', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'Calculatrice' })).toBeInTheDocument();
     });
   });
+
+  describe('for a guest who may only watch (#419)', () => {
+    const WATCH_VIEW = { ...LIVE_VIEW, guestRole: 'watch' } as const satisfies SessionView;
+
+    /** The key 7 of the calculator. */
+    const getSeven = () => screen.getByRole('button', { name: '7' });
+
+    it('shows « Lecture seule » and inactive keys, which a click and the keyboard leave alone', async () => {
+      const { user, store } = renderPage(WATCH_VIEW);
+
+      expect(screen.getByText('Lecture seule')).toBeInTheDocument();
+      expect(getSeven()).toHaveAttribute('aria-disabled', 'true');
+
+      await user.click(getSeven());
+      await user.keyboard('8');
+
+      expect(store.getState().calculator).toEqual(EMPTY_CALCULATOR);
+    });
+
+    it.each([
+      ['the host', { ...WATCH_VIEW, you: HOST.id }],
+      ['a guest who may calculate', LIVE_VIEW],
+      ['a guest whose connection is lost', { ...WATCH_VIEW, connection: 'lost' }],
+      ['a guest who reconnects', { ...WATCH_VIEW, connection: 'reconnecting' }]
+    ] as const)('shows neither to %s', (_, view) => {
+      renderPage(view);
+
+      expect(screen.queryByText('Lecture seule')).toBeNull();
+      expect(getSeven()).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('follows the choice of the host in both directions, the focus kept', () => {
+      const { show } = renderPage(LIVE_VIEW);
+
+      getSeven().focus();
+      act(() => show(WATCH_VIEW));
+
+      expect(getSeven()).toHaveAttribute('aria-disabled', 'true');
+      expect(getSeven()).toHaveFocus();
+      expect(screen.getByText('Lecture seule. Les touches sont désactivées.')).toBeInTheDocument();
+
+      act(() => show(LIVE_VIEW));
+
+      expect(getSeven()).not.toHaveAttribute('aria-disabled');
+      expect(getSeven()).toHaveFocus();
+      expect(screen.queryByText('Lecture seule')).toBeNull();
+      expect(
+        screen.getByText('Vous pouvez calculer. Les touches sont actives.')
+      ).toBeInTheDocument();
+    });
+  });
 });
