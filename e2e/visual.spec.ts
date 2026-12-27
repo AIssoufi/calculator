@@ -8,6 +8,7 @@ import {
   CALCULATOR_NAME,
   EMPTY_SESSION_CALCULATOR,
   HISTORY_API_PATH,
+  FRENCH_LOCALE,
   HIT_MIN,
   IMPORT_DEVICE_ENTRIES,
   IMPORT_DIALOG_NAME,
@@ -726,7 +727,8 @@ const INK_WIDTH_TOLERANCE = 3;
  * The Settings capture: the panel alone, 432px wide, 24px inside a frame of 480 × 680, before
  * any choice with the effects on, Plein pressed. Its parts are compared one by one, each from its
  * own top: the app rounds the gaps of the mockup to the spacing tokens and lets the panel end with
- * its content, which moves the parts under the first ones by a few pixels.
+ * its content, which moves the parts under the first ones by a few pixels, and « Langue », which the
+ * capture does not draw (#492), stands between the effects and the shortcuts.
  *
  * The parts hold more edges of glyphs and of keys than the body, and less background: up to 2.3 %
  * of their pixels differ on macOS (the title « Effets ») and 4.4 % on Linux (the row « Ouvrir
@@ -747,18 +749,18 @@ const SETTINGS_CAPTURE = {
     },
     {
       name: 'title « Effets »',
-      selector: '.effects-control__title',
+      selector: '.segmented-setting__title >> nth=0',
       captureBox: { x: 48, y: 112, width: 384, height: 19 }
     },
     {
       name: 'description',
-      selector: '.effects-control__description',
+      selector: '.segmented-setting__description',
       captureBox: { x: 48, y: 131, width: 384, height: 36 },
       comparison: 'ink'
     },
     {
       name: 'segmented control',
-      selector: '.e-seg',
+      selector: '.e-seg >> nth=0',
       captureBox: { x: 48, y: 177, width: 384, height: 52 }
     },
     {
@@ -785,7 +787,11 @@ const SETTINGS_CAPTURE = {
 } as const;
 
 test.describe(`against the Settings capture, at ${SETTINGS_CAPTURE.viewport.width}x${SETTINGS_CAPTURE.viewport.height}`, () => {
-  test.use({ viewport: SETTINGS_CAPTURE.viewport, reducedMotion: 'no-preference' });
+  test.use({
+    locale: FRENCH_LOCALE,
+    viewport: SETTINGS_CAPTURE.viewport,
+    reducedMotion: 'no-preference'
+  });
 
   // Opens the panel as on the capture, with the copy of a platform other than a Mac, the mouse
   // away from its buttons and the focus off « Fermer ».

@@ -41,7 +41,7 @@ const NEW_PRESS_MS = 600;
 /** A short phone, on which « Quitter » covers the link to the repository. */
 const SHORT_PHONE_VIEWPORT = { width: 360, height: 640 };
 
-/** Windows in which « Fermer » covers the search of the history, with a mouse or a finger. */
+/** Windows in which the search of the history goes past the Settings, with a mouse or a finger. */
 const HISTORY_SEARCH_CASES = [
   { viewport: { width: 1024, height: 768 }, hasTouch: false },
   { viewport: { width: 1024, height: 768 }, hasTouch: true },
@@ -123,20 +123,23 @@ const openUnavailableSessions = async (page: Page) => {
 
 /** Parameters of {@link getSharedPoint}. */
 interface GetSharedPointParams {
-  /** Box of the button that closes the screen. */
+  /** Box of the button, or of the part of the backdrop, that closes the screen. */
   closing: Box;
   /** Box of what this screen covers. */
   covered: Box;
 }
 
-/** Gives the middle of the area that a button shares with what its screen covers. */
+/** Gives the middle of the area that what closes a screen shares with what this screen covers. */
 const getSharedPoint = ({ closing, covered }: GetSharedPointParams): Point => {
   const left = Math.max(closing.x, covered.x);
   const right = Math.min(closing.x + closing.width, covered.x + covered.width);
   const top = Math.max(closing.y, covered.y);
   const bottom = Math.min(closing.y + closing.height, covered.y + covered.height);
 
-  expect(overlap({ first: closing, second: covered }), 'the button covers the element').toBe(true);
+  expect(
+    overlap({ first: closing, second: covered }),
+    'what closes the screen covers the element'
+  ).toBe(true);
 
   return { x: (left + right) / 2, y: (top + bottom) / 2 };
 };
@@ -304,7 +307,7 @@ test.describe('the sheet of the history, which loads the first time it opens', (
 for (const { viewport, hasTouch } of HISTORY_SEARCH_CASES) {
   const pointer = hasTouch ? 'a finger' : 'the mouse';
 
-  test.describe(`« Fermer » over the search of the history, with ${pointer}`, () => {
+  test.describe(`beside the Settings, over the search of the history, with ${pointer}`, () => {
     test.use({ viewport, hasTouch });
 
     test(`a double press keeps the focus on « Réglages », at ${viewport.width}x${viewport.height}`, async ({
@@ -315,8 +318,11 @@ for (const { viewport, hasTouch } of HISTORY_SEARCH_CASES) {
       const search = page.getByRole('searchbox');
       const covered = await getBox(search);
       const { dialog, settingsButton } = await openSettingsPanel(page);
-      const closing = await getBox(dialog.getByRole('button', { name: 'Fermer' }));
-      const point = getSharedPoint({ closing, covered });
+      const panel = await getBox(dialog);
+      // The backdrop, on the right of the panel: a press there closes the panel, as « Fermer » does.
+      const panelRight = panel.x + panel.width;
+      const backdrop = { ...panel, x: panelRight, width: viewport.width - panelRight };
+      const point = getSharedPoint({ closing: backdrop, covered });
 
       await pressTwice({ press: () => pressAt({ page, hasTouch, ...point }) });
 
