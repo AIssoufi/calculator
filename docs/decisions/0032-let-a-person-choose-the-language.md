@@ -1,7 +1,7 @@
 # 0032. Let a person choose the language, and keep the choice in the browser
 
 - Date: 2026-12-27
-- Status: Accepted; the place and the form of the control are provisional, until the designer answers #520
+- Status: Accepted; the designer kept the place and the form of the control (#520)
 
 ## Context
 
@@ -19,7 +19,7 @@ Three constraints shape the way:
 - **The local storage keeps it**, under `calculator.language`, on this browser alone. No cookie holds it, no request sends it, and it does not follow the account. [`choosePageLanguage`](../../src/features/language/utils.ts) prefers it to the language of the browser at the next visit. A storage that refuses, or a value that is neither `fr` nor `en`, counts as no choice.
 - **A listener makes the change** ([`listeners.ts`](../../src/features/language/listeners.ts)): it keeps the choice, loads the English texts when they are needed, then [`speak`](../../src/app/speak.ts) sets the texts, the `lang` of the page and the title of its tab, in the same turn. The start of the page calls the same function.
 - **The store says which language shows**, and `App` reads it: its render draws every screen again, and React keeps their state and their focus. The segment stays on the former language until the texts of the new one are there.
-- **When the English texts do not load, the page stays as it is**: the panel closes on the toast « Réglages indisponibles » with « Recharger ». The choice is kept, so the reload opens in English.
+- **When the English texts do not load, the page stays as it is**: the panel closes on the toast "English unavailable" with "Reload", in English alone and with its own `lang`, since the person just asked for English (#522). The first script holds these two texts, as the file that fails is the one of the English texts. The choice is kept, so the reload opens in English.
 - **The switch of the live site covers the choice too.** `FRENCH_ONLY_HOSTNAME_PATTERN` hides the control there and ignores a kept choice, so the acceptance ticket (#501) has one constant to delete.
 
 ## Alternatives considered
@@ -35,4 +35,4 @@ Three constraints shape the way:
 - A component that keeps a text in a state, a ref or a memo keeps the former language after a change. Read the texts in the render ([Language](../features/language.md)).
 - A component wrapped in `React.memo` with unchanged props would not draw again: it must read `selectLanguage` itself.
 - The panel is 124 px taller, its shortcuts lower by as much. At 320 × 568 the effects and the language show without scrolling, and the list of the shortcuts starts in sight.
-- The names of the CSS tokens of the particles left the first script to make room: it weighs 199 bytes less than before the choice ([figures](../evolution/language-choice.md)).
+- The names of the CSS tokens of the particles left the first script to make room: it weighs 150 bytes less than before the choice ([figures](../evolution/language-choice.md)).

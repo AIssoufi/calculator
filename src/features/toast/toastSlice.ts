@@ -1,6 +1,7 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 
 import { createPlainSlice, mergeState } from '../../utils/createPlainSlice';
+import type { Language } from '../language/types';
 import type { ShownToast, ToastAction, ToastTone } from './types';
 
 /** State of the toast slice. */
@@ -23,6 +24,8 @@ interface ShowToastParams {
   tone?: ToastTone;
   /** Button of the toast, such as « Annuler »; none by default. */
   action?: ToastAction | null;
+  /** Language of the toast, when it is not the one of the page. @default the one of the page */
+  lang?: Language;
 }
 
 /** Number of the last toast shown, which numbers the next one. */
@@ -40,10 +43,10 @@ export const toastSlice = createPlainSlice({
     showToast: {
       reducer: (state, action: PayloadAction<ShownToast>) =>
         mergeState({ state, changes: { shown: action.payload } }),
-      prepare: ({ message, tone = 'success', action = null }: ShowToastParams) => {
+      prepare: ({ message, tone = 'success', action = null, lang }: ShowToastParams) => {
         lastToastId += 1;
 
-        return { payload: { id: lastToastId, message, tone, action } };
+        return { payload: { id: lastToastId, message, tone, action, lang } };
       }
     },
     /** Hides a toast, unless another one replaced it already. */

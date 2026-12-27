@@ -1,7 +1,10 @@
 import type { Dispatch, TypedStartListening } from '@reduxjs/toolkit';
 
+import { reloadPage } from '../history/actions';
 import type { HistoryStorage } from '../history/types';
-import { reportSettingsUnavailable } from '../settings/settingsSlice';
+import { closeSettingsPanel } from '../settings/settingsSlice';
+import { showToast } from '../toast/toastSlice';
+import { ENGLISH_UNAVAILABLE_TOAST } from './constants';
 import type { SetLanguageParams, Translations } from './language';
 import { chooseLanguage, type LanguageSliceState } from './languageSlice';
 import { writeChosenLanguage } from './storage';
@@ -28,7 +31,8 @@ interface AddLanguageListenersParams {
 /**
  * Turns the page to each language chosen in « Réglages », and keeps the choice for the next visit.
  * The last choice wins while the English texts still load. When they do not load, the page stays as
- * it is, and the toast « Réglages indisponibles · Recharger » offers the reload that tries again.
+ * it is, the panel closes, and the toast "English unavailable · Reload", in English on a page in
+ * French (#522), offers the reload that tries again.
  * A value that is not a language of the app changes nothing.
  *
  * @returns A function that removes the listener.
@@ -56,7 +60,15 @@ export const addLanguageListeners = ({
       }
 
       if (translations === null) {
-        dispatch(reportSettingsUnavailable());
+        dispatch(closeSettingsPanel());
+        dispatch(
+          showToast({
+            message: ENGLISH_UNAVAILABLE_TOAST.message,
+            tone: 'error',
+            action: { label: ENGLISH_UNAVAILABLE_TOAST.reload, dispatched: reloadPage() },
+            lang: 'en'
+          })
+        );
         return;
       }
 

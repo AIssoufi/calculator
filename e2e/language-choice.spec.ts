@@ -255,7 +255,9 @@ test.describe('with the keyboard alone', () => {
 test.describe('when the English texts do not load', () => {
   test.use({ locale: FRENCH_LOCALE, viewport: DESKTOP_VIEWPORT });
 
-  test('stays in French, says so, and opens in English after « Recharger »', async ({ page }) => {
+  test('stays in French, says so in English, and opens in English after "Reload"', async ({
+    page
+  }) => {
     await page.route(ENGLISH_CHUNK_PATTERN, route => route.abort());
     const result = await openCalculator({ page, language: FRENCH });
 
@@ -263,15 +265,19 @@ test.describe('when the English texts do not load', () => {
     await getSegment({ page, language: ENGLISH }).click();
 
     const toast = page.locator('.e-toast');
+    const reload = toast.getByRole('button', { name: 'Reload' });
 
-    await expect(toast).toHaveText('Réglages indisponiblesRecharger');
+    // The page stays in French, so the toast declares its own language to screen readers (#522).
+    await expect(toast).toHaveText('English unavailableReload');
+    await expect(toast.getByText('English unavailable')).toHaveAttribute('lang', ENGLISH.code);
+    await expect(reload).toHaveAttribute('lang', ENGLISH.code);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expectLanguage({ page, language: FRENCH });
     await page.keyboard.type('7*6=');
     await expect(result).toHaveText('42');
 
     await page.unroute(ENGLISH_CHUNK_PATTERN);
-    await toast.getByRole('button', { name: 'Recharger' }).click();
+    await reload.click();
 
     await expectLanguage({ page, language: ENGLISH });
   });

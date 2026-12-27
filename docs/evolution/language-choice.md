@@ -7,13 +7,13 @@ The Before column is `f514837`, the base of the pull request; the After column i
 | Figure                                        | Before                            | After                                        |
 | --------------------------------------------- | --------------------------------- | -------------------------------------------- |
 | Who decides the language of the page          | the browser                       | the person, or the browser before any choice |
-| First page, JavaScript, raw / gzipped         | 300,829 B / 96,155 B (4 scripts)  | 300,526 B / 95,953 B (4 scripts)             |
-| `pnpm check:budget`, for a budget of 96,391 B | 96,098 B, 293 B under it          | 95,899 B, 492 B under it                     |
-| English texts, raw / gzipped                  | 1,701 B / 822 B                   | 1,571 B / 765 B                              |
-| Settings panel, script, raw / gzipped         | 5,564 B / 2,373 B, French only    | 7,225 B / 2,987 B, both languages            |
+| First page, JavaScript, raw / gzipped         | 300,829 B / 96,155 B (4 scripts)  | 300,723 B / 95,994 B (4 scripts)             |
+| `pnpm check:budget`, for a budget of 96,391 B | 96,098 B, 293 B under it          | 95,948 B, 443 B under it                     |
+| English texts, raw / gzipped                  | 1,701 B / 822 B                   | 1,571 B / 764 B                              |
+| Settings panel, script, raw / gzipped         | 5,564 B / 2,373 B, French only    | 7,225 B / 2,986 B, both languages            |
 | Settings panel, styles, raw / gzipped         | 3,399 B / 1,063 B                 | 3,405 B / 1,065 B                            |
-| Every script of the build, raw / gzipped      | 32 scripts, 454,989 B / 156,860 B | 32 scripts, 457,616 B / 157,737 B            |
-| Vitest tests                                  | 5,327 (317 files)                 | 5,409 (324 files)                            |
+| Every script of the build, raw / gzipped      | 32 scripts, 454,989 B / 156,860 B | 32 scripts, 457,813 B / 157,779 B            |
+| Vitest tests                                  | 5,327 (317 files)                 | 5,412 (324 files)                            |
 | End-to-end tests                              | 1,108 (35 files)                  | 1,132 (36 files)                             |
 
 - The sizes come from `wc -c` and `gzip -c` on the files that `build/index.html` names, then on each `build/assets/*.js`, each file gzipped alone. `pnpm check:budget` compresses with the zlib of Node.js, a few bytes from `gzip -c`.

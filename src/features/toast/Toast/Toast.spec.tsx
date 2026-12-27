@@ -95,6 +95,25 @@ describe('Toast', () => {
     expect(screen.queryByText('Calcul supprimé')).toBeNull();
   });
 
+  it('declares the language of a toast that is not in the one of the page, on its text and its button', () => {
+    const { store } = renderWithStore({ ui: <Toast /> });
+    const action = { label: 'Reload', dispatched: { type: 'test/reload' } };
+
+    act(() => {
+      store.dispatch(showToast({ message: 'English unavailable', action, lang: 'en' }));
+    });
+
+    expect(screen.getByText('English unavailable')).toHaveAttribute('lang', 'en');
+    expect(screen.getByRole('button', { name: 'Reload' })).toHaveAttribute('lang', 'en');
+
+    act(() => {
+      store.dispatch(showToast({ message: 'Copié', action: { ...action, label: 'Annuler' } }));
+    });
+
+    expect(screen.getByText('Copié')).not.toHaveAttribute('lang');
+    expect(screen.getByRole('button', { name: 'Annuler' })).not.toHaveAttribute('lang');
+  });
+
   it('shows the action that the toast offers, such as « Recharger », then dispatches it', async () => {
     const reload = vi.fn();
     const { store, user, container } = renderWithStore({ ui: <Toast />, reload });

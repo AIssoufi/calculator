@@ -1,8 +1,13 @@
-import { configureStore, createListenerMiddleware, type Middleware } from '@reduxjs/toolkit';
+import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 
+import { reloadPage } from '../history/actions';
 import { createMemoryStorage } from '../history/testUtils';
 import type { HistoryStorage } from '../history/types';
-import { reportSettingsUnavailable } from '../settings/settingsSlice';
+import settingsReducer, {
+  openSettingsPanel,
+  selectOpenSettingsSection
+} from '../settings/settingsSlice';
+import toastReducer from '../toast/toastSlice';
 import type { Translations } from './language';
 import languageReducer, { chooseLanguage, languageShown } from './languageSlice';
 import { addLanguageListeners, type LanguageListenerState } from './listeners';
@@ -36,19 +41,13 @@ const setup = ({
     loadEnglish,
     speak
   });
-  const actions: unknown[] = [];
-  const recordActions: Middleware = () => next => action => {
-    actions.push(action);
-
-    return next(action);
-  };
   const store = configureStore({
-    reducer: { language: languageReducer },
+    reducer: { language: languageReducer, settings: settingsReducer, toast: toastReducer },
     middleware: getDefaultMiddleware =>
-      getDefaultMiddleware().prepend(listenerMiddleware.middleware, recordActions)
+      getDefaultMiddleware().prepend(listenerMiddleware.middleware)
   });
 
-  return { store, speak, actions, removeListeners };
+  return { store, speak, removeListeners };
 };
 
 /** Lets the listeners run, up to the texts that a test holds back. */
@@ -103,21 +102,47 @@ describe('addLanguageListeners', () => {
     expect(storage.items.get('calculator.language')).toBe('fr');
   });
 
-  it('keeps the page as it is and reports it when the English texts do not load', async () => {
+  it('keeps the page as it is and says so in English when the English texts do not load', async () => {
     const storage = createMemoryStorage();
-    const { store, speak, actions } = setup({
+    const { store, speak } = setup({
       storage,
       loadEnglish: () => Promise.resolve(null)
     });
 
+    store.dispatch(openSettingsPanel('effects'));
     store.dispatch(chooseLanguage('en'));
     await settle();
 
     expect(speak).not.toHaveBeenCalled();
     expect(store.getState().language.shown).toBe('fr');
-    expect(actions).toContainEqual(reportSettingsUnavailable());
+    expect(selectOpenSettingsSection(store.getState())).toBeNull();
+    expect(store.getState().toast.shown).toMatchObject({
+      message: 'English unavailable',
+      tone: 'error',
+      action: { label: 'Reload', dispatched: reloadPage() },
+      lang: 'en'
+    });
     // The reload that the toast offers opens the page in the language chosen.
     expect(storage.items.get('calculator.language')).toBe('en');
+  });
+
+  it('says nothing about English that did not load once French is chosen again', async () => {
+    let failLoad: (translations: null) => void = () => {};
+    const { store } = setup({
+      loadEnglish: () =>
+        new Promise(resolve => {
+          failLoad = resolve;
+        })
+    });
+
+    store.dispatch(openSettingsPanel('effects'));
+    store.dispatch(chooseLanguage('en'));
+    store.dispatch(chooseLanguage('fr'));
+    failLoad(null);
+    await settle();
+
+    expect(store.getState().toast.shown).toBeNull();
+    expect(selectOpenSettingsSection(store.getState())).toBe('effects');
   });
 
   it('turns the page without a storage, or with a refused one', async () => {

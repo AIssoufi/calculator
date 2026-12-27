@@ -15,6 +15,7 @@ The page opens in the language chosen in « Réglages », and before any choice 
 | in a chunk loaded on demand: a panel, a dialog, a page                   | a `texts.ts` that only this chunk imports, with both languages                                                      | `chooseTexts(EXPLANATION_TEXTS)` |
 
 - Read the texts where they show, in a render or as a toast is raised, never in a constant of a module, a state or a memo: the language is not chosen yet when the module loads, and may change during the visit.
+- A text that must show in English on a page in French, such as "English unavailable" when the English texts do not load (#522), is a constant of the first script, and its element declares `lang="en"`: a toast takes it from `showToast({ lang: 'en' })`.
 - The first script has almost no room left: `pnpm check:budget`, after a build, says how much. A module that the first script imports loads whole with it, so the texts of a chunk go in a file that only the chunk imports.
 - The fonts hold no English curly quotes: [`characters.mjs`](../../scripts/fonts/characters.mjs) lists their characters.
 - The Worker writes French: it never calls `setLanguage`, since its requests share the module.
