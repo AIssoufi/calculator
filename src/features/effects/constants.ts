@@ -21,61 +21,6 @@ export const EFFECTS_STORAGE_KEY = 'calculator.effects';
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 /**
- * Names of the CSS variables of `tokens.css` that the effects read once at start, without their
- * leading `--`: one source for the CSS and the script.
- */
-export const EFFECT_TOKEN_NAMES = Object.freeze({
-  colors: {
-    cyan: 'neon-cyan',
-    magenta: 'neon-magenta',
-    amber: 'neon-amber',
-    ink: 'ink',
-    red: 'neon-red',
-    lime: 'neon-lime'
-  },
-  lives: {
-    digit: 'life-digit',
-    function: 'life-function',
-    operator: 'life-operator',
-    equals: 'life-equals',
-    dissolve: 'life-dissolve',
-    shards: 'life-shards',
-    trail: 'life-trail'
-  },
-  counts: {
-    digit: 'particle-digit',
-    function: 'particle-function',
-    operator: 'particle-operator',
-    equals: 'particle-equals',
-    error: 'particle-error',
-    trail: 'particle-trail',
-    clearMax: 'particle-clear-max',
-    ambient: 'particle-ambient',
-    ambientMobile: 'particle-ambient-mobile',
-    maxLive: 'particle-max-live'
-  },
-  durations: {
-    sweep: 'dur-sweep',
-    wave: 'dur-wave',
-    shake: 'dur-shake',
-    dissolveDelay: 'delay-dissolve',
-    trailDelay: 'delay-trail'
-  },
-  sizes: {
-    sampleStep: 'sample-step',
-    trailArc: 'trail-arc',
-    waveRadius: 'wave-radius',
-    shakeDistance: 'shake-distance',
-    compactWidth: 'bp-compact',
-    shortHeight: 'bp-short',
-    smallGap: 'space-2',
-    largeGap: 'space-8',
-    resultMargin: 'space-16'
-  },
-  maxPixelRatio: 'particle-max-dpr'
-});
-
-/**
  * The spray of a digit or the comma: a cone opened upward, in radians, and a speed, in CSS pixels
  * per frame of 60 Hz, faster than a burst. Values of the mockup `Main.dc.html`, with no token, like
  * the speeds of `sparks.js`.
