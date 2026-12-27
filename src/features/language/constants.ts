@@ -5,6 +5,9 @@
  */
 export const FRENCH_LANGUAGE_PATTERN = /^fr(?![a-z])/i;
 
+/** Key of the local storage that keeps the language chosen in « Réglages », for the next visit. */
+export const LANGUAGE_STORAGE_KEY = 'calculator.language';
+
 /**
  * Host names of the live site, `calculator.issoufi.fr` and its technical address on `workers.dev`,
  * which stay in French for everybody until the whole app speaks English (decision 0031): the

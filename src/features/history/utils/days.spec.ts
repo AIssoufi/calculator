@@ -1,6 +1,7 @@
 import { ENGLISH_TRANSLATIONS } from '../../../app/english';
 import { setLanguage } from '../../language/language';
 import { PINNED_GROUP_ID } from '../lazyConstants';
+import { HISTORY_GROUP_TEXTS } from '../lazyTexts';
 import { createTestEntry } from '../testUtils';
 import { formatTime, getDayKey, getDayLabel, getTimeToNextDay, groupEntries } from './days';
 
@@ -107,6 +108,17 @@ describe('getDayLabel', () => {
     setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
 
     expect(getDayLabel({ timestamp: at(new Date(2026, month, 3)), now: NOW })).toBe(label);
+  });
+
+  it('writes in the texts given, whatever the language of the page', () => {
+    const texts = HISTORY_GROUP_TEXTS.en;
+
+    expect(getDayLabel({ timestamp: NOW, now: NOW, texts })).toBe('Today');
+    expect(
+      groupEntries({ entries: [createTestEntry({ createdAt: NOW })], now: NOW, texts }).map(
+        ({ label }) => label
+      )
+    ).toEqual(['Today']);
   });
 
   it('gives an empty heading in English for a date that is not finite', () => {

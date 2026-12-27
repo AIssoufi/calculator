@@ -7,7 +7,7 @@ type Texts = object;
 export type Translations = ReadonlyMap<Texts, Texts>;
 
 /** What {@link setLanguage} needs. */
-interface SetLanguageParams {
+export interface SetLanguageParams {
   /** Language that the app speaks from now on. */
   language: Language;
   /** Texts of the first script in that language; none for French, which it holds. */

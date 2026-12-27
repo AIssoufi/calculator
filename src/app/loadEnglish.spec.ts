@@ -1,36 +1,27 @@
 import { APP_TEXTS } from './App/texts';
 import { getTexts } from '../features/language/language';
+import { ENGLISH_TRANSLATIONS } from './english';
 import { loadEnglish } from './loadEnglish';
 
 describe('loadEnglish', () => {
-  const { lang } = document.documentElement;
-  const { title } = document;
-
   afterEach(() => {
-    document.documentElement.lang = lang;
-    document.title = title;
     vi.doUnmock('./english');
     vi.resetModules();
   });
 
-  it('turns the page to English once its texts are loaded', async () => {
-    await expect(loadEnglish()).resolves.toBeUndefined();
+  it('gives the English texts, and leaves the page in its language', async () => {
+    await expect(loadEnglish()).resolves.toBe(ENGLISH_TRANSLATIONS);
 
-    expect(getTexts(APP_TEXTS).title).toBe('Calculator');
-    expect(document.documentElement).toHaveAttribute('lang', 'en');
+    expect(getTexts(APP_TEXTS).title).toBe('Calculatrice');
   });
 
-  it('leaves the page in French when its texts do not load', async () => {
-    document.documentElement.lang = 'fr';
+  it('gives null when the texts do not load', async () => {
     vi.resetModules();
     vi.doMock('./english', () => {
       throw new Error('Failed to fetch dynamically imported module');
     });
     const { loadEnglish: loadMissingEnglish } = await import('./loadEnglish');
 
-    await expect(loadMissingEnglish()).resolves.toBeUndefined();
-
-    expect(getTexts(APP_TEXTS).title).toBe('Calculatrice');
-    expect(document.documentElement).toHaveAttribute('lang', 'fr');
+    await expect(loadMissingEnglish()).resolves.toBeNull();
   });
 });

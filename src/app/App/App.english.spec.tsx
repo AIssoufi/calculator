@@ -1,8 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 
 import { stubMatchMedia } from '../../features/effects/testUtils';
 import { prepareExplanationButton } from '../../features/explanation/testUtils';
 import { setLanguage } from '../../features/language/language';
+import { chooseLanguage } from '../../features/language/languageSlice';
 import { ENGLISH_TRANSLATIONS } from '../english';
 import { renderWithStore } from '../testUtils';
 import App from './App';
@@ -65,7 +66,12 @@ const getBody = () => screen.getByRole('region', { name: 'Calculator' });
 const getResult = () => within(getBody()).getByRole('status');
 
 describe('App in English', () => {
+  const { lang } = document.documentElement;
+  const { title } = document;
+
   afterEach(() => {
+    document.documentElement.lang = lang;
+    document.title = title;
     vi.unstubAllGlobals();
   });
 
@@ -107,6 +113,36 @@ describe('App in English', () => {
     await user.keyboard('7');
 
     expect(within(getBody()).getByRole('button', { name: 'C, clear entry' })).toBeInTheDocument();
+  });
+
+  it('turns from French to English and back in the middle of a calculation', async () => {
+    stubMatchMedia(false);
+    const { user, store } = renderWithStore({ ui: <App /> });
+
+    await user.keyboard('2*3=1250,5+7,5');
+
+    act(() => {
+      store.dispatch(chooseLanguage('en'));
+    });
+
+    const calculator = await screen.findByRole('region', { name: 'Calculator' });
+
+    expect(within(calculator).getByRole('status').textContent).toBe('7.5');
+    expect(within(calculator).getByText(/1,250\.5/)).toBeInTheDocument();
+    expect(store.getState().history.entries).toHaveLength(1);
+
+    act(() => {
+      store.dispatch(chooseLanguage('fr'));
+    });
+
+    const calculatrice = await screen.findByRole('region', { name: 'Calculatrice' });
+
+    expect(within(calculatrice).getByRole('status').textContent).toBe('7,5');
+
+    await user.keyboard('=');
+
+    expect(within(calculatrice).getByRole('status')).toHaveTextContent('1 258');
+    expect(store.getState().history.entries).toHaveLength(2);
   });
 
   it('copies the result with a point and without the thousands separator', async () => {

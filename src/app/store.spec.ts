@@ -13,6 +13,7 @@ import { createFakeRuntime } from '../features/effects/testUtils';
 import { HISTORY_STORAGE_KEY } from '../features/history/constants';
 import { historySlice } from '../features/history/historySlice';
 import { historyViewSlice } from '../features/history/viewSlice';
+import { chooseLanguage, languageSlice } from '../features/language/languageSlice';
 import { shareSlice } from '../features/share/shareSlice';
 import { settingsSlice } from '../features/settings/settingsSlice';
 import { createMemoryStorage, createTestEntry } from '../features/history/testUtils';
@@ -27,6 +28,7 @@ describe('setupStore', () => {
       effects: effectsSlice.getInitialState(),
       history: historySlice.getInitialState(),
       historyView: historyViewSlice.getInitialState(),
+      language: languageSlice.getInitialState(),
       share: shareSlice.getInitialState(),
       settings: settingsSlice.getInitialState(),
       toast: toastSlice.getInitialState()
@@ -74,6 +76,14 @@ describe('setupStore', () => {
     const storage = createMemoryStorage({ 'calculator.effects': 'loud' });
 
     expect(setupStore({ storage }).getState().effects).toEqual(effectsSlice.getInitialState());
+  });
+
+  it('keeps the language chosen in the storage given', () => {
+    const storage = createMemoryStorage();
+
+    setupStore({ storage }).dispatch(chooseLanguage('fr'));
+
+    expect(storage.items.get('calculator.language')).toBe('fr');
   });
 
   it('creates a new store on each call, so a dispatch never reaches another store', () => {
