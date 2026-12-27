@@ -5,6 +5,7 @@ export const PRIVACY_PATH = '/confidentialite';
 
 /** The texts of the sign-in dialog (SignIn mockup). */
 export const SIGN_IN_DIALOG_TEXTS = Object.freeze({
+  close: 'Fermer',
   description:
     'Votre historique, vos notes et vos calculs épinglés vous suivent sur tous vos appareils. ' +
     'Sans compte, ils restent sur celui-ci.',

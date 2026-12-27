@@ -3,6 +3,7 @@ import { act, screen } from '@testing-library/react';
 import { renderWithStore } from '../../../../app/testUtils';
 import { chooseEffectsSetting } from '../../../effects/effectsSlice';
 import { stubMatchMedia } from '../../../effects/testUtils';
+import { setLanguage } from '../../../language/language';
 import { EffectsControl } from './EffectsControl';
 
 /** Box of the segment Doux in the tests, which jsdom does not lay out. */
@@ -36,6 +37,20 @@ describe('EffectsControl', () => {
       'Plein',
       'Doux',
       'Désactivés'
+    ]);
+  });
+
+  it('shows its title, its description and its segments in English', () => {
+    setLanguage({ language: 'en' });
+    renderWithStore({ ui: <EffectsControl /> });
+
+    expect(screen.getByRole('group', { name: 'Effects' })).toHaveAccessibleDescription(
+      'Particles and ripples on every key. Off by default if your system reduces motion.'
+    );
+    expect(readSegments().segments.map(segment => segment.textContent)).toEqual([
+      'Full',
+      'Soft',
+      'Off'
     ]);
   });
 

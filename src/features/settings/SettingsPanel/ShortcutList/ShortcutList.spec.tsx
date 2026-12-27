@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
 
+import { ENGLISH_TRANSLATIONS } from '../../../../app/english';
+import { setLanguage } from '../../../language/language';
 import { ShortcutList } from './ShortcutList';
 
 /** Gives each row of the list as its action and the text of its keys, joiners included. */
@@ -39,6 +41,33 @@ describe('ShortcutList', () => {
       { action: 'Copier le résultat', keys: 'Ctrl+C' },
       { action: 'Afficher les raccourcis', keys: '?' }
     ]);
+  });
+
+  it('lists the shortcuts in English, with the names of the keys', () => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+    render(<ShortcutList />);
+
+    expect(screen.getByRole('region', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
+    expect(readRows()).toEqual([
+      { action: 'Digits', keys: '0 to 9' },
+      { action: 'Decimal point', keys: '.or,' },
+      { action: 'Operators', keys: '+−*/' },
+      { action: 'Result', keys: 'Enteror=' },
+      { action: 'C then AC', keys: 'EscorBackspace' },
+      { action: 'Percent', keys: '%' },
+      { action: 'Open the history', keys: 'H' },
+      { action: 'Copy the result', keys: 'Ctrl+C' },
+      { action: 'Show the shortcuts', keys: '?' }
+    ]);
+  });
+
+  it('names ⌘ Command in English on a Mac', () => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+    render(<ShortcutList />);
+
+    expect(screen.getAllByRole('definition')[7]).toHaveTextContent('Command+C');
   });
 
   it('draws each key in a kbd, and Retour arrière with its icon, its name hidden', () => {

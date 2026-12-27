@@ -1,9 +1,11 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 
 import { useAppSelector } from '../../../app/hooks';
+import { ENGLISH_TRANSLATIONS } from '../../../app/english';
 import { renderWithStore } from '../../../app/testUtils';
 import { MOUSE_POINTER_ID } from '../../../utils/sheetDrag/testUtils';
 import { stubMatchMedia } from '../../effects/testUtils';
+import { setLanguage } from '../../language/language';
 import { openSettingsPanel, selectOpenSettingsSection } from '../settingsSlice';
 import type { SettingsSection } from '../types';
 import { usePreviewSparks } from './hooks/usePreviewSparks';
@@ -111,6 +113,41 @@ describe('SettingsPanel', () => {
       screen.getByRole('heading', { level: 3, name: 'Raccourcis clavier' })
     ).toBeInTheDocument();
     expect(panel.querySelector('.e-sheet__handle')).toBeNull();
+  });
+
+  it('offers the choice of the language between « Effets » and the shortcuts', () => {
+    const { panel } = renderPanel();
+
+    expect(
+      [...panel.querySelectorAll('[role="group"], .settings__rule, section')].map(
+        part => part.getAttribute('role') ?? part.tagName.toLowerCase()
+      )
+    ).toEqual(['group', 'hr', 'group', 'hr', 'section']);
+    expect(
+      screen.getAllByRole('group').map(group => group.getAttribute('aria-labelledby'))
+    ).toEqual([screen.getByText('Effets').id, screen.getByText('Langue').id]);
+  });
+
+  it.each(['calculator.issoufi.fr', 'calculator.example.workers.dev'])(
+    'offers no language on the live site, at %s, until the whole app speaks English',
+    hostname => {
+      renderWithStore({ ui: <SettingsPanel hostname={hostname} /> });
+
+      expect(screen.getByRole('group', { name: 'Effets' })).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Langue' })).toBeNull();
+      expect(screen.getAllByRole('separator')).toHaveLength(1);
+    }
+  );
+
+  it('writes its title, « Fermer » and its settings in English', () => {
+    setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+    renderWithStore({ ui: <SettingsPanel /> });
+
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    expect(screen.getByRole('group', { name: 'Effects' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Language' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
   });
 
   it('gives the focus to « Fermer » first (Sheet guideline)', () => {

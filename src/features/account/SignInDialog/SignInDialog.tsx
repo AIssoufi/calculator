@@ -5,7 +5,7 @@ import { Icon } from '../../../components/Icon';
 import { useBackdropClose } from '../../../hooks/useBackdropClose';
 import { getFocusReturnTarget } from '../../../utils/focusReturn';
 import { getTexts } from '../../language/language';
-import { CLOSE_ICON_PATH, CLOSE_LABEL } from '../../settings/SettingsPanel/constants';
+import { CLOSE_ICON_PATH } from '../../settings/SettingsPanel/constants';
 import { ALERT_ICON_SYMBOL } from '../../toast/constants';
 import { selectSignIn, signInClosed, signInRequested } from '../accountSlice';
 import { SOCIAL_PROVIDERS } from '../constants';
@@ -107,7 +107,7 @@ export function SignInDialog() {
           ref={closeButtonRef}
           type="button"
           className="e-iconbtn e-iconbtn--ghost"
-          aria-label={CLOSE_LABEL}
+          aria-label={SIGN_IN_DIALOG_TEXTS.close}
           onClick={close}
         >
           <Icon path={CLOSE_ICON_PATH} />
