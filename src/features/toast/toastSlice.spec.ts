@@ -25,6 +25,14 @@ describe('toastSlice', () => {
     expect(state.shown).toMatchObject({ tone: 'error', action });
   });
 
+  it('keeps the language of a toast that is not in the one of the page', () => {
+    const english = toastReducer(undefined, showToast({ message: 'Copied', lang: 'en' }));
+    const next = toastReducer(english, showToast({ message: 'Copié' }));
+
+    expect(english.shown?.lang).toBe('en');
+    expect(next.shown?.lang).toBeUndefined();
+  });
+
   it('replaces the toast on the screen with a new one, numbered apart', () => {
     const first = toastReducer(undefined, showToast({ message: 'Copié' }));
     const second = toastReducer(first, showToast({ message: 'Calcul supprimé' }));

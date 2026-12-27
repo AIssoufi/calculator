@@ -1,6 +1,4 @@
-import { CALCULATOR_TEXTS, NUMBER_FORMAT } from '../features/calculator/texts';
-import { chooseTexts, getTexts } from '../features/language/language';
-import { ENGLISH_TRANSLATIONS, speakEnglish } from './english';
+import { ENGLISH_TRANSLATIONS } from './english';
 
 /** The French texts of every feature, found by their file, so that a new one is never forgotten. */
 const TEXT_MODULES = import.meta.glob<Record<string, object>>('../**/texts.ts', { eager: true });
@@ -53,33 +51,5 @@ describe('ENGLISH_TRANSLATIONS', () => {
         expect(text, key).not.toBe(frenchText);
       }
     });
-  });
-});
-
-describe('speakEnglish', () => {
-  const { lang } = document.documentElement;
-  const { title } = document;
-
-  afterEach(() => {
-    document.documentElement.lang = lang;
-    document.title = title;
-  });
-
-  it('declares the page in English and names its tab', () => {
-    document.documentElement.lang = 'fr';
-    document.title = 'Calculatrice';
-
-    speakEnglish();
-
-    expect(document.documentElement).toHaveAttribute('lang', 'en');
-    expect(document.title).toBe('Calculator');
-  });
-
-  it('turns the texts and the numbers of the app to English', () => {
-    speakEnglish();
-
-    expect(getTexts(CALCULATOR_TEXTS).keyNames.equals).toBe('Equals');
-    expect(getTexts(NUMBER_FORMAT).decimalMark).toBe('.');
-    expect(chooseTexts({ fr: { word: 'un' }, en: { word: 'one' } }).word).toBe('one');
   });
 });

@@ -33,6 +33,8 @@ import {
 } from '../features/history/uiListeners';
 import { getLocalStorage, readHistory, readPanelOpen } from '../features/history/utils/storage';
 import historyViewReducer, { createHistoryViewState } from '../features/history/viewSlice';
+import languageReducer from '../features/language/languageSlice';
+import { addLanguageListeners, type LanguageListenerState } from '../features/language/listeners';
 import { addShareListeners, type ShareListenerState } from '../features/share/listeners';
 import shareReducer from '../features/share/shareSlice';
 import { addSettingsListeners, type SettingsListenerState } from '../features/settings/listeners';
@@ -40,6 +42,8 @@ import settingsReducer from '../features/settings/settingsSlice';
 import { addToastListeners, type ToastListenerState } from '../features/toast/listeners';
 import toastReducer from '../features/toast/toastSlice';
 import { getToastDuration } from '../features/toast/utils';
+import { loadEnglish } from './loadEnglish';
+import { speak } from './speak';
 
 /**
  * Reads a CSS variable of the root of the document, as `tokens.css` of the design system defines
@@ -59,9 +63,9 @@ const reloadDocument = () => {
 /** Parameters of {@link setupStore}. */
 interface SetupStoreParams {
   /**
-   * Storage the history and the setting of the effects are read from and written to; without one,
-   * the history starts empty, the effects follow the system, and both stay in memory, as in the
-   * tests. @default null
+   * Storage the history and the setting of the effects are read from and written to, and the
+   * language chosen is written to; without one, the history starts empty, the effects follow the
+   * system, and all three stay in memory, as in the tests. @default null
    */
   storage?: HistoryStorage | null;
   /**
@@ -93,10 +97,11 @@ interface SetupStoreParams {
 
 /**
  * Creates a store holding the calculator, the setting of the effects, the history, where it shows,
- * the Share dialog, the Settings panel, the account and the toast, with its own listener
- * middleware, which plays the effects of each key action, records each calculation, writes the
- * history and the setting of the effects to the storage, shows and hides the toasts, copies the
- * results and talks to the Worker for the account (decisions 0017 and 0019).
+ * the language of the page, the Share dialog, the Settings panel, the account and the toast, with
+ * its own listener middleware, which plays the effects of each key action, records each
+ * calculation, writes the history, the setting of the effects and the language chosen to the
+ * storage, turns the page to that language, shows and hides the toasts, copies the results and
+ * talks to the Worker for the account (decisions 0017 and 0019).
  * The app uses the single `store` below; each test creates its own, so no state leaks between
  * tests.
  *
@@ -117,6 +122,7 @@ export const setupStore = ({
       EffectsSettingListenerState &
       HistoryListenerState &
       HistoryUiListenerState &
+      LanguageListenerState &
       ScreenListenerState &
       SettingsListenerState &
       ShareListenerState &
@@ -138,6 +144,12 @@ export const setupStore = ({
     storage,
     reload
   });
+  addLanguageListeners({
+    startListening: listenerMiddleware.startListening,
+    storage,
+    loadEnglish,
+    speak
+  });
   addShareListeners({ startListening: listenerMiddleware.startListening });
   addSettingsListeners({ startListening: listenerMiddleware.startListening });
   addScreenListeners(listenerMiddleware.startListening);
@@ -154,6 +166,7 @@ export const setupStore = ({
       effects: effectsReducer,
       history: historyReducer,
       historyView: historyViewReducer,
+      language: languageReducer,
       share: shareReducer,
       settings: settingsReducer,
       toast: toastReducer

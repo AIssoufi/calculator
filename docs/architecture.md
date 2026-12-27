@@ -13,6 +13,7 @@
 | [A service worker written by the build](decisions/0026-open-the-app-offline-with-a-service-worker.md)                                            | Opens offline after one visit, shows each deployment on the next one, with no dependency and under the Trusted Types policy   |
 | [Slices without Immer, a script budget checked by the CI](decisions/0027-write-the-slices-without-immer.md)                                      | The first page stays under 96,391 bytes gzipped: Immer alone weighed 3.7 kB of it                                             |
 | [The language of the browser, with English loaded on demand](decisions/0031-open-the-page-in-the-language-of-the-browser.md)                     | A page in French downloads no English text, and no translation library weighs on the first script                             |
+| [The choice of the language, kept in the browser](decisions/0032-let-a-person-choose-the-language.md)                                            | It changes in the middle of a calculation without losing it, and needs no account and no cookie                               |
 
 ## A key pressed by another participant, from their finger to your screen
 

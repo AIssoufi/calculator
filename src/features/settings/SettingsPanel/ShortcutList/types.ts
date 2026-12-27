@@ -9,9 +9,23 @@ export interface ShortcutKey {
 /** How the keys of a shortcut follow each other: alternatives, a combination, or a list. */
 export type ShortcutJoiner = 'or' | 'combination' | 'list';
 
+/** What a shortcut does, whatever the language of the page. */
+export type ShortcutId =
+  | 'digits'
+  | 'decimalMark'
+  | 'operators'
+  | 'result'
+  | 'clear'
+  | 'percent'
+  | 'history'
+  | 'copy'
+  | 'shortcuts';
+
 /** A row of the list: what the shortcut does, and its keys. */
 export interface ShortcutRow {
-  /** What the shortcut does, as the Settings mockup writes it. */
+  /** What the shortcut does. */
+  id: ShortcutId;
+  /** What it does, in the language of the page, as the Settings mockup writes it in French. */
   action: string;
   /** Its keys, in order. */
   keys: readonly ShortcutKey[];

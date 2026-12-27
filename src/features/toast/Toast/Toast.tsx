@@ -22,7 +22,7 @@ interface ToastProps {
  * `circle-alert` in `neon-red` for a failure, or none for a neutral word, its text, on one line
  * unless it is wider than the window, and its action, if any: « Annuler » after a removal, which
  * puts back what was removed and gives the focus back to where it came from, or « Recharger » when
- * the history does not load.
+ * the history does not load. A toast that is not in the language of the page declares its own.
  * Must be rendered inside a react-redux `<Provider>`.
  */
 export function Toast({ inSheet = false }: ToastProps) {
@@ -80,9 +80,16 @@ export function Toast({ inSheet = false }: ToastProps) {
       {toast && (
         <div className={getToastClassName(isFailure)}>
           {hasIcon && <Icon symbol={iconSymbol} />}
-          <span className="toast__message">{toast.message}</span>
+          <span className="toast__message" lang={toast.lang}>
+            {toast.message}
+          </span>
           {toast.action && (
-            <button type="button" className="e-chip toast__action" onClick={runAction}>
+            <button
+              type="button"
+              className="e-chip toast__action"
+              lang={toast.lang}
+              onClick={runAction}
+            >
               {toast.action.label}
             </button>
           )}

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppSelector } from '../../../../app/hooks';
 import { chooseTexts } from '../../../language/language';
 import { ENTRY_ROW_SELECTOR, HISTORY_LIST_CLASS } from '../../constants';
+import { HISTORY_GROUP_TEXTS } from '../../lazyTexts';
 import type { HistoryEntry } from '../../types';
 import { groupEntries } from '../../utils/days';
 import { selectEditingNoteId } from '../../viewSlice';
@@ -57,9 +58,12 @@ export function HistoryList({
   const editingNoteId = useAppSelector(selectEditingNoteId);
   // `null` at first, so that a list that opens on the field of a note selects its row too.
   const [lastEditingNoteId, setLastEditingNoteId] = useState<string | null>(null);
+  // The headings change with the language of the page, so the texts are part of what groups depend on.
+  const groupTexts = chooseTexts(HISTORY_GROUP_TEXTS);
   const groups = useMemo(
-    () => (isGroupedByDay ? groupEntries({ entries, now }) : listInOneGroup(entries)),
-    [entries, now, isGroupedByDay]
+    () =>
+      isGroupedByDay ? groupEntries({ entries, now, texts: groupTexts }) : listInOneGroup(entries),
+    [entries, now, isGroupedByDay, groupTexts]
   );
   const canCopy = canCopyText(globalThis.navigator?.clipboard);
   const { empty, formatNoMatch } = chooseTexts(HISTORY_LIST_TEXTS);

@@ -4,6 +4,7 @@ import { ENGLISH_TRANSLATIONS } from '../../../../app/english';
 import { useAppSelector } from '../../../../app/hooks';
 import { renderWithStore } from '../../../../app/testUtils';
 import { setLanguage } from '../../../language/language';
+import { languageShown, selectLanguage } from '../../../language/languageSlice';
 import { selectShownEntries } from '../../historySlice';
 import { createTestEntry, TEST_NOW } from '../../testUtils';
 import type { HistoryEntry } from '../../types';
@@ -29,6 +30,13 @@ function ListOfOpenPanel() {
   const isOpen = useAppSelector(selectIsPanelOpen);
 
   return isOpen ? <ListOfStore /> : null;
+}
+
+/** Renders the list of the store inside a parent that the language redraws, as the app does. */
+function RedrawnList() {
+  useAppSelector(selectLanguage);
+
+  return <ListOfStore />;
 }
 
 /** Renders the list of the entries given. */
@@ -112,6 +120,23 @@ describe('HistoryList', () => {
     ]);
 
     expect(getGroupHeadings()).toEqual(['Pinned', 'Today', 'Yesterday']);
+  });
+
+  it('names its groups in the new language when it changes while the list is open', () => {
+    const { store } = renderWithStore({
+      ui: <RedrawnList />,
+      entries: [createTestEntry(), createTestEntry({ pinned: true })]
+    });
+
+    expect(getGroupHeadings()).toEqual(['Épinglés', "Aujourd'hui"]);
+
+    act(() => {
+      setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
+      store.dispatch(languageShown('en'));
+    });
+
+    expect(getGroupHeadings()).toEqual(['Pinned', 'Today']);
+    expect(screen.getAllByText('1,250 × 12%')).toHaveLength(2);
   });
 
   it('writes the calculation 1,250 × 12% in English, and keeps its French note', () => {

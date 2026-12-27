@@ -6,7 +6,7 @@ import { CLIPBOARD_TEXTS } from '../features/clipboard/texts';
 import { ENGLISH_CLIPBOARD_TEXTS } from '../features/clipboard/texts.en';
 import { HISTORY_TEXTS } from '../features/history/texts';
 import { ENGLISH_HISTORY_TEXTS } from '../features/history/texts.en';
-import { setLanguage, type Translations } from '../features/language/language';
+import type { Translations } from '../features/language/language';
 import { SESSION_TEXTS } from '../features/session/texts';
 import { ENGLISH_SESSION_TEXTS } from '../features/session/texts.en';
 import { SETTINGS_TEXTS } from '../features/settings/texts';
@@ -34,14 +34,3 @@ export const ENGLISH_TRANSLATIONS: Translations = new Map<object, object>([
   [SHARE_TEXTS, ENGLISH_SHARE_TEXTS],
   [TOAST_TEXTS, ENGLISH_TOAST_TEXTS]
 ]);
-
-/**
- * Turns the page to English, whose HTML is in French: the texts and the numbers of the app, the
- * language that the page declares, which screen readers pronounce it in, and the title of its tab.
- * Call it before the first render, which it does not redraw.
- */
-export const speakEnglish = (): void => {
-  setLanguage({ language: 'en', translations: ENGLISH_TRANSLATIONS });
-  document.documentElement.lang = 'en';
-  document.title = ENGLISH_APP_TEXTS.title;
-};

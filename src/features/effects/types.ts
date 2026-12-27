@@ -1,4 +1,5 @@
-import type { EFFECT_TOKEN_NAMES, EFFECTS_INTENSITIES } from './constants';
+import type { EFFECTS_INTENSITIES } from './constants';
+import type { EFFECT_TOKEN_NAMES } from './lazyConstants';
 
 /** A setting of the effects: Plein, Doux or Désactivés. */
 export type EffectsSetting = keyof typeof EFFECTS_INTENSITIES;

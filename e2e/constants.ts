@@ -91,6 +91,15 @@ export const ENGLISH_CALCULATOR_NAME = 'Calculator';
 /** Language of a browser that opens the page in English. */
 export const ENGLISH_LOCALE = 'en-US';
 
+/** Language of a browser that opens the page in French. */
+export const FRENCH_LOCALE = 'fr-FR';
+
+/** The chunk of the English texts, which the build names after `src/app/english.ts`. */
+export const ENGLISH_CHUNK_PATTERN = /\/assets\/english-[^/]+\.js$/;
+
+/** Key of the local storage under which the app keeps the language chosen in the panel. */
+export const LANGUAGE_STORAGE_KEY = 'calculator.language';
+
 /**
  * The not found page, which the Worker serves with a 404 status for every path that matches no
  * file. The tests open the file itself, where the static assets serve it with a 200 status: they

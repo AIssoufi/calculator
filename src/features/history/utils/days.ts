@@ -7,7 +7,7 @@ import {
   TIME_PART_LENGTH,
   TIME_SEPARATOR
 } from '../lazyConstants';
-import { HISTORY_GROUP_TEXTS } from '../lazyTexts';
+import { HISTORY_GROUP_TEXTS, type HistoryGroupTexts } from '../lazyTexts';
 import type { HistoryEntry } from '../types';
 
 /** A group of the list of the history, under its heading. */
@@ -26,6 +26,8 @@ interface GetDayLabelParams {
   timestamp: number;
   /** Current time, in milliseconds since the epoch. */
   now: number;
+  /** Texts of the headings. @default those of the language of the page */
+  texts?: HistoryGroupTexts;
 }
 
 /** Parameters of {@link groupEntries}. */
@@ -34,6 +36,8 @@ interface GroupEntriesParams {
   entries: readonly HistoryEntry[];
   /** Current time, in milliseconds since the epoch. */
   now: number;
+  /** Texts of the headings. @default those of the language of the page */
+  texts?: HistoryGroupTexts;
 }
 
 /** Parameters of {@link padNumber}. */
@@ -91,8 +95,12 @@ export const getDayKey = (timestamp: number): string => {
  * @returns The heading; `''` for a date that is not a finite number.
  * @example getDayLabel({ timestamp: Date.parse('2026-12-03T10:00'), now }) // '3 déc.'
  */
-export const getDayLabel = ({ timestamp, now }: GetDayLabelParams): string => {
-  const { today, yesterday, formatDay } = chooseTexts(HISTORY_GROUP_TEXTS);
+export const getDayLabel = ({
+  timestamp,
+  now,
+  texts = chooseTexts(HISTORY_GROUP_TEXTS)
+}: GetDayLabelParams): string => {
+  const { today, yesterday, formatDay } = texts;
   const dayKey = getDayKey(timestamp);
 
   if (dayKey === '') {
@@ -144,11 +152,14 @@ export const formatTime = (timestamp: number): string => {
  * @returns The groups, each with at least one entry, in the order of their newest entry.
  * @example groupEntries({ entries, now }) // [{ id: 'pinned', … }, { id: '2026-12-07', label: "Aujourd'hui", … }]
  */
-export const groupEntries = ({ entries, now }: GroupEntriesParams): HistoryGroup[] => {
-  const { pinned: pinnedLabel } = chooseTexts(HISTORY_GROUP_TEXTS);
+export const groupEntries = ({
+  entries,
+  now,
+  texts = chooseTexts(HISTORY_GROUP_TEXTS)
+}: GroupEntriesParams): HistoryGroup[] => {
   const pinned = entries.filter(entry => entry.pinned);
   const groups: HistoryGroup[] =
-    pinned.length > 0 ? [{ id: PINNED_GROUP_ID, label: pinnedLabel, entries: pinned }] : [];
+    pinned.length > 0 ? [{ id: PINNED_GROUP_ID, label: texts.pinned, entries: pinned }] : [];
   const groupsByDay = new Map<string, HistoryGroup>();
 
   for (const entry of entries) {
@@ -166,7 +177,7 @@ export const groupEntries = ({ entries, now }: GroupEntriesParams): HistoryGroup
 
     const newGroup = {
       id: dayKey,
-      label: getDayLabel({ timestamp: entry.createdAt, now }),
+      label: getDayLabel({ timestamp: entry.createdAt, now, texts }),
       entries: [entry]
     };
     groupsByDay.set(dayKey, newGroup);

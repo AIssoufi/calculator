@@ -6,6 +6,8 @@ import {
   BP_COMPACT,
   BP_SHORT,
   CALCULATOR_NAME,
+  ENGLISH_LOCALE,
+  FRENCH_LOCALE,
   HISTORY_API_PATH,
   IMPORT_DEVICE_ENTRIES,
   IMPORT_DIALOG_NAME,
@@ -18,6 +20,7 @@ import {
   SESSION_ADDRESS,
   SESSION_GUEST,
   SESSION_HISTORY_ENTRIES,
+  SETTINGS_NAME,
   SIGN_IN_NAME,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS,
@@ -124,19 +127,25 @@ for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
   });
 }
 
-// The Settings panel: a modal where the history is a panel beside the body, a sheet elsewhere.
-for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
-  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
-    test.use({ viewport });
+// The Settings panel, in each language: a modal where the history is a panel beside the body, a sheet
+// elsewhere.
+for (const { locale, name } of [
+  { locale: FRENCH_LOCALE, name: SETTINGS_NAME },
+  { locale: ENGLISH_LOCALE, name: 'Settings' }
+]) {
+  for (const viewport of [...VIEWPORTS, LANDSCAPE_VIEWPORT]) {
+    test.describe(`in ${locale}, at ${viewport.width}x${viewport.height}`, () => {
+      test.use({ locale, viewport });
 
-    test('the Settings panel has no axe violation', async ({ page }) => {
-      await page.goto('/');
-      await expect(page.getByRole('status').first()).toBeVisible();
-      await openSettingsPanel(page);
+      test('the Settings panel has no axe violation', async ({ page }) => {
+        await page.goto('/');
+        await expect(page.getByRole('status').first()).toBeVisible();
+        await openSettingsPanel(page, name);
 
-      expect(await readViolations(page), 'the axe violations of the panel').toEqual([]);
+        expect(await readViolations(page), 'the axe violations of the panel').toEqual([]);
+      });
     });
-  });
+  }
 }
 
 // The explanation of the order of the operations (#413): its button on the screen, at rest then after

@@ -320,8 +320,8 @@ export const openShareDialog = async (page: Page) => {
  *
  * @returns The panel.
  */
-export const waitForSettingsPanel = async (page: Page) => {
-  const dialog = page.getByRole('dialog', { name: SETTINGS_NAME });
+export const waitForSettingsPanel = async (page: Page, name = SETTINGS_NAME) => {
+  const dialog = page.getByRole('dialog', { name });
 
   await expect(dialog).toBeVisible();
   await dialog.evaluate(element =>
@@ -333,13 +333,14 @@ export const waitForSettingsPanel = async (page: Page) => {
 
 /**
  * Opens the Settings panel from « Réglages » once the page has loaded, and waits until it has
- * risen, so that its boxes stay put.
+ * risen, so that its boxes stay put. The button and the panel share their name, in French unless
+ * the page is in another language.
  */
-export const openSettingsPanel = async (page: Page) => {
-  const settingsButton = page.getByRole('button', { name: SETTINGS_NAME });
+export const openSettingsPanel = async (page: Page, name = SETTINGS_NAME) => {
+  const settingsButton = page.getByRole('button', { name });
 
   await settingsButton.click();
-  const dialog = await waitForSettingsPanel(page);
+  const dialog = await waitForSettingsPanel(page, name);
 
   return { dialog, settingsButton };
 };

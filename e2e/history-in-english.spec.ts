@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { BP_WIDE, ENGLISH_LOCALE, RESULT_SELECTOR, VAT_ENTRY } from './constants';
+import { BP_WIDE, ENGLISH_LOCALE, FRENCH_LOCALE, RESULT_SELECTOR, VAT_ENTRY } from './constants';
 import { readWords, seedHistoryEntries, waitForStableLayout } from './utils';
 
 // The history and the explanation in English (decision 0031): a browser that is not in French
@@ -17,9 +17,6 @@ const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 
 /** A phone, where the history stays behind its button. */
 const PHONE_VIEWPORT = { width: 390, height: 844 };
-
-/** A browser in French, which opens the page in French. */
-const FRENCH_LOCALE = 'fr-FR';
 
 /** Name of the history in English: the panel, the sheet, and the button that opens them. */
 const ENGLISH_HISTORY_NAME = 'History';

@@ -22,6 +22,7 @@ How the project's stack changed, era by era, oldest first. Each tool change has 
 | [2026: a service worker opens the app offline](evolution/offline.md)                       | You look for what the service worker weighs and changes                  |
 | [2026: the neon redesign](evolution/neon-redesign.md)                                      | You look for what the redesign, the Worker and the accounts changed      |
 | [2026: the calculator in English](evolution/two-languages.md)                              | You look for what the second language weighs                             |
+| [2026: the choice of the language](evolution/language-choice.md)                           | You look for what the choice of the language weighs                      |
 
 ## Figures
 

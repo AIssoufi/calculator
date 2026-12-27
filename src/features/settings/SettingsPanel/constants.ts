@@ -1,6 +1,3 @@
-/** Name of the button that closes the panel, as in the Settings mockup. */
-export const CLOSE_LABEL = 'Fermer';
-
 /** `x`: closing the panel, as in the Settings mockup. */
 export const CLOSE_ICON_PATH = 'M18 6 6 18M6 6l12 12';
 

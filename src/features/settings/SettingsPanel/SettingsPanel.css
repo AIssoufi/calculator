@@ -79,7 +79,7 @@
   padding-inline: var(--space-4);
 }
 
-/* The line between the effects and the shortcuts: a border, which forced colors keep. */
+/* The line between two parts of the panel: a border, which forced colors keep. */
 .settings__rule {
   flex: none;
   margin: 0;

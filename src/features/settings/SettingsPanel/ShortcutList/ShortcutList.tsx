@@ -4,9 +4,8 @@ import { getTexts } from '../../../language/language';
 import { isApplePlatform } from '../../../shortcuts/utils';
 import { SHORTCUTS_SECTION_ID } from '../../constants';
 import { SETTINGS_TEXTS } from '../../texts';
-import { JOINER_TEXTS } from './constants';
 import { Kbd } from './Kbd';
-import { getShortcutRows } from './utils';
+import { getJoinerText, getShortcutRows } from './utils';
 import './ShortcutList.css';
 
 /** Props of {@link ShortcutList}. */
@@ -29,11 +28,11 @@ export function ShortcutList({ headingRef }: ShortcutListProps) {
         {getTexts(SETTINGS_TEXTS).shortcuts}
       </h3>
       <dl className="shortcut-list__rows">
-        {rows.map(({ action, keys, joiner = 'list' }) => {
-          const joinerText = JOINER_TEXTS[joiner] ?? '';
+        {rows.map(({ id, action, keys, joiner }) => {
+          const joinerText = getJoinerText(joiner);
 
           return (
-            <div key={action} className="shortcut-list__row">
+            <div key={id} className="shortcut-list__row">
               <dt>{action}</dt>
               <dd className="shortcut-list__keys">
                 {keys.map((shortcutKey, index) => {

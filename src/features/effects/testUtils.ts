@@ -4,7 +4,7 @@ import tokensCss from '../../styles/tokens.css?raw';
 
 import { getEffectsRuntime } from './runtime';
 import type { EffectTokens } from './types';
-import { readEffectTokens } from './utils/tokens';
+import { readEffectTokens } from './utils/effectTokens';
 
 /** A CSS variable of `tokens.css`, `--name: value;`. */
 const CUSTOM_PROPERTY_PATTERN = /(--[a-z0-9-]+):\s*([^;]+);/g;

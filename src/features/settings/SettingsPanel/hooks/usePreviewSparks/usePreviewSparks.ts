@@ -5,7 +5,7 @@ import { createSparks } from '../../../../effects/engine/createSparks';
 import type { Sparks } from '../../../../effects/engine/types';
 import type { EffectTokens, EffectsSetting, Point } from '../../../../effects/types';
 import { isEffectsSetting } from '../../../../effects/utils/intensity';
-import { readEffectTokens } from '../../../../effects/utils/tokens';
+import { readEffectTokens } from '../../../../effects/utils/effectTokens';
 import { PREVIEW_BURST_COLORS } from './constants';
 
 /** What a preview burst needs. */

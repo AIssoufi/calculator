@@ -1,5 +1,7 @@
 import type { UnknownAction } from '@reduxjs/toolkit';
 
+import type { Language } from '../language/types';
+
 /**
  * Tone of a toast: its icon, `check` in `neon-lime` or `circle-alert` in `neon-red` (`Toast`
  * guideline), or no icon for `neutral`, which says neither a success nor a failure (Demo mockup of
@@ -30,4 +32,9 @@ export interface ShownToast {
    * not load, or `null` for a toast without one.
    */
   action: ToastAction | null;
+  /**
+   * Language of the text and of the button, for a toast that is not in the language of the page,
+   * such as "English unavailable" on a page in French: screen readers pronounce it so.
+   */
+  lang?: Language;
 }

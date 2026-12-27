@@ -7,6 +7,7 @@ import {
   CALCULATOR_NAME,
   ENGLISH_CALCULATOR_NAME,
   ENGLISH_LOCALE,
+  FRENCH_LOCALE,
   RESULT_SELECTOR,
   SHARED_CARD_NAME,
   SHARED_VAT_ADDRESS
@@ -25,6 +26,9 @@ const EXPECTED_RESULT = '20';
 // A calculation whose result shows both separators, as a page in English writes them.
 const ENGLISH_TYPED_KEYS = '1250.75*2=';
 const ENGLISH_EXPECTED_RESULT = '2,501.5';
+
+// The choice of English in the Settings panel.
+const ENGLISH_NAME = 'English';
 
 // The button that explains that result, and the title of its explanation.
 const EXPLANATION_BUTTON_NAME = 'Pourquoi ce résultat ?';
@@ -186,6 +190,34 @@ test('opens and computes without a network after a first visit', async ({ page, 
   await openSettingsPanel(page);
   await expect(page).toHaveTitle(PAGE_TITLE);
   expect(failedRequests, 'the requests that the cache could not answer').toEqual([]);
+});
+
+test.describe('in French', () => {
+  test.use({ locale: FRENCH_LOCALE });
+
+  test('turns to English without a network after a first visit, and keeps the choice', async ({
+    page,
+    context
+  }) => {
+    const failedRequests: string[] = [];
+
+    await openControlledApp({ page });
+    await cutNetwork(context);
+    page.on('requestfailed', request => failedRequests.push(request.url()));
+    await page.reload();
+    await waitForCalculator({ page });
+    const { dialog } = await openSettingsPanel(page);
+
+    await dialog.getByRole('button', { name: ENGLISH_NAME }).click();
+    await expect(page).toHaveTitle(ENGLISH_CALCULATOR_NAME);
+    await page.reload();
+
+    const result = await waitForCalculator({ page, name: ENGLISH_CALCULATOR_NAME });
+
+    await page.keyboard.type(ENGLISH_TYPED_KEYS);
+    await expect(result).toHaveText(ENGLISH_EXPECTED_RESULT);
+    expect(failedRequests, 'the requests that the cache could not answer').toEqual([]);
+  });
 });
 
 test.describe('in English', () => {

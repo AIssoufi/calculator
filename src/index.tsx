@@ -9,7 +9,10 @@ import './styles/dialogs.css';
 import App from './app';
 
 import { loadEnglish } from './app/loadEnglish';
+import { speak } from './app/speak';
 import { store } from './app/store';
+import { getLocalStorage } from './features/history/utils/storage';
+import { readChosenLanguage } from './features/language/storage';
 import { choosePageLanguage } from './features/language/utils';
 import { loadAndRegisterServiceWorker } from './features/offline/loadAndRegisterServiceWorker';
 
@@ -39,13 +42,20 @@ const render = () => {
 
 const pageLanguage = choosePageLanguage({
   hostname: window.location.hostname,
-  browserLanguage: navigator.language
+  browserLanguage: navigator.language,
+  chosenLanguage: readChosenLanguage(getLocalStorage())
 });
 
 // The script holds the French texts: a page in French renders at once, and one in English waits for
-// its texts, so that it never shows French first.
+// its texts, so that it never shows French first. Without them, it renders in French.
 if (pageLanguage === 'en') {
-  void loadEnglish().then(render);
+  void loadEnglish().then(translations => {
+    if (translations) {
+      speak({ language: 'en', translations, dispatch: store.dispatch });
+    }
+
+    render();
+  });
 } else {
   render();
 }
